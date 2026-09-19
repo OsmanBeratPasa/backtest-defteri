@@ -298,7 +298,7 @@ kap.addEventListener("pointerdown", (e) => {
   const hit = isabetBul(x, y);
   if (hit) {
     cizim.secili = hit.c.id;
-    if (hit.c.kilitli) { yenidenCiz(); return; }
+    if (hit.c.kilitli || (hit.tutamak === "govde" && cizim.turler[hit.c.tur].govdeSabit)) { yenidenCiz(); return; }
     cizim.surukle = { c: hit.c, tutamak: hit.tutamak, bas: n, kopya: hit.c.n.map((p) => ({ ...p })) };
     grafikEtkilesimi(false);
     kap.setPointerCapture(e.pointerId);
@@ -374,7 +374,7 @@ document.addEventListener("keydown", (e) => {
     aracSec("imlec");
   } else if ((e.key === "Delete" || e.key === "Backspace") && cizim.secili) {
     const c = seciliCizim();
-    if (c?.kilitli) return bildir("Bu çizim bir işleme ait, silinemez.", "warning");
+    if (c?.durum === "acik") return bildir("Açık işlem silinemez; önce sağ panelden \"Şimdi kapat\".", "warning");
     cizim.depo[durum.parite] = cizimler().filter((x) => x.id !== cizim.secili);
     cizim.secili = null;
     cizimKaydet();
@@ -412,10 +412,11 @@ $("#araclar").addEventListener("click", (e) => {
   const b = e.target.closest("[data-arac]");
   if (b) aracSec(b.dataset.arac);
   if (e.target.closest("#hepsini-sil")) {
-    const silinecek = cizimler().filter((c) => !c.kilitli);
+    // Açık işlem korunur; kapanmış pozisyon kutuları silinebilir (defterdeki kayıt yerinde kalır).
+    const silinecek = cizimler().filter((c) => c.durum !== "acik");
     if (!silinecek.length) return;
     if (!confirm(`${durum.parite} üzerindeki ${silinecek.length} çizim silinsin mi?`)) return;
-    cizim.depo[durum.parite] = cizimler().filter((c) => c.kilitli);
+    cizim.depo[durum.parite] = cizimler().filter((c) => c.durum === "acik");
     cizim.secili = null;
     cizimKaydet();
     yenidenCiz();

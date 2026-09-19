@@ -19,6 +19,13 @@ const durum = {
 // Her yeni mum açıldığında ve grafik yeniden kurulduğunda çağrılan işlevler.
 // VWAP, çizimler ve pozisyon kutusu kendilerini buraya kaydeder.
 const dinleyiciler = { mum: [], kurulum: [] };
+// Parite/zaman dilimi/başlangıç değişikliğini engelleyen koşullar (ör. açık işlem). Mesaj döndüren engeller.
+const engeller = [];
+function engelVar() {
+  const mesaj = engeller.map((f) => f()).find(Boolean);
+  if (mesaj) { bildir(mesaj, "warning"); durumYaz(); }
+  return !!mesaj;
+}
 const yay = (olay) => dinleyiciler[olay].forEach((f) => f());
 
 // ─── Grafik ──────────────────────────────────────────────────────────────────
@@ -190,12 +197,13 @@ $("#zd-secici").innerHTML = Object.keys(ZD).map((z) =>
   `<input class="join-item btn btn-sm" type="radio" name="zd" value="${z}" aria-label="${z}">`).join("");
 
 // Parite ya da zaman dilimi değişince replay saati korunur.
-$("#parite").addEventListener("change", (e) => yukleVeKonumla(e.target.value, durum.zd, replaySaati()));
-$("#zd-secici").addEventListener("change", (e) => yukleVeKonumla(durum.parite, e.target.value, replaySaati()));
+$("#parite").addEventListener("change", (e) => { if (!engelVar()) yukleVeKonumla(e.target.value, durum.zd, replaySaati()); });
+$("#zd-secici").addEventListener("change", (e) => { if (!engelVar()) yukleVeKonumla(durum.parite, e.target.value, replaySaati()); });
 
 $("#basla").addEventListener("click", () => {
   const v = $("#baslangic").value;
   if (!v) return bildir("Bir başlangıç tarihi seç.", "warning");
+  if (engelVar()) return;
   // Seçilen günün UTC 00:00'ı: o günden önce kapanmış mumlar açılır, gün kendisi replay'de gelir.
   yukleVeKonumla(durum.parite, durum.zd, Date.parse(v + "T00:00:00Z") / 1000);
 });

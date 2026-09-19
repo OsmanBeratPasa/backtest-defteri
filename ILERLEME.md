@@ -18,10 +18,10 @@ kalan aşama oradadır: ya tamamlanır ya `git checkout -- .` ile son sağlam h�
 | A5 | Çizim altyapısı + yatay çizgi | ✅ |
 | A6 | Dikdörtgen | ✅ |
 | A7 | Fibonacci | ✅ |
-| A8 | Long/Short pozisyon = işlem | ⏳ |
+| A8 | Long/Short pozisyon = işlem | ✅ |
 | A9 | Deftere yazma + README + vault notu | ⏳ |
 
-**Sıradaki:** A8
+**Sıradaki:** A9
 
 ## Notlar
 
@@ -46,3 +46,7 @@ kalan aşama oradadır: ya tamamlanır ya `git checkout -- .` ile son sağlam h�
 - A8 için kancalar hazır: `cizim.turler.long/short` (ciz/isabet/tutamaklar/eksen/
   surukleSonrasi/birakinca) ve `cizim.baslaticilar.long/short(nokta)`; kayıttan sonra
   `aracCubugu()` yeniden çağrılmalı ki Long/Short düğmeleri etkinleşsin.
+- A8 (`pozisyon.js`): kutu son kapanışa yerleşir, stop 1×ATR14 / hedef 2R başlar, sonraki
+  mumda kilitlenir; aynı mumda ikisi → stop; mum stopun ötesinde açılırsa dolum açılıştan.
+  Açıkken parite/zd/tarih değişmez (`engeller`). Kapanınca depo TAZE okunup işlem eklenir.
+  Testler: hedef mumu/fiyatı, aynı-mum-stop, kilit, engel, R (1e-9), short+elle hepsi geçti.
