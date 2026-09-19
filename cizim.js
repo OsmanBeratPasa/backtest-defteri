@@ -34,7 +34,9 @@ const cizimler = () => (cizim.depo[durum.parite] ||= []);
 const seciliCizim = () => cizimler().find((c) => c.id === cizim.secili) || null;
 
 // ─── Koordinat çevirileri ────────────────────────────────────────────────────
-// Veri boşluksuz olduğu için zaman ile indeks doğrusal: indeks = ilk mumdan bu yana geçen süre / mum süresi.
+// Zaman → mantıksal indeks: zamanın düştüğü mumun indeksi + mum içindeki oran. Veride nadir
+// boşluklar var (ör. 24.03.2023 12:30–14:00 UTC, Binance işlemleri durdurdu); boşluğa düşen bir
+// zaman sonraki mumu geçmesin diye oran 1'de kesilir.
 // Açılmamış mumların yalnızca zaman damgası kullanılır, fiyatı değil; geleceğe dair bilgi sızmaz.
 function zamandanMantiksal(t) {
   const m = durum.mumlar, sure = ZD[durum.zd], son = m.length - 1;
@@ -42,7 +44,7 @@ function zamandanMantiksal(t) {
   if (t >= m[son][0]) return son + (t - m[son][0]) / sure;
   let lo = 0, hi = son;
   while (lo < hi) { const o = (lo + hi + 1) >> 1; if (m[o][0] <= t) lo = o; else hi = o - 1; }
-  return lo + (t - m[lo][0]) / sure;
+  return lo + Math.min(1, (t - m[lo][0]) / sure);
 }
 function mantiksaldanZamana(l) {
   const m = durum.mumlar, sure = ZD[durum.zd], son = m.length - 1;

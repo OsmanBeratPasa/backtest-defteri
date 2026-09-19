@@ -32,7 +32,7 @@ girdiğin işlemleri Edge'de göremezsin.
 Defterde sağ üstteki **Replay →** ya da doğrudan `replay.html`.
 
 1. Üstten parite, zaman dilimi (15m, 1h, 4h, 1D) ve başlangıç tarihi seç, **Başla**.
-   15m verisi yalnızca son 1 yılı kapsar; daha eski bir tarihten 15m'ye geçilirse replay,
+   15m, 1h ve 4h verisi son 4 yılı kapsar; daha eski bir tarihten bunlara geçilirse replay,
    verinin başından 300 mum sonrasına alınır ve ekranda uyarı çıkar.
 2. `→` (sağ ok) bir mum açar, `Boşluk` oynatır/durdurur. Grafikte yalnızca o ana kadarki
    mumlar var. Saatler **UTC** (Türkiye saatinin 3 saat gerisi); Binance verisi ve günlük
@@ -62,8 +62,10 @@ cd "$env:USERPROFILE\OneDrive\Desktop\projeler\backtest-defteri"
 python veri_hazirla.py
 ```
 
-Beklenen: 12 satır, her biri mum sayısı, tarih aralığı ve `boşluk: 0`. 15m son 1 yıl, 1h ve
-4h son 3 yıl, 1D tüm geçmiş.
+Beklenen: 12 satır, her biri mum sayısı, tarih aralığı ve `boşluk: 0`. 15m, 1h ve 4h son
+4 yıl (15m parite başına ~8 MB), 1D tüm geçmiş. 15m ve 1h'de `boşluk: 1` görmek normal:
+24.03.2023 12:30–14:00 UTC arasında Binance spot işlemleri durdurmuştu, o sürede mum yok. İndirme 20–30 dakika sürebilir. Süre
+betikteki `GUN_ICI_GUN` sayısıyla değişir.
 
 ## Hesap
 

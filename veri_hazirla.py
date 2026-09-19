@@ -27,11 +27,14 @@ ADRES = "https://data-api.binance.vision/api/v3/klines"
 PARITELER = ["BTCUSDT", "ETHUSDT", "SOLUSDT"]
 
 # zaman dilimi adı → (Binance aralık kodu, mum süresi saniye, kaç günlük geçmiş; None = tümü)
-# 15m bir yılla sınırlı: üç yıl parite başına ~105 000 mum ve ~6 MB eder, açılışı yavaşlatır.
+# Gün içi dilimlerin hepsi aynı süreyi kapsar (4 yıl, Osman'ın isteği 2026-09-19): biri daha
+# kısa olursa, o dilime eski bir tarihten geçildiğinde replay verinin başına düşer.
+# 15m 4 yıl ≈ 140 000 mum ≈ 8 MB / parite; sayfa açılışı bir iki saniye uzar.
+GUN_ICI_GUN = 4 * 365
 ZAMAN_DILIMLERI = {
-    "15m": ("15m", 15 * 60, 365),
-    "1h": ("1h", 60 * 60, 3 * 365),
-    "4h": ("4h", 4 * 60 * 60, 3 * 365),
+    "15m": ("15m", 15 * 60, GUN_ICI_GUN),
+    "1h": ("1h", 60 * 60, GUN_ICI_GUN),
+    "4h": ("4h", 4 * 60 * 60, GUN_ICI_GUN),
     "1D": ("1d", 24 * 60 * 60, None),
 }
 

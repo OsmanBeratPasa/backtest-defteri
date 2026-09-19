@@ -54,3 +54,6 @@ kalan aşama oradadır: ya tamamlanır ya `git checkout -- .` ile son sağlam h�
   ilk mumuna düşüp tek mumla boş görünüyordu → artık verinin başından 300 mum sonrasına
   (GECMIS_MUM) konuyor. Strateji iki sayfada da isteğe bağlı ("— Stratejisiz —"),
   defter filtresinde "Stratejisiz" seçeneği var.
+- Veri 4 yıla çıktı (15m/1h/4h; Osman'ın isteği). `GUN_ICI_GUN` sabiti. 15m ~140 000 mum,
+  6,7–7,9 MB. 15m ve 1h'de tek boşluk: 24.03.2023 12:30–14:00 UTC (Binance işlem durdurması,
+  gerçek). `zamandanMantiksal` boşluğa dayanıklı hâle getirildi (oran 1'de kesiliyor).
