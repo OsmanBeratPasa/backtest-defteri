@@ -124,7 +124,6 @@ function etiket(ctx, x, y, yazi, renk, konum) {
 // ─── Açma ────────────────────────────────────────────────────────────────────
 function pozisyonAc(tur) {
   if (acikPozisyon()) return bildir("Zaten açık bir işlem var. Önce onu kapat.", "warning");
-  if (!$("#strateji").value) return bildir("Önce sağ panelden bir strateji seç. Hiç yoksa defterde + Strateji ile ekle.", "warning");
   if (durum.i >= durum.mumlar.length - 1) return bildir("Verinin sonundasın; işlem açılamaz.", "warning");
 
   const m = durum.mumlar[durum.i], sure = ZD[durum.zd];
@@ -214,10 +213,10 @@ function stratejileriDoldur() {
   const s = depoOku().stratejiler;
   const secim = $("#strateji");
   const onceki = secim.value || ayar.stratejiId;
-  secim.innerHTML = s.length
-    ? s.map((x) => `<option value="${x.id}">${kacis(x.ad)}${x.kart ? " · " + kacis(x.kart) : ""}</option>`).join("")
-    : `<option value="">Defterde strateji yok</option>`;
-  if (s.some((x) => x.id === onceki)) secim.value = onceki;
+  // Strateji isteğe bağlı: seçilmezse işlem defterde "stratejisiz" olarak durur.
+  secim.innerHTML = `<option value="">— Stratejisiz —</option>` +
+    s.map((x) => `<option value="${x.id}">${kacis(x.ad)}${x.kart ? " · " + kacis(x.kart) : ""}</option>`).join("");
+  secim.value = s.some((x) => x.id === onceki) ? onceki : "";
 }
 $("#strateji").addEventListener("change", (e) => { ayar.stratejiId = e.target.value; ayarKaydet(); });
 // Defter sayfasında strateji eklenince buradaki liste de yenilenir.

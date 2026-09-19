@@ -32,10 +32,13 @@ girdiğin işlemleri Edge'de göremezsin.
 Defterde sağ üstteki **Replay →** ya da doğrudan `replay.html`.
 
 1. Üstten parite, zaman dilimi (15m, 1h, 4h, 1D) ve başlangıç tarihi seç, **Başla**.
+   15m verisi yalnızca son 1 yılı kapsar; daha eski bir tarihten 15m'ye geçilirse replay,
+   verinin başından 300 mum sonrasına alınır ve ekranda uyarı çıkar.
 2. `→` (sağ ok) bir mum açar, `Boşluk` oynatır/durdurur. Grafikte yalnızca o ana kadarki
    mumlar var. Saatler **UTC** (Türkiye saatinin 3 saat gerisi); Binance verisi ve günlük
    mum sınırı UTC olduğu için.
-3. Sağ panelden stratejiyi seç (strateji defterde eklenir).
+3. İstersen sağ panelden strateji seç (strateji defterde eklenir). Seçmezsen işlem
+   defterde "stratejisiz" olarak durur; defterin filtresinde "Stratejisiz" ile süzülür.
 4. Soldaki araç çubuğundan **Long** ya da **Short**'u seçip grafiğe tıkla. Giriş son mumun
    kapanışıdır. Stop 1×ATR, hedef 2R'de başlar; seçiliyken tutamaklarından sürükle.
    Sonraki mum açıldığında seviyeler kilitlenir.

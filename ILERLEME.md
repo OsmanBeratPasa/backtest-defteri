@@ -50,3 +50,7 @@ kalan aşama oradadır: ya tamamlanır ya `git checkout -- .` ile son sağlam h�
   mumda kilitlenir; aynı mumda ikisi → stop; mum stopun ötesinde açılırsa dolum açılıştan.
   Açıkken parite/zd/tarih değişmez (`engeller`). Kapanınca depo TAZE okunup işlem eklenir.
   Testler: hedef mumu/fiyatı, aynı-mum-stop, kilit, engel, R (1e-9), short+elle hepsi geçti.
+- Düzeltme (Osman'ın ilk kullanımı): 15m'ye eski bir tarihten geçince replay verinin
+  ilk mumuna düşüp tek mumla boş görünüyordu → artık verinin başından 300 mum sonrasına
+  (GECMIS_MUM) konuyor. Strateji iki sayfada da isteğe bağlı ("— Stratejisiz —"),
+  defter filtresinde "Stratejisiz" seçeneği var.

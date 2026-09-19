@@ -49,8 +49,11 @@ function istatistik(islemler) {
 }
 
 // ─── Filtre ──────────────────────────────────────────────────────────────────
+// filtre.strateji: "tumu" | "yok" (stratejisiz işlemler) | strateji id'si
 const stratejiyeUyan = () =>
-  veri.islemler.filter((i) => filtre.strateji === "tumu" || i.stratejiId === filtre.strateji);
+  veri.islemler.filter((i) =>
+    filtre.strateji === "tumu" ||
+    (filtre.strateji === "yok" ? !stratejiBul(i.stratejiId) : i.stratejiId === filtre.strateji));
 const secili = () =>
   stratejiyeUyan().filter((i) => filtre.parite === "tumu" || i.parite === filtre.parite);
 
@@ -80,18 +83,19 @@ function renderStratejiler() {
     .join("");
 
   const f = $("#filtre-strateji");
-  f.innerHTML = `<option value="tumu">Tüm stratejiler</option>` + secenekler;
-  if (filtre.strateji !== "tumu" && !stratejiBul(filtre.strateji)) filtre.strateji = "tumu";
+  const stratejisizVar = veri.islemler.some((i) => !stratejiBul(i.stratejiId));
+  f.innerHTML = `<option value="tumu">Tüm stratejiler</option>` + secenekler +
+    (stratejisizVar ? `<option value="yok">Stratejisiz</option>` : "");
+  if (filtre.strateji === "yok" ? !stratejisizVar : filtre.strateji !== "tumu" && !stratejiBul(filtre.strateji)) filtre.strateji = "tumu";
   f.value = filtre.strateji;
-  $("#strateji-duzenle").classList.toggle("hidden", filtre.strateji === "tumu");
+  $("#strateji-duzenle").classList.toggle("hidden", !stratejiBul(filtre.strateji));
 
   const formSecici = $("#islem-formu [name=strateji]");
   const onceki = formSecici.value;
-  formSecici.innerHTML = veri.stratejiler.length
-    ? secenekler
-    : `<option value="">Önce yukarıdan + Strateji ile ekle</option>`;
+  // Strateji isteğe bağlı: boş seçenek "stratejisiz" demek.
+  formSecici.innerHTML = `<option value="">— Stratejisiz —</option>` + secenekler;
   if (stratejiBul(onceki)) formSecici.value = onceki;
-  else if (filtre.strateji !== "tumu") formSecici.value = filtre.strateji;
+  else formSecici.value = stratejiBul(filtre.strateji) ? filtre.strateji : "";
 
   $("#parite-listesi").innerHTML = pariteler().map((p) => `<option value="${kacis(p)}">`).join("");
 }
@@ -170,7 +174,7 @@ function renderGrafik(ist) {
 
 function renderPariteTablosu() {
   const s = stratejiBul(filtre.strateji);
-  $("#parite-baslik").textContent = s ? s.ad : "Tüm stratejiler";
+  $("#parite-baslik").textContent = s ? s.ad : filtre.strateji === "yok" ? "Stratejisiz" : "Tüm stratejiler";
 
   const temel = stratejiyeUyan();
   const satirlar = pariteler()
@@ -226,7 +230,7 @@ function renderListe(liste) {
         const s = stratejiBul(i.stratejiId);
         return `<tr class="hover:bg-base-200 ${duzenlenenIslem === i.id ? "bg-base-200" : ""}">
           <td class="whitespace-nowrap tabular-nums">${new Date(i.tarih + "T00:00").toLocaleDateString("tr-TR")}</td>
-          <td class="whitespace-nowrap">${s ? kacis(s.ad) : "<span class='text-base-content/40'>silinmiş</span>"}</td>
+          <td class="whitespace-nowrap">${s ? kacis(s.ad) : `<span class='text-base-content/40'>${i.stratejiId ? "silinmiş" : "—"}</span>`}</td>
           <td class="whitespace-nowrap">${kacis(i.parite)} <span class="text-base-content/40">${kacis(i.zd)}</span></td>
           <td><span class="badge badge-soft badge-sm ${i.yon === "long" ? "badge-success" : "badge-error"}">${i.yon === "long" ? "Long" : "Short"}</span></td>
           <td class="text-right tabular-nums">${fmtFiyat(i.giris)}</td>
@@ -272,7 +276,6 @@ function formOku() {
 }
 
 function dogrula(i) {
-  if (!i.stratejiId) return "Önce bir strateji seç. Hiç yoksa yukarıdaki + Strateji ile ekle.";
   if (!i.parite) return "Parite gir, örneğin BTCUSDT.";
   if (!i.tarih) return "Replay'deki işlem tarihini gir.";
   for (const [ad, v] of [["Giriş", i.giris], ["Stop", i.stop], ["Çıkış", i.cikis]]) {
@@ -400,7 +403,7 @@ $("#islem-listesi").addEventListener("click", (e) => {
 // ─── Filtreler ───────────────────────────────────────────────────────────────
 $("#filtre-strateji").addEventListener("change", (e) => {
   filtre.strateji = e.target.value;
-  if (filtre.strateji !== "tumu") form.elements.strateji.value = filtre.strateji;
+  if (stratejiBul(filtre.strateji)) form.elements.strateji.value = filtre.strateji;
   render();
 });
 

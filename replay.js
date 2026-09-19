@@ -7,6 +7,7 @@
 const LWC = LightweightCharts;
 const ZD = { "15m": 900, "1h": 3600, "4h": 14400, "1D": 86400 }; // mum süresi, saniye
 const KONUM_ANAHTARI = "backtest-replay-konum";
+const GECMIS_MUM = 300; // veri başına yakın başlanırsa solda bırakılacak en az mum
 
 const durum = {
   parite: "BTCUSDT",
@@ -116,9 +117,14 @@ async function yukleVeKonumla(parite, zd, saat) {
   durum.parite = parite;
   durum.zd = zd;
   durum.i = saat != null ? saatteKonumla(saat) : varsayilanBaslangic();
+  // İstenen an verinin başından önceyse (ör. 15m yalnızca son 1 yılı kapsıyor), ilk muma
+  // konsaydı solunda hiç geçmiş olmazdı ve grafik tek mumla boş görünürdü. Bu yüzden
+  // verinin başından GECMIS_MUM kadar sonrasına konur.
   const ilkKapanis = durum.mumlar[0][0] + ZD[zd];
   if (saat != null && saat < ilkKapanis) {
-    bildir(`${parite} ${zd} verisi ${zamanYaz(durum.mumlar[0][0])} tarihinden başlıyor; replay oradan başladı.`, "warning");
+    durum.i = Math.min(durum.mumlar.length - 1, GECMIS_MUM);
+    bildir(`${parite} ${zd} verisi ${zamanYaz(durum.mumlar[0][0])} tarihinde başlıyor. ` +
+      `Replay, öncesinde ${GECMIS_MUM} mum geçmiş olsun diye ${zamanYaz(durum.mumlar[durum.i][0])} tarihine alındı.`, "warning");
   }
   goster();
   grafik.timeScale().setVisibleLogicalRange({ from: durum.i - 150, to: durum.i + 15 });
