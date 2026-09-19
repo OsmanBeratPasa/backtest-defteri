@@ -21,7 +21,7 @@ kalan aşama oradadır: ya tamamlanır ya `git checkout -- .` ile son sağlam h�
 | A8 | Long/Short pozisyon = işlem | ✅ |
 | A9 | Deftere yazma + README + vault notu | ✅ |
 
-**Sıradaki:** B2
+**Sıradaki:** B3
 
 ## Tur 2 — Osman'ın ilk kullanım geri bildirimi (2026-09-19)
 
@@ -32,7 +32,7 @@ kutu rahat büyütülüp küçültülsün; Replay tuşu olsun, tarih grafikte t�
 | # | Aşama | Durum |
 | --- | --- | --- |
 | B1 | Silme: seçili çizim çubuğu (çöp), sağ tık, odak düzeltmesi, açık işlem silinebilir (= iptal) | ✅ |
-| B2 | Tutamak sistemi: kenardan boyutlandırma, 8 tutamaklı kutu, büyük tutamak, imleç şekilleri | ⏳ |
+| B2 | Tutamak sistemi: kenardan boyutlandırma, 8 tutamaklı kutu, büyük tutamak, imleç şekilleri | ✅ |
 | B3 | Long/Short: ekran boyutuna göre başlar, stop/hedef çizgisinden ve sağ kenardan sürükleme, panelde sayı girişi | ⏳ |
 | B4 | Fib ayar penceresi (seviye aç/kapa, değer, renk, ekle/sil, varsayılana dön) | ⏳ |
 | B5 | Replay tuşu: normalde tüm veri, tuşla grafikte başlangıç seçimi, çıkış | ⏳ |

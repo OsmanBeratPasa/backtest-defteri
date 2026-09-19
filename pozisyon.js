@@ -41,7 +41,8 @@ const islemBicimi = (c, cikis) => ({ yon: c.tur, giris: c.n[0].p, hedef: c.n[1].
 function pozisyonTuru(tur) {
   return {
     govdeSabit: true, // gövdeden sürüklenmez: giriş fiyatı değişmemeli
-    tutamaklar: (c) => (c.durum === "acik" && !c.kilit ? [[1, 1], [2, 2]] : []),
+    tutamaklar: (c) => (c.durum === "acik" && !c.kilit
+      ? [{ ti: 1, pi: 1, t: c.n[1].t, p: c.n[1].p }, { ti: 2, pi: 2, t: c.n[2].t, p: c.n[2].p }] : []),
 
     ciz(ctx, c) {
       const x0 = xHesapla(c.n[0].t), x1 = xHesapla(c.n[1].t);
@@ -90,7 +91,7 @@ function pozisyonTuru(tur) {
     // tarafında kalmak zorunda, kutu en az bir mum genişliğinde.
     surukleSonrasi(c) {
       const sure = ZD[durum.zd];
-      const suruklenen = cizim.surukle?.tutamak?.[0] === 2 ? c.n[2].t : c.n[1].t;
+      const suruklenen = cizim.surukle?.tutamak?.ti === 2 ? c.n[2].t : c.n[1].t;
       const t1 = Math.max(c.n[0].t + sure, suruklenen);
       c.n[1].t = c.n[2].t = t1;
       const g = c.n[0].p, k = yonKatsayi(c), min = g * 0.0005;

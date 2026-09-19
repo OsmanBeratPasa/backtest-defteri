@@ -18,13 +18,15 @@ const FIB_SEVIYELERI = [
   [0.618, "#089981"], [0.786, "#2962ff"], [1, "#787b86"],
 ];
 const YAKINLIK = 7; // bir çizgiye tıklanmış sayılması için en fazla piksel mesafe
+const TUTAMAK_YAKINLIK = 10; // tutamak dairesinin tutulabildiği yarıçap (çizilen daireden büyük)
 
 const cizim = {
   depo: (() => { try { return JSON.parse(localStorage.getItem(CIZIM_ANAHTARI)) || {}; } catch { return {}; } })(),
   arac: "imlec",   // imlec | yatay | kutu | fib (| long | short → pozisyon.js)
   secili: null,    // seçili çizimin id'si
+  uzerinde: null,  // farenin üstünde durduğu çizimin id'si (tutamakları görünsün diye)
   yapim: null,     // çizilmekte olan iki noktalı çizim: { c, basX, basY }
-  surukle: null,   // { c, tutamak: [ti, pi] | "govde", bas: {t,p}, kopya }
+  surukle: null,   // { c, tutamak: {ti, pi} | "govde", bas: {t,p}, kopya }
   // Başka dosyalar (pozisyon.js) kendi türlerini buraya ekler: { ciz, isabet, tutamaklar, tek }
   turler: {},
 };
@@ -70,8 +72,16 @@ function parcayaYakin(x, y, x1, x2, yy) {
 }
 
 // ─── Türler ──────────────────────────────────────────────────────────────────
-// Her tür: ciz(ctx, c, boyut, secili), isabet(c, x, y) → "govde" | null,
-// tutamaklar(c) → [[zamanNoktası, fiyatNoktası], …] (noktaların indeksleri), tek: tek tıkla mı çizilir.
+// Her tür: ciz(ctx, c, boyut, secili), tek: tek tıkla mı çizilir,
+// tutamaklar(c) → [{ ti, pi, t, p }, …]: ekranda (t, p) noktasında duran daire; sürüklenince
+//   c.n[ti]'nin zamanını ve c.n[pi]'nin fiyatını taşır. ti ya da pi null olabilir: o zaman
+//   tutamak yalnızca tek yönde çalışır (sol/sağ kenar yalnızca zaman, üst/alt kenar yalnızca fiyat).
+// isabet(c, x, y) → null | "govde" (bütün çizimi taşı) | { ti, pi } (kenardan tutuldu).
+const tut = (c, ti, pi) => ({
+  ti, pi,
+  t: ti != null ? c.n[ti].t : (c.n[0].t + c.n[1].t) / 2,
+  p: pi != null ? c.n[pi].p : (c.n[0].p + c.n[1].p) / 2,
+});
 cizim.turler.yatay = {
   tek: true,
   tutamaklar: () => [],
@@ -91,7 +101,11 @@ cizim.turler.yatay = {
 };
 
 cizim.turler.kutu = {
-  tutamaklar: () => [[0, 0], [1, 1], [0, 1], [1, 0]], // dört köşe: (hangi noktanın zamanı, hangi noktanın fiyatı)
+  // Dört köşe ve dört kenarın ortası. Köşe iki yönde, kenar tek yönde taşır.
+  tutamaklar: (c) => [
+    tut(c, 0, 0), tut(c, 1, 1), tut(c, 0, 1), tut(c, 1, 0),
+    tut(c, 0, null), tut(c, 1, null), tut(c, null, 0), tut(c, null, 1),
+  ],
   ciz(ctx, c) {
     const x1 = xHesapla(c.n[0].t), x2 = xHesapla(c.n[1].t), y1 = yHesapla(c.n[0].p), y2 = yHesapla(c.n[1].p);
     if ([x1, x2, y1, y2].includes(null)) return;
@@ -101,12 +115,18 @@ cizim.turler.kutu = {
     ctx.lineWidth = 1;
     ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
   },
+  // Kenarın herhangi bir yerinden tutmak o kenarı taşır; içi bütün kutuyu taşır.
   isabet(c, x, y) {
     const x1 = xHesapla(c.n[0].t), x2 = xHesapla(c.n[1].t), y1 = yHesapla(c.n[0].p), y2 = yHesapla(c.n[1].p);
     if ([x1, x2, y1, y2].includes(null)) return null;
     const icinde = x >= Math.min(x1, x2) - YAKINLIK && x <= Math.max(x1, x2) + YAKINLIK &&
                    y >= Math.min(y1, y2) - YAKINLIK && y <= Math.max(y1, y2) + YAKINLIK;
-    return icinde ? "govde" : null;
+    if (!icinde) return null;
+    if (Math.abs(x - x1) <= YAKINLIK) return { ti: 0, pi: null };
+    if (Math.abs(x - x2) <= YAKINLIK) return { ti: 1, pi: null };
+    if (Math.abs(y - y1) <= YAKINLIK) return { ti: null, pi: 0 };
+    if (Math.abs(y - y2) <= YAKINLIK) return { ti: null, pi: 1 };
+    return "govde";
   },
 };
 
@@ -114,7 +134,7 @@ cizim.turler.kutu = {
 // Dipten tepeye çekilirse 0 tepede, 1 dipte olur; 0,618 "tepeden %61,8 geri çekilme" demek.
 const fibFiyati = (c, seviye) => c.n[1].p + (c.n[0].p - c.n[1].p) * seviye;
 cizim.turler.fib = {
-  tutamaklar: () => [[0, 0], [1, 1]],
+  tutamaklar: (c) => [tut(c, 0, 0), tut(c, 1, 1)],
   ciz(ctx, c) {
     const x1 = xHesapla(c.n[0].t), x2 = xHesapla(c.n[1].t);
     if (x1 == null || x2 == null) return;
@@ -177,7 +197,7 @@ const cizimKatmani = {
             ctx.save();
             tur.ciz(ctx, c, mediaSize, c.id === cizim.secili);
             ctx.restore();
-            if (c.id === cizim.secili) tutamaklariCiz(ctx, c);
+            if (!c.kilitli && (c.id === cizim.secili || c.id === cizim.uzerinde)) tutamaklariCiz(ctx, c, c.id === cizim.secili);
           }
         }),
       }),
@@ -208,17 +228,18 @@ mumSerisi.attachPrimitive(cizimKatmani);
 const yenidenCiz = () => { cizimKatmani.guncelle(); cubukGuncelle(); };
 
 function tutamakKonumlari(c) {
-  return cizim.turler[c.tur].tutamaklar(c).map(([ti, pi]) => ({
-    ti, pi, x: xHesapla(c.n[ti].t), y: yHesapla(c.n[pi].p),
-  }));
+  return cizim.turler[c.tur].tutamaklar(c).map((h) => ({ ...h, x: xHesapla(h.t), y: yHesapla(h.p) }));
 }
 
-function tutamaklariCiz(ctx, c) {
+// Seçili çizimde tam, yalnızca üstünde durulan çizimde soluk daireler.
+function tutamaklariCiz(ctx, c, secili) {
   for (const { x, y } of tutamakKonumlari(c)) {
     if (x == null || y == null) continue;
-    ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+    ctx.beginPath(); ctx.arc(x, y, 5.5, 0, Math.PI * 2);
+    ctx.globalAlpha = secili ? 1 : 0.6;
     ctx.fillStyle = document.documentElement.dataset.theme === "dark" ? "#1d232a" : "#ffffff";
-    ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = CIZIM_RENK.tutamak; ctx.stroke();
+    ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = CIZIM_RENK.tutamak; ctx.stroke();
+    ctx.globalAlpha = 1;
   }
 }
 
@@ -238,20 +259,40 @@ function fareKonumu(e) {
 // Fiyat ekseninin üstüne tıklamaları yok say (orası grafik alanı değil).
 const alanIcinde = (x) => x <= grafik.timeScale().width();
 
-// Tıklanan yerdeki çizimi ve varsa tutamağı bul. Önce seçili çizimin tutamakları, sonra en üstteki çizim.
+// Tıklanan yerdeki çizimi ve tutulan yeri bul. Sıra: seçili çizimin tutamakları, sonra en üstteki
+// çizimden başlayarak her çizimin tutamakları ve kendisi. Böylece seçmeden de köşeden tutulabilir.
 function isabetBul(x, y) {
+  const tutamakta = (c) => {
+    if (c.kilitli) return null;
+    const h = tutamakKonumlari(c).find((h) => h.x != null && h.y != null && uzaklik(x, y, h.x, h.y) <= TUTAMAK_YAKINLIK);
+    return h ? { c, tutamak: { ti: h.ti, pi: h.pi } } : null;
+  };
   const s = seciliCizim();
-  if (s) {
-    for (const h of tutamakKonumlari(s)) {
-      if (h.x != null && uzaklik(x, y, h.x, h.y) <= YAKINLIK + 2) return { c: s, tutamak: [h.ti, h.pi] };
-    }
-  }
+  const sHit = s && tutamakta(s);
+  if (sHit) return sHit;
   const liste = cizimler();
   for (let k = liste.length - 1; k >= 0; k--) {
-    const c = liste[k];
-    if (cizim.turler[c.tur]?.isabet(c, x, y)) return { c, tutamak: "govde" };
+    const c = liste[k], tur = cizim.turler[c.tur];
+    if (!tur) continue;
+    const hit = tutamakta(c);
+    if (hit) return hit;
+    const i = tur.isabet(c, x, y);
+    if (i) return { c, tutamak: i };
   }
   return null;
+}
+
+// Tutulan yere göre imleç: köşe çapraz ok, kenar yatay ya da dikey ok, gövde dört yönlü ok.
+function imlecSekli(hit) {
+  if (!hit) return "";
+  if (hit.c.kilitli) return "pointer";
+  const h = hit.tutamak;
+  if (h === "govde") return cizim.turler[hit.c.tur].govdeSabit ? "pointer" : "move";
+  if (h.ti == null) return "ns-resize";
+  if (h.pi == null) return "ew-resize";
+  // Köşe: karşı köşeye göre hangi çapraz olduğu (zaman sağa, fiyat yukarı artar)
+  const c = hit.c, dx = c.n[h.ti].t - (c.n[1 - h.ti]?.t ?? 0), dy = c.n[h.pi].p - (c.n[1 - h.pi]?.p ?? 0);
+  return (dx > 0) === (dy > 0) ? "nesw-resize" : "nwse-resize";
 }
 
 function aracSec(ad) {
@@ -335,20 +376,25 @@ kap.addEventListener("pointermove", (e) => {
       const dl = zamandanMantiksal(n.t) - zamandanMantiksal(s.bas.t), dp = n.p - s.bas.p;
       c.n = s.kopya.map((p) => ({ t: mantiksaldanZamana(zamandanMantiksal(p.t) + dl), p: p.p + dp }));
     } else {
-      const [ti, pi] = s.tutamak;
-      c.n[ti].t = n.t;
-      c.n[pi].p = n.p;
+      const { ti, pi } = s.tutamak;
+      if (ti != null) c.n[ti].t = n.t;
+      if (pi != null) c.n[pi].p = n.p;
     }
     cizim.turler[c.tur].surukleSonrasi?.(c);
     yenidenCiz();
     return;
   }
 
-  // İmleç şekli: tutamak üstünde "taşı", çizim üstünde "el"
   if (cizim.arac === "imlec") {
     const hit = isabetBul(x, y);
-    kap.style.cursor = !hit ? "" : hit.c.kilitli ? "pointer" : hit.tutamak === "govde" ? "move" : "grab";
+    kap.style.cursor = imlecSekli(hit);
+    const uzerinde = hit?.c.id ?? null;
+    if (uzerinde !== cizim.uzerinde) { cizim.uzerinde = uzerinde; yenidenCiz(); }
   }
+});
+
+kap.addEventListener("pointerleave", () => {
+  if (cizim.uzerinde && !cizim.surukle) { cizim.uzerinde = null; yenidenCiz(); }
 });
 
 kap.addEventListener("pointerup", (e) => {
