@@ -21,7 +21,7 @@ kalan aşama oradadır: ya tamamlanır ya `git checkout -- .` ile son sağlam h�
 | A8 | Long/Short pozisyon = işlem | ✅ |
 | A9 | Deftere yazma + README + vault notu | ✅ |
 
-**Sıradaki:** B7
+**Sıradaki:** — (Tur 2 bitti; Osman'ın denemesi bekleniyor. İleride: rastgele tarih, trend çizgisi)
 
 ## Tur 2 — Osman'ın ilk kullanım geri bildirimi (2026-09-19)
 
@@ -37,7 +37,7 @@ kutu rahat büyütülüp küçültülsün; Replay tuşu olsun, tarih grafikte t�
 | B4 | Fib ayar penceresi (seviye aç/kapa, değer, renk, ekle/sil, varsayılana dön) | ✅ |
 | B5 | Replay tuşu: normalde tüm veri, tuşla grafikte başlangıç seçimi, çıkış | ✅ |
 | B6 | Çapalı VWAP çizim aracı | ✅ |
-| B7 | README + vault notları | ⏳ |
+| B7 | README + vault notları | ✅ |
 
 Kararlar: açık işlemi silmek = iptal, deftere yazılmaz (kilitlenmişse onay sorulur). Fib
 ayarı global (tüm Fib'ler). Replay kapalıyken bütün veri görünür; pozisyon yalnızca replay'de.
@@ -76,3 +76,19 @@ ayarı global (tüm Fib'ler). Replay kapalıyken bütün veri görünür; pozisy
 - Veri 4 yıla çıktı (15m/1h/4h; Osman'ın isteği). `GUN_ICI_GUN` sabiti. 15m ~140 000 mum,
   6,7–7,9 MB. 15m ve 1h'de tek boşluk: 24.03.2023 12:30–14:00 UTC (Binance işlem durdurması,
   gerçek). `zamandanMantiksal` boşluğa dayanıklı hâle getirildi (oran 1'de kesiliyor).
+
+### Tur 2 notları
+
+- B1: silme tek fonksiyonda (`cizimSil`); tür `silmeOnayi(c)` / `silinince(c)` ekleyebilir.
+  Grafiğe basınca odaktaki input/select `blur()` edilir — Delete'in bazen çalışmamasının sebebi buydu.
+- B2: tutamak = `{ti, pi, t, p}`; ti ya da pi null → tek yönlü (kenar). `isabet` bir tutamak
+  nesnesi de döndürebilir (kenarın her yerinden tutma). Tutamaklar seçmeden de tutulur, hover'da görünür.
+- B3: kutu ekran oranıyla başlar (genişlik %20 görünen mum, stop %8 yükseklik), tıklanan
+  fiyat stop tarafındaysa stop orası. Açık işlemin stop/hedefi `autoscaleInfo` ile ölçeğe dahil;
+  sürüklerken sürükleme başındaki hâl kullanılır (yoksa ölçek tutamağı kovalıyordu).
+- B4: `ayar.fib` (replay ayar deposunda); `FIB_VARSAYILAN` + `fibSeviyeleri()`.
+- B5: `durum.replay` / `durum.secim`. Kapalıyken i = son mum. Seçim `replay.js`'te yakalama
+  evresinde; cizim.js `durum.secim`'de susar. Eski konum kaydında `replay` yoksa açık sayılır.
+  15m bütün veri (140 bin mum) yükleme+çizim ~0,4–0,5 sn (headless).
+- B6: `avwapDegerleri(c)` artımlı birikim, `avwapBellek` (id → birikim); anahtar parite|zd|çapa.
+- Testler: scratchpad'de CDP tabanlı headless Edge betikleri (t1–t7), hepsi geçti.

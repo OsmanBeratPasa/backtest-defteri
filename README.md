@@ -31,24 +31,37 @@ girdiğin işlemleri Edge'de göremezsin.
 
 Defterde sağ üstteki **Replay →** ya da doğrudan `replay.html`.
 
-1. Üstten parite, zaman dilimi (15m, 1h, 4h, 1D) ve başlangıç tarihi seç, **Başla**.
-   15m, 1h ve 4h verisi son 4 yılı kapsar; daha eski bir tarihten bunlara geçilirse replay,
-   verinin başından 300 mum sonrasına alınır ve ekranda uyarı çıkar.
-2. `→` (sağ ok) bir mum açar, `Boşluk` oynatır/durdurur. Grafikte yalnızca o ana kadarki
-   mumlar var. Saatler **UTC** (Türkiye saatinin 3 saat gerisi); Binance verisi ve günlük
-   mum sınırı UTC olduğu için.
-3. İstersen sağ panelden strateji seç (strateji defterde eklenir). Seçmezsen işlem
-   defterde "stratejisiz" olarak durur; defterin filtresinde "Stratejisiz" ile süzülür.
-4. Soldaki araç çubuğundan **Long** ya da **Short**'u seçip grafiğe tıkla. Giriş son mumun
-   kapanışıdır. Stop 1×ATR, hedef 2R'de başlar; seçiliyken tutamaklarından sürükle.
-   Sonraki mum açıldığında seviyeler kilitlenir.
-5. İşlem stop ya da hedefe değince kapanır ve deftere yazılır. Aynı mum ikisine de değdiyse
-   **stop** sayılır. Sağ paneldeki **Şimdi kapat** son kapanıştan elle kapatır.
-6. Açık işlem varken parite, zaman dilimi ve tarih değiştirilemez.
+1. Üstten parite ve zaman dilimini (15m, 1h, 4h, 1D) seç. Replay kapalıyken grafik bütün
+   veriyi gösterir; uzak bir tarihe tarih kutusu ve **Git** ile gidilir.
+2. **Replay**'e bas ve başlamak istediğin mumu grafikte tıkla. O mumun sağı gizlenir.
+   Sürüklemek grafiği kaydırır, yalnızca kıpırdamadan tıklamak seçer; `Esc` vazgeçer.
+3. `→` (sağ ok) bir mum açar, `Boşluk` oynatır/durdurur. **Başlangıç seç** replay içinde
+   geriye başka bir mum seçtirir (ileri gizli olduğu için yalnızca geri). **Bitir** bütün
+   veriye döner. Saatler **UTC** (Türkiye saatinin 3 saat gerisi).
+4. İstersen sağ panelden strateji seç. Seçmezsen işlem defterde "stratejisiz" durur.
+5. Soldan **Long** ya da **Short**'u seç, grafikte **stopu koymak istediğin fiyata** tıkla.
+   Giriş son mumun kapanışı, hedef 2R. Başka yere tıklarsan kutu ekranın ~dörtte biri
+   boyunda başlar. Hedef ve stop çizgisini tutup sürükle, sağ kenardan genişlet ya da sağ
+   paneldeki Stop / Hedef / R:R kutularına yaz. Sonraki mum açılınca seviyeler kilitlenir.
+6. İşlem stop ya da hedefe değince kapanır ve deftere yazılır. Aynı mum ikisine de değdiyse
+   **stop** sayılır. **Şimdi kapat** son kapanıştan elle kapatır.
+7. Açık işlem **silinebilir**: bu iptal demektir, deftere yazılmaz. Seviyeler kilitlendiyse
+   önce sorar. Açık işlem varken parite, zaman dilimi ve replay başlangıcı değişmez.
 
-Çizim araçları: yatay çizgi, dikdörtgen, Fibonacci. Çizimler zamana bağlı ve parite
-başına saklanır; zaman dilimi değişince aynı yerde durur. Tıkla → seç, tutamaktan sürükle,
-`Delete` sil, `Esc` iptal. En alttaki çöp o paritedeki çizimleri siler (açık işlem hariç).
+### Çizim araçları
+
+Yatay çizgi, dikdörtgen, Fibonacci, çapalı VWAP. Çizimler zamana bağlı ve parite başına
+saklanır; zaman dilimi değişince aynı yerde durur.
+
+- **Seçmek / taşımak:** tıkla; içinden tutup sürükle. Fare üstüne gelince tutamaklar görünür.
+- **Boyutlandırmak:** dikdörtgende köşe ya da kenardan (kenarın herhangi bir yerinden) sürükle.
+- **Silmek:** seçiliyken üstte çıkan çubuktaki **Sil**, `Delete`, ya da çizime **sağ tık**.
+  Sol alttaki çöp o paritedeki bütün çizimleri siler (açık işlem hariç).
+- **Fibonacci ayarları:** Fib'e ya da soldaki Fib aracına çift tık, veya çubuktaki
+  **Ayarlar**. Seviyeleri aç/kapa, değer (0,618 ya da 0.618) ve rengini değiştir, seviye
+  ekle/sil; fiyat, dolgu, sağa uzat, ters çevir. Bütün Fib'lere uygulanır, hatırlanır.
+- **Çapalı VWAP:** başlangıç mumuna tıkla. VWAP o mumdan itibaren birikir, sıfırlanmaz.
+  Çapayı tutamaktan sağa-sola sürükleyerek taşı.
 
 Gösterge: VWAP, dönemi Gün / Hafta (pazartesi) / Ay, UTC.
 
@@ -89,8 +102,8 @@ siler. Yedek bu yüzden var.
 | Dosya | İşi |
 | --- | --- |
 | `index.html`, `app.js` | Defter sayfası |
-| `replay.html`, `replay.js` | Replay: grafik, mum ilerletme, VWAP |
-| `cizim.js` | Çizim araçları (yatay çizgi, dikdörtgen, Fibonacci) |
+| `replay.html`, `replay.js` | Replay: grafik, Replay tuşu ve başlangıç seçimi, mum ilerletme, VWAP |
+| `cizim.js` | Çizim araçları (yatay çizgi, dikdörtgen, Fibonacci + ayar penceresi, çapalı VWAP), silme |
 | `pozisyon.js` | Long/Short pozisyon kutusu = işlem, deftere yazma |
 | `ortak.js` | İki sayfanın ortak kodu: depo, R ve maliyet hesabı |
 | `veri_hazirla.py`, `veri/` | Binance'ten mum verisi |
