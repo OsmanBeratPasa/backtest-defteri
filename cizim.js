@@ -390,6 +390,7 @@ function imlecSekli(hit) {
 }
 
 function aracSec(ad) {
+  if (ad !== "imlec") secimIptal();
   cizim.arac = ad;
   cizim.yapim = null;
   grafikEtkilesimi(ad === "imlec");
@@ -404,7 +405,7 @@ cizim.baslaticilar = {};
 kap.addEventListener("pointerdown", (e) => {
   // Menüde ya da tarih kutusunda kalan klavye odağını al; yoksa Delete ve oklar oraya gider.
   if (document.activeElement?.closest?.("input, select, textarea, button")) document.activeElement.blur();
-  if (e.button !== 0 || !durum.mumlar) return;
+  if (e.button !== 0 || !durum.mumlar || durum.secim) return;
   const { x, y } = fareKonumu(e);
   if (!alanIcinde(x)) return;
   const n = noktaBul(x, y);
@@ -457,7 +458,7 @@ function yapimiBitir(n) {
 }
 
 kap.addEventListener("pointermove", (e) => {
-  if (!durum.mumlar) return;
+  if (!durum.mumlar || durum.secim) return;
   const { x, y } = fareKonumu(e);
   const n = noktaBul(x, y);
 
@@ -541,14 +542,14 @@ function cizimSil(c) {
 // Çift tık: türün ayarı varsa (Fibonacci) ayar penceresi açılır.
 kap.addEventListener("dblclick", (e) => {
   const { x, y } = fareKonumu(e);
-  const hit = durum.mumlar && isabetBul(x, y);
+  const hit = durum.mumlar && !durum.secim && isabetBul(x, y);
   if (hit && cizim.turler[hit.c.tur]?.ayarlar) cizim.turler[hit.c.tur].ayarlar(hit.c);
 });
 
 // Sağ tık: altındaki çizimi siler. Çizim yoksa tarayıcının menüsü açılmasın, o kadar.
 kap.addEventListener("contextmenu", (e) => {
   e.preventDefault();
-  if (!durum.mumlar || cizim.yapim || cizim.surukle) return;
+  if (!durum.mumlar || cizim.yapim || cizim.surukle || durum.secim) return;
   const { x, y } = fareKonumu(e);
   const hit = isabetBul(x, y);
   if (hit) cizimSil(hit.c);

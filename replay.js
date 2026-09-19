@@ -1,8 +1,11 @@
 "use strict";
 
 // Replay ekranı. Veri veri/<PARITE>_<ZD>.js dosyalarından gelir (veri_hazirla.py üretir).
-// Temel kural: grafiğe yalnızca açılmış mumlar verilir. durum.i'den sonraki mumlar bellekte
-// durur ama grafiğe hiç gönderilmez; sağa kaydırarak ya da yakınlaştırarak görülemez.
+// İki hâl var:
+//  - Replay kapalı: grafik bütün veriyi gösterir (durum.i = son mum), normal bir grafik gibi.
+//  - Replay açık: grafiğe yalnızca açılmış mumlar verilir. durum.i'den sonraki mumlar bellekte
+//    durur ama grafiğe hiç gönderilmez; sağa kaydırarak ya da yakınlaştırarak görülemez.
+// Replay, "Replay" düğmesine basıp grafikte bir mum tıklanarak başlar (TradingView'deki gibi).
 
 const LWC = LightweightCharts;
 const ZD = { "15m": 900, "1h": 3600, "4h": 14400, "1D": 86400 }; // mum süresi, saniye
@@ -13,7 +16,9 @@ const durum = {
   parite: "BTCUSDT",
   zd: "4h",
   mumlar: null, // seçili parite/zaman diliminin bütün mumları: [zaman, a, y, d, k, hacim]
-  i: -1,        // açılmış son mumun indeksi
+  i: -1,        // açılmış son mumun indeksi (replay kapalıyken verinin son mumu)
+  replay: false, // replay açık mı
+  secim: false,  // "Replay"e basıldı, başlangıç mumu seçiliyor
   zamanlayici: null,
 };
 
@@ -105,8 +110,11 @@ function saatteKonumla(saat) {
   return sonuc;
 }
 
-async function yukleVeKonumla(parite, zd, saat) {
+// saat: replay açıkken replay saati (bu andan önce kapanmış mumlar açılır).
+// merkez: replay kapalıyken ekranın ortasında durması istenen an (parite/zaman dilimi değişince görünüm kaymasın).
+async function yukleVeKonumla(parite, zd, saat, merkez) {
   durdur();
+  secimIptal();
   try {
     durum.mumlar = await veriYukle(parite, zd);
   } catch {
@@ -116,8 +124,20 @@ async function yukleVeKonumla(parite, zd, saat) {
   mesajGoster("");
   durum.parite = parite;
   durum.zd = zd;
+  if (!durum.replay) {
+    durum.i = durum.mumlar.length - 1;
+    goster();
+    const g = gorunenGenislik();
+    const orta = merkez != null ? saatteKonumla(merkez) : durum.i - g / 2 + 15;
+    grafik.timeScale().setVisibleLogicalRange({ from: orta - g / 2, to: orta + g / 2 });
+    tarihSiniri();
+    yay("kurulum");
+    durumYaz();
+    return;
+  }
   durum.i = saat != null ? saatteKonumla(saat) : varsayilanBaslangic();
-  // İstenen an verinin başından önceyse (ör. 15m yalnızca son 1 yılı kapsıyor), ilk muma
+  if (saat != null && durum.i >= durum.mumlar.length - 1) durum.i = durum.mumlar.length - 2; // en az bir mum ilerisi kalsın
+  // İstenen an verinin başından önceyse (ör. 15m yalnızca son 4 yılı kapsıyor), ilk muma
   // konsaydı solunda hiç geçmiş olmazdı ve grafik tek mumla boş görünürdü. Bu yüzden
   // verinin başından GECMIS_MUM kadar sonrasına konur.
   const ilkKapanis = durum.mumlar[0][0] + ZD[zd];
@@ -127,17 +147,126 @@ async function yukleVeKonumla(parite, zd, saat) {
       `Replay, öncesinde ${GECMIS_MUM} mum geçmiş olsun diye ${zamanYaz(durum.mumlar[durum.i][0])} tarihine alındı.`, "warning");
   }
   goster();
-  grafik.timeScale().setVisibleLogicalRange({ from: durum.i - 150, to: durum.i + 15 });
+  sagaYasla();
   tarihSiniri();
   yay("kurulum");
   durumYaz();
 }
 
+// Ekranda görünen mum sayısı; yakınlaştırma düzeyi korunsun diye (ilk açılışta 165).
+function gorunenGenislik() {
+  const r = grafik.timeScale().getVisibleLogicalRange();
+  return r && isFinite(r.to - r.from) && r.to - r.from > 10 ? r.to - r.from : 165;
+}
+// Son açık mum sağda, önünde 15 mumluk boşluk kalacak biçimde görünüm.
+function sagaYasla() {
+  const g = gorunenGenislik();
+  grafik.timeScale().setVisibleLogicalRange({ from: durum.i + 15 - g, to: durum.i + 15 });
+}
+
 // İlk açılışta, geçmişi görülebilecek kadar geride bir nokta: verinin ortası.
 const varsayilanBaslangic = () => Math.min(durum.mumlar.length - 1, Math.max(300, Math.floor(durum.mumlar.length / 2)));
 
+// ─── Replay'i başlatma ve bitirme ────────────────────────────────────────────
+// "Replay"e basınca seçim başlar: fare grafikte gezdikçe o mumun sağı karartılır, tıklanan mum
+// replay'in son açık mumu olur. Sürükleyince grafik yine kayar; yalnızca kıpırdamadan tıklama seçer.
+const secimDurumu = { l: null, basX: 0, basY: 0 };
+
+function replaySec() {
+  if (!durum.mumlar || engelVar()) return;
+  durdur();
+  aracSec("imlec"); // yarım kalmış çizim aracı, replay başlayınca ilk tıklamayı yutmasın
+  durum.secim = true;
+  secimDurumu.l = null;
+  $("#grafik").style.cursor = "col-resize";
+  $("#replay-sec").classList.add("btn-active");
+  bildir("Replay'in başlayacağı mumu grafikte tıkla. Vazgeçmek için Esc.", "info");
+}
+
+function secimIptal() {
+  if (!durum.secim) return;
+  durum.secim = false;
+  secimDurumu.l = null;
+  $("#grafik").style.cursor = "";
+  $("#replay-sec").classList.remove("btn-active");
+  secimKatmani.guncelle();
+}
+
+function replayBaslat(l) {
+  const son = durum.mumlar.length - 1;
+  // En az birkaç mum geçmiş (göstergeler için) ve en az bir mum gelecek (ilerlemek için) kalmalı.
+  const i = Math.max(Math.min(20, son), Math.min(son - 1, Math.round(l)));
+  secimIptal();
+  durum.replay = true;
+  durum.i = i;
+  goster();
+  sagaYasla();
+  tarihSiniri();
+  yay("kurulum");
+  durumYaz();
+}
+
+function replayBitir() {
+  if (engelVar()) return;
+  durdur();
+  const saat = durum.mumlar[durum.i][0];
+  durum.replay = false;
+  yukleVeKonumla(durum.parite, durum.zd, null, saat);
+}
+
+// Seçim sırasında çizim araçları devre dışı (cizim.js durum.secim'e bakar); bu dinleyiciler yakalama
+// evresinde çalışır, grafiğin kendi kaydırması ise bozulmaz.
+$("#grafik").addEventListener("pointermove", (e) => {
+  if (!durum.secim) return;
+  const r = $("#grafik").getBoundingClientRect();
+  const l = grafik.timeScale().coordinateToLogical(e.clientX - r.left);
+  secimDurumu.l = l == null ? null : Math.max(0, Math.min(durum.i, Math.round(l)));
+  secimKatmani.guncelle();
+}, true);
+$("#grafik").addEventListener("pointerdown", (e) => {
+  if (durum.secim) { secimDurumu.basX = e.clientX; secimDurumu.basY = e.clientY; }
+}, true);
+$("#grafik").addEventListener("pointerup", (e) => {
+  if (!durum.secim || e.button !== 0 || secimDurumu.l == null) return;
+  if (Math.hypot(e.clientX - secimDurumu.basX, e.clientY - secimDurumu.basY) > 5) return; // sürükleme
+  replayBaslat(secimDurumu.l);
+}, true);
+$("#grafik").addEventListener("pointerleave", () => {
+  if (durum.secim) { secimDurumu.l = null; secimKatmani.guncelle(); }
+});
+
+// Seçim görseli: seçilecek mumda dikey çizgi, sağındaki her şey karartılmış.
+const secimKatmani = {
+  guncelle: () => {},
+  attached({ requestUpdate }) { this.guncelle = requestUpdate; },
+  detached() {},
+  updateAllViews() {},
+  paneViews() {
+    return [{
+      zOrder: () => "top",
+      renderer: () => ({
+        draw: (hedef) => hedef.useMediaCoordinateSpace(({ context: ctx, mediaSize }) => {
+          if (!durum.secim || secimDurumu.l == null) return;
+          const ts = grafik.timeScale();
+          const x = ts.logicalToCoordinate(secimDurumu.l);
+          if (x == null) return;
+          const yarim = (ts.logicalToCoordinate(secimDurumu.l + 1) - x) / 2 || 0;
+          ctx.globalAlpha = 0.6;
+          ctx.fillStyle = renkler().zemin;
+          ctx.fillRect(x + yarim, 0, mediaSize.width - x - yarim, mediaSize.height);
+          ctx.globalAlpha = 1;
+          ctx.strokeStyle = "#2962ff"; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(x + yarim, 0); ctx.lineTo(x + yarim, mediaSize.height); ctx.stroke();
+        }),
+      }),
+    }];
+  },
+};
+mumSerisi.attachPrimitive(secimKatmani);
+
 // ─── Oynatma ─────────────────────────────────────────────────────────────────
 function ilerle() {
+  if (!durum.replay) return bildir("Önce Replay'e bas ve başlangıç mumunu seç.", "info");
   if (durum.i >= durum.mumlar.length - 1) {
     durdur();
     bildir("Verinin sonuna gelindi.", "info");
@@ -152,6 +281,7 @@ function ilerle() {
 }
 
 function oynat() {
+  if (!durum.replay) return bildir("Önce Replay'e bas ve başlangıç mumunu seç.", "info");
   durdur();
   durum.zamanlayici = setInterval(ilerle, Number($("#hiz").value));
   $("#oynat").textContent = "⏸︎ Durdur";
@@ -174,12 +304,17 @@ function zamanYaz(sn) {
 
 function durumYaz() {
   if (!durum.mumlar) return;
-  $("#anlik-zaman").textContent = zamanYaz(durum.mumlar[durum.i][0]);
+  $("#anlik-zaman").textContent = durum.replay ? zamanYaz(durum.mumlar[durum.i][0]) : "Replay kapalı";
   $("#kalan").textContent = `UTC · ${durum.parite.replace(/USDT$/, "")} ${durum.zd}`;
+  $("#replay-sec").querySelector("span").textContent = durum.replay ? "Başlangıç seç" : "Replay";
+  $("#replay-sec").classList.toggle("btn-primary", !durum.replay);
+  $("#replay-sec").classList.toggle("btn-ghost", durum.replay);
+  $("#replay-kontrol").classList.toggle("hidden", !durum.replay);
+  $("#replay-kontrol").classList.toggle("flex", durum.replay);
   document.querySelectorAll("#zd-secici input").forEach((el) => (el.checked = el.value === durum.zd));
   $("#parite").value = durum.parite;
   try {
-    localStorage.setItem(KONUM_ANAHTARI, JSON.stringify({ parite: durum.parite, zd: durum.zd, saat: replaySaati() }));
+    localStorage.setItem(KONUM_ANAHTARI, JSON.stringify({ parite: durum.parite, zd: durum.zd, replay: durum.replay, saat: replaySaati() }));
   } catch { /* konum hatırlanamazsa sorun değil */ }
 }
 
@@ -202,25 +337,43 @@ $("#parite").innerHTML = VARSAYILAN_PARITELER.map((p) => `<option value="${p}">$
 $("#zd-secici").innerHTML = Object.keys(ZD).map((z) =>
   `<input class="join-item btn btn-sm" type="radio" name="zd" value="${z}" aria-label="${z}">`).join("");
 
-// Parite ya da zaman dilimi değişince replay saati korunur.
-$("#parite").addEventListener("change", (e) => { if (!engelVar()) yukleVeKonumla(e.target.value, durum.zd, replaySaati()); });
-$("#zd-secici").addEventListener("change", (e) => { if (!engelVar()) yukleVeKonumla(durum.parite, e.target.value, replaySaati()); });
+// Ekranın ortasındaki an: replay kapalıyken parite/zaman dilimi değişince görünüm buraya döner.
+function ekranOrtasi() {
+  const r = grafik.timeScale().getVisibleLogicalRange();
+  if (!r) return null;
+  const l = Math.max(0, Math.min(durum.i, Math.round((r.from + r.to) / 2)));
+  return durum.mumlar[l][0];
+}
 
-$("#basla").addEventListener("click", () => {
+// Parite ya da zaman dilimi değişince replay'de replay saati, değilse ekranın ortası korunur.
+function degistir(parite, zd) {
+  if (engelVar()) return durumYaz();
+  yukleVeKonumla(parite, zd, durum.replay ? replaySaati() : null, durum.replay ? null : ekranOrtasi());
+}
+$("#parite").addEventListener("change", (e) => degistir(e.target.value, durum.zd));
+$("#zd-secici").addEventListener("change", (e) => degistir(durum.parite, e.target.value));
+
+// Tarihe git: grafiği o güne kaydırır. Replay açıkken yalnızca geriye; ileri gizli.
+$("#git").addEventListener("click", () => {
   const v = $("#baslangic").value;
-  if (!v) return bildir("Bir başlangıç tarihi seç.", "warning");
-  if (engelVar()) return;
-  // Seçilen günün UTC 00:00'ı: o günden önce kapanmış mumlar açılır, gün kendisi replay'de gelir.
-  yukleVeKonumla(durum.parite, durum.zd, Date.parse(v + "T00:00:00Z") / 1000);
+  if (!v) return bildir("Bir tarih seç.", "warning");
+  const saat = Date.parse(v + "T00:00:00Z") / 1000;
+  if (durum.replay && saat > durum.mumlar[durum.i][0]) return bildir("Replay'de ileriye gidilemez; o kısım henüz açılmadı.", "warning");
+  const hedef = saat < durum.mumlar[0][0] + ZD[durum.zd] ? 0 : saatteKonumla(saat);
+  const g = gorunenGenislik();
+  grafik.timeScale().setVisibleLogicalRange({ from: hedef - g / 2, to: hedef + g / 2 });
 });
 
+$("#replay-sec").addEventListener("click", () => (durum.secim ? secimIptal() : replaySec()));
+$("#replay-bitir").addEventListener("click", replayBitir);
 $("#oynat").addEventListener("click", oynatDurdur);
 $("#sonraki").addEventListener("click", () => { durdur(); ilerle(); });
 $("#hiz").addEventListener("change", () => { if (durum.zamanlayici) oynat(); });
 
 document.addEventListener("keydown", (e) => {
   if (e.target.closest?.("input, select, textarea")) return;
-  if (e.key === "ArrowRight") { e.preventDefault(); durdur(); ilerle(); }
+  if (e.key === "Escape" && durum.secim) secimIptal();
+  else if (e.key === "ArrowRight") { e.preventDefault(); durdur(); ilerle(); }
   else if (e.key === " ") { e.preventDefault(); oynatDurdur(); }
 });
 
@@ -308,9 +461,13 @@ $("#vwap-capa").addEventListener("change", (e) => {
 
 // ─── Başlat ──────────────────────────────────────────────────────────────────
 temaUygula();
+// Kaldığı yerden: replay açıksa aynı replay saatine döner. Eski sürümün kaydında "replay" alanı
+// yok; o sürüm hep replay'deydi, o yüzden yoksa açık sayılır (yarım kalmış bir işlem kaybolmasın).
 (function () {
   let k = null;
   try { k = JSON.parse(localStorage.getItem(KONUM_ANAHTARI)); } catch { /* ilk açılış */ }
-  if (k && ZD[k.zd] && VARSAYILAN_PARITELER.includes(k.parite)) yukleVeKonumla(k.parite, k.zd, k.saat);
-  else yukleVeKonumla(durum.parite, durum.zd, null);
+  if (k && ZD[k.zd] && VARSAYILAN_PARITELER.includes(k.parite)) {
+    durum.replay = k.replay !== false;
+    yukleVeKonumla(k.parite, k.zd, durum.replay ? k.saat : null);
+  } else yukleVeKonumla(durum.parite, durum.zd, null);
 })();

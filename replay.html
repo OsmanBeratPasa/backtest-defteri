@@ -36,22 +36,30 @@
     <select id="parite" class="select select-sm w-32"></select>
     <div id="zd-secici" class="join"></div>
 
-    <div class="flex items-center gap-1">
+    <div class="flex items-center gap-1" title="Grafiği bu tarihe kaydırır">
       <input id="baslangic" type="date" class="input input-sm w-40">
-      <button id="basla" class="btn btn-sm btn-outline">Başla</button>
+      <button id="git" class="btn btn-sm btn-ghost">Git</button>
     </div>
 
     <div class="h-6 w-px bg-base-300"></div>
 
-    <div class="join">
-      <button id="oynat" class="btn btn-sm join-item w-24" title="Boşluk">▶&#xFE0E; Oynat</button>
-      <button id="sonraki" class="btn btn-sm join-item" title="Sağ ok">Sonraki mum ›</button>
+    <!-- Replay kapalıyken yalnızca "Replay"; açıkken oynatma düğmeleri -->
+    <button id="replay-sec" class="btn btn-sm btn-primary" title="Grafikte başlangıç mumunu seç">
+      <svg viewBox="0 0 20 20" class="size-4"><path d="M4 4v12M7 10l9-6v12z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+      <span>Replay</span>
+    </button>
+    <div id="replay-kontrol" class="hidden items-center gap-2">
+      <div class="join">
+        <button id="oynat" class="btn btn-sm join-item w-24" title="Boşluk">▶&#xFE0E; Oynat</button>
+        <button id="sonraki" class="btn btn-sm join-item" title="Sağ ok">Sonraki mum ›</button>
+      </div>
+      <select id="hiz" class="select select-sm w-28" title="Oynatma hızı">
+        <option value="1000">Yavaş</option>
+        <option value="400" selected>Orta</option>
+        <option value="120">Hızlı</option>
+      </select>
+      <button id="replay-bitir" class="btn btn-sm btn-ghost" title="Replay'den çık, bütün veriyi göster">■ Bitir</button>
     </div>
-    <select id="hiz" class="select select-sm w-28" title="Oynatma hızı">
-      <option value="1000">Yavaş</option>
-      <option value="400" selected>Orta</option>
-      <option value="120">Hızlı</option>
-    </select>
 
     <div class="ml-auto text-right text-xs leading-tight text-base-content/60 tabular-nums">
       <div id="anlik-zaman" class="text-sm font-medium text-base-content">—</div>
@@ -100,9 +108,9 @@
       <section>
         <h2 class="mb-2 text-sm font-semibold">Nasıl kullanılır</h2>
         <p class="text-sm leading-relaxed text-base-content/70">
-          Parite, zaman dilimi ve başlangıç tarihini seçip <b>Başla</b>'ya bas.
-          <kbd class="kbd kbd-xs">→</kbd> bir mum açar, <kbd class="kbd kbd-xs">Boşluk</kbd> oynatır ya da durdurur.
-          Grafikte yalnızca o ana kadarki mumlar var; geleceği görmek mümkün değil.
+          <b>Replay</b>'e bas ve başlamak istediğin mumu grafikte tıkla; sonraki mumlar gizlenir.
+          <kbd class="kbd kbd-xs">→</kbd> bir mum açar, <kbd class="kbd kbd-xs">Boşluk</kbd> oynatır ya da durdurur,
+          <b>Bitir</b> bütün veriye döner. Uzak bir tarihe tarih kutusu ve <b>Git</b> ile gidilir.
         </p>
       </section>
     </aside>

@@ -156,6 +156,7 @@ function etiket(ctx, x, y, yazi, renk, konum) {
 // Giriş her zaman son kapanış. Tıklanan fiyat girişin stop tarafındaysa stop oraya konur
 // (long'da girişin altı, short'ta üstü); hedef 2R. Başka yere tıklanırsa ekrana göre başlar.
 function pozisyonAc(tur, tiklanan) {
+  if (!durum.replay) return bildir("İşlem yalnızca replay'de açılır: önce Replay'e bas ve başlangıç mumunu seç.", "warning");
   if (acikPozisyon()) return bildir("Zaten açık bir işlem var. Önce onu kapat.", "warning");
   if (durum.i >= durum.mumlar.length - 1) return bildir("Verinin sonundasın; işlem açılamaz.", "warning");
 
@@ -353,7 +354,7 @@ $("#islem-kutusu").addEventListener("click", (e) => {
 
 // Açık işlem varken parite, zaman dilimi ve başlangıç değişmez: yeni dilimin ilk mumu girişten
 // önceki fiyatları içerebilir ve stop/hedef kontrolü yanlış mumlara bakar.
-engeller.push(() => (durum.mumlar && acikPozisyon() ? "Açık işlem varken parite, zaman dilimi ya da tarih değiştirilemez. Önce işlemi kapat." : null));
+engeller.push(() => (durum.mumlar && acikPozisyon() ? "Açık işlem varken parite, zaman dilimi ya da replay başlangıcı değiştirilemez. Önce işlemi kapat ya da iptal et." : null));
 
 dinleyiciler.kurulum.push(panel);
 stratejileriDoldur();
