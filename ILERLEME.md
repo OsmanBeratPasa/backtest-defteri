@@ -21,7 +21,26 @@ kalan aşama oradadır: ya tamamlanır ya `git checkout -- .` ile son sağlam h�
 | A8 | Long/Short pozisyon = işlem | ✅ |
 | A9 | Deftere yazma + README + vault notu | ✅ |
 
-**Sıradaki:** — (bitti; ileride: rastgele tarih, trend çizgisi)
+**Sıradaki:** B1
+
+## Tur 2 — Osman'ın ilk kullanım geri bildirimi (2026-09-19)
+
+İstekler: Fib seviyeleri elle düzenlenebilsin; çizimler rahat silinsin (açık Long/Short dahil);
+kutu rahat büyütülüp küçültülsün; Replay tuşu olsun, tarih grafikte tıklanarak seçilsin;
+çapalı VWAP; Long/Short daha kullanışlı olsun, küçük başlamasın.
+
+| # | Aşama | Durum |
+| --- | --- | --- |
+| B1 | Silme: seçili çizim çubuğu (çöp), sağ tık, odak düzeltmesi, açık işlem silinebilir (= iptal) | ⏳ |
+| B2 | Tutamak sistemi: kenardan boyutlandırma, 8 tutamaklı kutu, büyük tutamak, imleç şekilleri | ⏳ |
+| B3 | Long/Short: ekran boyutuna göre başlar, stop/hedef çizgisinden ve sağ kenardan sürükleme, panelde sayı girişi | ⏳ |
+| B4 | Fib ayar penceresi (seviye aç/kapa, değer, renk, ekle/sil, varsayılana dön) | ⏳ |
+| B5 | Replay tuşu: normalde tüm veri, tuşla grafikte başlangıç seçimi, çıkış | ⏳ |
+| B6 | Çapalı VWAP çizim aracı | ⏳ |
+| B7 | README + vault notları | ⏳ |
+
+Kararlar: açık işlemi silmek = iptal, deftere yazılmaz (kilitlenmişse onay sorulur). Fib
+ayarı global (tüm Fib'ler). Replay kapalıyken bütün veri görünür; pozisyon yalnızca replay'de.
 
 ## Notlar
 
