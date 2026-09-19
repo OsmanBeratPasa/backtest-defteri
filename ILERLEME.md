@@ -11,7 +11,7 @@ kalan aşama oradadır: ya tamamlanır ya `git checkout -- .` ile son sağlam h�
 | # | Aşama | Durum |
 | --- | --- | --- |
 | A0 | Git + ILERLEME.md | ✅ |
-| A1 | Veri betiği | ⏳ |
+| A1 | Veri betiği | ✅ |
 | A2 | ortak.js ayrımı | ⏳ |
 | A3 | Replay grafiği | ⏳ |
 | A4 | VWAP | ⏳ |
@@ -21,8 +21,10 @@ kalan aşama oradadır: ya tamamlanır ya `git checkout -- .` ile son sağlam h�
 | A8 | Long/Short pozisyon = işlem | ⏳ |
 | A9 | Deftere yazma + README + vault notu | ⏳ |
 
-**Sıradaki:** A1
+**Sıradaki:** A2
 
 ## Notlar
 
-(Yarım kalan detaylar ve alınan küçük kararlar buraya.)
+- A1: veri `data-api.binance.vision`'dan. 12 dosya, boşluk 0, toplam ~11 MB. Format:
+  `window.VERI["BTCUSDT_4h"] = [[zaman_sn, açılış, yüksek, düşük, kapanış, hacim], …]`.
+  `veri/` git dışında; yeniden üretmek için `python veri_hazirla.py`.
