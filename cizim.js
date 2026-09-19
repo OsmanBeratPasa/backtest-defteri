@@ -1,6 +1,6 @@
 "use strict";
 
-// Çizim araçları: yatay çizgi, dikdörtgen, Fibonacci. (Long/Short pozisyon kutusu pozisyon.js'te.)
+// Çizim araçları: yatay çizgi, dikdörtgen, Fibonacci, çapalı VWAP. (Long/Short pozisyon kutusu pozisyon.js'te.)
 //
 // Çizimler mum numarasına değil ZAMANA ve FİYATA bağlanır. Böylece 4h'te çizilen bir kutu
 // 15m'ye ya da 1D'ye geçince de aynı yerde durur (TradingView'deki gibi). Çizimler parite
@@ -192,6 +192,83 @@ cizim.turler.fib = {
     const icinde = x >= Math.min(x1, x2) - YAKINLIK && x <= Math.max(x1, x2) + YAKINLIK &&
                    y >= Math.min(...ys) - YAKINLIK && y <= Math.max(...ys) + YAKINLIK;
     return icinde ? "govde" : null;
+  },
+};
+
+// ─── Çapalı VWAP ─────────────────────────────────────────────────────────────
+// Tıklanan mumdan (çapa) başlayan VWAP: Σ(tipik × hacim) / Σ hacim, tipik = (y + d + k) / 3.
+// Oturum VWAP'ından farkı sıfırlanmaması: "şu dipten/kırılımdan beri alanların ortalama maliyeti".
+// Yalnızca açılmış mumlar kullanılır; çapa henüz açılmamış bir mumdaysa çizgi hiç çizilmez.
+// Çapa zamana bağlı (c.n[0].t); zaman dilimi değişince o anı içeren mumdan yeniden hesaplanır.
+const AVWAP_RENK = "#ff9800";
+// Her yeni mumda baştan hesaplamamak için birikim saklanır. Çapa, parite, zaman dilimi değişirse
+// ya da replay geriye alınırsa (son > durum.i) baştan kurulur.
+const avwapBellek = new Map();
+function avwapDegerleri(c) {
+  const m = durum.mumlar;
+  const bas = Math.max(0, Math.floor(zamandanMantiksal(c.n[0].t) + 1e-9));
+  if (bas > durum.i) return null;
+  const anahtar = `${durum.parite}|${durum.zd}|${bas}`;
+  let o = avwapBellek.get(c.id);
+  if (!o || o.anahtar !== anahtar || o.son > durum.i) {
+    o = { anahtar, bas, son: bas - 1, pv: 0, v: 0, degerler: [] };
+    avwapBellek.set(c.id, o);
+  }
+  for (let j = o.son + 1; j <= durum.i; j++) {
+    const tipik = (m[j][2] + m[j][3] + m[j][4]) / 3;
+    o.pv += tipik * m[j][5];
+    o.v += m[j][5];
+    o.degerler.push(o.v > 0 ? o.pv / o.v : tipik);
+  }
+  o.son = durum.i;
+  return o;
+}
+
+cizim.turler.avwap = {
+  tek: true,
+  // Tek tutamak: çapa mumunda. Yalnızca zamanı taşır (fiyat hesaptan gelir).
+  tutamaklar(c) {
+    const o = avwapDegerleri(c);
+    return o ? [{ ti: 0, pi: null, t: durum.mumlar[o.bas][0], p: o.degerler[0] }] : [];
+  },
+  ciz(ctx, c, boyut, secili) {
+    const o = avwapDegerleri(c);
+    const r = grafik.timeScale().getVisibleLogicalRange();
+    if (!o || !r) return;
+    const ts = grafik.timeScale();
+    const bas = Math.max(o.bas, Math.floor(r.from) - 1), bit = Math.min(o.son, Math.ceil(r.to) + 1);
+    ctx.strokeStyle = AVWAP_RENK;
+    ctx.lineWidth = secili ? 2.5 : 2;
+    ctx.beginPath();
+    let ilk = true;
+    for (let j = bas; j <= bit; j++) {
+      const x = ts.logicalToCoordinate(j), y = yHesapla(o.degerler[j - o.bas]);
+      if (x == null || y == null) continue;
+      if (ilk) { ctx.moveTo(x, y); ilk = false; } else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    // Çapada küçük bir işaret ve ad
+    const xa = ts.logicalToCoordinate(o.bas), ya = yHesapla(o.degerler[0]);
+    if (xa != null && ya != null) {
+      ctx.fillStyle = AVWAP_RENK;
+      ctx.beginPath(); ctx.arc(xa, ya, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.font = "11px system-ui, sans-serif"; ctx.textBaseline = "bottom";
+      ctx.fillText("AVWAP", xa + 6, ya - 4);
+    }
+  },
+  isabet(c, x, y) {
+    const o = avwapDegerleri(c);
+    const l = grafik.timeScale().coordinateToLogical(x);
+    if (!o || l == null) return null;
+    const j = Math.round(l);
+    if (j < o.bas || j > o.son) return null;
+    const yy = yHesapla(o.degerler[j - o.bas]);
+    return yy != null && Math.abs(y - yy) <= YAKINLIK ? "govde" : null;
+  },
+  silinince: (c) => avwapBellek.delete(c.id),
+  eksen(c) {
+    const o = avwapDegerleri(c);
+    return o ? { p: o.degerler[o.degerler.length - 1], renk: AVWAP_RENK } : null;
   },
 };
 
@@ -593,9 +670,11 @@ const IKON = {
   long: '<path d="M3 10h14" stroke="currentColor" stroke-width="1.5"/><rect x="3" y="3" width="14" height="7" fill="#089981" opacity=".55"/><rect x="3" y="10" width="14" height="5" fill="#f23645" opacity=".55"/>',
   short: '<path d="M3 10h14" stroke="currentColor" stroke-width="1.5"/><rect x="3" y="10" width="14" height="7" fill="#089981" opacity=".55"/><rect x="3" y="5" width="14" height="5" fill="#f23645" opacity=".55"/>',
   sil: '<path d="M5 6h10M8 6V4.5h4V6M6.5 6l.7 10h5.6l.7-10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>',
+  avwap: '<path d="M3 15c3-1 4-6 7-6s4 3 7 1" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 12v5M1.5 17h3" stroke="currentColor" stroke-width="1.4"/>',
 };
 const ARACLAR = [
   ["imlec", "İmleç (Esc)"], ["yatay", "Yatay çizgi"], ["kutu", "Dikdörtgen"], ["fib", "Fibonacci düzeltme (çift tık: ayarlar)"],
+  ["avwap", "Çapalı VWAP: başlangıç mumuna tıkla"],
   ["ayrac"], ["long", "Long pozisyon"], ["short", "Short pozisyon"],
 ];
 const ikonSvg = (ad) => `<svg viewBox="0 0 20 20" class="size-5">${IKON[ad]}</svg>`;
