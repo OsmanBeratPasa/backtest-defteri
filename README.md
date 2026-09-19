@@ -1,9 +1,15 @@
 # Backtest Defteri
 
-TradingView Bar Replay'de elle yapılan backtest işlemlerini strateji ve parite bazında
-kaydeden, R'yi ve maliyeti kendisi hesaplayan küçük, çevrimdışı bir web uygulaması.
+Elle yapılan backtest işlemlerini strateji ve parite bazında kaydeden, R'yi ve maliyeti
+kendisi hesaplayan küçük, çevrimdışı bir web uygulaması. İki sayfası var:
 
-Plan ve gerekçeler: HeyyoOS vault'unda `🏰 300-Projects/backtest-defteri/Plan.md`
+- **Defter** (`index.html`): işlemler, istatistik, parite karşılaştırması, birikimli R.
+- **Replay** (`replay.html`): TradingView Bar Replay'in yerini tutan ekran. Geçmiş bir
+  tarihten mum mum ilerlenir, çizim yapılır, Long/Short pozisyon kutusuyla işlem açılır;
+  işlem stop ya da hedefe değince kapanır ve deftere kendiliğinden yazılır.
+
+Plan ve gerekçeler: HeyyoOS vault'unda `🏰 300-Projects/backtest-defteri/Plan.md` ve
+`Replay Plan.md`.
 
 ## Açmak
 
@@ -20,6 +26,41 @@ girdiğin işlemleri Edge'de göremezsin.
    `0.0325`. R ve maliyet, formun ortasındaki kutuda anında hesaplanır.
 3. Üstteki strateji seçici ve parite sekmeleri her şeyi süzer. Parite tablosunda bir
    satıra tıklamak da o pariteyi seçer; aynı sekmeye ikinci tıklama filtreyi kaldırır.
+
+## Replay
+
+Defterde sağ üstteki **Replay →** ya da doğrudan `replay.html`.
+
+1. Üstten parite, zaman dilimi (15m, 1h, 4h, 1D) ve başlangıç tarihi seç, **Başla**.
+2. `→` (sağ ok) bir mum açar, `Boşluk` oynatır/durdurur. Grafikte yalnızca o ana kadarki
+   mumlar var. Saatler **UTC** (Türkiye saatinin 3 saat gerisi); Binance verisi ve günlük
+   mum sınırı UTC olduğu için.
+3. Sağ panelden stratejiyi seç (strateji defterde eklenir).
+4. Soldaki araç çubuğundan **Long** ya da **Short**'u seçip grafiğe tıkla. Giriş son mumun
+   kapanışıdır. Stop 1×ATR, hedef 2R'de başlar; seçiliyken tutamaklarından sürükle.
+   Sonraki mum açıldığında seviyeler kilitlenir.
+5. İşlem stop ya da hedefe değince kapanır ve deftere yazılır. Aynı mum ikisine de değdiyse
+   **stop** sayılır. Sağ paneldeki **Şimdi kapat** son kapanıştan elle kapatır.
+6. Açık işlem varken parite, zaman dilimi ve tarih değiştirilemez.
+
+Çizim araçları: yatay çizgi, dikdörtgen, Fibonacci. Çizimler zamana bağlı ve parite
+başına saklanır; zaman dilimi değişince aynı yerde durur. Tıkla → seç, tutamaktan sürükle,
+`Delete` sil, `Esc` iptal. En alttaki çöp o paritedeki çizimleri siler (açık işlem hariç).
+
+Gösterge: VWAP, dönemi Gün / Hafta (pazartesi) / Ay, UTC.
+
+### Veriyi güncellemek
+
+Veri `veri/` klasöründe, Binance'in herkese açık geçmişinden. Güncellemek için PowerShell'i
+aç, proje klasörüne gir ve betiği çalıştır:
+
+```powershell
+cd "$env:USERPROFILE\OneDrive\Desktop\projeleracktest-defteri"
+python veri_hazirla.py
+```
+
+Beklenen: 12 satır, her biri mum sayısı, tarih aralığı ve `boşluk: 0`. 15m son 1 yıl, 1h ve
+4h son 3 yıl, 1D tüm geçmiş.
 
 ## Hesap
 
@@ -42,7 +83,12 @@ siler. Yedek bu yüzden var.
 
 | Dosya | İşi |
 | --- | --- |
-| `index.html` | Sayfa: form, tablolar, grafik |
-| `app.js` | Veri, R hesabı, istatistik, grafik, yedekleme |
+| `index.html`, `app.js` | Defter sayfası |
+| `replay.html`, `replay.js` | Replay: grafik, mum ilerletme, VWAP |
+| `cizim.js` | Çizim araçları (yatay çizgi, dikdörtgen, Fibonacci) |
+| `pozisyon.js` | Long/Short pozisyon kutusu = işlem, deftere yazma |
+| `ortak.js` | İki sayfanın ortak kodu: depo, R ve maliyet hesabı |
+| `veri_hazirla.py`, `veri/` | Binance'ten mum verisi |
+| `vendor/lightweight-charts.js` | TradingView Lightweight Charts 5.2 (Apache 2.0, yerel kopya) |
 | `vendor/tailwind.js` | Tailwind CSS 4.3 tarayıcı sürümü (yerel kopya) |
 | `vendor/daisyui.css` | DaisyUI 5.7 bileşenleri (yerel kopya) |

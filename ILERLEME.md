@@ -19,9 +19,9 @@ kalan aşama oradadır: ya tamamlanır ya `git checkout -- .` ile son sağlam h�
 | A6 | Dikdörtgen | ✅ |
 | A7 | Fibonacci | ✅ |
 | A8 | Long/Short pozisyon = işlem | ✅ |
-| A9 | Deftere yazma + README + vault notu | ⏳ |
+| A9 | Deftere yazma + README + vault notu | ✅ |
 
-**Sıradaki:** A9
+**Sıradaki:** — (bitti; ileride: rastgele tarih, trend çizgisi)
 
 ## Notlar
 
