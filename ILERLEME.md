@@ -14,14 +14,14 @@ kalan aşama oradadır: ya tamamlanır ya `git checkout -- .` ile son sağlam h�
 | A1 | Veri betiği | ✅ |
 | A2 | ortak.js ayrımı | ✅ |
 | A3 | Replay grafiği | ✅ |
-| A4 | VWAP | ⏳ |
+| A4 | VWAP | ✅ |
 | A5 | Çizim altyapısı + yatay çizgi | ⏳ |
 | A6 | Dikdörtgen | ⏳ |
 | A7 | Fibonacci | ⏳ |
 | A8 | Long/Short pozisyon = işlem | ⏳ |
 | A9 | Deftere yazma + README + vault notu | ⏳ |
 
-**Sıradaki:** A4
+**Sıradaki:** A5
 
 ## Notlar
 
@@ -34,3 +34,6 @@ kalan aşama oradadır: ya tamamlanır ya `git checkout -- .` ile son sağlam h�
   Yeni mumda `yay("mum")`, grafik yeniden kurulunca `yay("kurulum")` çağrılıyor;
   A4–A8 kendilerini `dinleyiciler.mum/kurulum` dizilerine ekleyecek.
   Test: headless Edge, `--user-data-dir` scratchpad'e verilerek (gerçek profile dokunmadan).
+- A4: VWAP tipik fiyat (y+d+k)/3, dönem Gün/Hafta(pazartesi)/Ay UTC; 1D varsayılanı Ay.
+  Çapa seçimi zaman dilimi başına `backtest-replay-ayar` anahtarında. Dönem başındaki
+  nokta saydam renkli → dönemler arası çizgi kopuk. Artımlı hesap = baştan hesap (test).

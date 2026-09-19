@@ -210,6 +210,88 @@ document.addEventListener("keydown", (e) => {
   else if (e.key === " ") { e.preventDefault(); oynatDurdur(); }
 });
 
+// ─── VWAP ────────────────────────────────────────────────────────────────────
+// Hacim ağırlıklı ortalama fiyat. Her mumun tipik fiyatı (y + d + k) / 3, hacmiyle
+// ağırlıklandırılıp dönem başından itibaren biriktirilir: VWAP = Σ(tipik × hacim) / Σ hacim.
+// Yalnızca açılmış mumlardan hesaplanır, geleceğe bakmaz.
+const AYAR_ANAHTARI = "backtest-replay-ayar";
+const ayar = (() => {
+  try { return { vwap: true, ...JSON.parse(localStorage.getItem(AYAR_ANAHTARI)) }; }
+  catch { return { vwap: true }; }
+})();
+const ayarKaydet = () => { try { localStorage.setItem(AYAR_ANAHTARI, JSON.stringify(ayar)); } catch { /* önemsiz */ } };
+
+// Dönem anahtarı: aynı anahtarı taşıyan mumlar aynı VWAP döneminde. Hepsi UTC.
+// Hafta: 1 Ocak 1970 perşembeydi; gün sayısına 3 eklenince haftalar pazartesi başlar.
+const DONEM = {
+  gun: (t) => Math.floor(t / 86400),
+  hafta: (t) => Math.floor((Math.floor(t / 86400) + 3) / 7),
+  ay: (t) => { const d = new Date(t * 1000); return d.getUTCFullYear() * 12 + d.getUTCMonth(); },
+};
+// Günlük grafikte "gün" VWAP'ı her mumda sıfırlanır ve mumun kendisine eşit olur; bir şey
+// söylemez. Bu yüzden 1D'de varsayılan ay.
+const varsayilanCapa = (zd) => (zd === "1D" ? "ay" : "gun");
+
+// Saf hesap: [0, bitis] aralığındaki her mum için VWAP değeri ve dönemin ilk mumu mu bilgisi.
+function vwapHesapla(mumlar, bitis, capa) {
+  const anahtar = DONEM[capa];
+  const sonuc = [];
+  let pv = 0, v = 0, onceki = null;
+  for (let j = 0; j <= bitis; j++) {
+    const m = mumlar[j];
+    const k = anahtar(m[0]);
+    const yeniDonem = k !== onceki;
+    if (yeniDonem) { pv = 0; v = 0; onceki = k; }
+    pv += ((m[2] + m[3] + m[4]) / 3) * m[5];
+    v += m[5];
+    sonuc.push({ deger: v > 0 ? pv / v : (m[2] + m[3] + m[4]) / 3, yeniDonem, pv, v });
+  }
+  return sonuc;
+}
+
+const vwapSerisi = grafik.addSeries(LWC.LineSeries, {
+  color: "#2962ff", lineWidth: 2, priceLineVisible: false, lastValueVisible: true,
+  crosshairMarkerVisible: false, title: "VWAP",
+});
+let vwapSon = null; // son açılmış mumdaki birikim, yeni mumda baştan hesaplamamak için
+
+// Dönem değişen mumda çizgiye boşluk bırakmak için o noktanın rengi saydam: böylece önceki
+// dönemden yenisine dikey bir sıçrama çizilmez (TradingView'de de dönemler arası çizgi kopuktur).
+const vwapNoktasi = (m, s) => ({ time: m[0], value: s.deger, ...(s.yeniDonem ? { color: "transparent" } : {}) });
+
+function vwapKur() {
+  $("#vwap-ac").checked = ayar.vwap;
+  $("#vwap-capa").value = ayar.capa?.[durum.zd] || varsayilanCapa(durum.zd);
+  vwapSerisi.applyOptions({ visible: ayar.vwap });
+  const liste = vwapHesapla(durum.mumlar, durum.i, $("#vwap-capa").value);
+  vwapSerisi.setData(liste.map((s, j) => vwapNoktasi(durum.mumlar[j], s)));
+  vwapSon = liste[liste.length - 1];
+}
+
+function vwapIlerle() {
+  const m = durum.mumlar[durum.i];
+  const anahtar = DONEM[$("#vwap-capa").value];
+  const yeniDonem = anahtar(m[0]) !== anahtar(durum.mumlar[durum.i - 1][0]);
+  const pv = (yeniDonem ? 0 : vwapSon.pv) + ((m[2] + m[3] + m[4]) / 3) * m[5];
+  const v = (yeniDonem ? 0 : vwapSon.v) + m[5];
+  vwapSon = { deger: v > 0 ? pv / v : (m[2] + m[3] + m[4]) / 3, yeniDonem, pv, v };
+  vwapSerisi.update(vwapNoktasi(m, vwapSon));
+}
+
+dinleyiciler.kurulum.push(vwapKur);
+dinleyiciler.mum.push(vwapIlerle);
+
+$("#vwap-ac").addEventListener("change", (e) => {
+  ayar.vwap = e.target.checked;
+  ayarKaydet();
+  vwapSerisi.applyOptions({ visible: ayar.vwap });
+});
+$("#vwap-capa").addEventListener("change", (e) => {
+  ayar.capa = { ...ayar.capa, [durum.zd]: e.target.value };
+  ayarKaydet();
+  vwapKur();
+});
+
 // ─── Başlat ──────────────────────────────────────────────────────────────────
 temaUygula();
 (function () {
