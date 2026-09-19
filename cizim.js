@@ -203,6 +203,18 @@ const cizimKatmani = {
       }),
     }];
   },
+  // Otomatik fiyat ölçeği yalnızca mumlara bakar; bir tür "olcek(c)" ile fiyat verirse (açık işlemin
+  // stop ve hedefi) ölçek onları da içine alır, böylece kutu ekrandan taşmaz.
+  autoscaleInfo() {
+    if (!durum.mumlar) return null;
+    // Sürüklenen çizimin sürükleme başındaki hâli kullanılır: yoksa ölçek tutamağın peşine düşer,
+    // tutamak ekranın kenarına çekildikçe ölçek büyür ve çizgi fareden kaçar.
+    const s = cizim.surukle;
+    const fiyatlar = cizimler().flatMap((c) =>
+      cizim.turler[c.tur]?.olcek?.(s?.c === c ? { ...c, n: s.kopya } : c) || []);
+    if (!fiyatlar.length) return null;
+    return { priceRange: { minValue: Math.min(...fiyatlar), maxValue: Math.max(...fiyatlar) } };
+  },
   // Fiyat eksenindeki etiketler (yatay çizgi ve pozisyon kutusu seviyeleri).
   priceAxisViews() {
     if (!durum.mumlar) return [];

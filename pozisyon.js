@@ -17,21 +17,28 @@ const POZ_RENK = {
   zarar: "rgba(242,54,69,.18)", zararCizgi: "#f23645",
   giris: "#787b86",
 };
-const VARSAYILAN_GENISLIK = 25; // kutunun ilk genişliği, mum sayısı
+// Kutu ekrandaki görünüşe göre başlar: genişliği görünen mumların beşte biri, stop mesafesi
+// grafik yüksekliğinin %8'i (hedef 2R ile kutu ekranın ~dörtte biri). Sabit mum sayısı ya da ATR
+// 15m'de birkaç piksellik kutu çıkarıyordu.
+const BAS_GENISLIK_ORANI = 0.2, BAS_STOP_ORANI = 0.08, MIN_GENISLIK = 10;
 
 const acikPozisyon = () => cizimler().find((c) => (c.tur === "long" || c.tur === "short") && c.durum === "acik") || null;
 const yonKatsayi = (c) => (c.tur === "long" ? 1 : -1);
 
-// Son 14 mumun ortalama gerçek aralığı (yalnızca açılmış mumlardan). Varsayılan stop mesafesi.
-function atr(uzunluk = 14) {
-  const m = durum.mumlar, bas = Math.max(1, durum.i - uzunluk + 1);
-  let toplam = 0, sayi = 0;
-  for (let j = bas; j <= durum.i; j++) {
-    const onceki = m[j - 1][4];
-    toplam += Math.max(m[j][2] - m[j][3], Math.abs(m[j][2] - onceki), Math.abs(m[j][3] - onceki));
-    sayi++;
-  }
-  return toplam / sayi;
+// Stop ve hedef girişin doğru tarafında ve ondan en az %0,05 uzakta kalır; yoksa 1R sıfıra
+// yaklaşır ve R sonsuza gider.
+function sinirla(c) {
+  const g = c.n[0].p, k = yonKatsayi(c), min = g * 0.0005;
+  if ((c.n[1].p - g) * k < min) c.n[1].p = g + k * min;
+  if ((g - c.n[2].p) * k < min) c.n[2].p = g - k * min;
+}
+
+// Grafikte görünen fiyat aralığı ve mum sayısı: kutunun ilk boyutu bunlardan çıkar.
+function gorunenAralik() {
+  const yuk = $("#grafik").clientHeight;
+  const ust = mumSerisi.coordinateToPrice(0), alt = mumSerisi.coordinateToPrice(yuk * 0.78);
+  const r = grafik.timeScale().getVisibleLogicalRange();
+  return { fiyat: ust != null && alt != null ? Math.abs(ust - alt) : null, mum: r ? r.to - r.from : 100 };
 }
 
 // Kutudaki işlemi ortak.js'teki hesapla() ile aynı biçime çevirir.
@@ -41,8 +48,15 @@ const islemBicimi = (c, cikis) => ({ yon: c.tur, giris: c.n[0].p, hedef: c.n[1].
 function pozisyonTuru(tur) {
   return {
     govdeSabit: true, // gövdeden sürüklenmez: giriş fiyatı değişmemeli
-    tutamaklar: (c) => (c.durum === "acik" && !c.kilit
-      ? [{ ti: 1, pi: 1, t: c.n[1].t, p: c.n[1].p }, { ti: 2, pi: 2, t: c.n[2].t, p: c.n[2].p }] : []),
+    // Hedef ve stop tutamakları sol uçta (TradingView'deki yer), genişlik tutamağı giriş çizgisinin
+    // sağ ucunda. Kilitlendikten sonra yalnızca genişlik değişir; o da sonucu etkilemez, görünüştür.
+    tutamaklar: (c) => c.durum !== "acik" ? [] : [
+      ...(c.kilit ? [] : [
+        { ti: null, pi: 1, t: c.n[0].t, p: c.n[1].p },
+        { ti: null, pi: 2, t: c.n[0].t, p: c.n[2].p },
+      ]),
+      { ti: 1, pi: null, t: c.n[1].t, p: c.n[0].p },
+    ],
 
     ciz(ctx, c) {
       const x0 = xHesapla(c.n[0].t), x1 = xHesapla(c.n[1].t);
@@ -58,8 +72,9 @@ function pozisyonTuru(tur) {
       ctx.strokeStyle = POZ_RENK.giris;      ctx.beginPath(); ctx.moveTo(x0, yG); ctx.lineTo(x1, yG); ctx.stroke();
 
       const h = hesapla(islemBicimi(c, c.n[0].p));
-      etiket(ctx, x0 + w / 2, yH, `Hedef ${fiyatYaz(c.n[1].p)} · ${fmtR(h.planRR)}`, POZ_RENK.karCizgi, yH < yG ? "ust" : "alt");
-      etiket(ctx, x0 + w / 2, yS, `Stop ${fiyatYaz(c.n[2].p)} · −1R`, POZ_RENK.zararCizgi, yS < yG ? "ust" : "alt");
+      const yuzde = (p) => "%" + (Math.abs(p - c.n[0].p) / c.n[0].p * 100).toLocaleString("tr-TR", { maximumFractionDigits: 2 });
+      etiket(ctx, x0 + w / 2, yH, `Hedef ${fiyatYaz(c.n[1].p)} · ${yuzde(c.n[1].p)} · ${fmtR(h.planRR)}`, POZ_RENK.karCizgi, yH < yG ? "ust" : "alt");
+      etiket(ctx, x0 + w / 2, yS, `Stop ${fiyatYaz(c.n[2].p)} · ${yuzde(c.n[2].p)} · −1R`, POZ_RENK.zararCizgi, yS < yG ? "ust" : "alt");
 
       if (c.durum === "kapali") {
         // Girişten çıkışa kesikli çizgi ve sonuç etiketi
@@ -79,24 +94,29 @@ function pozisyonTuru(tur) {
       }
     },
 
+    // Açık ve kilitsizken hedef ve stop çizgisinin her yerinden tutulur (yalnızca fiyat taşınır);
+    // sağ kenar genişliği taşır; içi yalnızca seçer.
     isabet(c, x, y) {
       const x0 = xHesapla(c.n[0].t), x1 = xHesapla(c.n[1].t);
       const ys = [c.n[0].p, c.n[1].p, c.n[2].p].map(yHesapla);
       if ([x0, x1, ...ys].includes(null)) return null;
-      const icinde = x >= Math.min(x0, x1) && x <= Math.max(x0, x1) && y >= Math.min(...ys) && y <= Math.max(...ys);
-      return icinde ? "govde" : null;
+      const icinde = x >= Math.min(x0, x1) - YAKINLIK && x <= Math.max(x0, x1) + YAKINLIK &&
+                     y >= Math.min(...ys) - YAKINLIK && y <= Math.max(...ys) + YAKINLIK;
+      if (!icinde) return null;
+      if (c.durum === "acik") {
+        if (!c.kilit && Math.abs(y - ys[1]) <= YAKINLIK) return { ti: null, pi: 1 };
+        if (!c.kilit && Math.abs(y - ys[2]) <= YAKINLIK) return { ti: null, pi: 2 };
+        if (Math.abs(x - x1) <= YAKINLIK) return { ti: 1, pi: null };
+      }
+      return "govde";
     },
 
-    // Sürüklerken: iki tutamak da kutunun sağ kenarını taşır; stop ve hedef girişin doğru
-    // tarafında kalmak zorunda, kutu en az bir mum genişliğinde.
+    // Sürüklerken: stop ve hedef girişin doğru tarafında kalır, kutu en az bir mum genişliğinde,
+    // hedef ve stop noktası aynı sağ kenarı paylaşır.
     surukleSonrasi(c) {
       const sure = ZD[durum.zd];
-      const suruklenen = cizim.surukle?.tutamak?.ti === 2 ? c.n[2].t : c.n[1].t;
-      const t1 = Math.max(c.n[0].t + sure, suruklenen);
-      c.n[1].t = c.n[2].t = t1;
-      const g = c.n[0].p, k = yonKatsayi(c), min = g * 0.0005;
-      if ((c.n[1].p - g) * k < min) c.n[1].p = g + k * min;
-      if ((g - c.n[2].p) * k < min) c.n[2].p = g - k * min;
+      c.n[1].t = c.n[2].t = Math.max(c.n[0].t + sure, c.n[1].t);
+      sinirla(c);
       panel();
     },
 
@@ -107,6 +127,8 @@ function pozisyonTuru(tur) {
       if (c.durum === "acik") bildir("İşlem iptal edildi; deftere yazılmadı.", "info");
       panel();
     },
+
+    olcek: (c) => (c.durum === "acik" ? [c.n[1].p, c.n[2].p] : null),
 
     eksen: (c) => c.durum !== "acik" ? null : [
       { p: c.n[1].p, renk: POZ_RENK.karCizgi },
@@ -131,28 +153,42 @@ function etiket(ctx, x, y, yazi, renk, konum) {
 }
 
 // ─── Açma ────────────────────────────────────────────────────────────────────
-function pozisyonAc(tur) {
+// Giriş her zaman son kapanış. Tıklanan fiyat girişin stop tarafındaysa stop oraya konur
+// (long'da girişin altı, short'ta üstü); hedef 2R. Başka yere tıklanırsa ekrana göre başlar.
+function pozisyonAc(tur, tiklanan) {
   if (acikPozisyon()) return bildir("Zaten açık bir işlem var. Önce onu kapat.", "warning");
   if (durum.i >= durum.mumlar.length - 1) return bildir("Verinin sonundasın; işlem açılamaz.", "warning");
 
   const m = durum.mumlar[durum.i], sure = ZD[durum.zd];
-  const giris = m[4], a = atr(), k = tur === "long" ? 1 : -1;
+  const giris = m[4], k = tur === "long" ? 1 : -1;
+  const ekran = gorunenAralik();
+  const varsayilanRisk = (ekran.fiyat || giris * 0.02) * BAS_STOP_ORANI;
+  const tikRisk = tiklanan ? k * (giris - tiklanan.p) : 0;
+  const risk = tikRisk > giris * 0.0005 && tikRisk > varsayilanRisk * 0.15 ? tikRisk : varsayilanRisk;
   const t0 = m[0] + sure;                  // son mumun kapanış anı
-  const t1 = t0 + VARSAYILAN_GENISLIK * sure;
+  const t1 = t0 + Math.max(MIN_GENISLIK, Math.round(ekran.mum * BAS_GENISLIK_ORANI)) * sure;
   const c = {
     id: yeniId(), tur, durum: "acik", kilit: false,
     zd: durum.zd, stratejiId: $("#strateji").value, girisMumu: m[0],
-    n: [{ t: t0, p: giris }, { t: t1, p: giris + k * 2 * a }, { t: t1, p: giris - k * a }],
+    n: [{ t: t0, p: giris }, { t: t1, p: giris + k * 2 * risk }, { t: t1, p: giris - k * risk }],
   };
   cizimler().push(c);
   cizim.secili = c.id;
   cizimKaydet();
   aracSec("imlec");
+  kutuyuGoster(c);
   panel();
   bildir(`${tur === "long" ? "Long" : "Short"} açıldı: giriş ${fiyatYaz(giris)}. Stop ve hedefi sürükleyip ayarla; sonraki mumda kilitlenir.`, "info");
 }
-cizim.baslaticilar.long = () => pozisyonAc("long");
-cizim.baslaticilar.short = () => pozisyonAc("short");
+// Kutunun sağ kenarı ekranın dışındaysa grafiği sola kaydır: kenar ve tutamağı görünsün.
+function kutuyuGoster(c) {
+  const ts = grafik.timeScale(), r = ts.getVisibleLogicalRange();
+  const sag = zamandanMantiksal(c.n[1].t) + 3;
+  if (r && sag > r.to) ts.setVisibleLogicalRange({ from: r.from + (sag - r.to), to: sag });
+}
+
+cizim.baslaticilar.long = (n) => pozisyonAc("long", n);
+cizim.baslaticilar.short = (n) => pozisyonAc("short", n);
 
 // ─── Her yeni mumda ──────────────────────────────────────────────────────────
 // Açık işlem varsa: seviyeleri kilitle, yeni mumun stop ya da hedefe değip değmediğine bak.
@@ -246,8 +282,9 @@ function panel() {
            <b class="${renk(sonKapanan.net)}">net ${fmtR(sonKapanan.net)}</b>
            <span class="text-base-content/50">(brüt ${fmtR(sonKapanan.brut)})</span></div>` : "";
     kutu.innerHTML = son + `<p class="text-sm leading-relaxed text-base-content/70">
-      Soldan <b>Long</b> ya da <b>Short</b> pozisyonu seçip grafiğe tıkla. Giriş, son mumun kapanışından olur.
-      Stop 1×ATR, hedef 2R'de başlar; tutamaklarından sürükleyerek ayarla.</p>`;
+      Soldan <b>Long</b> ya da <b>Short</b>'u seç, sonra grafikte <b>stopu koymak istediğin fiyata</b> tıkla.
+      Giriş son mumun kapanışıdır, hedef 2R'de başlar. Hedef ve stop çizgisini tutup sürükleyebilir,
+      sağ kenardan kutuyu genişletebilir ya da aşağıya sayı yazabilirsin.</p>`;
     return;
   }
 
@@ -258,6 +295,15 @@ function panel() {
       <span class="badge badge-soft ${c.tur === "long" ? "badge-success" : "badge-error"}">${c.tur === "long" ? "Long" : "Short"} · ${c.zd}</span>
       <span class="text-xs ${c.kilit ? "text-base-content/50" : "text-warning"}">${c.kilit ? "Seviyeler kilitli" : "Sonraki mumda kilitlenir"}</span>
     </div>
+    ${c.kilit ? "" : `
+    <div class="mb-2 grid grid-cols-3 gap-1.5 text-xs">
+      <label><span class="text-base-content/60">Stop</span>
+        <input data-seviye="stop" class="input input-xs w-full tabular-nums" value="${fiyatYaz(c.n[2].p)}"></label>
+      <label><span class="text-base-content/60">Hedef</span>
+        <input data-seviye="hedef" class="input input-xs w-full tabular-nums" value="${fiyatYaz(c.n[1].p)}"></label>
+      <label><span class="text-base-content/60">R:R</span>
+        <input data-seviye="rr" class="input input-xs w-full tabular-nums" value="${h.planRR.toFixed(2)}"></label>
+    </div>`}
     <div class="space-y-0.5 text-sm">
       ${satir("Giriş", fiyatYaz(c.n[0].p))}
       ${satir("Stop", fiyatYaz(c.n[2].p), "text-error")}
@@ -277,6 +323,25 @@ $("#islem-kutusu").addEventListener("input", (e) => {
   const c = acikPozisyon();
   if (c) { c.not = e.target.value; cizimKaydet(); }
 });
+// Stop / Hedef / R:R kutularına yazılan değer: Enter'a basınca ya da kutudan çıkınca uygulanır.
+$("#islem-kutusu").addEventListener("change", (e) => {
+  const tur = e.target.dataset?.seviye;
+  const c = acikPozisyon();
+  if (!tur || !c || c.kilit) return;
+  const v = sayiOku(e.target.value);
+  if (!isFinite(v) || v <= 0) return panel();
+  const g = c.n[0].p, k = yonKatsayi(c);
+  // Stop değişince hedef fiyatı yerinde kalır (R:R değişir); R:R yazılınca hedef ona göre taşınır.
+  if (tur === "stop") c.n[2].p = v;
+  else if (tur === "hedef") c.n[1].p = v;
+  else c.n[1].p = g + k * v * Math.abs(g - c.n[2].p);
+  sinirla(c);
+  cizimKaydet();
+  panel();
+  yenidenCiz();
+});
+$("#islem-kutusu").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.dataset?.seviye) e.target.blur(); });
+
 $("#islem-kutusu").addEventListener("click", (e) => {
   if (e.target.id !== "simdi-kapat") return;
   const c = acikPozisyon();
