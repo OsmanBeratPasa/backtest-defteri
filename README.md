@@ -55,7 +55,7 @@ Veri `veri/` klasöründe, Binance'in herkese açık geçmişinden. Güncellemek
 aç, proje klasörüne gir ve betiği çalıştır:
 
 ```powershell
-cd "$env:USERPROFILE\OneDrive\Desktop\projeleracktest-defteri"
+cd "$env:USERPROFILE\OneDrive\Desktop\projeler\backtest-defteri"
 python veri_hazirla.py
 ```
 
