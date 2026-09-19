@@ -12,11 +12,23 @@
 
 const CIZIM_ANAHTARI = "backtest-replay-cizimler";
 const CIZIM_RENK = { yatay: "#2962ff", kutu: "#9c27b0", kutuDolgu: "rgba(156,39,176,.12)", tutamak: "#2962ff" };
-// TradingView'in varsayılan Fibonacci düzeltme seviyeleri ve renkleri.
-const FIB_SEVIYELERI = [
-  [0, "#787b86"], [0.236, "#f23645"], [0.382, "#ff9800"], [0.5, "#4caf50"],
-  [0.618, "#089981"], [0.786, "#2962ff"], [1, "#787b86"],
-];
+// Fibonacci varsayılanı: TradingView'in düzeltme seviyeleri ve renkleri, açık. Uzatma seviyeleri
+// (hedef için) hazır ama kapalı gelir. Osman'ın ayarı `ayar.fib`'te (replay.js'teki ayar deposu).
+const FIB_VARSAYILAN = {
+  seviyeler: [
+    { d: -0.618, renk: "#9c27b0", acik: false }, { d: -0.272, renk: "#e91e63", acik: false },
+    { d: 0, renk: "#787b86", acik: true }, { d: 0.236, renk: "#f23645", acik: true },
+    { d: 0.382, renk: "#ff9800", acik: true }, { d: 0.5, renk: "#4caf50", acik: true },
+    { d: 0.618, renk: "#089981", acik: true }, { d: 0.786, renk: "#2962ff", acik: true },
+    { d: 1, renk: "#787b86", acik: true },
+    { d: 1.272, renk: "#e91e63", acik: false }, { d: 1.618, renk: "#9c27b0", acik: false },
+  ],
+  fiyat: true, dolgu: true, uzat: false, ters: false,
+};
+const fibAyar = () => (ayar.fib ||= structuredClone(FIB_VARSAYILAN));
+// Açık seviyeler, küçükten büyüğe: [[değer, renk], …]
+const fibSeviyeleri = () => fibAyar().seviyeler.filter((s) => s.acik && isFinite(s.d))
+  .sort((a, b) => a.d - b.d).map((s) => [s.d, s.renk]);
 const YAKINLIK = 7; // bir çizgiye tıklanmış sayılması için en fazla piksel mesafe
 const TUTAMAK_YAKINLIK = 10; // tutamak dairesinin tutulabildiği yarıçap (çizilen daireden büyük)
 
@@ -132,19 +144,24 @@ cizim.turler.kutu = {
 
 // Fibonacci düzeltme: 1. nokta = seviye 1, 2. nokta = seviye 0 (TradingView'deki yön).
 // Dipten tepeye çekilirse 0 tepede, 1 dipte olur; 0,618 "tepeden %61,8 geri çekilme" demek.
-const fibFiyati = (c, seviye) => c.n[1].p + (c.n[0].p - c.n[1].p) * seviye;
+// "Ters çevir" ayarı iki noktanın rolünü değiştirir.
+function fibFiyati(c, seviye) {
+  const [bir, sifir] = fibAyar().ters ? [c.n[1].p, c.n[0].p] : [c.n[0].p, c.n[1].p];
+  return sifir + (bir - sifir) * seviye;
+}
 cizim.turler.fib = {
   tutamaklar: (c) => [tut(c, 0, 0), tut(c, 1, 1)],
-  ciz(ctx, c) {
+  ciz(ctx, c, boyut) {
     const x1 = xHesapla(c.n[0].t), x2 = xHesapla(c.n[1].t);
     if (x1 == null || x2 == null) return;
-    const [sol, sag] = x1 < x2 ? [x1, x2] : [x2, x1];
+    const a = fibAyar(), seviyeler = fibSeviyeleri();
+    const sol = Math.min(x1, x2), sag = a.uzat ? boyut.width : Math.max(x1, x2);
     // Seviyeler arası hafif dolgu
-    for (let k = 0; k < FIB_SEVIYELERI.length - 1; k++) {
-      const ya = yHesapla(fibFiyati(c, FIB_SEVIYELERI[k][0])), yb = yHesapla(fibFiyati(c, FIB_SEVIYELERI[k + 1][0]));
+    for (let k = 0; a.dolgu && k < seviyeler.length - 1; k++) {
+      const ya = yHesapla(fibFiyati(c, seviyeler[k][0])), yb = yHesapla(fibFiyati(c, seviyeler[k + 1][0]));
       if (ya == null || yb == null) continue;
       ctx.globalAlpha = 0.08;
-      ctx.fillStyle = FIB_SEVIYELERI[k + 1][1];
+      ctx.fillStyle = seviyeler[k + 1][1];
       ctx.fillRect(sol, ya, sag - sol, yb - ya);
       ctx.globalAlpha = 1;
     }
@@ -156,26 +173,91 @@ cizim.turler.fib = {
     }
     ctx.font = "11px system-ui, sans-serif";
     ctx.textBaseline = "bottom";
-    for (const [seviye, renk] of FIB_SEVIYELERI) {
+    for (const [seviye, renk] of seviyeler) {
       const fiyat = fibFiyati(c, seviye);
       const y = yHesapla(fiyat);
       if (y == null) continue;
       ctx.strokeStyle = renk; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(sol, y); ctx.lineTo(sag, y); ctx.stroke();
       ctx.fillStyle = renk;
-      ctx.fillText(`${seviye} (${fiyatYaz(fiyat)})`, sol + 4, y - 2);
+      ctx.fillText(a.fiyat ? `${seviye} (${fiyatYaz(fiyat)})` : `${seviye}`, sol + 4, y - 2);
     }
   },
+  ayarlar: () => fibAyarAc(),
   // Seviyelerin kapladığı alanın tamamı tıklanabilir; yalnızca ince çizgilere denk getirmek zordu.
   isabet(c, x, y) {
     const x1 = xHesapla(c.n[0].t), x2 = xHesapla(c.n[1].t);
-    const ys = FIB_SEVIYELERI.map(([s]) => yHesapla(fibFiyati(c, s))).filter((v) => v != null);
+    const ys = [...fibSeviyeleri().map(([s]) => s), 0, 1].map((s) => yHesapla(fibFiyati(c, s))).filter((v) => v != null);
     if (x1 == null || x2 == null || !ys.length) return null;
     const icinde = x >= Math.min(x1, x2) - YAKINLIK && x <= Math.max(x1, x2) + YAKINLIK &&
                    y >= Math.min(...ys) - YAKINLIK && y <= Math.max(...ys) + YAKINLIK;
     return icinde ? "govde" : null;
   },
 };
+
+// ─── Fibonacci ayar penceresi ────────────────────────────────────────────────
+// Her değişiklik anında uygulanır ve kaydedilir; ayrı bir "Kaydet" düğmesi yok.
+function fibAyarAc() {
+  fibSatirlari();
+  const a = fibAyar();
+  const secenek = (ad, yazi) => `<label class="flex cursor-pointer items-center gap-2">
+      <input type="checkbox" class="checkbox checkbox-xs" data-fib-secenek="${ad}" ${a[ad] ? "checked" : ""}> ${yazi}</label>`;
+  $("#fib-secenekler").innerHTML = secenek("fiyat", "Fiyatları göster") + secenek("dolgu", "Dolgu") +
+    secenek("uzat", "Çizgileri sağa uzat") + secenek("ters", "Ters çevir");
+  $("#fib-ayar").showModal();
+}
+
+function fibSatirlari() {
+  $("#fib-satirlar").innerHTML = fibAyar().seviyeler.map((s, k) => `
+    <div class="grid grid-cols-[1.5rem_1fr_2.5rem_1.75rem] items-center gap-2 rounded-field px-1 hover:bg-base-200" data-fib-satir="${k}">
+      <input type="checkbox" class="checkbox checkbox-xs" data-fib="acik" ${s.acik ? "checked" : ""} title="Göster / gizle">
+      <input type="text" inputmode="decimal" class="input input-xs w-full tabular-nums" data-fib="d" value="${s.d}">
+      <input type="color" class="h-6 w-10 cursor-pointer rounded border-0 bg-transparent p-0" data-fib="renk" value="${s.renk}">
+      <button type="button" class="btn btn-ghost btn-xs btn-square text-base-content/50" data-fib="sil" title="Seviyeyi sil">✕</button>
+    </div>`).join("");
+}
+
+function fibDegisti() { ayarKaydet(); yenidenCiz(); }
+
+$("#fib-satirlar").addEventListener("input", (e) => {
+  const satir = e.target.closest("[data-fib-satir]"), alan = e.target.dataset.fib;
+  if (!satir || !alan) return;
+  const s = fibAyar().seviyeler[Number(satir.dataset.fibSatir)];
+  if (alan === "acik") s.acik = e.target.checked;
+  else if (alan === "renk") s.renk = e.target.value;
+  else if (alan === "d") {
+    // Virgül de nokta da olur: 0,618 ya da 0.618
+    const v = Number(e.target.value.trim().replace(",", "."));
+    e.target.classList.toggle("input-error", !isFinite(v) || e.target.value.trim() === "");
+    if (!isFinite(v) || e.target.value.trim() === "") return;
+    s.d = v;
+  }
+  fibDegisti();
+});
+$("#fib-satirlar").addEventListener("click", (e) => {
+  if (e.target.closest("[data-fib]")?.dataset.fib !== "sil") return;
+  fibAyar().seviyeler.splice(Number(e.target.closest("[data-fib-satir]").dataset.fibSatir), 1);
+  fibSatirlari();
+  fibDegisti();
+});
+$("#fib-ekle").addEventListener("click", () => {
+  fibAyar().seviyeler.push({ d: 0.705, renk: "#00bcd4", acik: true });
+  fibSatirlari();
+  fibDegisti();
+  const son = $("#fib-satirlar").lastElementChild.querySelector("[data-fib=d]");
+  son.focus(); son.select();
+});
+$("#fib-sifirla").addEventListener("click", () => {
+  ayar.fib = structuredClone(FIB_VARSAYILAN);
+  fibAyarAc();
+  fibDegisti();
+});
+$("#fib-secenekler").addEventListener("change", (e) => {
+  const ad = e.target.dataset.fibSecenek;
+  if (!ad) return;
+  fibAyar()[ad] = e.target.checked;
+  fibDegisti();
+});
 
 // ─── Grafik katmanı ──────────────────────────────────────────────────────────
 // Lightweight Charts "primitive": grafik her yeniden çizildiğinde bizim çizimlerimizi de çizer.
@@ -456,6 +538,13 @@ function cizimSil(c) {
   yenidenCiz();
 }
 
+// Çift tık: türün ayarı varsa (Fibonacci) ayar penceresi açılır.
+kap.addEventListener("dblclick", (e) => {
+  const { x, y } = fareKonumu(e);
+  const hit = durum.mumlar && isabetBul(x, y);
+  if (hit && cizim.turler[hit.c.tur]?.ayarlar) cizim.turler[hit.c.tur].ayarlar(hit.c);
+});
+
 // Sağ tık: altındaki çizimi siler. Çizim yoksa tarayıcının menüsü açılmasın, o kadar.
 kap.addEventListener("contextmenu", (e) => {
   e.preventDefault();
@@ -505,7 +594,7 @@ const IKON = {
   sil: '<path d="M5 6h10M8 6V4.5h4V6M6.5 6l.7 10h5.6l.7-10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>',
 };
 const ARACLAR = [
-  ["imlec", "İmleç (Esc)"], ["yatay", "Yatay çizgi"], ["kutu", "Dikdörtgen"], ["fib", "Fibonacci düzeltme"],
+  ["imlec", "İmleç (Esc)"], ["yatay", "Yatay çizgi"], ["kutu", "Dikdörtgen"], ["fib", "Fibonacci düzeltme (çift tık: ayarlar)"],
   ["ayrac"], ["long", "Long pozisyon"], ["short", "Short pozisyon"],
 ];
 const ikonSvg = (ad) => `<svg viewBox="0 0 20 20" class="size-5">${IKON[ad]}</svg>`;
@@ -519,6 +608,10 @@ function aracCubugu() {
     `<div class="mt-auto"></div><button type="button" class="arac" id="hepsini-sil" title="Bu paritedeki çizimleri sil">${ikonSvg("sil")}</button>`;
   aracSec(cizim.arac);
 }
+
+$("#araclar").addEventListener("dblclick", (e) => {
+  if (e.target.closest("[data-arac=fib]")) fibAyarAc();
+});
 
 $("#araclar").addEventListener("click", (e) => {
   const b = e.target.closest("[data-arac]");
