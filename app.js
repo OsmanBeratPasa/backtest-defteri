@@ -1,15 +1,9 @@
 "use strict";
 
-// ─── Sabitler ────────────────────────────────────────────────────────────────
-// Her işlemden düşülen gidiş-dönüş maliyet, fiyatın oranı olarak. Osman'ın kararı: sabit %1.
-const MALIYET = 0.01;
-// Bu sayının altındaki örneklemde sonuç şanstan ayırt edilemez; uyarı gösterilir.
-const ORNEKLEM_ESIGI = 30;
-const DEPO_ANAHTARI = "backtest-defteri-v1";
-const VARSAYILAN_PARITELER = ["BTCUSDT", "ETHUSDT", "SOLUSDT"];
-const ZAMAN_DILIMLERI = ["15m", "1h", "4h", "1D", "1W"];
+// Ortak sabitler, depo, R hesabı ve biçim işlevleri ortak.js içinde.
 
-const $ = (s) => document.querySelector(s);
+// ─── Sabitler ────────────────────────────────────────────────────────────────
+const ZAMAN_DILIMLERI = ["15m", "1h", "4h", "1D", "1W"];
 
 // ─── Veri ────────────────────────────────────────────────────────────────────
 let veri = yukle();
@@ -18,43 +12,21 @@ let duzenlenenIslem = null;
 let duzenlenenStrateji = null;
 
 function yukle() {
-  try {
-    const ham = localStorage.getItem(DEPO_ANAHTARI);
-    if (ham) {
-      const v = JSON.parse(ham);
-      if (Array.isArray(v.stratejiler) && Array.isArray(v.islemler)) return v;
-    }
-  } catch (e) {
-    console.warn("Depo okunamadı:", e);
-  }
-  return { stratejiler: [], islemler: [] };
+  return depoOku();
 }
 
 function kaydet() {
-  try {
-    localStorage.setItem(DEPO_ANAHTARI, JSON.stringify(veri));
-  } catch (e) {
-    bildir("Kaydedilemedi: tarayıcı deposu dolu ya da kapalı. Dışa aktararak yedek al.", "error");
-  }
+  depoYaz(veri);
 }
 
-const yeniId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+// Replay sayfası bir işlem yazınca bu sayfa kendi kopyasını yeniler.
+window.addEventListener("storage", (e) => {
+  if (e.key !== DEPO_ANAHTARI) return;
+  veri = depoOku();
+  render();
+});
 
 // ─── Hesap ───────────────────────────────────────────────────────────────────
-// 1R = giriş ile stop arasındaki mesafe. Brüt R = (çıkış − giriş) ÷ 1R, short'ta işaret ters.
-// Maliyet R = %1 × giriş ÷ 1R: yüzde maliyetin, bu işlemin risk birimi cinsinden karşılığı.
-function hesapla(i) {
-  const risk = Math.abs(i.giris - i.stop);
-  const yon = i.yon === "long" ? 1 : -1;
-  const brut = (yon * (i.cikis - i.giris)) / risk;
-  const maliyet = (MALIYET * i.giris) / risk;
-  const planRR = i.hedef != null ? (yon * (i.hedef - i.giris)) / risk : null;
-  return { risk, brut, maliyet, net: brut - maliyet, planRR };
-}
-
-// Replay tarihine göre sırala; aynı gündekileri giriliş sırasına göre.
-const kronolojik = (a, b) => a.tarih.localeCompare(b.tarih) || a.olusturma - b.olusturma;
-
 function istatistik(islemler) {
   const sirali = [...islemler].sort(kronolojik);
   const hesaplar = sirali.map(hesapla);
@@ -89,40 +61,6 @@ function pariteler() {
 }
 
 const stratejiBul = (id) => veri.stratejiler.find((s) => s.id === id);
-
-// ─── Biçim ───────────────────────────────────────────────────────────────────
-function fmtR(r) {
-  if (r == null || !isFinite(r)) return "—";
-  const isaret = r > 0.004 ? "+" : r < -0.004 ? "−" : "";
-  return isaret + Math.abs(r).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "R";
-}
-const fmtYuzde = (x) => (x == null ? "—" : "%" + Math.round(x * 100));
-const fmtFiyat = (x) => (x == null ? "—" : x.toLocaleString("tr-TR", { maximumFractionDigits: 8 }));
-const renk = (r) => (r > 0.004 ? "text-success" : r < -0.004 ? "text-error" : "");
-
-function kacis(s) {
-  return String(s ?? "").replace(/[&<>"']/g, (c) =>
-    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-}
-
-// Virgül varsa Türkçe yazım sayılır (67.250,5); yoksa nokta ondalıktır (0.0325).
-function sayiOku(s) {
-  const t = String(s ?? "").trim().replace(/\s/g, "");
-  if (!t) return NaN;
-  const x = t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t;
-  return Number(x);
-}
-
-const guvenliLink = (u) => typeof u === "string" && /^https?:\/\//i.test(u);
-
-// ─── Bildirim ────────────────────────────────────────────────────────────────
-function bildir(mesaj, tur = "success") {
-  const el = document.createElement("div");
-  el.className = `alert alert-${tur} alert-soft text-sm shadow-sm`;
-  el.textContent = mesaj;
-  $("#toast").appendChild(el);
-  setTimeout(() => el.remove(), 3000);
-}
 
 // ─── Çizim ───────────────────────────────────────────────────────────────────
 function render() {

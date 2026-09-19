@@ -12,7 +12,7 @@ kalan aşama oradadır: ya tamamlanır ya `git checkout -- .` ile son sağlam h�
 | --- | --- | --- |
 | A0 | Git + ILERLEME.md | ✅ |
 | A1 | Veri betiği | ✅ |
-| A2 | ortak.js ayrımı | ⏳ |
+| A2 | ortak.js ayrımı | ✅ |
 | A3 | Replay grafiği | ⏳ |
 | A4 | VWAP | ⏳ |
 | A5 | Çizim altyapısı + yatay çizgi | ⏳ |
@@ -21,7 +21,7 @@ kalan aşama oradadır: ya tamamlanır ya `git checkout -- .` ile son sağlam h�
 | A8 | Long/Short pozisyon = işlem | ⏳ |
 | A9 | Deftere yazma + README + vault notu | ⏳ |
 
-**Sıradaki:** A2
+**Sıradaki:** A3
 
 ## Notlar
 
