@@ -1,0 +1,426 @@
+"use strict";
+
+// Çizim araçları: yatay çizgi, dikdörtgen, Fibonacci. (Long/Short pozisyon kutusu pozisyon.js'te.)
+//
+// Çizimler mum numarasına değil ZAMANA ve FİYATA bağlanır. Böylece 4h'te çizilen bir kutu
+// 15m'ye ya da 1D'ye geçince de aynı yerde durur (TradingView'deki gibi). Çizimler parite
+// başına tutulur. Ekrana çevirme her karede yeniden yapılır: zaman → mantıksal indeks →
+// piksel, fiyat → piksel. Grafik kaydırılınca ya da yakınlaştırılınca çizim kendiliğinden uyar.
+//
+// Grafik kütüphanesinin hazır çizim aracı yok; çizimler kütüphanenin "primitive" katmanına
+// kendi elimizle canvas'a çiziliyor.
+
+const CIZIM_ANAHTARI = "backtest-replay-cizimler";
+const CIZIM_RENK = { yatay: "#2962ff", kutu: "#9c27b0", kutuDolgu: "rgba(156,39,176,.12)", tutamak: "#2962ff" };
+// TradingView'in varsayılan Fibonacci düzeltme seviyeleri ve renkleri.
+const FIB_SEVIYELERI = [
+  [0, "#787b86"], [0.236, "#f23645"], [0.382, "#ff9800"], [0.5, "#4caf50"],
+  [0.618, "#089981"], [0.786, "#2962ff"], [1, "#787b86"],
+];
+const YAKINLIK = 6; // bir çizgiye tıklanmış sayılması için en fazla piksel mesafe
+
+const cizim = {
+  depo: (() => { try { return JSON.parse(localStorage.getItem(CIZIM_ANAHTARI)) || {}; } catch { return {}; } })(),
+  arac: "imlec",   // imlec | yatay | kutu | fib (| long | short → pozisyon.js)
+  secili: null,    // seçili çizimin id'si
+  yapim: null,     // çizilmekte olan iki noktalı çizim: { c, basX, basY }
+  surukle: null,   // { c, tutamak: [ti, pi] | "govde", bas: {t,p}, kopya }
+  // Başka dosyalar (pozisyon.js) kendi türlerini buraya ekler: { ciz, isabet, tutamaklar, tek }
+  turler: {},
+};
+
+const cizimKaydet = () => { try { localStorage.setItem(CIZIM_ANAHTARI, JSON.stringify(cizim.depo)); } catch { /* önemsiz */ } };
+const cizimler = () => (cizim.depo[durum.parite] ||= []);
+const seciliCizim = () => cizimler().find((c) => c.id === cizim.secili) || null;
+
+// ─── Koordinat çevirileri ────────────────────────────────────────────────────
+// Veri boşluksuz olduğu için zaman ile indeks doğrusal: indeks = ilk mumdan bu yana geçen süre / mum süresi.
+// Açılmamış mumların yalnızca zaman damgası kullanılır, fiyatı değil; geleceğe dair bilgi sızmaz.
+function zamandanMantiksal(t) {
+  const m = durum.mumlar, sure = ZD[durum.zd], son = m.length - 1;
+  if (t <= m[0][0]) return (t - m[0][0]) / sure;
+  if (t >= m[son][0]) return son + (t - m[son][0]) / sure;
+  let lo = 0, hi = son;
+  while (lo < hi) { const o = (lo + hi + 1) >> 1; if (m[o][0] <= t) lo = o; else hi = o - 1; }
+  return lo + (t - m[lo][0]) / sure;
+}
+function mantiksaldanZamana(l) {
+  const m = durum.mumlar, sure = ZD[durum.zd], son = m.length - 1;
+  const i = Math.floor(l);
+  if (i < 0) return m[0][0] + l * sure;
+  if (i > son) return m[son][0] + (l - son) * sure;
+  return m[i][0] + (l - i) * sure;
+}
+const xHesapla = (t) => grafik.timeScale().logicalToCoordinate(zamandanMantiksal(t));
+const yHesapla = (p) => mumSerisi.priceToCoordinate(p);
+function noktaBul(x, y) {
+  const l = grafik.timeScale().coordinateToLogical(x);
+  const p = mumSerisi.coordinateToPrice(y);
+  return l == null || p == null ? null : { t: mantiksaldanZamana(l), p };
+}
+const fiyatYaz = (p) => mumSerisi.priceFormatter().format(p);
+const uzaklik = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
+
+// Bir noktanın yatay bir parçaya (x1..x2, y) uzaklığı.
+function parcayaYakin(x, y, x1, x2, yy) {
+  const [a, b] = x1 < x2 ? [x1, x2] : [x2, x1];
+  return x >= a - YAKINLIK && x <= b + YAKINLIK && Math.abs(y - yy) <= YAKINLIK;
+}
+
+// ─── Türler ──────────────────────────────────────────────────────────────────
+// Her tür: ciz(ctx, c, boyut, secili), isabet(c, x, y) → "govde" | null,
+// tutamaklar(c) → [[zamanNoktası, fiyatNoktası], …] (noktaların indeksleri), tek: tek tıkla mı çizilir.
+cizim.turler.yatay = {
+  tek: true,
+  tutamaklar: () => [],
+  ciz(ctx, c, boyut, secili) {
+    const y = yHesapla(c.n[0].p);
+    if (y == null) return;
+    ctx.strokeStyle = CIZIM_RENK.yatay;
+    ctx.lineWidth = secili ? 2 : 1;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(boyut.width, y); ctx.stroke();
+  },
+  isabet(c, x, y) {
+    const yy = yHesapla(c.n[0].p);
+    return yy != null && Math.abs(y - yy) <= YAKINLIK ? "govde" : null;
+  },
+  // Fiyat ekseninde, TradingView'deki gibi çizginin fiyat etiketi.
+  eksen: (c) => ({ p: c.n[0].p, renk: CIZIM_RENK.yatay }),
+};
+
+cizim.turler.kutu = {
+  tutamaklar: () => [[0, 0], [1, 1], [0, 1], [1, 0]], // dört köşe: (hangi noktanın zamanı, hangi noktanın fiyatı)
+  ciz(ctx, c) {
+    const x1 = xHesapla(c.n[0].t), x2 = xHesapla(c.n[1].t), y1 = yHesapla(c.n[0].p), y2 = yHesapla(c.n[1].p);
+    if ([x1, x2, y1, y2].includes(null)) return;
+    ctx.fillStyle = CIZIM_RENK.kutuDolgu;
+    ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
+    ctx.strokeStyle = CIZIM_RENK.kutu;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+  },
+  isabet(c, x, y) {
+    const x1 = xHesapla(c.n[0].t), x2 = xHesapla(c.n[1].t), y1 = yHesapla(c.n[0].p), y2 = yHesapla(c.n[1].p);
+    if ([x1, x2, y1, y2].includes(null)) return null;
+    const icinde = x >= Math.min(x1, x2) - YAKINLIK && x <= Math.max(x1, x2) + YAKINLIK &&
+                   y >= Math.min(y1, y2) - YAKINLIK && y <= Math.max(y1, y2) + YAKINLIK;
+    return icinde ? "govde" : null;
+  },
+};
+
+// Fibonacci düzeltme: 1. nokta = seviye 1, 2. nokta = seviye 0 (TradingView'deki yön).
+// Dipten tepeye çekilirse 0 tepede, 1 dipte olur; 0,618 "tepeden %61,8 geri çekilme" demek.
+const fibFiyati = (c, seviye) => c.n[1].p + (c.n[0].p - c.n[1].p) * seviye;
+cizim.turler.fib = {
+  tutamaklar: () => [[0, 0], [1, 1]],
+  ciz(ctx, c) {
+    const x1 = xHesapla(c.n[0].t), x2 = xHesapla(c.n[1].t);
+    if (x1 == null || x2 == null) return;
+    const [sol, sag] = x1 < x2 ? [x1, x2] : [x2, x1];
+    // Seviyeler arası hafif dolgu
+    for (let k = 0; k < FIB_SEVIYELERI.length - 1; k++) {
+      const ya = yHesapla(fibFiyati(c, FIB_SEVIYELERI[k][0])), yb = yHesapla(fibFiyati(c, FIB_SEVIYELERI[k + 1][0]));
+      if (ya == null || yb == null) continue;
+      ctx.globalAlpha = 0.08;
+      ctx.fillStyle = FIB_SEVIYELERI[k + 1][1];
+      ctx.fillRect(sol, ya, sag - sol, yb - ya);
+      ctx.globalAlpha = 1;
+    }
+    // Çapraz kesikli çizgi: iki nokta arasındaki hareket
+    const y1 = yHesapla(c.n[0].p), y2 = yHesapla(c.n[1].p);
+    if (y1 != null && y2 != null) {
+      ctx.setLineDash([4, 4]); ctx.strokeStyle = "#787b86"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]);
+    }
+    ctx.font = "11px system-ui, sans-serif";
+    ctx.textBaseline = "bottom";
+    for (const [seviye, renk] of FIB_SEVIYELERI) {
+      const fiyat = fibFiyati(c, seviye);
+      const y = yHesapla(fiyat);
+      if (y == null) continue;
+      ctx.strokeStyle = renk; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(sol, y); ctx.lineTo(sag, y); ctx.stroke();
+      ctx.fillStyle = renk;
+      ctx.fillText(`${seviye} (${fiyatYaz(fiyat)})`, sol + 4, y - 2);
+    }
+  },
+  isabet(c, x, y) {
+    const x1 = xHesapla(c.n[0].t), x2 = xHesapla(c.n[1].t);
+    if (x1 == null || x2 == null) return null;
+    for (const [seviye] of FIB_SEVIYELERI) {
+      const yy = yHesapla(fibFiyati(c, seviye));
+      if (yy != null && parcayaYakin(x, y, x1, x2, yy)) return "govde";
+    }
+    return null;
+  },
+};
+
+// ─── Grafik katmanı ──────────────────────────────────────────────────────────
+// Lightweight Charts "primitive": grafik her yeniden çizildiğinde bizim çizimlerimizi de çizer.
+const cizimKatmani = {
+  guncelle: () => {},
+  attached({ requestUpdate }) { this.guncelle = requestUpdate; },
+  detached() {},
+  updateAllViews() {},
+  paneViews() {
+    return [{
+      zOrder: () => "top",
+      renderer: () => ({
+        draw: (hedef) => hedef.useMediaCoordinateSpace(({ context: ctx, mediaSize }) => {
+          if (!durum.mumlar) return;
+          const hepsi = [...cizimler(), ...(cizim.yapim ? [cizim.yapim.c] : [])];
+          for (const c of hepsi) {
+            const tur = cizim.turler[c.tur];
+            if (!tur) continue;
+            ctx.save();
+            tur.ciz(ctx, c, mediaSize, c.id === cizim.secili);
+            ctx.restore();
+            if (c.id === cizim.secili) tutamaklariCiz(ctx, c);
+          }
+        }),
+      }),
+    }];
+  },
+  // Fiyat eksenindeki etiketler (yatay çizgi ve pozisyon kutusu seviyeleri).
+  priceAxisViews() {
+    if (!durum.mumlar) return [];
+    const etiketler = [];
+    for (const c of cizimler()) {
+      const e = cizim.turler[c.tur]?.eksen?.(c);
+      if (!e) continue;
+      for (const { p, renk } of [].concat(e)) {
+        etiketler.push({
+          coordinate: () => yHesapla(p) ?? -100,
+          text: () => fiyatYaz(p),
+          textColor: () => "#ffffff",
+          backColor: () => renk,
+          visible: () => true,
+          tickVisible: () => true,
+        });
+      }
+    }
+    return etiketler;
+  },
+};
+mumSerisi.attachPrimitive(cizimKatmani);
+const yenidenCiz = () => cizimKatmani.guncelle();
+
+function tutamakKonumlari(c) {
+  return cizim.turler[c.tur].tutamaklar(c).map(([ti, pi]) => ({
+    ti, pi, x: xHesapla(c.n[ti].t), y: yHesapla(c.n[pi].p),
+  }));
+}
+
+function tutamaklariCiz(ctx, c) {
+  for (const { x, y } of tutamakKonumlari(c)) {
+    if (x == null || y == null) continue;
+    ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = document.documentElement.dataset.theme === "dark" ? "#1d232a" : "#ffffff";
+    ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = CIZIM_RENK.tutamak; ctx.stroke();
+  }
+}
+
+// ─── Fare ────────────────────────────────────────────────────────────────────
+const kap = $("#grafik");
+
+// Grafiğin kendi kaydırma/yakınlaştırmasını, çizim yaparken ve sürüklerken kapatırız;
+// yoksa kutu çizmek için fareyi sürüklemek grafiği de kaydırırdı.
+function grafikEtkilesimi(acik) {
+  grafik.applyOptions({ handleScroll: acik, handleScale: acik });
+}
+
+function fareKonumu(e) {
+  const r = kap.getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+}
+// Fiyat ekseninin üstüne tıklamaları yok say (orası grafik alanı değil).
+const alanIcinde = (x) => x <= grafik.timeScale().width();
+
+// Tıklanan yerdeki çizimi ve varsa tutamağı bul. Önce seçili çizimin tutamakları, sonra en üstteki çizim.
+function isabetBul(x, y) {
+  const s = seciliCizim();
+  if (s) {
+    for (const h of tutamakKonumlari(s)) {
+      if (h.x != null && uzaklik(x, y, h.x, h.y) <= YAKINLIK + 2) return { c: s, tutamak: [h.ti, h.pi] };
+    }
+  }
+  const liste = cizimler();
+  for (let k = liste.length - 1; k >= 0; k--) {
+    const c = liste[k];
+    if (cizim.turler[c.tur]?.isabet(c, x, y)) return { c, tutamak: "govde" };
+  }
+  return null;
+}
+
+function aracSec(ad) {
+  cizim.arac = ad;
+  cizim.yapim = null;
+  grafikEtkilesimi(ad === "imlec");
+  kap.style.cursor = ad === "imlec" ? "" : "crosshair";
+  document.querySelectorAll("#araclar [data-arac]").forEach((b) => b.classList.toggle("aktif", b.dataset.arac === ad));
+  yenidenCiz();
+}
+
+// Yeni çizim için tür bazlı başlangıç. Pozisyon araçları (pozisyon.js) kendi başlatıcısını ekler.
+cizim.baslaticilar = {};
+
+kap.addEventListener("pointerdown", (e) => {
+  if (e.button !== 0 || !durum.mumlar) return;
+  const { x, y } = fareKonumu(e);
+  if (!alanIcinde(x)) return;
+  const n = noktaBul(x, y);
+  if (!n) return;
+
+  // Bir çizim aracı seçiliyse: yeni çizim
+  if (cizim.arac !== "imlec") {
+    if (cizim.baslaticilar[cizim.arac]) { cizim.baslaticilar[cizim.arac](n); return; }
+    const tur = cizim.turler[cizim.arac];
+    if (tur.tek) {
+      const c = { id: yeniId(), tur: cizim.arac, n: [n] };
+      cizimler().push(c);
+      cizim.secili = c.id;
+      cizimKaydet();
+      aracSec("imlec");
+      return;
+    }
+    if (!cizim.yapim) {
+      // İlk nokta. İkinci nokta ya sürükleyip bırakınca ya da ikinci tıklamada konur.
+      cizim.yapim = { c: { id: yeniId(), tur: cizim.arac, n: [n, { ...n }] }, basX: x, basY: y };
+      grafikEtkilesimi(false);
+    } else {
+      yapimiBitir(n);
+    }
+    yenidenCiz();
+    return;
+  }
+
+  // İmleç: seç ya da sürüklemeye başla
+  const hit = isabetBul(x, y);
+  if (hit) {
+    cizim.secili = hit.c.id;
+    if (hit.c.kilitli) { yenidenCiz(); return; }
+    cizim.surukle = { c: hit.c, tutamak: hit.tutamak, bas: n, kopya: hit.c.n.map((p) => ({ ...p })) };
+    grafikEtkilesimi(false);
+    kap.setPointerCapture(e.pointerId);
+  } else {
+    cizim.secili = null;
+  }
+  yenidenCiz();
+});
+
+function yapimiBitir(n) {
+  const c = cizim.yapim.c;
+  c.n[1] = n;
+  cizimler().push(c);
+  cizim.secili = c.id;
+  cizimKaydet();
+  aracSec("imlec");
+}
+
+kap.addEventListener("pointermove", (e) => {
+  if (!durum.mumlar) return;
+  const { x, y } = fareKonumu(e);
+  const n = noktaBul(x, y);
+
+  if (cizim.yapim && n) { cizim.yapim.c.n[1] = n; yenidenCiz(); return; }
+
+  if (cizim.surukle && n) {
+    const s = cizim.surukle, c = s.c;
+    if (s.tutamak === "govde") {
+      // Bütün çizimi kaydır: zamanı mantıksal indeks farkı kadar, fiyatı fiyat farkı kadar.
+      const dl = zamandanMantiksal(n.t) - zamandanMantiksal(s.bas.t), dp = n.p - s.bas.p;
+      c.n = s.kopya.map((p) => ({ t: mantiksaldanZamana(zamandanMantiksal(p.t) + dl), p: p.p + dp }));
+    } else {
+      const [ti, pi] = s.tutamak;
+      c.n[ti].t = n.t;
+      c.n[pi].p = n.p;
+    }
+    cizim.turler[c.tur].surukleSonrasi?.(c);
+    yenidenCiz();
+    return;
+  }
+
+  // İmleç şekli: tutamak üstünde "taşı", çizim üstünde "el"
+  if (cizim.arac === "imlec") {
+    const hit = isabetBul(x, y);
+    kap.style.cursor = !hit ? "" : hit.c.kilitli ? "pointer" : hit.tutamak === "govde" ? "move" : "grab";
+  }
+});
+
+kap.addEventListener("pointerup", (e) => {
+  if (cizim.yapim) {
+    // Sürükle-bırak ile çizildiyse burada bitir; tıklandıysa (fare kıpırdamadıysa) ikinci tıklamayı bekle.
+    const { x, y } = fareKonumu(e);
+    if (uzaklik(x, y, cizim.yapim.basX, cizim.yapim.basY) > 5) {
+      const n = noktaBul(x, y);
+      if (n) yapimiBitir(n);
+    }
+    return;
+  }
+  if (cizim.surukle) {
+    const c = cizim.surukle.c;
+    cizim.surukle = null;
+    cizim.turler[c.tur].birakinca?.(c);
+    cizimKaydet();
+    grafikEtkilesimi(cizim.arac === "imlec");
+  }
+});
+
+// ─── Klavye ──────────────────────────────────────────────────────────────────
+document.addEventListener("keydown", (e) => {
+  if (e.target.closest?.("input, select, textarea")) return;
+  if (e.key === "Escape") {
+    cizim.secili = null;
+    aracSec("imlec");
+  } else if ((e.key === "Delete" || e.key === "Backspace") && cizim.secili) {
+    const c = seciliCizim();
+    if (c?.kilitli) return bildir("Bu çizim bir işleme ait, silinemez.", "warning");
+    cizim.depo[durum.parite] = cizimler().filter((x) => x.id !== cizim.secili);
+    cizim.secili = null;
+    cizimKaydet();
+    yenidenCiz();
+  }
+});
+
+// ─── Araç çubuğu ─────────────────────────────────────────────────────────────
+const IKON = {
+  imlec: '<path d="M5 3l12 6.5-5.2 1.3L9.5 16z" fill="currentColor"/>',
+  yatay: '<path d="M2 10h16" stroke="currentColor" stroke-width="1.6"/><circle cx="10" cy="10" r="2" fill="currentColor"/>',
+  kutu: '<rect x="3.5" y="5" width="13" height="10" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+  fib: '<path d="M3 4h14M3 8h14M3 12h14M3 16h14" stroke="currentColor" stroke-width="1.3"/><path d="M4 16L16 4" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2"/>',
+  long: '<path d="M3 10h14" stroke="currentColor" stroke-width="1.5"/><rect x="3" y="3" width="14" height="7" fill="#089981" opacity=".55"/><rect x="3" y="10" width="14" height="5" fill="#f23645" opacity=".55"/>',
+  short: '<path d="M3 10h14" stroke="currentColor" stroke-width="1.5"/><rect x="3" y="10" width="14" height="7" fill="#089981" opacity=".55"/><rect x="3" y="5" width="14" height="5" fill="#f23645" opacity=".55"/>',
+  sil: '<path d="M5 6h10M8 6V4.5h4V6M6.5 6l.7 10h5.6l.7-10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>',
+};
+const ARACLAR = [
+  ["imlec", "İmleç (Esc)"], ["yatay", "Yatay çizgi"], ["kutu", "Dikdörtgen"], ["fib", "Fibonacci düzeltme"],
+  ["ayrac"], ["long", "Long pozisyon"], ["short", "Short pozisyon"],
+];
+const ikonSvg = (ad) => `<svg viewBox="0 0 20 20" class="size-5">${IKON[ad]}</svg>`;
+
+function aracCubugu() {
+  $("#araclar").innerHTML =
+    ARACLAR.map(([ad, baslik]) => ad === "ayrac"
+      ? `<div class="my-1 h-px w-6 bg-base-300"></div>`
+      : `<button type="button" class="arac" data-arac="${ad}" title="${baslik}" ${cizim.turler[ad] || cizim.baslaticilar[ad] ? "" : "disabled"}>${ikonSvg(ad)}</button>`
+    ).join("") +
+    `<div class="mt-auto"></div><button type="button" class="arac" id="hepsini-sil" title="Bu paritedeki çizimleri sil">${ikonSvg("sil")}</button>`;
+  aracSec(cizim.arac);
+}
+
+$("#araclar").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-arac]");
+  if (b) aracSec(b.dataset.arac);
+  if (e.target.closest("#hepsini-sil")) {
+    const silinecek = cizimler().filter((c) => !c.kilitli);
+    if (!silinecek.length) return;
+    if (!confirm(`${durum.parite} üzerindeki ${silinecek.length} çizim silinsin mi?`)) return;
+    cizim.depo[durum.parite] = cizimler().filter((c) => c.kilitli);
+    cizim.secili = null;
+    cizimKaydet();
+    yenidenCiz();
+  }
+});
+
+dinleyiciler.kurulum.push(() => { cizim.secili = null; cizim.yapim = null; yenidenCiz(); });
+aracCubugu();

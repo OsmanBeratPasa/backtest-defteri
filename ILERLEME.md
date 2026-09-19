@@ -15,13 +15,13 @@ kalan aşama oradadır: ya tamamlanır ya `git checkout -- .` ile son sağlam h�
 | A2 | ortak.js ayrımı | ✅ |
 | A3 | Replay grafiği | ✅ |
 | A4 | VWAP | ✅ |
-| A5 | Çizim altyapısı + yatay çizgi | ⏳ |
-| A6 | Dikdörtgen | ⏳ |
-| A7 | Fibonacci | ⏳ |
+| A5 | Çizim altyapısı + yatay çizgi | ✅ |
+| A6 | Dikdörtgen | ✅ |
+| A7 | Fibonacci | ✅ |
 | A8 | Long/Short pozisyon = işlem | ⏳ |
 | A9 | Deftere yazma + README + vault notu | ⏳ |
 
-**Sıradaki:** A5
+**Sıradaki:** A8
 
 ## Notlar
 
@@ -37,3 +37,12 @@ kalan aşama oradadır: ya tamamlanır ya `git checkout -- .` ile son sağlam h�
 - A4: VWAP tipik fiyat (y+d+k)/3, dönem Gün/Hafta(pazartesi)/Ay UTC; 1D varsayılanı Ay.
   Çapa seçimi zaman dilimi başına `backtest-replay-ayar` anahtarında. Dönem başındaki
   nokta saydam renkli → dönemler arası çizgi kopuk. Artımlı hesap = baştan hesap (test).
+- A5–A7 tek seferde (`cizim.js`): yatay çizgi, dikdörtgen, Fibonacci. Çizimler ZAMAN+FİYAT
+  ile saklanıyor, parite başına (`backtest-replay-cizimler`); zaman dilimi değişince aynı
+  yerde duruyor (plandaki "zd başına ayrı"dan daha iyi, bilerek değişti). Tıklama en yakın
+  muma yapışıyor (kütüphane tam sayı mantıksal indeks döndürüyor). Seç, tutamaktan/gövdeden
+  sürükle, Delete, Esc, çöp = paritedeki kilitsiz çizimleri sil. `kilitli: true` çizim
+  silinemez/sürüklenemez — A8'de kapanmış pozisyon kutuları için.
+- A8 için kancalar hazır: `cizim.turler.long/short` (ciz/isabet/tutamaklar/eksen/
+  surukleSonrasi/birakinca) ve `cizim.baslaticilar.long/short(nokta)`; kayıttan sonra
+  `aracCubugu()` yeniden çağrılmalı ki Long/Short düğmeleri etkinleşsin.

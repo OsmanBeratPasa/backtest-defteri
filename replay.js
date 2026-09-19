@@ -205,7 +205,7 @@ $("#sonraki").addEventListener("click", () => { durdur(); ilerle(); });
 $("#hiz").addEventListener("change", () => { if (durum.zamanlayici) oynat(); });
 
 document.addEventListener("keydown", (e) => {
-  if (e.target.closest("input, select, textarea")) return;
+  if (e.target.closest?.("input, select, textarea")) return;
   if (e.key === "ArrowRight") { e.preventDefault(); durdur(); ilerle(); }
   else if (e.key === " ") { e.preventDefault(); oynatDurdur(); }
 });
