@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Replay · Backtest Defteri</title>
+  <script>
+    (function () {
+      var m = window.matchMedia('(prefers-color-scheme: dark)');
+      function uygula() { document.documentElement.setAttribute('data-theme', m.matches ? 'dark' : 'light'); }
+      uygula();
+      m.addEventListener('change', uygula);
+    })();
+  </script>
+  <link rel="stylesheet" href="vendor/daisyui.css">
+  <script src="vendor/tailwind.js"></script>
+  <script src="vendor/lightweight-charts.js"></script>
+  <style>
+    input::placeholder { color: color-mix(in oklab, var(--color-base-content) 32%, transparent); }
+    .kutu { background: var(--color-base-100); border: 1px solid var(--color-base-300); border-radius: var(--radius-box); }
+    .arac { width: 2.25rem; height: 2.25rem; display: grid; place-items: center; border-radius: .5rem;
+            color: color-mix(in oklab, var(--color-base-content) 70%, transparent); }
+    .arac:hover { background: var(--color-base-200); color: var(--color-base-content); }
+    .arac.aktif { background: color-mix(in oklab, var(--color-primary) 15%, transparent); color: var(--color-primary); }
+    .arac:disabled { opacity: .35; pointer-events: none; }
+  </style>
+</head>
+<body class="h-screen overflow-hidden bg-base-200 text-base-content antialiased">
+<div class="flex h-full flex-col gap-3 p-3">
+
+  <!-- Üst çubuk: seçim ve oynatma -->
+  <header class="kutu flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2">
+    <a href="index.html" class="btn btn-sm btn-ghost">← Defter</a>
+    <div class="h-6 w-px bg-base-300"></div>
+
+    <select id="parite" class="select select-sm w-32"></select>
+    <div id="zd-secici" class="join"></div>
+
+    <div class="flex items-center gap-1">
+      <input id="baslangic" type="date" class="input input-sm w-40">
+      <button id="basla" class="btn btn-sm btn-outline">Başla</button>
+    </div>
+
+    <div class="h-6 w-px bg-base-300"></div>
+
+    <div class="join">
+      <button id="oynat" class="btn btn-sm join-item w-24" title="Boşluk">▶&#xFE0E; Oynat</button>
+      <button id="sonraki" class="btn btn-sm join-item" title="Sağ ok">Sonraki mum ›</button>
+    </div>
+    <select id="hiz" class="select select-sm w-28" title="Oynatma hızı">
+      <option value="1000">Yavaş</option>
+      <option value="400" selected>Orta</option>
+      <option value="120">Hızlı</option>
+    </select>
+
+    <div class="ml-auto text-right text-xs leading-tight text-base-content/60 tabular-nums">
+      <div id="anlik-zaman" class="text-sm font-medium text-base-content">—</div>
+      <div id="kalan">UTC</div>
+    </div>
+  </header>
+
+  <div class="flex min-h-0 flex-1 gap-3">
+    <!-- Sol araç çubuğu (çizim araçları A5–A8'de dolacak) -->
+    <nav id="araclar" class="kutu flex flex-col items-center gap-1 p-1.5"></nav>
+
+    <!-- Grafik -->
+    <main class="kutu relative min-w-0 flex-1 overflow-hidden">
+      <div id="grafik" class="absolute inset-0"></div>
+      <div id="grafik-mesaj" class="absolute inset-0 hidden place-items-center p-6 text-center text-sm text-base-content/60"></div>
+    </main>
+
+    <!-- Sağ panel (VWAP A4'te, işlem A8'de dolacak) -->
+    <aside id="panel" class="kutu hidden w-72 shrink-0 flex-col gap-4 overflow-y-auto p-4 lg:flex">
+      <section>
+        <h2 class="mb-2 text-sm font-semibold">Nasıl kullanılır</h2>
+        <p class="text-sm leading-relaxed text-base-content/70">
+          Parite, zaman dilimi ve başlangıç tarihini seçip <b>Başla</b>'ya bas.
+          <kbd class="kbd kbd-xs">→</kbd> bir mum açar, <kbd class="kbd kbd-xs">Boşluk</kbd> oynatır ya da durdurur.
+          Grafikte yalnızca o ana kadarki mumlar var; geleceği görmek mümkün değil.
+        </p>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<div id="toast" class="toast toast-end toast-bottom z-50"></div>
+
+<script src="ortak.js"></script>
+<script src="replay.js"></script>
+</body>
+</html>
