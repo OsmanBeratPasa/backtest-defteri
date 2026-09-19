@@ -99,6 +99,14 @@ function pozisyonTuru(tur) {
       panel();
     },
 
+    // Açık işlemi silmek = iptal: deftere hiçbir şey yazılmaz. Seviyeler henüz kilitlenmediyse
+    // işlem daha başlamamıştır, sormadan silinir; kilitlendiyse işlem sürüyordur, bir kez sorulur.
+    silmeOnayi: (c) => (c.durum === "acik" && c.kilit ? "Açık işlem iptal edilsin mi? Deftere yazılmaz." : null),
+    silinince(c) {
+      if (c.durum === "acik") bildir("İşlem iptal edildi; deftere yazılmadı.", "info");
+      panel();
+    },
+
     eksen: (c) => c.durum !== "acik" ? null : [
       { p: c.n[1].p, renk: POZ_RENK.karCizgi },
       { p: c.n[2].p, renk: POZ_RENK.zararCizgi },

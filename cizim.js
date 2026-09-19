@@ -17,7 +17,7 @@ const FIB_SEVIYELERI = [
   [0, "#787b86"], [0.236, "#f23645"], [0.382, "#ff9800"], [0.5, "#4caf50"],
   [0.618, "#089981"], [0.786, "#2962ff"], [1, "#787b86"],
 ];
-const YAKINLIK = 6; // bir çizgiye tıklanmış sayılması için en fazla piksel mesafe
+const YAKINLIK = 7; // bir çizgiye tıklanmış sayılması için en fazla piksel mesafe
 
 const cizim = {
   depo: (() => { try { return JSON.parse(localStorage.getItem(CIZIM_ANAHTARI)) || {}; } catch { return {}; } })(),
@@ -146,14 +146,14 @@ cizim.turler.fib = {
       ctx.fillText(`${seviye} (${fiyatYaz(fiyat)})`, sol + 4, y - 2);
     }
   },
+  // Seviyelerin kapladığı alanın tamamı tıklanabilir; yalnızca ince çizgilere denk getirmek zordu.
   isabet(c, x, y) {
     const x1 = xHesapla(c.n[0].t), x2 = xHesapla(c.n[1].t);
-    if (x1 == null || x2 == null) return null;
-    for (const [seviye] of FIB_SEVIYELERI) {
-      const yy = yHesapla(fibFiyati(c, seviye));
-      if (yy != null && parcayaYakin(x, y, x1, x2, yy)) return "govde";
-    }
-    return null;
+    const ys = FIB_SEVIYELERI.map(([s]) => yHesapla(fibFiyati(c, s))).filter((v) => v != null);
+    if (x1 == null || x2 == null || !ys.length) return null;
+    const icinde = x >= Math.min(x1, x2) - YAKINLIK && x <= Math.max(x1, x2) + YAKINLIK &&
+                   y >= Math.min(...ys) - YAKINLIK && y <= Math.max(...ys) + YAKINLIK;
+    return icinde ? "govde" : null;
   },
 };
 
@@ -205,7 +205,7 @@ const cizimKatmani = {
   },
 };
 mumSerisi.attachPrimitive(cizimKatmani);
-const yenidenCiz = () => cizimKatmani.guncelle();
+const yenidenCiz = () => { cizimKatmani.guncelle(); cubukGuncelle(); };
 
 function tutamakKonumlari(c) {
   return cizim.turler[c.tur].tutamaklar(c).map(([ti, pi]) => ({
@@ -267,6 +267,8 @@ function aracSec(ad) {
 cizim.baslaticilar = {};
 
 kap.addEventListener("pointerdown", (e) => {
+  // Menüde ya da tarih kutusunda kalan klavye odağını al; yoksa Delete ve oklar oraya gider.
+  if (document.activeElement?.closest?.("input, select, textarea, button")) document.activeElement.blur();
   if (e.button !== 0 || !durum.mumlar) return;
   const { x, y } = fareKonumu(e);
   if (!alanIcinde(x)) return;
@@ -365,6 +367,7 @@ kap.addEventListener("pointerup", (e) => {
     cizim.turler[c.tur].birakinca?.(c);
     cizimKaydet();
     grafikEtkilesimi(cizim.arac === "imlec");
+    yenidenCiz();
   }
 });
 
@@ -375,13 +378,62 @@ document.addEventListener("keydown", (e) => {
     cizim.secili = null;
     aracSec("imlec");
   } else if ((e.key === "Delete" || e.key === "Backspace") && cizim.secili) {
-    const c = seciliCizim();
-    if (c?.durum === "acik") return bildir("Açık işlem silinemez; önce sağ panelden \"Şimdi kapat\".", "warning");
-    cizim.depo[durum.parite] = cizimler().filter((x) => x.id !== cizim.secili);
-    cizim.secili = null;
-    cizimKaydet();
-    yenidenCiz();
+    e.preventDefault();
+    cizimSil(seciliCizim());
   }
+});
+
+// ─── Silme ───────────────────────────────────────────────────────────────────
+// Delete tuşu, sağ tık ve çubuktaki Sil düğmesi buraya gelir. Tür kendi kuralını ekleyebilir:
+// silmeOnayi(c) → soru metni (onay istenir) ya da null; silinince(c) → temizlik (pozisyon.js).
+function cizimSil(c) {
+  if (!c) return;
+  const tur = cizim.turler[c.tur];
+  const soru = tur?.silmeOnayi?.(c);
+  if (soru && !confirm(soru)) return;
+  cizim.depo[durum.parite] = cizimler().filter((x) => x.id !== c.id);
+  if (cizim.secili === c.id) cizim.secili = null;
+  cizimKaydet();
+  tur?.silinince?.(c);
+  yenidenCiz();
+}
+
+// Sağ tık: altındaki çizimi siler. Çizim yoksa tarayıcının menüsü açılmasın, o kadar.
+kap.addEventListener("contextmenu", (e) => {
+  e.preventDefault();
+  if (!durum.mumlar || cizim.yapim || cizim.surukle) return;
+  const { x, y } = fareKonumu(e);
+  const hit = isabetBul(x, y);
+  if (hit) cizimSil(hit.c);
+});
+
+// ─── Seçili çizim çubuğu ─────────────────────────────────────────────────────
+// Grafiğin üst ortasında: çizimin adı, (varsa) ayarları, Sil. Yalnızca seçim değişince yeniden yazılır.
+const TUR_ADI = { yatay: "Yatay çizgi", kutu: "Dikdörtgen", fib: "Fibonacci", long: "Long", short: "Short", avwap: "Çapalı VWAP" };
+let cubukDurumu = "";
+function cubukGuncelle() {
+  const c = cizim.surukle || cizim.yapim ? null : seciliCizim();
+  const d = c ? `${c.id}|${c.durum || ""}|${c.kilit || ""}` : "";
+  if (d === cubukDurumu) return;
+  cubukDurumu = d;
+  const el = $("#cizim-cubugu");
+  el.classList.toggle("hidden", !c);
+  el.classList.toggle("flex", !!c);
+  if (!c) return;
+  const tur = cizim.turler[c.tur];
+  const ek = c.durum === "acik" ? " · açık işlem" : c.durum === "kapali" ? " · kapandı" : "";
+  const silYazi = c.durum === "acik" ? "İptal et" : "Sil";
+  el.innerHTML = `<span class="mr-1 text-base-content/70">${TUR_ADI[c.tur] || c.tur}${ek}</span>` +
+    (tur?.ayarlar ? `<button type="button" class="btn btn-ghost btn-xs" data-cubuk="ayar">Ayarlar</button>` : "") +
+    `<button type="button" class="btn btn-ghost btn-xs text-error" data-cubuk="sil"
+       title="${c.durum === "kapali" ? "Grafikten siler; defterdeki kayıt kalır" : "Sil (Delete ya da sağ tık)"}">${ikonSvg("sil").replace("size-5", "size-4")} ${silYazi}</button>`;
+}
+$("#cizim-cubugu").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-cubuk]");
+  const c = seciliCizim();
+  if (!b || !c) return;
+  if (b.dataset.cubuk === "sil") cizimSil(c);
+  else cizim.turler[c.tur].ayarlar(c);
 });
 
 // ─── Araç çubuğu ─────────────────────────────────────────────────────────────
