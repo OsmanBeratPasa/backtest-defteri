@@ -1,6 +1,6 @@
 "use strict";
 
-// Çizim araçları: yatay çizgi, dikdörtgen, Fibonacci, çapalı VWAP. (Long/Short pozisyon kutusu pozisyon.js'te.)
+// Çizim araçları: yatay çizgi, polyline, dikdörtgen, Fibonacci, çapalı VWAP. (Long/Short pozisyon kutusu pozisyon.js'te.)
 //
 // Çizimler mum numarasına değil ZAMANA ve FİYATA bağlanır. Böylece 4h'te çizilen bir kutu
 // 15m'ye ya da 1D'ye geçince de aynı yerde durur (TradingView'deki gibi). Çizimler parite
@@ -11,7 +11,10 @@
 // kendi elimizle canvas'a çiziliyor.
 
 const CIZIM_ANAHTARI = "backtest-replay-cizimler";
-const CIZIM_RENK = { yatay: "#2962ff", kutu: "#9c27b0", kutuDolgu: "rgba(156,39,176,.12)", tutamak: "#2962ff" };
+const CIZIM_RENK = {
+  yatay: "#2962ff", kutu: "#9c27b0", kutuDolgu: "rgba(156,39,176,.12)", tutamak: "#2962ff",
+  polyline: "#2962ff", polylineDolgu: "rgba(41,98,255,.1)",
+};
 // Fibonacci varsayılanı: TradingView'in düzeltme seviyeleri ve renkleri, açık. Uzatma seviyeleri
 // (hedef için) hazır ama kapalı gelir. Osman'ın ayarı `ayar.fib`'te (replay.js'teki ayar deposu).
 const FIB_VARSAYILAN = {
@@ -34,10 +37,12 @@ const TUTAMAK_YAKINLIK = 10; // tutamak dairesinin tutulabildiği yarıçap (çi
 
 const cizim = {
   depo: (() => { try { return JSON.parse(localStorage.getItem(CIZIM_ANAHTARI)) || {}; } catch { return {}; } })(),
-  arac: "imlec",   // imlec | yatay | kutu | fib (| long | short → pozisyon.js)
+  arac: "imlec",   // imlec | yatay | polyline | kutu | fib | avwap (| long | short → pozisyon.js)
   secili: null,    // seçili çizimin id'si
   uzerinde: null,  // farenin üstünde durduğu çizimin id'si (tutamakları görünsün diye)
-  yapim: null,     // çizilmekte olan iki noktalı çizim: { c, basX, basY }
+  // Çizilmekte olan çizim. İki noktalı: { c, basX, basY }. Polyline: { c, cok: true }.
+  // İkisinde de c.n'in son noktası fareyi izler.
+  yapim: null,
   surukle: null,   // { c, tutamak: {ti, pi} | "govde", bas: {t,p}, kopya }
   // Başka dosyalar (pozisyon.js) kendi türlerini buraya ekler: { ciz, isabet, tutamaklar, tek }
   turler: {},
@@ -89,6 +94,7 @@ function parcayaYakin(x, y, x1, x2, yy) {
 //   c.n[ti]'nin zamanını ve c.n[pi]'nin fiyatını taşır. ti ya da pi null olabilir: o zaman
 //   tutamak yalnızca tek yönde çalışır (sol/sağ kenar yalnızca zaman, üst/alt kenar yalnızca fiyat).
 // isabet(c, x, y) → null | "govde" (bütün çizimi taşı) | { ti, pi } (kenardan tutuldu).
+// cok: köşe köşe çizilir (polyline); tutamakImleci: tutamağın üstündeki imleç (yoksa köşegen/kenar oku).
 const tut = (c, ti, pi) => ({
   ti, pi,
   t: ti != null ? c.n[ti].t : (c.n[0].t + c.n[1].t) / 2,
@@ -110,6 +116,61 @@ cizim.turler.yatay = {
   },
   // Fiyat ekseninde, TradingView'deki gibi çizginin fiyat etiketi.
   eksen: (c) => ({ p: c.n[0].p, renk: CIZIM_RENK.yatay }),
+};
+
+// ─── Polyline ────────────────────────────────────────────────────────────────
+// Köşe köşe çizilen kırık çizgi. c.n köşelerin listesidir (en az 2); c.kapali ise son köşe ilkine
+// bağlanır ve içi hafifçe boyanır. Her köşe ayrı bir tutamaktır: { ti: k, pi: k } yalnızca k. köşeyi
+// taşır. Gövdeden sürükleme genel koddadır ve köşe sayısından bağımsız olarak hepsini kaydırır.
+const koseEkrani = (c) => c.n.map((k) => ({ x: xHesapla(k.t), y: yHesapla(k.p) }));
+
+// Bir noktanın bir doğru parçasına en kısa uzaklığı: noktanın parça üzerindeki dik izi parçanın
+// dışına düşerse en yakın uca olan uzaklık alınır (yoksa uzun bir çizginin uzantısı da tıklanırdı).
+function parcaUzakligi(x, y, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay, boy2 = dx * dx + dy * dy;
+  const k = boy2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / boy2)) : 0;
+  return uzaklik(x, y, ax + k * dx, ay + k * dy);
+}
+
+// Nokta çokgenin içinde mi: noktadan sağa giden yatay ışın kenarları tek sayıda keserse içeridedir.
+// Dolgu da aynı kuralla ("evenodd") boyanır; kendini kesen şekilde boyalı görünen yer = tıklanan yer.
+function cokgenIcinde(x, y, k) {
+  let ic = false;
+  for (let a = 0, b = k.length - 1; a < k.length; b = a++) {
+    if ((k[a].y > y) !== (k[b].y > y) &&
+        x < k[b].x + ((y - k[b].y) * (k[a].x - k[b].x)) / (k[a].y - k[b].y)) ic = !ic;
+  }
+  return ic;
+}
+
+cizim.turler.polyline = {
+  cok: true,
+  // Köşe iki yönde serbestçe taşınır; kutu köşesindeki köşegen ok burada yanlış bir yön söylerdi.
+  // "move" da gövdenin imleci; el imleci köşeyi gövdeden ayırır.
+  tutamakImleci: "pointer",
+  tutamaklar: (c) => c.n.map((_, k) => tut(c, k, k)),
+  ciz(ctx, c, boyut, secili) {
+    const k = koseEkrani(c);
+    if (k.some((v) => v.x == null || v.y == null)) return;
+    ctx.beginPath();
+    k.forEach((v, j) => (j ? ctx.lineTo(v.x, v.y) : ctx.moveTo(v.x, v.y)));
+    if (c.kapali) { ctx.closePath(); ctx.fillStyle = CIZIM_RENK.polylineDolgu; ctx.fill("evenodd"); }
+    ctx.strokeStyle = CIZIM_RENK.polyline;
+    ctx.lineWidth = secili ? 2.5 : 1.5;
+    ctx.lineJoin = "round";
+    ctx.stroke();
+  },
+  // Herhangi bir parçaya YAKINLIK pikselden yakınsa ya da (kapalıysa) şeklin içindeyse gövde.
+  isabet(c, x, y) {
+    const k = koseEkrani(c);
+    if (k.some((v) => v.x == null || v.y == null)) return null;
+    const parcaSayisi = c.kapali ? k.length : k.length - 1;
+    for (let j = 0; j < parcaSayisi; j++) {
+      const a = k[j], b = k[(j + 1) % k.length];
+      if (parcaUzakligi(x, y, a.x, a.y, b.x, b.y) <= YAKINLIK) return "govde";
+    }
+    return c.kapali && cokgenIcinde(x, y, k) ? "govde" : null;
+  },
 };
 
 cizim.turler.kutu = {
@@ -459,6 +520,7 @@ function imlecSekli(hit) {
   if (hit.c.kilitli) return "pointer";
   const h = hit.tutamak;
   if (h === "govde") return cizim.turler[hit.c.tur].govdeSabit ? "pointer" : "move";
+  if (cizim.turler[hit.c.tur].tutamakImleci) return cizim.turler[hit.c.tur].tutamakImleci;
   if (h.ti == null) return "ns-resize";
   if (h.pi == null) return "ew-resize";
   // Köşe: karşı köşeye göre hangi çapraz olduğu (zaman sağa, fiyat yukarı artar)
@@ -492,6 +554,7 @@ kap.addEventListener("pointerdown", (e) => {
   if (cizim.arac !== "imlec") {
     if (cizim.baslaticilar[cizim.arac]) { cizim.baslaticilar[cizim.arac](n); return; }
     const tur = cizim.turler[cizim.arac];
+    if (tur.cok) { koseEkle(n, x, y); yenidenCiz(); return; }
     if (tur.tek) {
       const c = { id: yeniId(), tur: cizim.arac, n: [n] };
       cizimler().push(c);
@@ -534,11 +597,63 @@ function yapimiBitir(n) {
   aracSec("imlec");
 }
 
+// ─── Polyline çizimi ─────────────────────────────────────────────────────────
+// İlk tıklama: c.n = [köşe, fareyi izleyen nokta]. Sonraki her tıklama izleyen noktanın yerine
+// köşeyi koyar ve arkasına yeni bir izleyen nokta ekler. Bitirme: çift tık (dblclick), Enter, Esc
+// ya da ilk köşeye tıklama (şekli kapatır). Sürükle-bırak burada bir şey bitirmez.
+const ilkKoseyeYakin = (c, x, y) => {
+  const x0 = xHesapla(c.n[0].t), y0 = yHesapla(c.n[0].p);
+  return x0 != null && y0 != null && uzaklik(x, y, x0, y0) <= TUTAMAK_YAKINLIK;
+};
+
+function koseEkle(n, x, y) {
+  if (!cizim.yapim) {
+    cizim.yapim = { c: { id: yeniId(), tur: cizim.arac, n: [n, { ...n }] }, cok: true };
+    grafikEtkilesimi(false);
+    return;
+  }
+  const c = cizim.yapim.c, sayi = c.n.length - 1; // kesinleşmiş köşe sayısı
+  // Mumlara yapışmış hâliyle son köşeden en fazla 5 piksel uzakta: çift tıkın ikinci basışı (ya da
+  // yanlışlıkla ikinci tıklama). Köşe eklenmez; çift tıkla bitirmeyi dblclick olayı yapar. Tarayıcı
+  // ikinci basışta bunun çift tık olacağını henüz söylemez, bu yüzden konuma bakılır. Kapatmadan
+  // önce bakılır: ilk köşenin yanına çift tıklamak yozlaşmış bir kapalı şekil üretmesin.
+  const son = c.n[sayi - 1];
+  if (uzaklik(xHesapla(son.t), yHesapla(son.p), xHesapla(n.t), yHesapla(n.p)) <= 5) return;
+  // İlk köşeye tıklandı: şekli kapat. Kapalı bir şekil en az üç köşe ister; daha azında bu
+  // tıklama sıradan bir köşedir.
+  if (sayi >= 3 && ilkKoseyeYakin(c, x, y)) return cokluBitir(true);
+  c.n[sayi] = n;
+  c.n.push({ ...n });
+}
+
+// Polyline'ı bitirir: izleyen nokta atılır. 2 köşeden azsa hiçbir şey kaydedilmez (iptal).
+function cokluBitir(kapat) {
+  const c = cizim.yapim.c;
+  c.n.pop();
+  if (kapat) c.kapali = true; else delete c.kapali;
+  if (c.n.length >= 2) {
+    cizimler().push(c);
+    cizim.secili = c.id;
+    cizimKaydet();
+  }
+  aracSec("imlec");
+}
+
 kap.addEventListener("pointermove", (e) => {
   if (!durum.mumlar || durum.secim) return;
   const { x, y } = fareKonumu(e);
   const n = noktaBul(x, y);
 
+  if (cizim.yapim?.cok && n) {
+    // Fare (en az üç köşe varken) ilk köşenin üstündeyse önizleme ona yapışır ve şekil kapalı,
+    // dolgulu görünür: tıklamanın şekli kapatacağını önceden gösterir.
+    const c = cizim.yapim.c, sayi = c.n.length - 1;
+    const kapanir = sayi >= 3 && ilkKoseyeYakin(c, x, y);
+    c.n[sayi] = kapanir ? { ...c.n[0] } : n;
+    if (kapanir) c.kapali = true; else delete c.kapali;
+    yenidenCiz();
+    return;
+  }
   if (cizim.yapim && n) { cizim.yapim.c.n[1] = n; yenidenCiz(); return; }
 
   if (cizim.surukle && n) {
@@ -571,6 +686,7 @@ kap.addEventListener("pointerleave", () => {
 
 kap.addEventListener("pointerup", (e) => {
   if (cizim.yapim) {
+    if (cizim.yapim.cok) return; // polyline köşe köşe çizilir; fareyi bırakmak bir şey bitirmez
     // Sürükle-bırak ile çizildiyse burada bitir; tıklandıysa (fare kıpırdamadıysa) ikinci tıklamayı bekle.
     const { x, y } = fareKonumu(e);
     if (uzaklik(x, y, cizim.yapim.basX, cizim.yapim.basY) > 5) {
@@ -590,14 +706,22 @@ kap.addEventListener("pointerup", (e) => {
 });
 
 // ─── Klavye ──────────────────────────────────────────────────────────────────
+// Polyline çizilirken: Esc en az 2 köşe varsa bitirir, yoksa iptal eder; Enter bitirir.
 document.addEventListener("keydown", (e) => {
   if (e.target.closest?.("input, select, textarea")) return;
+  const cok = !!cizim.yapim?.cok;
   if (e.key === "Escape") {
+    if (cok) return cokluBitir(false);
     cizim.secili = null;
     aracSec("imlec");
+  } else if (e.key === "Enter" && cok) {
+    e.preventDefault();
+    cokluBitir(false);
   } else if ((e.key === "Delete" || e.key === "Backspace") && cizim.secili) {
     e.preventDefault();
-    cizimSil(seciliCizim());
+    // Polyline çizilirken önceki seçili çizim hâlâ seçili kalır; "son köşeyi geri al" sanılıp
+    // basılan Backspace onu sessizce silmesin.
+    if (!cok) cizimSil(seciliCizim());
   }
 });
 
@@ -616,8 +740,10 @@ function cizimSil(c) {
   yenidenCiz();
 }
 
-// Çift tık: türün ayarı varsa (Fibonacci) ayar penceresi açılır.
+// Çift tık: polyline çiziliyorsa onu bitirir (ikinci basış köşe eklemedi, bkz. koseEkle);
+// değilse türün ayarı varsa (Fibonacci) ayar penceresi açılır.
 kap.addEventListener("dblclick", (e) => {
+  if (cizim.yapim?.cok && !durum.secim) return cokluBitir(false);
   const { x, y } = fareKonumu(e);
   const hit = durum.mumlar && !durum.secim && isabetBul(x, y);
   if (hit && cizim.turler[hit.c.tur]?.ayarlar) cizim.turler[hit.c.tur].ayarlar(hit.c);
@@ -634,7 +760,7 @@ kap.addEventListener("contextmenu", (e) => {
 
 // ─── Seçili çizim çubuğu ─────────────────────────────────────────────────────
 // Grafiğin üst ortasında: çizimin adı, (varsa) ayarları, Sil. Yalnızca seçim değişince yeniden yazılır.
-const TUR_ADI = { yatay: "Yatay çizgi", kutu: "Dikdörtgen", fib: "Fibonacci", long: "Long", short: "Short", avwap: "Çapalı VWAP" };
+const TUR_ADI = { yatay: "Yatay çizgi", polyline: "Polyline", kutu: "Dikdörtgen", fib: "Fibonacci", long: "Long", short: "Short", avwap: "Çapalı VWAP" };
 let cubukDurumu = "";
 function cubukGuncelle() {
   const c = cizim.surukle || cizim.yapim ? null : seciliCizim();
@@ -665,6 +791,8 @@ $("#cizim-cubugu").addEventListener("click", (e) => {
 const IKON = {
   imlec: '<path d="M5 3l12 6.5-5.2 1.3L9.5 16z" fill="currentColor"/>',
   yatay: '<path d="M2 10h16" stroke="currentColor" stroke-width="1.6"/><circle cx="10" cy="10" r="2" fill="currentColor"/>',
+  polyline: '<path d="M3 15.5L7.5 6l4.5 7.5L17 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>' +
+    '<g fill="currentColor"><circle cx="3" cy="15.5" r="1.8"/><circle cx="7.5" cy="6" r="1.8"/><circle cx="12" cy="13.5" r="1.8"/><circle cx="17" cy="4.5" r="1.8"/></g>',
   kutu: '<rect x="3.5" y="5" width="13" height="10" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/>',
   fib: '<path d="M3 4h14M3 8h14M3 12h14M3 16h14" stroke="currentColor" stroke-width="1.3"/><path d="M4 16L16 4" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2"/>',
   long: '<path d="M3 10h14" stroke="currentColor" stroke-width="1.5"/><rect x="3" y="3" width="14" height="7" fill="#089981" opacity=".55"/><rect x="3" y="10" width="14" height="5" fill="#f23645" opacity=".55"/>',
@@ -673,7 +801,9 @@ const IKON = {
   avwap: '<path d="M3 15c3-1 4-6 7-6s4 3 7 1" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 12v5M1.5 17h3" stroke="currentColor" stroke-width="1.4"/>',
 };
 const ARACLAR = [
-  ["imlec", "İmleç (Esc)"], ["yatay", "Yatay çizgi"], ["kutu", "Dikdörtgen"], ["fib", "Fibonacci düzeltme (çift tık: ayarlar)"],
+  ["imlec", "İmleç (Esc)"], ["yatay", "Yatay çizgi"],
+  ["polyline", "Polyline: her tıklama bir köşe; çift tık ya da Enter bitirir, ilk köşeye tıklamak şekli kapatır"],
+  ["kutu", "Dikdörtgen"], ["fib", "Fibonacci düzeltme (çift tık: ayarlar)"],
   ["avwap", "Çapalı VWAP: başlangıç mumuna tıkla"],
   ["ayrac"], ["long", "Long pozisyon"], ["short", "Short pozisyon"],
 ];
