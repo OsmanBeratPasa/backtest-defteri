@@ -2,10 +2,12 @@
 
 // Replay ekranı. Veri veri/<PARITE>_<ZD>.js dosyalarından gelir (veri_hazirla.py üretir).
 // İki hâl var:
-//  - Replay kapalı: grafik bütün veriyi gösterir (durum.i = son mum), normal bir grafik gibi.
-//  - Replay açık: grafiğe yalnızca açılmış mumlar verilir. durum.i'den sonraki mumlar bellekte
+//  - Replay kapalı: bütün veri açık (durum.i = son mum), normal bir grafik gibi kaydırılır.
+//  - Replay açık: yalnızca açılmış mumlar grafiğe verilebilir. durum.i'den sonraki mumlar bellekte
 //    durur ama grafiğe hiç gönderilmez; sağa kaydırarak ya da yakınlaştırarak görülemez.
 // Replay, "Replay" düğmesine basıp grafikte bir mum tıklanarak başlar (TradingView'deki gibi).
+// Hız için grafiğe hiçbir zaman bütün dizi verilmez, ekranın çevresindeki bir "pencere" verilir;
+// kaydırdıkça pencere kendiliğinden kayar (aşağıda "Pencere").
 
 const LWC = LightweightCharts;
 const ZD = { "15m": 900, "1h": 3600, "4h": 14400, "1D": 86400 }; // mum süresi, saniye
@@ -24,9 +26,9 @@ const durum = {
   zamanlayici: null,
 };
 
-// Her yeni mum açıldığında ve grafik yeniden kurulduğunda çağrılan işlevler.
-// Göstergeler (gosterge.js), çizimler ve pozisyon kutusu kendilerini buraya kaydeder.
-const dinleyiciler = { mum: [], kurulum: [] };
+// Her yeni mum açıldığında, grafik yeniden kurulduğunda ve grafiğe verilen pencere kaydığında
+// çağrılan işlevler. Göstergeler (gosterge.js), çizimler ve pozisyon kutusu kendilerini buraya kaydeder.
+const dinleyiciler = { mum: [], kurulum: [], pencere: [] };
 // Parite/zaman dilimi/başlangıç değişikliğini engelleyen koşullar (ör. açık işlem). Mesaj döndüren engeller.
 const engeller = [];
 function engelVar() {
@@ -87,9 +89,14 @@ function gorunenDizi() {
   const r = grafik.timeScale().getVisibleLogicalRange();
   return r ? { from: mantiksaldanDiziye(r.from), to: mantiksaldanDiziye(r.to) } : null;
 }
-// Dizi indeksiyle verilen aralığı ekrana getirir.
-const diziyiGoster = (from, to) =>
+// Dizi indeksiyle verilen aralığı ekrana getirir. Kütüphane bunu hemen değil, bir sonraki çizimde
+// uygular; o zamana kadar okunan görünür aralık eskidir. Bu yüzden arada pencere denetlenmez
+// (pencere yanlış görünüme göre kayardı), çizim yapıldıktan sonraki karede denetlenir.
+function diziyiGoster(from, to) {
   grafik.timeScale().setVisibleLogicalRange({ from: dizidenMantiksal(from), to: dizidenMantiksal(to) });
+  pencereDurumu.bekleyen = true;
+  requestAnimationFrame(() => { pencereDurumu.bekleyen = false; pencereyiDenetle(); });
+}
 // Dizi indeksi (kesirli olabilir) → grafikteki x (piksel), ve tersi.
 const diziX = (j) => grafik.timeScale().logicalToCoordinate(dizidenMantiksal(j));
 function xtenDizi(x) {
@@ -103,6 +110,116 @@ function goster() {
   mumSerisi.setData(dilim.map(mumNoktasi));
   hacimSerisi.setData(dilim.map(hacimNoktasi));
 }
+
+// ─── Pencere: ne kadar, ne zaman ─────────────────────────────────────────────
+// Neden: grafik kütüphanesi bir serinin verisi her değiştiğinde (yeni tek mum dahil) o serinin BÜTÜN
+// noktalarını yeniden işler. 15m'de 318 bin mum × 4 seri (mum, hacim, VWAP, RVWAP) replay'de her yeni
+// mumu ~230 ms'ye, zaman dilimi geçişini ~1,5 sn'ye çıkarıyordu. Maliyet grafiğe verilen mum sayısıyla
+// orantılı olduğundan grafiğe ekranın çevresindeki bir dilim verilir.
+//
+// Boyut, ekranda görünen mum sayısına (g) göre:
+//  - kurulurken ve her genişletmede ekranın iki yanında PAY_HEDEF = max(3000, 3g) mum bırakılır;
+//  - bir yanda PAY_ALT = max(500, 1,5g) mumdan az kalınca (ve veri orada bitmiyorsa) o yan genişletilir;
+//  - bir yanda PAY_UST = 2 × PAY_HEDEF mumdan çok birikince fazlası atılır (replay'de oynattıkça pencere
+//    büyür; atılmazsa her mum yine pahalılaşırdı).
+// Varsayılan yakınlıkta (g ≈ 165–225) pencere ~6 bin mum: dört serinin setData'sı ~10 ms, yeni mum
+// ~1 ms + çizim. En uzak yakınlıkta (g ≈ 2800) pay g ile büyür; yoksa her birkaç yüz mumluk kaydırmada
+// yeniden kurulurdu.
+const PAY_ALT = (g) => Math.max(500, 1.5 * g);
+const PAY_HEDEF = (g) => Math.max(3000, 3 * g);
+const PAY_UST = (g) => 2 * PAY_HEDEF(g);
+
+const pencereDurumu = {
+  basili: false,   // grafikte fare/dokunma basılı (kaydırma sürüyor olabilir)
+  bekleyen: false, // diziyiGoster'in istediği görünüm henüz uygulanmadı
+  kilit: 0,        // seriler güncelleniyor: pencere denetlenmez (bkz. kilitli)
+};
+
+// Kütüphane görünür aralık olayını setData'nın İÇİNDE, hemen ateşler. Mumlar yeni pencereye geçmiş ama
+// göstergeler henüz eski verideyken grafiğin zaman ekseni ikisinin birleşimidir; o anda okunan görünüm
+// yanlıştır. Bu yüzden bir dizi güncelleme sürerken pencere denetlenmez.
+function kilitli(f) {
+  pencereDurumu.kilit++;
+  try { return f(); } finally { pencereDurumu.kilit--; }
+}
+
+// Görünmesi istenen [a, b] dizi aralığı için baştan pencere sınırları. Sağ uç açılmış son mumu
+// (durum.i) hiçbir zaman geçmez: replay'de gelecek grafiğe hiç verilmez. Görünüm verinin sonuna
+// dayansa da pencere en az iki pay boyunda kalır.
+function pencereSiniri(a, b) {
+  const pay = Math.ceil(PAY_HEDEF(Math.max(1, b - a)));
+  const bit = Math.max(0, Math.min(durum.i, Math.ceil(b) + pay));
+  const bas = Math.max(0, Math.min(Math.floor(a) - pay, bit - 2 * pay));
+  return { bas, bit };
+}
+
+// Pencereyi [a, b] görünümüne göre baştan kurar ve mumları grafiğe verir. (Göstergeler kendi
+// dilimlerini "kurulum" ya da "pencere" olayında verir; görünümü çağıran ayarlar.)
+function pencereKur(a, b) {
+  const { bas, bit } = pencereSiniri(a, b);
+  durum.ofset = bas;
+  durum.bitis = bit;
+  goster();
+}
+
+// Pencereyi yeni sınırlara taşır, görünümü aynı zaman aralığında tutar.
+// Sol uç değişince (parça ekleme ya da soldan atma) grafiğin son mumu aynı kalır; kütüphane görünümü
+// "son muma uzaklık" olarak tuttuğu için ekran kendiliğinden, kesin olarak yerinde durur (sürükleme
+// sürerken de). Sağ uç değişince son mum değişir; o zaman görünüm önceki dizi aralığına geri istenir.
+function pencereyiDegistir(bas, bit) {
+  if (bas === durum.ofset && bit === durum.bitis) return;
+  const once = gorunenDizi(), sagDegisti = bit !== durum.bitis;
+  kilitli(() => {
+    durum.ofset = bas;
+    durum.bitis = bit;
+    goster();
+    yay("pencere");
+    if (sagDegisti && once) diziyiGoster(once.from, once.to);
+  });
+}
+
+// Her görünüm değişiminde (kaydırma, yakınlaştırma, yeni mum) çağrılır: pencerenin bir yanı kısaldıysa
+// genişletir, fazla uzadıysa kırpar. Fare basılıyken yalnızca sol uç değişir: kütüphane sürüklemeyi
+// başladığı andaki "son muma uzaklık"tan hesaplıyor; sürükleme sürerken son mum değişirse görünüm o
+// kadar mum zıplardı. Sağ uç fare bırakılınca ayarlanır (tek sürükleme en çok bir ekran kaydırır,
+// PAY_ALT da en az bir buçuk ekran olduğu için o arada pencerenin sonu görünmez).
+function pencereyiDenetle() {
+  if (!durum.mumlar || pencereDurumu.kilit || pencereDurumu.bekleyen || durum.bitis < durum.ofset) return;
+  const r = gorunenDizi();
+  if (!r || !isFinite(r.from) || !isFinite(r.to)) return;
+  const g = Math.max(1, r.to - r.from), alt = PAY_ALT(g), ust = PAY_UST(g);
+  const solPay = r.from - durum.ofset, sagPay = durum.bitis - r.to;
+  const sol = (solPay < alt && durum.ofset > 0) || solPay > ust;
+  const sag = !pencereDurumu.basili && ((sagPay < alt && durum.bitis < durum.i) || sagPay > ust);
+  if (!sol && !sag) return;
+  const yeni = pencereSiniri(r.from, r.to);
+  pencereyiDegistir(Math.min(yeni.bas, sag ? yeni.bit : durum.bitis), sag ? yeni.bit : durum.bitis);
+}
+grafik.timeScale().subscribeVisibleLogicalRangeChange(() => pencereyiDenetle());
+
+// Uzak bir yeri göstermek (Git): pencere oraya yetmiyorsa oraya kurulur.
+function gorunumuKur(a, b) {
+  const alt = PAY_ALT(Math.max(1, b - a));
+  const yetiyor = (a - durum.ofset >= alt || durum.ofset === 0) && (durum.bitis - b >= alt || durum.bitis === durum.i);
+  kilitli(() => {
+    if (!yetiyor) {
+      pencereKur(a, b);
+      yay("pencere");
+    }
+    diziyiGoster(a, b);
+  });
+}
+
+const pencereBirak = () => {
+  if (!pencereDurumu.basili) return;
+  pencereDurumu.basili = false;
+  // Kütüphanenin kendi bırakma işlemi (sürüklemenin bitişi) önce çalışsın.
+  setTimeout(pencereyiDenetle);
+};
+$("#grafik").addEventListener("pointerdown", () => { pencereDurumu.basili = true; }, true);
+window.addEventListener("pointerup", pencereBirak, true);
+window.addEventListener("pointercancel", pencereBirak, true);
+window.addEventListener("blur", pencereBirak);
 
 // ─── Veri ────────────────────────────────────────────────────────────────────
 // file:// altında fetch() yerel dosyayı okuyamaz; <script> etiketi okuyabilir.
@@ -153,12 +270,14 @@ async function yukleVeKonumla(parite, zd, saat, merkez) {
     const orta = (g) => hedef ?? durum.i - g / 2 + 15;
     // Genişlik iki kez okunur: grafikte henüz hiç mum yokken (sayfanın ilk açılışı) kütüphane görünen
     // aralığı ancak mumlar verildikten sonra söyler; pencere önce yaklaşık genişlikle kurulur.
-    let g = gorunenGenislik();
-    pencereKur(orta(g) - g / 2, orta(g) + g / 2);
-    g = gorunenGenislik();
-    diziyiGoster(orta(g) - g / 2, orta(g) + g / 2);
-    tarihSiniri();
-    yay("kurulum");
+    kilitli(() => {
+      let g = gorunenGenislik();
+      pencereKur(orta(g) - g / 2, orta(g) + g / 2);
+      g = gorunenGenislik();
+      diziyiGoster(orta(g) - g / 2, orta(g) + g / 2);
+      tarihSiniri();
+      yay("kurulum");
+    });
     durumYaz();
     return;
   }
@@ -173,9 +292,11 @@ async function yukleVeKonumla(parite, zd, saat, merkez) {
     bildir(`${parite} ${zd} verisi ${zamanYaz(durum.mumlar[0][0])} tarihinde başlıyor. ` +
       `Replay, öncesinde ${GECMIS_MUM} mum geçmiş olsun diye ${zamanYaz(durum.mumlar[durum.i][0])} tarihine alındı.`, "warning");
   }
-  sagaYasla(true);
-  tarihSiniri();
-  yay("kurulum");
+  kilitli(() => {
+    sagaYasla(true);
+    tarihSiniri();
+    yay("kurulum");
+  });
   durumYaz();
 }
 
@@ -193,14 +314,6 @@ function sagaYasla(kur) {
     g = gorunenGenislik();
   }
   diziyiGoster(durum.i + 15 - g, durum.i + 15);
-}
-
-// Pencereyi, görünmesi istenen [a, b] dizi aralığına göre baştan kurar ve mumları grafiğe verir.
-// (Göstergeler kendi dilimlerini "kurulum" ya da "pencere" olayında verir.)
-function pencereKur(a, b) {
-  durum.ofset = 0;
-  durum.bitis = durum.i;
-  goster();
 }
 
 // İlk açılışta, geçmişi görülebilecek kadar geride bir nokta: verinin ortası.
@@ -238,9 +351,11 @@ function replayBaslat(l) {
   secimIptal();
   durum.replay = true;
   durum.i = i;
-  sagaYasla(true);
-  tarihSiniri();
-  yay("kurulum");
+  kilitli(() => {
+    sagaYasla(true);
+    tarihSiniri();
+    yay("kurulum");
+  });
   durumYaz();
 }
 
@@ -310,15 +425,18 @@ function ilerle() {
     return;
   }
   durum.i++;
-  if (durum.bitis === durum.i - 1) {
-    // Pencere son açık mumda bitiyor: yeni mum grafiğe eklenir. (Kullanıcı çok geriye kaydırıp pencere
-    // oradayken mum grafiğe verilmez; sağa dönünce pencere kendiliğinden buraya uzar.)
-    const m = durum.mumlar[durum.i];
-    durum.bitis = durum.i;
-    mumSerisi.update(mumNoktasi(m));
-    hacimSerisi.update(hacimNoktasi(m));
-  }
-  yay("mum");
+  kilitli(() => {
+    if (durum.bitis === durum.i - 1) {
+      // Pencere son açık mumda bitiyor: yeni mum grafiğe eklenir. (Kullanıcı çok geriye kaydırıp pencere
+      // oradayken mum grafiğe verilmez; sağa dönünce pencere kendiliğinden buraya uzar.)
+      const m = durum.mumlar[durum.i];
+      durum.bitis = durum.i;
+      mumSerisi.update(mumNoktasi(m));
+      hacimSerisi.update(hacimNoktasi(m));
+    }
+    yay("mum");
+  });
+  pencereyiDenetle(); // oynattıkça solda biriken fazlalık atılır
   durumYaz();
 }
 
@@ -395,7 +513,8 @@ function degistir(parite, zd) {
 $("#parite").addEventListener("change", (e) => degistir(e.target.value, durum.zd));
 $("#zd-secici").addEventListener("change", (e) => degistir(durum.parite, e.target.value));
 
-// Tarihe git: grafiği o güne kaydırır. Replay açıkken yalnızca geriye; ileri gizli.
+// Tarihe git: grafiği o güne kaydırır (pencere oraya yetmiyorsa oraya taşınır). Replay açıkken
+// yalnızca geriye; ileri gizli.
 $("#git").addEventListener("click", () => {
   const v = $("#baslangic").value;
   if (!v) return bildir("Bir tarih seç.", "warning");
@@ -403,7 +522,7 @@ $("#git").addEventListener("click", () => {
   if (durum.replay && saat > durum.mumlar[durum.i][0]) return bildir("Replay'de ileriye gidilemez; o kısım henüz açılmadı.", "warning");
   const hedef = saat < durum.mumlar[0][0] + ZD[durum.zd] ? 0 : saatteKonumla(saat);
   const g = gorunenGenislik();
-  diziyiGoster(hedef - g / 2, hedef + g / 2);
+  gorunumuKur(hedef - g / 2, hedef + g / 2);
 });
 
 $("#replay-sec").addEventListener("click", () => (durum.secim ? secimIptal() : replaySec()));

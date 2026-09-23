@@ -8,6 +8,10 @@
 // VWAP'ı dönem başından (gün/hafta/ay) bu yana, Rolling VWAP geriye doğru sabit bir zaman penceresi.
 // İkisi de yalnızca açılmış mumlardan (0..durum.i) hesaplanır, geleceğe bakmaz; yeni mumda baştan
 // değil, bir adım ilerletilerek güncellenir.
+//
+// Grafiğe bütün seri değil, yalnızca pencerenin dilimi (durum.ofset..durum.bitis, replay.js) verilir;
+// değerler ise hep bütün diziden gelen tam hesapla birebir aynıdır (dilimden önceki mumlar da hesaba
+// girer). Gizli bir gösterge hiç hesaplanmaz ve grafiğe verilmez; açılınca hesaplanır.
 
 const tipik = (m) => (m[2] + m[3] + m[4]) / 3;
 
@@ -25,12 +29,14 @@ const varsayilanCapa = (zd) => (zd === "1D" ? "ay" : "gun");
 // Seçilen dönem zaman dilimi başına saklanır (ayar.capa); yoksa varsayılan.
 const vwapCapa = () => (DONEM[ayar.capa?.[durum.zd]] ? ayar.capa[durum.zd] : varsayilanCapa(durum.zd));
 
-// Saf hesap: [0, bitis] aralığındaki her mum için VWAP değeri ve dönemin ilk mumu mu bilgisi.
-function vwapHesapla(mumlar, bitis, capa) {
+// Saf hesap: [baslangic, bitis] aralığındaki her mum için VWAP değeri ve dönemin ilk mumu mu bilgisi.
+// baslangic bir dönemin ilk mumu (ya da 0) olmalı; o zaman sonuç 0'dan yapılan hesapla bit bit aynıdır,
+// çünkü birikim her dönem başında sıfırlanır ve bir mumun değeri yalnızca kendi dönemindeki mumlara bağlıdır.
+function vwapHesapla(mumlar, bitis, capa, baslangic = 0) {
   const anahtar = DONEM[capa];
   const sonuc = [];
   let pv = 0, v = 0, onceki = null;
-  for (let j = 0; j <= bitis; j++) {
+  for (let j = baslangic; j <= bitis; j++) {
     const m = mumlar[j];
     const k = anahtar(m[0]);
     const yeniDonem = k !== onceki;
@@ -42,11 +48,20 @@ function vwapHesapla(mumlar, bitis, capa) {
   return sonuc;
 }
 
+// j. mumun dönemindeki ilk mumun indeksi. Dönem anahtarı zamanla hiç azalmadığı için aynı dönemin
+// mumları ardışıktır; ikili aramayla bulunur (ay VWAP'ında 15m'de geriye ~3000 mum yürümek yerine ~19 adım).
+function donemBasi(mumlar, j, capa) {
+  const anahtar = DONEM[capa], k = anahtar(mumlar[j][0]);
+  let lo = 0, hi = j;
+  while (lo < hi) { const o = (lo + hi) >> 1; if (anahtar(mumlar[o][0]) < k) lo = o + 1; else hi = o; }
+  return lo;
+}
+
 const vwapSerisi = grafik.addSeries(LWC.LineSeries, {
   color: "#2962ff", lineWidth: 2, priceLineVisible: false, lastValueVisible: true,
   crosshairMarkerVisible: false, title: "VWAP",
 });
-let vwapSon = null; // son açılmış mumdaki birikim, yeni mumda baştan hesaplamamak için
+let vwapSon = null; // son açılmış mumdaki (durum.i) birikim, yeni mumda baştan hesaplamamak için
 
 // Dönem değişen mumda çizgiye boşluk bırakmak için o noktanın rengi saydam: böylece önceki
 // dönemden yenisine dikey bir sıçrama çizilmez (TradingView'de de dönemler arası çizgi kopuktur).
@@ -54,19 +69,35 @@ const vwapNoktasi = (m, s) => ({ time: m[0], value: s.deger, ...(s.yeniDonem ? {
 
 function vwapKur() {
   vwapSerisi.applyOptions({ visible: ayar.vwap });
-  const liste = vwapHesapla(durum.mumlar, durum.i, vwapCapa());
-  vwapSerisi.setData(liste.map((s, j) => vwapNoktasi(durum.mumlar[j], s)));
-  vwapSon = liste[liste.length - 1];
+  vwapSon = null;
+  if (!ayar.vwap) return vwapSerisi.setData([]);
+  const liste = vwapDilimi();
+  const m = durum.mumlar, capa = vwapCapa();
+  // Pencere son açık mumda bitiyorsa birikim oradan; bitmiyorsa (geriye kaydırılmış replay) ayrıca.
+  vwapSon = durum.bitis === durum.i ? liste[liste.length - 1] : vwapHesapla(m, durum.i, capa, donemBasi(m, durum.i, capa)).at(-1);
+}
+
+// Pencerenin dilimini grafiğe verir: hesap dilimin ilk mumunun dönem başından başlar.
+function vwapDilimi() {
+  if (!ayar.vwap) return null;
+  const m = durum.mumlar, capa = vwapCapa(), bas = durum.ofset;
+  const s = donemBasi(m, bas, capa);
+  const liste = vwapHesapla(m, durum.bitis, capa, s);
+  const nokta = new Array(durum.bitis - bas + 1);
+  for (let k = 0; k < nokta.length; k++) nokta[k] = vwapNoktasi(m[bas + k], liste[bas - s + k]);
+  vwapSerisi.setData(nokta);
+  return liste;
 }
 
 function vwapIlerle() {
+  if (!ayar.vwap || !vwapSon) return;
   const m = durum.mumlar[durum.i];
   const anahtar = DONEM[vwapCapa()];
   const yeniDonem = anahtar(m[0]) !== anahtar(durum.mumlar[durum.i - 1][0]);
   const pv = (yeniDonem ? 0 : vwapSon.pv) + tipik(m) * m[5];
   const v = (yeniDonem ? 0 : vwapSon.v) + m[5];
   vwapSon = { deger: v > 0 ? pv / v : tipik(m), yeniDonem, pv, v };
-  vwapSerisi.update(vwapNoktasi(m, vwapSon));
+  if (durum.bitis === durum.i) vwapSerisi.update(vwapNoktasi(m, vwapSon)); // yeni mum grafikteyse
 }
 
 // ─── Rolling VWAP ────────────────────────────────────────────────────────────
@@ -149,19 +180,46 @@ const rvwapSerisi = grafik.addSeries(LWC.LineSeries, {
   color: "#7e57c2", lineWidth: 2, priceLineVisible: false, lastValueVisible: true,
   crosshairMarkerVisible: false, title: "RVWAP",
 });
-let rvwapBirikimi = null; // açılmış son muma kadar ilerlemiş birikim; yeni mumda kaldığı yerden sürer
+
+// Bütün dizinin RVWAP değerleri: hep 0. mumdan, sırayla, yalnızca gerektiği kadar ileri hesaplanır.
+// Neden 0'dan: kayan toplamın "çevirme" anları geçmişe bağlı; hesap başka bir mumdan başlasa sonuç son
+// basamaklarda farklı olurdu (tam hesapla birebir kalmazdı). 318 bin mumun tamamı ~11 ms sürüyor, yani
+// dilimin başından önceki mumları da hesaplamak ucuz. Bir mumun değeri yalnızca o muma kadarki mumlara
+// bağlı olduğu için hesaplanan değer saklanır: replay geri alınınca, pencere kayınca ya da aynı zaman
+// dilimine dönülünce yeniden hesaplanmaz. Son kullanılan 4 parite|zd|pencere tutulur (15m'de biri ~7,6 MB).
+const rvwapBellek = new Map(); // anahtar → { mumlar, birikim, degerler: Float64Array }
+function rvwapDegerleri(bitis) {
+  const pencere = rvwapPencere(), anahtar = `${durum.parite}|${durum.zd}|${pencere}`;
+  let o = rvwapBellek.get(anahtar);
+  if (!o || o.mumlar !== durum.mumlar) {
+    o = { mumlar: durum.mumlar, birikim: rvwapBirikim(durum.mumlar, pencere), degerler: new Float64Array(durum.mumlar.length) };
+  }
+  rvwapBellek.delete(anahtar); // en son kullanılan en sona
+  rvwapBellek.set(anahtar, o);
+  if (rvwapBellek.size > 4) rvwapBellek.delete(rvwapBellek.keys().next().value);
+  for (let j = o.birikim.son + 1; j <= bitis; j++) o.degerler[j] = o.birikim.ekle(j);
+  return o.degerler;
+}
 
 function rvwapKur() {
   rvwapSerisi.applyOptions({ visible: ayar.rvwap });
-  const { degerler, birikim } = rvwapHesapla(durum.mumlar, durum.i, rvwapPencere());
-  rvwapBirikimi = birikim;
-  rvwapSerisi.setData(degerler.map((d, j) => ({ time: durum.mumlar[j][0], value: d })));
+  if (!ayar.rvwap) return rvwapSerisi.setData([]);
+  rvwapDilimi();
+}
+
+// Pencerenin dilimini grafiğe verir (değerler açılmış son muma kadar hesaplanır).
+function rvwapDilimi() {
+  if (!ayar.rvwap) return;
+  const d = rvwapDegerleri(durum.i), m = durum.mumlar, bas = durum.ofset;
+  const nokta = new Array(durum.bitis - bas + 1);
+  for (let k = 0; k < nokta.length; k++) nokta[k] = { time: m[bas + k][0], value: d[bas + k] };
+  rvwapSerisi.setData(nokta);
 }
 
 function rvwapIlerle() {
-  // Birikim yalnızca sırayla ilerler; arada mum atlandıysa (olmamalı) baştan kurulur.
-  if (rvwapBirikimi?.son !== durum.i - 1) return rvwapKur();
-  rvwapSerisi.update({ time: durum.mumlar[durum.i][0], value: rvwapBirikimi.ekle(durum.i) });
+  if (!ayar.rvwap) return;
+  const d = rvwapDegerleri(durum.i);
+  if (durum.bitis === durum.i) rvwapSerisi.update({ time: durum.mumlar[durum.i][0], value: d[durum.i] });
 }
 
 // ─── Göstergeler menüsü ──────────────────────────────────────────────────────
@@ -183,12 +241,14 @@ function gostergeleriKur() {
   menuYaz();
 }
 dinleyiciler.kurulum.push(gostergeleriKur);
+dinleyiciler.pencere.push(() => { vwapDilimi(); rvwapDilimi(); });
 dinleyiciler.mum.push(() => { vwapIlerle(); rvwapIlerle(); });
 
+// Açma/kapama: gizlenen gösterge grafikten boşaltılır, açılan hesaplanıp verilir.
 $("#vwap-ac").addEventListener("change", (e) => {
   ayar.vwap = e.target.checked;
   ayarKaydet();
-  vwapSerisi.applyOptions({ visible: ayar.vwap });
+  if (durum.mumlar) vwapKur(); else vwapSerisi.applyOptions({ visible: ayar.vwap });
 });
 $("#vwap-capa").addEventListener("change", (e) => {
   ayar.capa = { ...ayar.capa, [durum.zd]: e.target.value };
@@ -199,7 +259,7 @@ $("#vwap-capa").addEventListener("change", (e) => {
 $("#rvwap-ac").addEventListener("change", (e) => {
   ayar.rvwap = e.target.checked;
   ayarKaydet();
-  rvwapSerisi.applyOptions({ visible: ayar.rvwap });
+  if (durum.mumlar) rvwapKur(); else rvwapSerisi.applyOptions({ visible: ayar.rvwap });
 });
 $("#rvwap-pencere").addEventListener("change", (e) => {
   ayar.rvwapPencere = e.target.value;
