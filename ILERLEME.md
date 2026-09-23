@@ -21,7 +21,24 @@ kalan aşama oradadır: ya tamamlanır ya `git checkout -- .` ile son sağlam h�
 | A8 | Long/Short pozisyon = işlem | ✅ |
 | A9 | Deftere yazma + README + vault notu | ✅ |
 
-**Sıradaki:** — (Tur 2 bitti; Osman'ın denemesi bekleniyor. İleride: rastgele tarih, trend çizgisi)
+**Sıradaki:** Tur 3 (aşağıda). İleride: rastgele tarih.
+
+## Tur 3 — sağ panel kalkıyor, Rolling VWAP, polyline, daha uzun veri, hız (2026-09-23)
+
+Osman'ın isteği: sağdaki panel olmasın; Rolling VWAP gelsin; polyline çizgisi gelsin; daha
+optimize olsun ve daha geriye giden veri eklensin. İş alt ajanlara bölündü. Aynı dosyaya iki
+ajan aynı anda dokunmasın diye her ajanın kendi dosyaları var; C5 hepsine dokunduğu için sonra.
+
+| # | Aşama | Dosyalar | Durum |
+| --- | --- | --- | --- |
+| C1 | Veri: Binance'in bütün geçmişi (BTC/ETH 2017-08, SOL 2020-08), sıkıştırılmış format, artımlı güncelleme | `veri_hazirla.py`, `veri.js`, `veri/` | ⏳ |
+| C2 | Polyline çizim aracı | `cizim.js` | ⏳ |
+| C3 | Sağ panel kalkar: strateji ve Göstergeler üst çubuğa, açık işlem grafiğin üstünde kart, yardım `?` | `replay.html`, `replay.js`, `pozisyon.js`, `gosterge.js` | ⏳ |
+| C4 | Rolling VWAP (TradingView kuralı, otomatik pencere) | `gosterge.js` | ⏳ |
+| C5 | Hız: ölçüm, grafiğe yalnızca görünen bölge, gereksiz yeniden çizimlerin kalkması | hepsi | ⏳ (C1–C4 bitince) |
+| C6 | README, ILERLEME, vault notları | belgeler | ⏳ |
+
+C1, C2 ve C3+C4 aynı anda üç ajanla; C5 onlar birleşince tek ajanla.
 
 ## Tur 2 — Osman'ın ilk kullanım geri bildirimi (2026-09-19)
 
