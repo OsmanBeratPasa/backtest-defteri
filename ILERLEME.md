@@ -31,10 +31,10 @@ ajan aynı anda dokunmasın diye her ajanın kendi dosyaları var; C5 hepsine do
 
 | # | Aşama | Dosyalar | Durum |
 | --- | --- | --- | --- |
-| C1 | Veri: Binance'in bütün geçmişi (BTC/ETH 2017-08, SOL 2020-08), sıkıştırılmış format, artımlı güncelleme | `veri_hazirla.py`, `veri.js`, `veri/` | ⏳ |
-| C2 | Polyline çizim aracı | `cizim.js` | ⏳ |
-| C3 | Sağ panel kalkar: strateji ve Göstergeler üst çubuğa, açık işlem grafiğin üstünde kart, yardım `?` | `replay.html`, `replay.js`, `pozisyon.js`, `gosterge.js` | ⏳ |
-| C4 | Rolling VWAP (TradingView kuralı, otomatik pencere) | `gosterge.js` | ⏳ |
+| C1 | Veri: Binance'in bütün geçmişi (BTC/ETH 2017-08, SOL 2020-08), sıkıştırılmış format, artımlı güncelleme | `veri_hazirla.py`, `veri.js`, `veri/` | ✅ `12b0936` |
+| C2 | Polyline çizim aracı | `cizim.js` | ✅ `abd448d` |
+| C3 | Sağ panel kalkar: strateji ve Göstergeler üst çubuğa, açık işlem grafiğin üstünde kart, yardım `?` | `replay.html`, `replay.js`, `pozisyon.js`, `gosterge.js` | ✅ `122fb0c` |
+| C4 | Rolling VWAP (TradingView kuralı, otomatik pencere) | `gosterge.js` | ✅ `122fb0c` |
 | C5 | Hız: ölçüm, grafiğe yalnızca görünen bölge, gereksiz yeniden çizimlerin kalkması | hepsi | ⏳ (C1–C4 bitince) |
 | C6 | README, ILERLEME, vault notları | belgeler | ⏳ |
 
