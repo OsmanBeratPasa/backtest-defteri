@@ -117,7 +117,7 @@ function pozisyonTuru(tur) {
       const sure = ZD[durum.zd];
       c.n[1].t = c.n[2].t = Math.max(c.n[0].t + sure, c.n[1].t);
       sinirla(c);
-      panel();
+      islemKarti();
     },
 
     // Açık işlemi silmek = iptal: deftere hiçbir şey yazılmaz. Seviyeler henüz kilitlenmediyse
@@ -125,7 +125,7 @@ function pozisyonTuru(tur) {
     silmeOnayi: (c) => (c.durum === "acik" && c.kilit ? "Açık işlem iptal edilsin mi? Deftere yazılmaz." : null),
     silinince(c) {
       if (c.durum === "acik") bildir("İşlem iptal edildi; deftere yazılmadı.", "info");
-      panel();
+      islemKarti();
     },
 
     olcek: (c) => (c.durum === "acik" ? [c.n[1].p, c.n[2].p] : null),
@@ -178,7 +178,7 @@ function pozisyonAc(tur, tiklanan) {
   cizimKaydet();
   aracSec("imlec");
   kutuyuGoster(c);
-  panel();
+  islemKarti();
   bildir(`${tur === "long" ? "Long" : "Short"} açıldı: giriş ${fiyatYaz(giris)}. Stop ve hedefi sürükleyip ayarla; sonraki mumda kilitlenir.`, "info");
 }
 // Kutunun sağ kenarı ekranın dışındaysa grafiği sola kaydır: kenar ve tutamağı görünsün.
@@ -217,7 +217,7 @@ function yeniMumdaKontrol() {
   // Fiyat kutunun sağ kenarına yaklaştıysa kutuyu uzat
   if (c.n[1].t < m[0] + 3 * sure) c.n[1].t = c.n[2].t = m[0] + 10 * sure;
   cizimKaydet();
-  panel();
+  islemKarti();
 }
 dinleyiciler.mum.push(yeniMumdaKontrol);
 
@@ -237,7 +237,7 @@ function pozisyonKapat(c, cikis, cikisT, neden) {
     stratejiId: c.stratejiId, parite: durum.parite, zd: c.zd,
     tarih: new Date(c.girisMumu * 1000).toISOString().slice(0, 10),
     yon: c.tur, giris: c.n[0].p, stop: c.n[2].p, hedef: c.n[1].p, cikis,
-    link: "", not: [`Replay · ${neden === "hedef" ? "hedef" : neden === "stop" ? "stop" : "elle kapatıldı"}`, $("#islem-not")?.value.trim()].filter(Boolean).join(" · "),
+    link: "", not: [`Replay · ${neden === "hedef" ? "hedef" : neden === "stop" ? "stop" : "elle kapatıldı"}`, (c.not || "").trim()].filter(Boolean).join(" · "),
   };
   const d = depoOku();
   d.islemler.push(islem);
@@ -245,16 +245,23 @@ function pozisyonKapat(c, cikis, cikisT, neden) {
   c.islemId = yazildi ? islem.id : null;
   cizimKaydet();
 
-  const net = hesapla(islem).net;
-  if (yazildi) bildir(`İşlem kapandı (${neden}) · net ${fmtR(net)} · deftere yazıldı`, net > 0 ? "success" : "error");
-  sonKapanan = { neden, net, brut: hesapla(islem).brut };
-  panel();
+  const { net, brut } = hesapla(islem);
+  if (yazildi) uzunBildir(`İşlem kapandı (${neden}) · net ${fmtR(net)} (brüt ${fmtR(brut)}) · deftere yazıldı`, net > 0 ? "success" : "error");
+  islemKarti();
   yenidenCiz();
 }
 
-let sonKapanan = null;
+// Kapanış sonucu, eski sağ paneldeki "Son işlem" satırının yerini tutar; okunacak kadar kalsın diye
+// ortak.js'teki bildir()'in 3 saniyesi yerine 5 saniye ekranda durur. Görünüşü bildir() ile aynı.
+function uzunBildir(mesaj, tur, ms = 5000) {
+  const el = document.createElement("div");
+  el.className = `alert alert-${tur} alert-soft text-sm shadow-sm`;
+  el.textContent = mesaj;
+  $("#toast").appendChild(el);
+  setTimeout(() => el.remove(), ms);
+}
 
-// ─── Sağ panel ───────────────────────────────────────────────────────────────
+// ─── Strateji (üst çubuk) ────────────────────────────────────────────────────
 function stratejileriDoldur() {
   const s = depoOku().stratejiler;
   const secim = $("#strateji");
@@ -268,69 +275,101 @@ $("#strateji").addEventListener("change", (e) => { ayar.stratejiId = e.target.va
 // Defter sayfasında strateji eklenince buradaki liste de yenilenir.
 window.addEventListener("storage", (e) => { if (e.key === DEPO_ANAHTARI) stratejileriDoldur(); });
 
-function satir(ad, deger, sinif = "") {
-  return `<div class="flex justify-between"><span class="text-base-content/60">${ad}</span><span class="tabular-nums ${sinif}">${deger}</span></div>`;
+// ─── Açık işlem kartı ────────────────────────────────────────────────────────
+// Grafiğin sol üstünde yüzen kart, yalnızca işlem açıkken görünür. Grafik kutusunun içinde değil
+// kardeşi olduğu için üstündeki tıklama, sürükleme ve tekerlek grafiğe hiç ulaşmaz.
+// Kart her mumda ve stop/hedef her sürüklendiğinde güncellenir. Her seferinde baştan yazılsaydı,
+// içindeki bir kutuya yazarken (ör. oynatma sürerken nota) odak ve imleç her mumda kaybolurdu. Bu
+// yüzden iskelet yalnızca biçimi değişince (yeni işlem, kilitlenme, küçültme) yazılır; sayılar yerinde
+// güncellenir.
+let kartBicimi = "";
+
+function kartIskeleti(c, kucuk) {
+  const rozet = `<span class="badge badge-sm badge-soft ${c.tur === "long" ? "badge-success" : "badge-error"}">${c.tur === "long" ? "Long" : "Short"} · ${c.zd}</span>`;
+  const dugme = (eylem, isaret, baslik) =>
+    `<button type="button" data-kart="${eylem}" class="btn btn-ghost btn-xs btn-square shrink-0 text-base" title="${baslik}" aria-label="${baslik}">${isaret}</button>`;
+  if (kucuk) {
+    return `<div class="flex items-center gap-2">${rozet}
+      <span data-deger="net" class="font-semibold tabular-nums"></span>
+      <span class="ml-auto">${dugme("buyut", "+", "Kartı aç")}</span></div>`;
+  }
+  const satir = (ad, anahtar, sinif = "") =>
+    `<div class="flex justify-between gap-2"><span class="text-base-content/60">${ad}</span><span data-deger="${anahtar}" class="tabular-nums ${sinif}"></span></div>`;
+  const kutu = (anahtar, ad) =>
+    `<label><span class="text-base-content/60">${ad}</span><input data-seviye="${anahtar}" class="input input-xs w-full tabular-nums"></label>`;
+  return `
+    <div class="mb-2 flex items-center gap-2">${rozet}
+      <span class="flex-1 text-right text-xs leading-tight ${c.kilit ? "text-base-content/50" : "text-warning"}">${c.kilit ? "Seviyeler kilitli" : "Sonraki mumda kilitlenir"}</span>
+      ${dugme("kucult", "−", "Tek satıra küçült")}
+    </div>
+    ${c.kilit ? "" : `<div class="mb-2 grid grid-cols-3 gap-1.5 text-xs">${kutu("stop", "Stop")}${kutu("hedef", "Hedef")}${kutu("rr", "R:R")}</div>`}
+    <div class="space-y-0.5">
+      ${satir("Giriş", "giris")}${satir("Stop", "stop", "text-error")}${satir("Hedef", "hedef", "text-success")}
+      ${satir("1R", "risk")}${satir("Planlanan", "plan")}${satir("Maliyet (%1)", "maliyet", "text-error")}
+      <div class="mt-1 border-t border-base-300 pt-1 font-semibold">${satir("Anlık net", "net")}</div>
+    </div>
+    <p data-deger="uyari" class="mt-2 hidden text-xs text-warning">Maliyet 1R'nin yarısını aşıyor: stop fiyata göre çok dar.</p>
+    <input id="islem-not" class="input input-sm mt-3 w-full" placeholder="Not (isteğe bağlı)" value="${kacis(c.not || "")}">
+    <button type="button" data-kart="kapat" data-deger="kapat" class="btn btn-sm btn-outline mt-2 w-full"></button>`;
 }
 
-function panel() {
-  const kutu = $("#islem-kutusu");
+// kutulariYaz: Stop/Hedef/R:R kutularını odaktaki kutu dahil yeniden yaz (bir değer uygulandıktan sonra).
+function islemKarti(kutulariYaz = false) {
+  const kart = $("#islem-karti");
   const c = durum.mumlar ? acikPozisyon() : null;
   $("#strateji").disabled = !!c;
-
+  kart.classList.toggle("hidden", !c);
   if (!c) {
-    const son = sonKapanan
-      ? `<div class="mb-3 rounded-box bg-base-200 px-3 py-2 text-sm">Son işlem: ${sonKapanan.neden} ·
-           <b class="${renk(sonKapanan.net)}">net ${fmtR(sonKapanan.net)}</b>
-           <span class="text-base-content/50">(brüt ${fmtR(sonKapanan.brut)})</span></div>` : "";
-    kutu.innerHTML = son + `<p class="text-sm leading-relaxed text-base-content/70">
-      Soldan <b>Long</b> ya da <b>Short</b>'u seç, sonra grafikte <b>stopu koymak istediğin fiyata</b> tıkla.
-      Giriş son mumun kapanışıdır, hedef 2R'de başlar. Hedef ve stop çizgisini tutup sürükleyebilir,
-      sağ kenardan kutuyu genişletebilir ya da aşağıya sayı yazabilirsin.</p>`;
+    kart.innerHTML = "";
+    kartBicimi = "";
     return;
+  }
+  const kucuk = !!ayar.kartKucuk;
+  const bicim = `${c.id}|${c.kilit}|${kucuk}`;
+  if (bicim !== kartBicimi) {
+    kart.innerHTML = kartIskeleti(c, kucuk);
+    kart.classList.toggle("py-2", kucuk); // tek satırlık kart daha ince
+    kartBicimi = bicim;
   }
 
   const kapanis = durum.mumlar[durum.i][4];
   const h = hesapla(islemBicimi(c, kapanis));
-  kutu.innerHTML = `
-    <div class="mb-2 flex items-center justify-between">
-      <span class="badge badge-soft ${c.tur === "long" ? "badge-success" : "badge-error"}">${c.tur === "long" ? "Long" : "Short"} · ${c.zd}</span>
-      <span class="text-xs ${c.kilit ? "text-base-content/50" : "text-warning"}">${c.kilit ? "Seviyeler kilitli" : "Sonraki mumda kilitlenir"}</span>
-    </div>
-    ${c.kilit ? "" : `
-    <div class="mb-2 grid grid-cols-3 gap-1.5 text-xs">
-      <label><span class="text-base-content/60">Stop</span>
-        <input data-seviye="stop" class="input input-xs w-full tabular-nums" value="${fiyatYaz(c.n[2].p)}"></label>
-      <label><span class="text-base-content/60">Hedef</span>
-        <input data-seviye="hedef" class="input input-xs w-full tabular-nums" value="${fiyatYaz(c.n[1].p)}"></label>
-      <label><span class="text-base-content/60">R:R</span>
-        <input data-seviye="rr" class="input input-xs w-full tabular-nums" value="${h.planRR.toFixed(2)}"></label>
-    </div>`}
-    <div class="space-y-0.5 text-sm">
-      ${satir("Giriş", fiyatYaz(c.n[0].p))}
-      ${satir("Stop", fiyatYaz(c.n[2].p), "text-error")}
-      ${satir("Hedef", fiyatYaz(c.n[1].p), "text-success")}
-      ${satir("1R", fiyatYaz(h.risk))}
-      ${satir("Planlanan", fmtR(h.planRR))}
-      ${satir("Maliyet (%1)", fmtR(-h.maliyet), "text-error")}
-      <div class="mt-1 border-t border-base-300 pt-1 font-semibold">${satir("Anlık net", fmtR(h.net), renk(h.net))}</div>
-    </div>
-    ${h.maliyet > 0.5 ? `<p class="mt-2 text-xs text-warning">Maliyet 1R'nin yarısını aşıyor: stop fiyata göre çok dar.</p>` : ""}
-    <input id="islem-not" class="input input-sm mt-3 w-full" placeholder="Not (isteğe bağlı)" value="${kacis(c.not || "")}">
-    <button id="simdi-kapat" class="btn btn-sm btn-outline mt-2 w-full">Şimdi kapat (${fiyatYaz(kapanis)})</button>`;
+  const yaz = (ad, metin, sinif) => {
+    const el = kart.querySelector(`[data-deger="${ad}"]`);
+    if (!el) return;
+    el.textContent = metin;
+    if (sinif === undefined) return;
+    el.classList.remove("text-success", "text-error");
+    if (sinif) el.classList.add(sinif);
+  };
+  yaz("giris", fiyatYaz(c.n[0].p));
+  yaz("stop", fiyatYaz(c.n[2].p));
+  yaz("hedef", fiyatYaz(c.n[1].p));
+  yaz("risk", fiyatYaz(h.risk));
+  yaz("plan", fmtR(h.planRR));
+  yaz("maliyet", fmtR(-h.maliyet));
+  yaz("net", (kucuk ? "net " : "") + fmtR(h.net), renk(h.net));
+  yaz("kapat", `Şimdi kapat (${fiyatYaz(kapanis)})`);
+  kart.querySelector('[data-deger="uyari"]')?.classList.toggle("hidden", !(h.maliyet > 0.5));
+  // Yazılmakta olan kutunun değerine dokunulmaz; yoksa her mumda yazılan silinirdi.
+  const deger = { stop: fiyatYaz(c.n[2].p), hedef: fiyatYaz(c.n[1].p), rr: h.planRR.toFixed(2) };
+  kart.querySelectorAll("[data-seviye]").forEach((el) => {
+    if (kutulariYaz || el !== document.activeElement) el.value = deger[el.dataset.seviye];
+  });
 }
 
-$("#islem-kutusu").addEventListener("input", (e) => {
+$("#islem-karti").addEventListener("input", (e) => {
   if (e.target.id !== "islem-not") return;
   const c = acikPozisyon();
   if (c) { c.not = e.target.value; cizimKaydet(); }
 });
 // Stop / Hedef / R:R kutularına yazılan değer: Enter'a basınca ya da kutudan çıkınca uygulanır.
-$("#islem-kutusu").addEventListener("change", (e) => {
+$("#islem-karti").addEventListener("change", (e) => {
   const tur = e.target.dataset?.seviye;
   const c = acikPozisyon();
   if (!tur || !c || c.kilit) return;
   const v = sayiOku(e.target.value);
-  if (!isFinite(v) || v <= 0) return panel();
+  if (!isFinite(v) || v <= 0) return islemKarti(true);
   const g = c.n[0].p, k = yonKatsayi(c);
   // Stop değişince hedef fiyatı yerinde kalır (R:R değişir); R:R yazılınca hedef ona göre taşınır.
   if (tur === "stop") c.n[2].p = v;
@@ -338,24 +377,43 @@ $("#islem-kutusu").addEventListener("change", (e) => {
   else c.n[1].p = g + k * v * Math.abs(g - c.n[2].p);
   sinirla(c);
   cizimKaydet();
-  panel();
+  islemKarti(true);
   yenidenCiz();
 });
-$("#islem-kutusu").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.dataset?.seviye) e.target.blur(); });
+$("#islem-karti").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.dataset?.seviye) e.target.blur(); });
 
-$("#islem-kutusu").addEventListener("click", (e) => {
-  if (e.target.id !== "simdi-kapat") return;
-  const c = acikPozisyon();
-  if (!c) return;
-  durdur();
-  const m = durum.mumlar[durum.i];
-  pozisyonKapat(c, m[4], m[0] + ZD[durum.zd], "elle");
+$("#islem-karti").addEventListener("click", (e) => {
+  const eylem = e.target.closest("[data-kart]")?.dataset.kart;
+  if (!eylem) return;
+  if (eylem === "kapat") {
+    const c = acikPozisyon();
+    if (!c) return;
+    durdur();
+    const m = durum.mumlar[durum.i];
+    pozisyonKapat(c, m[4], m[0] + ZD[durum.zd], "elle");
+    return;
+  }
+  // Küçültme tercihi saklanır: sonraki işlem de aynı boyda açılır.
+  ayar.kartKucuk = eylem === "kucult";
+  ayarKaydet();
+  islemKarti();
+});
+
+// Eski boş paneldeki ipucu: Long ya da Short aracı seçilince kısa bir bildirim. Araç çubuğu cizim.js'in;
+// buradaki dinleyici onun kendi tıklama dinleyicisinden sonra çalışır (araç o anda seçilmiş olur).
+$("#araclar").addEventListener("click", (e) => {
+  const b = e.target.closest('[data-arac="long"], [data-arac="short"]');
+  if (!b) return;
+  if (!durum.replay) bildir("İşlem yalnızca replay'de açılır: önce Replay'e bas ve başlangıç mumunu seç.", "warning");
+  else if (acikPozisyon()) bildir("Zaten açık bir işlem var. Önce onu kapat.", "warning");
+  else bildir(`${b.dataset.arac === "long" ? "Long" : "Short"}: grafikte stopu koymak istediğin fiyata tıkla. Giriş son kapanış, hedef 2R; sonraki mumda kilitlenir.`, "info");
 });
 
 // Açık işlem varken parite, zaman dilimi ve başlangıç değişmez: yeni dilimin ilk mumu girişten
 // önceki fiyatları içerebilir ve stop/hedef kontrolü yanlış mumlara bakar.
 engeller.push(() => (durum.mumlar && acikPozisyon() ? "Açık işlem varken parite, zaman dilimi ya da replay başlangıcı değiştirilemez. Önce işlemi kapat ya da iptal et." : null));
 
-dinleyiciler.kurulum.push(panel);
+dinleyiciler.kurulum.push(() => islemKarti());
 stratejileriDoldur();
 aracCubugu();
+islemKarti(); // veri bu dosyadan önce hazır olduysa ilk kurulum kaçmış olabilir

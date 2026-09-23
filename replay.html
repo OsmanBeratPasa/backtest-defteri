@@ -28,16 +28,26 @@
 <body class="h-screen overflow-hidden bg-base-200 text-base-content antialiased">
 <div class="flex h-full flex-col gap-3 p-3">
 
-  <!-- Üst çubuk: seçim ve oynatma -->
-  <header class="kutu flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2">
+  <!-- Üst çubuk: seçim, göstergeler, oynatma; sağda strateji, saat ve yardım.
+       Replay açıkken 1536 px genişlikte (1920 ekran %125 ölçek) tek satıra sığacak kadar sıkı;
+       daha darda satırlara sarar, sağ grup (ml-auto) yeni satırda da sağa yaslanır. -->
+  <header class="kutu flex flex-wrap items-center gap-x-2 gap-y-2 px-3 py-2">
     <a href="index.html" class="btn btn-sm btn-ghost">← Defter</a>
     <div class="h-6 w-px bg-base-300"></div>
 
     <select id="parite" class="select select-sm w-32"></select>
     <div id="zd-secici" class="join"></div>
 
+    <!-- Göstergeler menüsü: tarayıcının popover'ı; dışarı tıklayınca ve Esc ile kendiliğinden kapanır.
+         1600 px'ten dar ekranda yazı gizlenir, TradingView'deki gibi yalnızca "ƒx" kalır. -->
+    <button id="gostergeler" type="button" class="btn btn-sm btn-ghost" popovertarget="gosterge-menu"
+            style="anchor-name:--gosterge-menu" title="Göstergeler" aria-label="Göstergeler">
+      <span class="font-serif text-base italic leading-none">ƒx</span>
+      <span class="hidden min-[1600px]:inline">Göstergeler</span>
+    </button>
+
     <div class="flex items-center gap-1" title="Grafiği bu tarihe kaydırır">
-      <input id="baslangic" type="date" class="input input-sm w-40">
+      <input id="baslangic" type="date" class="input input-sm w-36">
       <button id="git" class="btn btn-sm btn-ghost">Git</button>
     </div>
 
@@ -53,7 +63,7 @@
         <button id="oynat" class="btn btn-sm join-item w-24" title="Boşluk">▶&#xFE0E; Oynat</button>
         <button id="sonraki" class="btn btn-sm join-item" title="Sağ ok">Sonraki mum ›</button>
       </div>
-      <select id="hiz" class="select select-sm w-28" title="Oynatma hızı">
+      <select id="hiz" class="select select-sm w-24" title="Oynatma hızı">
         <option value="1000">Yavaş</option>
         <option value="400" selected>Orta</option>
         <option value="120">Hızlı</option>
@@ -61,60 +71,79 @@
       <button id="replay-bitir" class="btn btn-sm btn-ghost" title="Replay'den çık, bütün veriyi göster">■ Bitir</button>
     </div>
 
-    <div class="ml-auto text-right text-xs leading-tight text-base-content/60 tabular-nums">
-      <div id="anlik-zaman" class="text-sm font-medium text-base-content">—</div>
-      <div id="kalan">UTC</div>
+    <div class="ml-auto flex items-center gap-3">
+      <!-- Açılacak işlemin stratejisi; açık işlem varken kilitli (pozisyon.js) -->
+      <select id="strateji" class="select select-sm w-36" title="Strateji"></select>
+      <div class="text-right text-xs leading-tight text-base-content/60 tabular-nums">
+        <div id="anlik-zaman" class="text-sm font-medium text-base-content">—</div>
+        <div id="kalan">UTC</div>
+      </div>
+      <button type="button" class="btn btn-sm btn-ghost btn-circle" popovertarget="yardim"
+              style="anchor-name:--yardim" title="Nasıl kullanılır" aria-label="Nasıl kullanılır">?</button>
     </div>
   </header>
 
   <div class="flex min-h-0 flex-1 gap-3">
-    <!-- Sol araç çubuğu (çizim araçları A5–A8'de dolacak) -->
+    <!-- Sol araç çubuğu (çizim araçları cizim.js'te dolar) -->
     <nav id="araclar" class="kutu flex flex-col items-center gap-1 p-1.5"></nav>
 
-    <!-- Grafik -->
+    <!-- Grafik: bütün genişlik. Kart ve çubuklar grafiğin kardeşi, içi değil: üstlerindeki fare
+         olayları grafiğe hiç ulaşmaz (içlerinden çizim yapılmaz, grafik kaymaz). -->
     <main class="kutu relative min-w-0 flex-1 overflow-hidden">
       <div id="grafik" class="absolute inset-0"></div>
+      <!-- Açık işlem kartı: yalnızca işlem açıkken görünür (pozisyon.js). Sol üstte, çünkü son mum ve
+           pozisyon kutusu sağda durur; sol üst en eski mumların yeri, fiyat ekseni ve çizim çubuğu uzakta.
+           Dar ekranda (lg altı) üst ortadaki çizim çubuğuna yetişeceği için onun altından başlar. -->
+      <div id="islem-karti" class="kutu absolute left-2 top-2 z-20 hidden max-h-[calc(100%-1rem)] w-64 overflow-y-auto p-3 text-sm shadow-lg max-lg:top-12 max-lg:max-h-[calc(100%-3.5rem)]"></div>
       <!-- Seçili çizimin çubuğu: adı, ayarları, sil -->
       <div id="cizim-cubugu" class="kutu absolute left-1/2 top-2 z-10 hidden -translate-x-1/2 items-center gap-1 py-1 pl-3 pr-1 text-sm shadow-sm"></div>
       <div id="grafik-mesaj" class="absolute inset-0 hidden place-items-center p-6 text-center text-sm text-base-content/60"></div>
     </main>
-
-    <!-- Sağ panel (VWAP A4'te, işlem A8'de dolacak) -->
-    <aside id="panel" class="kutu hidden w-72 shrink-0 flex-col gap-4 overflow-y-auto p-4 lg:flex">
-      <section>
-        <h2 class="mb-2 text-sm font-semibold">İşlem</h2>
-        <div class="mb-1 text-xs font-medium text-base-content/60">Strateji</div>
-        <select id="strateji" class="select select-sm w-full"></select>
-        <div id="islem-kutusu" class="mt-3"></div>
-      </section>
-
-      <div class="h-px bg-base-300"></div>
-
-      <section>
-        <h2 class="mb-2 text-sm font-semibold">Gösterge</h2>
-        <div class="flex items-center justify-between gap-2">
-          <label class="flex cursor-pointer items-center gap-2 text-sm">
-            <input id="vwap-ac" type="checkbox" class="toggle toggle-sm toggle-primary">
-            <span><span class="inline-block h-0.5 w-3 align-middle" style="background:#2962ff"></span> VWAP</span>
-          </label>
-          <select id="vwap-capa" class="select select-xs w-24" title="VWAP'ın sıfırlandığı dönem">
-            <option value="gun">Gün</option>
-            <option value="hafta">Hafta</option>
-            <option value="ay">Ay</option>
-          </select>
-        </div>
-      </section>
-
-      <section>
-        <h2 class="mb-2 text-sm font-semibold">Nasıl kullanılır</h2>
-        <p class="text-sm leading-relaxed text-base-content/70">
-          <b>Replay</b>'e bas ve başlamak istediğin mumu grafikte tıkla; sonraki mumlar gizlenir.
-          <kbd class="kbd kbd-xs">→</kbd> bir mum açar, <kbd class="kbd kbd-xs">Boşluk</kbd> oynatır ya da durdurur,
-          <b>Bitir</b> bütün veriye döner. Uzak bir tarihe tarih kutusu ve <b>Git</b> ile gidilir.
-        </p>
-      </section>
-    </aside>
   </div>
+</div>
+
+<!-- Göstergeler menüsü (gosterge.js). Ayarlar tarayıcıda saklanır. Açılır menüler düğmelerine CSS
+     "anchor" ile bağlı (DaisyUI'nin popover dropdown'ı); ekranın kenarına taşacaksa ters yöne açılır. -->
+<div id="gosterge-menu" popover class="dropdown kutu mt-1 w-80 max-w-[calc(100vw-1rem)] p-3 text-sm shadow-lg" style="position-anchor:--gosterge-menu; position-try-fallbacks:flip-inline">
+  <div class="flex items-center justify-between gap-2">
+    <label class="flex cursor-pointer items-center gap-2">
+      <input id="vwap-ac" type="checkbox" class="toggle toggle-sm toggle-primary">
+      <span class="inline-block h-0.5 w-3" style="background:#2962ff"></span><span class="font-medium">VWAP</span>
+    </label>
+    <div id="vwap-capa" class="join" title="VWAP'ın sıfırlandığı dönem (UTC)">
+      <input class="join-item btn btn-xs" type="radio" name="vwap-capa" value="gun" aria-label="Gün">
+      <input class="join-item btn btn-xs" type="radio" name="vwap-capa" value="hafta" aria-label="Hafta">
+      <input class="join-item btn btn-xs" type="radio" name="vwap-capa" value="ay" aria-label="Ay">
+    </div>
+  </div>
+  <div class="my-3 h-px bg-base-300"></div>
+  <label class="flex cursor-pointer items-center gap-2">
+    <input id="rvwap-ac" type="checkbox" class="toggle toggle-sm toggle-primary">
+    <span class="inline-block h-0.5 w-3" style="background:#7e57c2"></span><span class="font-medium">Rolling VWAP</span>
+  </label>
+  <div id="rvwap-pencere" class="join mt-2 flex w-full" title="Geriye doğru bakılan zaman penceresi">
+    <input class="join-item btn btn-xs flex-1" type="radio" name="rvwap-pencere" value="oto" aria-label="Otomatik">
+    <input class="join-item btn btn-xs flex-1" type="radio" name="rvwap-pencere" value="1" aria-label="1 gün">
+    <input class="join-item btn btn-xs flex-1" type="radio" name="rvwap-pencere" value="3" aria-label="3 gün">
+    <input class="join-item btn btn-xs flex-1" type="radio" name="rvwap-pencere" value="7" aria-label="7 gün">
+    <input class="join-item btn btn-xs flex-1" type="radio" name="rvwap-pencere" value="30" aria-label="30 gün">
+  </div>
+  <p id="rvwap-bilgi" class="mt-1.5 text-xs text-base-content/60"></p>
+</div>
+
+<!-- Yardım -->
+<div id="yardim" popover class="dropdown dropdown-end kutu mt-1 w-80 max-w-[calc(100vw-1rem)] space-y-2.5 p-4 text-sm leading-relaxed shadow-lg" style="position-anchor:--yardim; position-try-fallbacks:flip-inline">
+  <h3 class="font-semibold">Nasıl kullanılır</h3>
+  <p><b>Replay.</b> <b>Replay</b>'e bas ve başlamak istediğin mumu grafikte tıkla; sonraki mumlar gizlenir.
+    <kbd class="kbd kbd-xs">→</kbd> bir mum açar, <kbd class="kbd kbd-xs">Boşluk</kbd> oynatır ya da durdurur,
+    <b>Bitir</b> bütün veriye döner. Uzak bir tarihe tarih kutusu ve <b>Git</b> ile gidilir.</p>
+  <p><b>Long / Short.</b> Soldan aracı seç, grafikte stopu koymak istediğin fiyata tıkla. Giriş son mumun
+    kapanışıdır, hedef 2R'de başlar. Stop ve hedef sürüklenebilir ya da işlem kartına yazılabilir;
+    sonraki mum açılınca kilitlenir.</p>
+  <p><b>Çizimler.</b> Tıklayıp seç, tutamaktan sürükle. <kbd class="kbd kbd-xs">Delete</kbd> ya da sağ tık siler.
+    Fibonacci'ye çift tıklayınca ayarları açılır.</p>
+  <p><b>Polyline.</b> Noktalara sırayla tıkla. Çift tık, <kbd class="kbd kbd-xs">Enter</kbd> ya da ilk noktaya
+    tıklamak çizgiyi bitirir; <kbd class="kbd kbd-xs">Esc</kbd> bitirir ya da iptal eder.</p>
 </div>
 
 <!-- Fibonacci ayarları: bütün Fib çizimlerine uygulanır, tarayıcıda saklanır -->
@@ -144,6 +173,7 @@
 <script src="ortak.js"></script>
 <script src="veri.js"></script>
 <script src="replay.js"></script>
+<script src="gosterge.js"></script>
 <script src="cizim.js"></script>
 <script src="pozisyon.js"></script>
 </body>
