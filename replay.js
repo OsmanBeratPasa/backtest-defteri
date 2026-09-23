@@ -17,6 +17,8 @@ const durum = {
   zd: "4h",
   mumlar: null, // seçili parite/zaman diliminin bütün mumları: [zaman, a, y, d, k, hacim]
   i: -1,        // açılmış son mumun indeksi (replay kapalıyken verinin son mumu)
+  ofset: 0,     // grafiğe verilen ilk mumun dizi indeksi (bkz. "Pencere")
+  bitis: -1,    // grafiğe verilen son mumun dizi indeksi; hiçbir zaman i'yi geçmez
   replay: false, // replay açık mı
   secim: false,  // "Replay"e basıldı, başlangıç mumu seçiliyor
   zamanlayici: null,
@@ -73,12 +75,33 @@ window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () 
 const mumNoktasi = (m) => ({ time: m[0], open: m[1], high: m[2], low: m[3], close: m[4] });
 const hacimNoktasi = (m) => ({ time: m[0], value: m[5], color: m[4] >= m[1] ? renkler().hacimY : renkler().hacimA });
 
-// Açılmış mumların tamamını grafiğe yeniden verir. Mantıksal indeks = dizideki indeks,
-// çünkü veri her zaman 0. mumdan başlatılıyor; çizimler bu indekse dayanır.
+// ─── Pencere: grafiğe verilen dilim ve indeks çevirisi ───────────────────────
+// Grafiğe durum.mumlar[ofset .. bitis] dilimi verilir. Grafik kütüphanesinin "mantıksal indeksi"
+// bu dilimin içindeki sıradır: mantıksal 0 = dizideki ofset. Dizi indeksi ↔ mantıksal indeks
+// çevirisi YALNIZCA buradaki fonksiyonlarda yapılır; kodun geri kalanı (çizimler, pozisyon kutusu,
+// göstergeler, replay) hep dizi indeksiyle çalışır ve grafiğe bu fonksiyonlarla gider.
+const dizidenMantiksal = (j) => j - durum.ofset;
+const mantiksaldanDiziye = (l) => l + durum.ofset;
+// Ekranda görünen aralık, dizi indeksiyle (kesirli); grafik henüz boyutlanmadıysa null.
+function gorunenDizi() {
+  const r = grafik.timeScale().getVisibleLogicalRange();
+  return r ? { from: mantiksaldanDiziye(r.from), to: mantiksaldanDiziye(r.to) } : null;
+}
+// Dizi indeksiyle verilen aralığı ekrana getirir.
+const diziyiGoster = (from, to) =>
+  grafik.timeScale().setVisibleLogicalRange({ from: dizidenMantiksal(from), to: dizidenMantiksal(to) });
+// Dizi indeksi (kesirli olabilir) → grafikteki x (piksel), ve tersi.
+const diziX = (j) => grafik.timeScale().logicalToCoordinate(dizidenMantiksal(j));
+function xtenDizi(x) {
+  const l = grafik.timeScale().coordinateToLogical(x);
+  return l == null ? null : mantiksaldanDiziye(l);
+}
+
+// Penceredeki mumları grafiğe (yeniden) verir.
 function goster() {
-  const acik = durum.mumlar.slice(0, durum.i + 1);
-  mumSerisi.setData(acik.map(mumNoktasi));
-  hacimSerisi.setData(acik.map(hacimNoktasi));
+  const dilim = durum.mumlar.slice(durum.ofset, durum.bitis + 1);
+  mumSerisi.setData(dilim.map(mumNoktasi));
+  hacimSerisi.setData(dilim.map(hacimNoktasi));
 }
 
 // ─── Veri ────────────────────────────────────────────────────────────────────
@@ -126,10 +149,14 @@ async function yukleVeKonumla(parite, zd, saat, merkez) {
   durum.zd = zd;
   if (!durum.replay) {
     durum.i = durum.mumlar.length - 1;
-    goster();
-    const g = gorunenGenislik();
-    const orta = merkez != null ? saatteKonumla(merkez) : durum.i - g / 2 + 15;
-    grafik.timeScale().setVisibleLogicalRange({ from: orta - g / 2, to: orta + g / 2 });
+    const hedef = merkez != null ? saatteKonumla(merkez) : null;
+    const orta = (g) => hedef ?? durum.i - g / 2 + 15;
+    // Genişlik iki kez okunur: grafikte henüz hiç mum yokken (sayfanın ilk açılışı) kütüphane görünen
+    // aralığı ancak mumlar verildikten sonra söyler; pencere önce yaklaşık genişlikle kurulur.
+    let g = gorunenGenislik();
+    pencereKur(orta(g) - g / 2, orta(g) + g / 2);
+    g = gorunenGenislik();
+    diziyiGoster(orta(g) - g / 2, orta(g) + g / 2);
     tarihSiniri();
     yay("kurulum");
     durumYaz();
@@ -146,8 +173,7 @@ async function yukleVeKonumla(parite, zd, saat, merkez) {
     bildir(`${parite} ${zd} verisi ${zamanYaz(durum.mumlar[0][0])} tarihinde başlıyor. ` +
       `Replay, öncesinde ${GECMIS_MUM} mum geçmiş olsun diye ${zamanYaz(durum.mumlar[durum.i][0])} tarihine alındı.`, "warning");
   }
-  goster();
-  sagaYasla();
+  sagaYasla(true);
   tarihSiniri();
   yay("kurulum");
   durumYaz();
@@ -155,13 +181,26 @@ async function yukleVeKonumla(parite, zd, saat, merkez) {
 
 // Ekranda görünen mum sayısı; yakınlaştırma düzeyi korunsun diye (ilk açılışta 165).
 function gorunenGenislik() {
-  const r = grafik.timeScale().getVisibleLogicalRange();
+  const r = gorunenDizi();
   return r && isFinite(r.to - r.from) && r.to - r.from > 10 ? r.to - r.from : 165;
 }
-// Son açık mum sağda, önünde 15 mumluk boşluk kalacak biçimde görünüm.
-function sagaYasla() {
-  const g = gorunenGenislik();
-  grafik.timeScale().setVisibleLogicalRange({ from: durum.i + 15 - g, to: durum.i + 15 });
+// Son açık mum sağda, önünde 15 mumluk boşluk kalacak biçimde görünüm. kur: pencere de oraya kurulur
+// (genişlik, yukleVeKonumla'daki nedenle, pencere kurulduktan sonra yeniden okunur).
+function sagaYasla(kur) {
+  let g = gorunenGenislik();
+  if (kur) {
+    pencereKur(durum.i + 15 - g, durum.i + 15);
+    g = gorunenGenislik();
+  }
+  diziyiGoster(durum.i + 15 - g, durum.i + 15);
+}
+
+// Pencereyi, görünmesi istenen [a, b] dizi aralığına göre baştan kurar ve mumları grafiğe verir.
+// (Göstergeler kendi dilimlerini "kurulum" ya da "pencere" olayında verir.)
+function pencereKur(a, b) {
+  durum.ofset = 0;
+  durum.bitis = durum.i;
+  goster();
 }
 
 // İlk açılışta, geçmişi görülebilecek kadar geride bir nokta: verinin ortası.
@@ -199,8 +238,7 @@ function replayBaslat(l) {
   secimIptal();
   durum.replay = true;
   durum.i = i;
-  goster();
-  sagaYasla();
+  sagaYasla(true);
   tarihSiniri();
   yay("kurulum");
   durumYaz();
@@ -219,8 +257,8 @@ function replayBitir() {
 $("#grafik").addEventListener("pointermove", (e) => {
   if (!durum.secim) return;
   const r = $("#grafik").getBoundingClientRect();
-  const l = grafik.timeScale().coordinateToLogical(e.clientX - r.left);
-  secimDurumu.l = l == null ? null : Math.max(0, Math.min(durum.i, Math.round(l)));
+  const j = xtenDizi(e.clientX - r.left);
+  secimDurumu.l = j == null ? null : Math.max(0, Math.min(durum.i, Math.round(j))); // dizi indeksi
   secimKatmani.guncelle();
 }, true);
 $("#grafik").addEventListener("pointerdown", (e) => {
@@ -247,10 +285,9 @@ const secimKatmani = {
       renderer: () => ({
         draw: (hedef) => hedef.useMediaCoordinateSpace(({ context: ctx, mediaSize }) => {
           if (!durum.secim || secimDurumu.l == null) return;
-          const ts = grafik.timeScale();
-          const x = ts.logicalToCoordinate(secimDurumu.l);
+          const x = diziX(secimDurumu.l);
           if (x == null) return;
-          const yarim = (ts.logicalToCoordinate(secimDurumu.l + 1) - x) / 2 || 0;
+          const yarim = (diziX(secimDurumu.l + 1) - x) / 2 || 0;
           ctx.globalAlpha = 0.6;
           ctx.fillStyle = renkler().zemin;
           ctx.fillRect(x + yarim, 0, mediaSize.width - x - yarim, mediaSize.height);
@@ -273,9 +310,14 @@ function ilerle() {
     return;
   }
   durum.i++;
-  const m = durum.mumlar[durum.i];
-  mumSerisi.update(mumNoktasi(m));
-  hacimSerisi.update(hacimNoktasi(m));
+  if (durum.bitis === durum.i - 1) {
+    // Pencere son açık mumda bitiyor: yeni mum grafiğe eklenir. (Kullanıcı çok geriye kaydırıp pencere
+    // oradayken mum grafiğe verilmez; sağa dönünce pencere kendiliğinden buraya uzar.)
+    const m = durum.mumlar[durum.i];
+    durum.bitis = durum.i;
+    mumSerisi.update(mumNoktasi(m));
+    hacimSerisi.update(hacimNoktasi(m));
+  }
   yay("mum");
   durumYaz();
 }
@@ -339,7 +381,7 @@ $("#zd-secici").innerHTML = Object.keys(ZD).map((z) =>
 
 // Ekranın ortasındaki an: replay kapalıyken parite/zaman dilimi değişince görünüm buraya döner.
 function ekranOrtasi() {
-  const r = grafik.timeScale().getVisibleLogicalRange();
+  const r = gorunenDizi();
   if (!r) return null;
   const l = Math.max(0, Math.min(durum.i, Math.round((r.from + r.to) / 2)));
   return durum.mumlar[l][0];
@@ -361,7 +403,7 @@ $("#git").addEventListener("click", () => {
   if (durum.replay && saat > durum.mumlar[durum.i][0]) return bildir("Replay'de ileriye gidilemez; o kısım henüz açılmadı.", "warning");
   const hedef = saat < durum.mumlar[0][0] + ZD[durum.zd] ? 0 : saatteKonumla(saat);
   const g = gorunenGenislik();
-  grafik.timeScale().setVisibleLogicalRange({ from: hedef - g / 2, to: hedef + g / 2 });
+  diziyiGoster(hedef - g / 2, hedef + g / 2);
 });
 
 $("#replay-sec").addEventListener("click", () => (durum.secim ? secimIptal() : replaySec()));

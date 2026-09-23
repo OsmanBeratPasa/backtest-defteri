@@ -37,7 +37,7 @@ function sinirla(c) {
 function gorunenAralik() {
   const yuk = $("#grafik").clientHeight;
   const ust = mumSerisi.coordinateToPrice(0), alt = mumSerisi.coordinateToPrice(yuk * 0.78);
-  const r = grafik.timeScale().getVisibleLogicalRange();
+  const r = gorunenDizi();
   return { fiyat: ust != null && alt != null ? Math.abs(ust - alt) : null, mum: r ? r.to - r.from : 100 };
 }
 
@@ -183,9 +183,9 @@ function pozisyonAc(tur, tiklanan) {
 }
 // Kutunun sağ kenarı ekranın dışındaysa grafiği sola kaydır: kenar ve tutamağı görünsün.
 function kutuyuGoster(c) {
-  const ts = grafik.timeScale(), r = ts.getVisibleLogicalRange();
-  const sag = zamandanMantiksal(c.n[1].t) + 3;
-  if (r && sag > r.to) ts.setVisibleLogicalRange({ from: r.from + (sag - r.to), to: sag });
+  const r = gorunenDizi();
+  const sag = zamandanDizi(c.n[1].t) + 3;
+  if (r && sag > r.to) diziyiGoster(r.from + (sag - r.to), sag);
 }
 
 cizim.baslaticilar.long = (n) => pozisyonAc("long", n);

@@ -4,8 +4,9 @@
 //
 // Çizimler mum numarasına değil ZAMANA ve FİYATA bağlanır. Böylece 4h'te çizilen bir kutu
 // 15m'ye ya da 1D'ye geçince de aynı yerde durur (TradingView'deki gibi). Çizimler parite
-// başına tutulur. Ekrana çevirme her karede yeniden yapılır: zaman → mantıksal indeks →
-// piksel, fiyat → piksel. Grafik kaydırılınca ya da yakınlaştırılınca çizim kendiliğinden uyar.
+// başına tutulur. Ekrana çevirme her karede yeniden yapılır: zaman → dizi indeksi → piksel
+// (replay.js'teki diziX; grafiğe verilen pencere kaysa da doğru yer), fiyat → piksel. Grafik
+// kaydırılınca, yakınlaştırılınca ya da pencereye parça eklenince çizim kendiliğinden uyar.
 //
 // Grafik kütüphanesinin hazır çizim aracı yok; çizimler kütüphanenin "primitive" katmanına
 // kendi elimizle canvas'a çiziliyor.
@@ -53,11 +54,12 @@ const cizimler = () => (cizim.depo[durum.parite] ||= []);
 const seciliCizim = () => cizimler().find((c) => c.id === cizim.secili) || null;
 
 // ─── Koordinat çevirileri ────────────────────────────────────────────────────
-// Zaman → mantıksal indeks: zamanın düştüğü mumun indeksi + mum içindeki oran. Veride nadir
-// boşluklar var (ör. 24.03.2023 12:30–14:00 UTC, Binance işlemleri durdurdu); boşluğa düşen bir
-// zaman sonraki mumu geçmesin diye oran 1'de kesilir.
+// Zaman → dizi indeksi (durum.mumlar'daki sıra, kesirli): zamanın düştüğü mumun indeksi + mum
+// içindeki oran. Bütün diziye bakılır, grafiğe verilen pencereye değil: pencerenin dışındaki bir
+// zaman da doğru yere düşer. Veride nadir boşluklar var (ör. 24.03.2023 12:30–14:00 UTC, Binance
+// işlemleri durdurdu); boşluğa düşen bir zaman sonraki mumu geçmesin diye oran 1'de kesilir.
 // Açılmamış mumların yalnızca zaman damgası kullanılır, fiyatı değil; geleceğe dair bilgi sızmaz.
-function zamandanMantiksal(t) {
+function zamandanDizi(t) {
   const m = durum.mumlar, sure = ZD[durum.zd], son = m.length - 1;
   if (t <= m[0][0]) return (t - m[0][0]) / sure;
   if (t >= m[son][0]) return son + (t - m[son][0]) / sure;
@@ -65,19 +67,19 @@ function zamandanMantiksal(t) {
   while (lo < hi) { const o = (lo + hi + 1) >> 1; if (m[o][0] <= t) lo = o; else hi = o - 1; }
   return lo + Math.min(1, (t - m[lo][0]) / sure);
 }
-function mantiksaldanZamana(l) {
+function dizidenZamana(j) {
   const m = durum.mumlar, sure = ZD[durum.zd], son = m.length - 1;
-  const i = Math.floor(l);
-  if (i < 0) return m[0][0] + l * sure;
-  if (i > son) return m[son][0] + (l - son) * sure;
-  return m[i][0] + (l - i) * sure;
+  const i = Math.floor(j);
+  if (i < 0) return m[0][0] + j * sure;
+  if (i > son) return m[son][0] + (j - son) * sure;
+  return m[i][0] + (j - i) * sure;
 }
-const xHesapla = (t) => grafik.timeScale().logicalToCoordinate(zamandanMantiksal(t));
+const xHesapla = (t) => diziX(zamandanDizi(t));
 const yHesapla = (p) => mumSerisi.priceToCoordinate(p);
 function noktaBul(x, y) {
-  const l = grafik.timeScale().coordinateToLogical(x);
+  const j = xtenDizi(x);
   const p = mumSerisi.coordinateToPrice(y);
-  return l == null || p == null ? null : { t: mantiksaldanZamana(l), p };
+  return j == null || p == null ? null : { t: dizidenZamana(j), p };
 }
 const fiyatYaz = (p) => mumSerisi.priceFormatter().format(p);
 const uzaklik = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
@@ -267,7 +269,7 @@ const AVWAP_RENK = "#ff9800";
 const avwapBellek = new Map();
 function avwapDegerleri(c) {
   const m = durum.mumlar;
-  const bas = Math.max(0, Math.floor(zamandanMantiksal(c.n[0].t) + 1e-9));
+  const bas = Math.max(0, Math.floor(zamandanDizi(c.n[0].t) + 1e-9));
   if (bas > durum.i) return null;
   const anahtar = `${durum.parite}|${durum.zd}|${bas}`;
   let o = avwapBellek.get(c.id);
@@ -292,24 +294,26 @@ cizim.turler.avwap = {
     const o = avwapDegerleri(c);
     return o ? [{ ti: 0, pi: null, t: durum.mumlar[o.bas][0], p: o.degerler[0] }] : [];
   },
+  // Değerler bütün diziden (çapadan son açık muma) hesaplanır, ama çizgi yalnızca grafikteki mumların
+  // üstüne (pencerenin içine) ve ekranda görünen kısma çizilir.
   ciz(ctx, c, boyut, secili) {
     const o = avwapDegerleri(c);
-    const r = grafik.timeScale().getVisibleLogicalRange();
+    const r = gorunenDizi();
     if (!o || !r) return;
-    const ts = grafik.timeScale();
-    const bas = Math.max(o.bas, Math.floor(r.from) - 1), bit = Math.min(o.son, Math.ceil(r.to) + 1);
+    const bas = Math.max(o.bas, durum.ofset, Math.floor(r.from) - 1);
+    const bit = Math.min(o.son, durum.bitis, Math.ceil(r.to) + 1);
     ctx.strokeStyle = AVWAP_RENK;
     ctx.lineWidth = secili ? 2.5 : 2;
     ctx.beginPath();
     let ilk = true;
     for (let j = bas; j <= bit; j++) {
-      const x = ts.logicalToCoordinate(j), y = yHesapla(o.degerler[j - o.bas]);
+      const x = diziX(j), y = yHesapla(o.degerler[j - o.bas]);
       if (x == null || y == null) continue;
       if (ilk) { ctx.moveTo(x, y); ilk = false; } else ctx.lineTo(x, y);
     }
     ctx.stroke();
-    // Çapada küçük bir işaret ve ad
-    const xa = ts.logicalToCoordinate(o.bas), ya = yHesapla(o.degerler[0]);
+    // Çapada küçük bir işaret ve ad (çapa pencerenin içindeyse)
+    const xa = o.bas >= durum.ofset && o.bas <= durum.bitis ? diziX(o.bas) : null, ya = yHesapla(o.degerler[0]);
     if (xa != null && ya != null) {
       ctx.fillStyle = AVWAP_RENK;
       ctx.beginPath(); ctx.arc(xa, ya, 3, 0, Math.PI * 2); ctx.fill();
@@ -319,10 +323,10 @@ cizim.turler.avwap = {
   },
   isabet(c, x, y) {
     const o = avwapDegerleri(c);
-    const l = grafik.timeScale().coordinateToLogical(x);
-    if (!o || l == null) return null;
-    const j = Math.round(l);
-    if (j < o.bas || j > o.son) return null;
+    const jx = xtenDizi(x);
+    if (!o || jx == null) return null;
+    const j = Math.round(jx);
+    if (j < Math.max(o.bas, durum.ofset) || j > Math.min(o.son, durum.bitis)) return null;
     const yy = yHesapla(o.degerler[j - o.bas]);
     return yy != null && Math.abs(y - yy) <= YAKINLIK ? "govde" : null;
   },
@@ -659,9 +663,9 @@ kap.addEventListener("pointermove", (e) => {
   if (cizim.surukle && n) {
     const s = cizim.surukle, c = s.c;
     if (s.tutamak === "govde") {
-      // Bütün çizimi kaydır: zamanı mantıksal indeks farkı kadar, fiyatı fiyat farkı kadar.
-      const dl = zamandanMantiksal(n.t) - zamandanMantiksal(s.bas.t), dp = n.p - s.bas.p;
-      c.n = s.kopya.map((p) => ({ t: mantiksaldanZamana(zamandanMantiksal(p.t) + dl), p: p.p + dp }));
+      // Bütün çizimi kaydır: zamanı mum (dizi indeksi) farkı kadar, fiyatı fiyat farkı kadar.
+      const dj = zamandanDizi(n.t) - zamandanDizi(s.bas.t), dp = n.p - s.bas.p;
+      c.n = s.kopya.map((p) => ({ t: dizidenZamana(zamandanDizi(p.t) + dj), p: p.p + dp }));
     } else {
       const { ti, pi } = s.tutamak;
       if (ti != null) c.n[ti].t = n.t;
