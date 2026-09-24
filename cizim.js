@@ -473,7 +473,7 @@ function tutamaklariCiz(ctx, c, secili) {
     if (x == null || y == null) continue;
     ctx.beginPath(); ctx.arc(x, y, 5.5, 0, Math.PI * 2);
     ctx.globalAlpha = secili ? 1 : 0.6;
-    ctx.fillStyle = document.documentElement.dataset.theme === "dark" ? "#1d232a" : "#ffffff";
+    ctx.fillStyle = renkler().zemin; // grafiğin zemini: dairenin içi boş görünür
     ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = CIZIM_RENK.tutamak; ctx.stroke();
     ctx.globalAlpha = 1;
   }
@@ -804,22 +804,25 @@ const IKON = {
   sil: '<path d="M5 6h10M8 6V4.5h4V6M6.5 6l.7 10h5.6l.7-10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>',
   avwap: '<path d="M3 15c3-1 4-6 7-6s4 3 7 1" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 12v5M1.5 17h3" stroke="currentColor" stroke-width="1.4"/>',
 };
+// [ad, ipucu, ipucunun ikinci satırı]. İpucu üzerine gelince düğmenin sağında çıkar (replay.js "İpucu").
 const ARACLAR = [
-  ["imlec", "İmleç (Esc)"], ["yatay", "Yatay çizgi"],
-  ["polyline", "Polyline: her tıklama bir köşe; çift tık ya da Enter bitirir, ilk köşeye tıklamak şekli kapatır"],
-  ["kutu", "Dikdörtgen"], ["fib", "Fibonacci düzeltme (çift tık: ayarlar)"],
-  ["avwap", "Çapalı VWAP: başlangıç mumuna tıkla"],
+  ["imlec", "İmleç", "Esc"], ["yatay", "Yatay çizgi"],
+  ["polyline", "Polyline", "Her tıklama bir köşe; çift tık ya da Enter bitirir, ilk köşeye tıklamak şekli kapatır"],
+  ["kutu", "Dikdörtgen"], ["fib", "Fibonacci düzeltme", "Çift tık: ayarlar"],
+  ["avwap", "Çapalı VWAP", "Başlangıç mumuna tıkla"],
   ["ayrac"], ["long", "Long pozisyon"], ["short", "Short pozisyon"],
 ];
 const ikonSvg = (ad) => `<svg viewBox="0 0 20 20" class="size-5">${IKON[ad]}</svg>`;
 
 function aracCubugu() {
   $("#araclar").innerHTML =
-    ARACLAR.map(([ad, baslik]) => ad === "ayrac"
-      ? `<div class="my-1 h-px w-6 bg-base-300"></div>`
-      : `<button type="button" class="arac" data-arac="${ad}" title="${baslik}" ${cizim.turler[ad] || cizim.baslaticilar[ad] ? "" : "disabled"}>${ikonSvg(ad)}</button>`
+    ARACLAR.map(([ad, ipucu, ek]) => ad === "ayrac"
+      ? `<div class="my-1 h-px w-6" style="background:var(--cizgi)"></div>`
+      : `<button type="button" class="arac" data-arac="${ad}" data-ipucu="${ipucu}" ${ek ? `data-ek="${ek}"` : ""} aria-label="${ipucu}"
+           ${cizim.turler[ad] || cizim.baslaticilar[ad] ? "" : "disabled"}>${ikonSvg(ad)}</button>`
     ).join("") +
-    `<div class="mt-auto"></div><button type="button" class="arac" id="hepsini-sil" title="Bu paritedeki çizimleri sil">${ikonSvg("sil")}</button>`;
+    `<div class="mt-auto"></div><button type="button" class="arac" id="hepsini-sil" data-ipucu="Bu paritedeki çizimleri sil"
+       data-ek="Açık işlem silinmez" aria-label="Bu paritedeki çizimleri sil">${ikonSvg("sil")}</button>`;
   aracSec(cizim.arac);
 }
 

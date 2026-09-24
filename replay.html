@@ -16,95 +16,165 @@
   <script src="vendor/tailwind.js"></script>
   <script src="vendor/lightweight-charts.js"></script>
   <style>
+    /* TradingView'in görünümü. Renkler TradingView'in kendi paletinden; sayfa sistemin açık/koyu temasını
+       izler (yukarıdaki betik data-theme yazar). DaisyUI bileşenleri (düğme, kutu, anahtar, pencere) aynı
+       renkleri kullansın diye DaisyUI'nin tema değişkenleri de burada ezilir. Bu blok katmansız (unlayered)
+       olduğu için DaisyUI'nin ve Tailwind'in katmanlı kurallarından her zaman önce gelir. */
+    :root, :root[data-theme="light"] {
+      --zemin: #ffffff; --panel: #ffffff; --cizgi: #e0e3eb; --yazi: #131722; --yazi2: #787b86;
+      --vurgu: #2962ff; --hover: #f0f3fa; --golge: 0 2px 10px rgba(19, 23, 34, .12);
+      --ipucu-zemin: #131722;
+      --color-base-100: #ffffff; --color-base-200: #f0f3fa; --color-base-300: #e0e3eb; --color-base-content: #131722;
+      --color-primary: #2962ff; --color-primary-content: #ffffff; --color-info: #2962ff; --color-info-content: #ffffff;
+      --color-success: #089981; --color-success-content: #ffffff; --color-error: #f23645; --color-error-content: #ffffff;
+      --color-warning: #f57c00; --color-warning-content: #ffffff;
+      --radius-field: 4px; --radius-selector: 4px; --radius-box: 8px; --depth: 0; --noise: 0;
+    }
+    :root[data-theme="dark"] {
+      --zemin: #131722; --panel: #1e222d; --cizgi: #2a2e39; --yazi: #d1d4dc; --yazi2: #787b86;
+      --vurgu: #2962ff; --hover: #2a2e39; --golge: 0 4px 16px rgba(0, 0, 0, .45);
+      --ipucu-zemin: #363a45;
+      --color-base-100: #1e222d; --color-base-200: #131722; --color-base-300: #2a2e39; --color-base-content: #d1d4dc;
+      --color-warning: #ff9800; --color-warning-content: #131722;
+    }
+    html, body { background: var(--zemin); color: var(--yazi); }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, sans-serif; font-size: 13px; }
     input::placeholder { color: color-mix(in oklab, var(--color-base-content) 32%, transparent); }
-    .kutu { background: var(--color-base-100); border: 1px solid var(--color-base-300); border-radius: var(--radius-box); }
-    .arac { width: 2.25rem; height: 2.25rem; display: grid; place-items: center; border-radius: .5rem;
-            color: color-mix(in oklab, var(--color-base-content) 70%, transparent); }
-    .arac:hover { background: var(--color-base-200); color: var(--color-base-content); }
-    .arac.aktif { background: color-mix(in oklab, var(--color-primary) 15%, transparent); color: var(--color-primary); }
+
+    /* Yüzen paneller (işlem kartı, çizim çubuğu, açılır menüler): ince kenar, küçük gölge, 8 px köşe */
+    .panel { background: var(--panel); border: 1px solid var(--cizgi); border-radius: 8px; box-shadow: var(--golge); }
+
+    /* Üst çubuk düğmesi: çerçevesiz, üzerine gelince hafif zemin; etkinse mavi */
+    .tb { display: inline-flex; align-items: center; gap: .375rem; height: 2rem; padding: 0 .5rem; flex: none;
+          border-radius: 4px; color: var(--yazi); font-weight: 500; white-space: nowrap; cursor: pointer; }
+    .tb:hover { background: var(--hover); }
+    .tb.aktif { color: var(--vurgu); background: color-mix(in srgb, var(--vurgu) 12%, transparent); }
+    .tb:disabled { opacity: .4; pointer-events: none; }
+    .tb.kare { width: 2rem; padding: 0; justify-content: center; }
+    .tb svg { width: 18px; height: 18px; flex: none; }
+    .ayirici { width: 1px; height: 1.25rem; background: var(--cizgi); margin: 0 .25rem; flex: none; }
+
+    /* Seçici (parite, strateji, hız): tarayıcının açılır listesi, düğme görünüşünde. Yerli <select> kalır:
+       klavyeyle gezilir, harfle aranır, engel mantığı (change olayı) aynen çalışır. */
+    .secici { appearance: none; height: 2rem; padding: 0 1.5rem 0 .5rem; border: 0; border-radius: 4px; background-color: transparent;
+              color: var(--yazi); font-weight: 500; cursor: pointer; outline: none;
+              background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M6 8l4 4 4-4' fill='none' stroke='%23787b86' stroke-width='1.6'/%3E%3C/svg%3E");
+              background-repeat: no-repeat; background-position: right .3rem center; background-size: 16px; }
+    .secici:hover, .secici:focus-visible { background-color: var(--hover); }
+    .secici:disabled { opacity: .45; cursor: not-allowed; }
+    .secici option { background: var(--panel); color: var(--yazi); }
+    .secici.sembol { padding-left: 1.75rem; font-weight: 600; }
+
+    /* Zaman dilimi: radyo düğmeleri, yazısı aria-label'dan; seçili olan mavi */
+    .zd { appearance: none; display: inline-flex; align-items: center; height: 2rem; padding: 0 .5rem; border: 0; border-radius: 4px;
+          color: var(--yazi); font-weight: 500; cursor: pointer; }
+    .zd::after { content: attr(aria-label); }
+    .zd:hover { background: var(--hover); }
+    .zd:checked { color: var(--vurgu); }
+
+    /* Sol araç çubuğu */
+    .arac { width: 2.25rem; height: 2.25rem; display: grid; place-items: center; border-radius: 4px; color: var(--yazi); }
+    .arac:hover { background: var(--hover); }
+    .arac.aktif { background: color-mix(in srgb, var(--vurgu) 14%, transparent); color: var(--vurgu); }
     .arac:disabled { opacity: .35; pointer-events: none; }
+
+    /* İpucu: düğmenin adı. Tek bir öğe, üzerine gelinen düğmenin yanına konur (replay.js). */
+    #ipucu { position: fixed; z-index: 1000; pointer-events: none; padding: .3rem .55rem; border-radius: 4px;
+             background: var(--ipucu-zemin); color: #fff; font-size: 12px; line-height: 1.35; max-width: 18rem;
+             box-shadow: 0 2px 6px rgba(0, 0, 0, .25); }
+    #ipucu .ek { color: rgba(255, 255, 255, .65); }
+
+    /* Bildirimler sağ altta, yüzen replay çubuğunun hizasının üstünde ve dar: grafiği az kapatsın */
+    #toast { bottom: 5rem; }
+    #toast .alert { max-width: 24rem; padding: .5rem .75rem; }
+
+    .yazi2 { color: var(--yazi2); }
+    .sayi { font-variant-numeric: tabular-nums; }
   </style>
 </head>
-<body class="h-screen overflow-hidden bg-base-200 text-base-content antialiased">
-<div class="flex h-full flex-col gap-3 p-3">
+<body class="h-screen overflow-hidden antialiased">
+<div class="flex h-full flex-col">
 
-  <!-- Üst çubuk: seçim, göstergeler, oynatma; sağda strateji, saat ve yardım.
-       Replay açıkken 1536 px genişlikte (1920 ekran %125 ölçek) tek satıra sığacak kadar sıkı;
-       daha darda satırlara sarar, sağ grup (ml-auto) yeni satırda da sağa yaslanır. -->
-  <header class="kutu flex flex-wrap items-center gap-x-2 gap-y-2 px-3 py-2">
-    <a href="index.html" class="btn btn-sm btn-ghost">← Defter</a>
-    <div class="h-6 w-px bg-base-300"></div>
+  <!-- Üst çubuk (TradingView düzeni): solda parite, zaman dilimi, göstergeler, tarihe git, Replay;
+       sağda strateji, yardım, Defter. Ekran daraldıkça önce yazılar gizlenir, simgeler kalır. -->
+  <header class="flex h-11 flex-none items-center gap-0.5 border-b border-[var(--cizgi)] px-1.5">
+    <!-- Parite: TradingView'deki sembol düğmesi gibi (büyüteç + kalın ad) -->
+    <label class="relative flex flex-none items-center" data-ipucu="Parite">
+      <svg viewBox="0 0 20 20" class="yazi2 pointer-events-none absolute left-2 size-4"><circle cx="8.5" cy="8.5" r="5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12.3 12.3L16.5 16.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      <select id="parite" class="secici sembol"></select>
+    </label>
+    <div class="ayirici"></div>
+    <div id="zd-secici" class="flex flex-none items-center"></div>
+    <div class="ayirici"></div>
 
-    <select id="parite" class="select select-sm w-32"></select>
-    <div id="zd-secici" class="join"></div>
-
-    <!-- Göstergeler menüsü: tarayıcının popover'ı; dışarı tıklayınca ve Esc ile kendiliğinden kapanır.
-         1600 px'ten dar ekranda yazı gizlenir, TradingView'deki gibi yalnızca "ƒx" kalır. -->
-    <button id="gostergeler" type="button" class="btn btn-sm btn-ghost" popovertarget="gosterge-menu"
-            style="anchor-name:--gosterge-menu" title="Göstergeler" aria-label="Göstergeler">
-      <span class="font-serif text-base italic leading-none">ƒx</span>
-      <span class="hidden min-[1600px]:inline">Göstergeler</span>
+    <!-- Göstergeler menüsü: tarayıcının popover'ı; dışarı tıklayınca ve Esc ile kendiliğinden kapanır -->
+    <button id="gostergeler" type="button" class="tb" popovertarget="gosterge-menu"
+            style="anchor-name:--gosterge-menu" data-ipucu="Göstergeler" aria-label="Göstergeler">
+      <span class="font-serif text-[17px] italic leading-none">ƒx</span>
+      <span class="max-[1200px]:hidden">Göstergeler</span>
     </button>
 
-    <div class="flex items-center gap-1" title="Grafiği bu tarihe kaydırır">
-      <input id="baslangic" type="date" class="input input-sm w-36">
-      <button id="git" class="btn btn-sm btn-ghost">Git</button>
-    </div>
+    <!-- Tarihe git: takvim düğmesi; tarih kutusu açılır kutuda -->
+    <button id="tarih-ac" type="button" class="tb kare" popovertarget="tarih-menu"
+            style="anchor-name:--tarih-menu" data-ipucu="Tarihe git" aria-label="Tarihe git">
+      <svg viewBox="0 0 20 20"><rect x="3" y="4.5" width="14" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 8.5h14M7 2.8v3.4M13 2.8v3.4" stroke="currentColor" stroke-width="1.5"/><path d="M8.5 12.5h4m-1.5-1.5l1.5 1.5-1.5 1.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <div class="ayirici"></div>
 
-    <div class="h-6 w-px bg-base-300"></div>
-
-    <!-- Replay kapalıyken yalnızca "Replay"; açıkken oynatma düğmeleri -->
-    <button id="replay-sec" class="btn btn-sm btn-primary" title="Grafikte başlangıç mumunu seç">
-      <svg viewBox="0 0 20 20" class="size-4"><path d="M4 4v12M7 10l9-6v12z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+    <!-- Replay: kapalıyken basınca grafikte başlangıç mumu seçilir; açıkken mavi durur ve basmak geriye yeni
+         bir başlangıç seçtirir. Çıkmak ayrı düğmede (Bitir): yanlışlıkla basılınca replay kapanmasın. -->
+    <button id="replay-sec" type="button" class="tb" data-ipucu="Replay" data-ek="Grafikte başlangıç mumunu seç">
+      <svg viewBox="0 0 20 20"><path d="M4.5 4v12" stroke="currentColor" stroke-width="1.7"/><path d="M16 4.5v11L7.5 10z" fill="currentColor"/></svg>
       <span>Replay</span>
     </button>
-    <div id="replay-kontrol" class="hidden items-center gap-2">
-      <div class="join">
-        <button id="oynat" class="btn btn-sm join-item w-24" title="Boşluk">▶&#xFE0E; Oynat</button>
-        <button id="sonraki" class="btn btn-sm join-item" title="Sağ ok">Sonraki mum ›</button>
-      </div>
-      <select id="hiz" class="select select-sm w-24" title="Oynatma hızı">
+    <!-- Replay açıkken oynatma düğmeleri -->
+    <div id="replay-kontrol" class="hidden items-center gap-0.5">
+      <button id="oynat" type="button" class="tb w-20" data-ipucu="Oynat / durdur">▶&#xFE0E; Oynat</button>
+      <button id="sonraki" type="button" class="tb" data-ipucu="Sonraki mum">Sonraki mum ›</button>
+      <select id="hiz" class="secici" title="Oynatma hızı">
         <option value="1000">Yavaş</option>
         <option value="400" selected>Orta</option>
         <option value="120">Hızlı</option>
       </select>
-      <button id="replay-bitir" class="btn btn-sm btn-ghost" title="Replay'den çık, bütün veriyi göster">■ Bitir</button>
+      <span id="anlik-zaman" class="sayi px-1.5 font-medium max-[1200px]:hidden"></span>
+      <button id="replay-bitir" type="button" class="tb" data-ipucu="Bitir" data-ek="Replay'den çık, bütün veriyi göster">■ Bitir</button>
     </div>
 
-    <div class="ml-auto flex items-center gap-3">
+    <div class="ml-auto flex flex-none items-center gap-0.5">
       <!-- Açılacak işlemin stratejisi; açık işlem varken kilitli (pozisyon.js) -->
-      <select id="strateji" class="select select-sm w-36" title="Strateji"></select>
-      <div class="text-right text-xs leading-tight text-base-content/60 tabular-nums">
-        <div id="anlik-zaman" class="text-sm font-medium text-base-content">—</div>
-        <div id="kalan">UTC</div>
-      </div>
-      <button type="button" class="btn btn-sm btn-ghost btn-circle" popovertarget="yardim"
-              style="anchor-name:--yardim" title="Nasıl kullanılır" aria-label="Nasıl kullanılır">?</button>
+      <select id="strateji" class="secici w-40 max-[700px]:w-28" title="Strateji"></select>
+      <button type="button" class="tb kare" style="font-size:15px; font-weight:600" popovertarget="yardim"
+              style="anchor-name:--yardim" data-ipucu="Nasıl kullanılır" aria-label="Nasıl kullanılır">?</button>
+      <div class="ayirici"></div>
+      <a href="index.html" class="tb" data-ipucu="Defter" data-ek="İşlemler ve istatistik">
+        <svg viewBox="0 0 20 20"><path d="M10 5.5C8.5 4.3 6.3 4 3.5 4.3v11c2.8-.3 5 0 6.5 1.2 1.5-1.2 3.7-1.5 6.5-1.2v-11C13.7 4 11.5 4.3 10 5.5zM10 5.5v11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        <span class="max-[700px]:hidden">Defter</span>
+      </a>
     </div>
   </header>
 
-  <div class="flex min-h-0 flex-1 gap-3">
+  <div class="flex min-h-0 flex-1">
     <!-- Sol araç çubuğu (çizim araçları cizim.js'te dolar) -->
-    <nav id="araclar" class="kutu flex flex-col items-center gap-1 p-1.5"></nav>
+    <nav id="araclar" class="flex w-12 flex-none flex-col items-center gap-0.5 border-r border-[var(--cizgi)] py-1.5"></nav>
 
-    <!-- Grafik: bütün genişlik. Kart ve çubuklar grafiğin kardeşi, içi değil: üstlerindeki fare
-         olayları grafiğe hiç ulaşmaz (içlerinden çizim yapılmaz, grafik kaymaz). -->
-    <main class="kutu relative min-w-0 flex-1 overflow-hidden">
+    <!-- Grafik: kenardan kenara. Kart ve çubuklar grafiğin kardeşi, içi değil: üstlerindeki fare olayları
+         grafiğe hiç ulaşmaz (içlerinden çizim yapılmaz, grafik kaymaz). -->
+    <main class="relative min-w-0 flex-1 overflow-hidden">
       <div id="grafik" class="absolute inset-0"></div>
       <!-- Açık işlem kartı: yalnızca işlem açıkken görünür (pozisyon.js). Sol üstte, çünkü son mum ve
            pozisyon kutusu sağda durur; sol üst en eski mumların yeri, fiyat ekseni ve çizim çubuğu uzakta.
            Dar ekranda (lg altı) üst ortadaki çizim çubuğuna yetişeceği için onun altından başlar. -->
-      <div id="islem-karti" class="kutu absolute left-2 top-2 z-20 hidden max-h-[calc(100%-1rem)] w-64 overflow-y-auto p-3 text-sm shadow-lg max-lg:top-12 max-lg:max-h-[calc(100%-3.5rem)]"></div>
+      <div id="islem-karti" class="panel absolute left-2 top-2 z-20 hidden max-h-[calc(100%-1rem)] w-64 overflow-y-auto p-3 max-lg:top-12 max-lg:max-h-[calc(100%-3.5rem)]"></div>
       <!-- Seçili çizimin çubuğu: adı, ayarları, sil -->
-      <div id="cizim-cubugu" class="kutu absolute left-1/2 top-2 z-10 hidden -translate-x-1/2 items-center gap-1 py-1 pl-3 pr-1 text-sm shadow-sm"></div>
-      <div id="grafik-mesaj" class="absolute inset-0 hidden place-items-center p-6 text-center text-sm text-base-content/60"></div>
+      <div id="cizim-cubugu" class="panel absolute left-1/2 top-2 z-10 hidden -translate-x-1/2 items-center gap-1 py-1 pl-3 pr-1"></div>
+      <div id="grafik-mesaj" class="yazi2 absolute inset-0 hidden place-items-center p-6 text-center"></div>
     </main>
   </div>
 </div>
 
 <!-- Göstergeler menüsü (gosterge.js). Ayarlar tarayıcıda saklanır. Açılır menüler düğmelerine CSS
      "anchor" ile bağlı (DaisyUI'nin popover dropdown'ı); ekranın kenarına taşacaksa ters yöne açılır. -->
-<div id="gosterge-menu" popover class="dropdown kutu mt-1 w-80 max-w-[calc(100vw-1rem)] p-3 text-sm shadow-lg" style="position-anchor:--gosterge-menu; position-try-fallbacks:flip-inline">
+<div id="gosterge-menu" popover class="dropdown panel mt-1 w-80 max-w-[calc(100vw-1rem)] p-3" style="position-anchor:--gosterge-menu; position-try-fallbacks:flip-inline">
   <div class="flex items-center justify-between gap-2">
     <label class="flex cursor-pointer items-center gap-2">
       <input id="vwap-ac" type="checkbox" class="toggle toggle-sm toggle-primary">
@@ -116,7 +186,7 @@
       <input class="join-item btn btn-xs" type="radio" name="vwap-capa" value="ay" aria-label="Ay">
     </div>
   </div>
-  <div class="my-3 h-px bg-base-300"></div>
+  <div class="my-3 h-px bg-[var(--cizgi)]"></div>
   <label class="flex cursor-pointer items-center gap-2">
     <input id="rvwap-ac" type="checkbox" class="toggle toggle-sm toggle-primary">
     <span class="inline-block h-0.5 w-3" style="background:#7e57c2"></span><span class="font-medium">Rolling VWAP</span>
@@ -128,15 +198,25 @@
     <input class="join-item btn btn-xs flex-1" type="radio" name="rvwap-pencere" value="7" aria-label="7 gün">
     <input class="join-item btn btn-xs flex-1" type="radio" name="rvwap-pencere" value="30" aria-label="30 gün">
   </div>
-  <p id="rvwap-bilgi" class="mt-1.5 text-xs text-base-content/60"></p>
+  <p id="rvwap-bilgi" class="yazi2 mt-1.5 text-xs"></p>
+</div>
+
+<!-- Tarihe git: grafiği o güne kaydırır (replay.js). Kutudayken Enter da Git'e basar. -->
+<div id="tarih-menu" popover class="dropdown panel mt-1 w-64 max-w-[calc(100vw-1rem)] p-3" style="position-anchor:--tarih-menu; position-try-fallbacks:flip-inline">
+  <div class="mb-2 font-medium">Tarihe git</div>
+  <div class="flex items-center gap-1.5">
+    <input id="baslangic" type="date" class="input input-sm flex-1">
+    <button id="git" type="button" class="btn btn-sm btn-primary">Git</button>
+  </div>
+  <p class="yazi2 mt-2 text-xs">Saatler UTC. Replay açıkken yalnızca geriye gidilir; ilerisi henüz açılmadı.</p>
 </div>
 
 <!-- Yardım -->
-<div id="yardim" popover class="dropdown dropdown-end kutu mt-1 w-80 max-w-[calc(100vw-1rem)] space-y-2.5 p-4 text-sm leading-relaxed shadow-lg" style="position-anchor:--yardim; position-try-fallbacks:flip-inline">
+<div id="yardim" popover class="dropdown dropdown-end panel mt-1 w-80 max-w-[calc(100vw-1rem)] space-y-2.5 p-4 leading-relaxed" style="position-anchor:--yardim; position-try-fallbacks:flip-inline">
   <h3 class="font-semibold">Nasıl kullanılır</h3>
   <p><b>Replay.</b> <b>Replay</b>'e bas ve başlamak istediğin mumu grafikte tıkla; sonraki mumlar gizlenir.
     <kbd class="kbd kbd-xs">→</kbd> bir mum açar, <kbd class="kbd kbd-xs">Boşluk</kbd> oynatır ya da durdurur,
-    <b>Bitir</b> bütün veriye döner. Uzak bir tarihe tarih kutusu ve <b>Git</b> ile gidilir.</p>
+    <b>Bitir</b> bütün veriye döner. Uzak bir tarihe takvim düğmesiyle gidilir.</p>
   <p><b>Long / Short.</b> Soldan aracı seç, grafikte stopu koymak istediğin fiyata tıkla. Giriş son mumun
     kapanışıdır, hedef 2R'de başlar. Stop ve hedef sürüklenebilir ya da işlem kartına yazılabilir;
     sonraki mum açılınca kilitlenir.</p>
@@ -148,13 +228,13 @@
 
 <!-- Fibonacci ayarları: bütün Fib çizimlerine uygulanır, tarayıcıda saklanır -->
 <dialog id="fib-ayar" class="modal">
-  <div class="modal-box max-w-md p-5">
+  <div class="modal-box panel max-w-md p-5">
     <div class="mb-3 flex items-center justify-between">
       <h3 class="font-semibold">Fibonacci ayarları</h3>
       <form method="dialog"><button class="btn btn-sm btn-ghost btn-circle" aria-label="Kapat">✕</button></form>
     </div>
-    <p class="mb-3 text-xs text-base-content/60">Bütün Fibonacci çizimlerine uygulanır. 1 = ilk tıkladığın nokta, 0 = ikinci nokta.</p>
-    <div class="mb-1 grid grid-cols-[1.5rem_1fr_2.5rem_1.75rem] items-center gap-2 px-1 text-xs text-base-content/50">
+    <p class="yazi2 mb-3 text-xs">Bütün Fibonacci çizimlerine uygulanır. 1 = ilk tıkladığın nokta, 0 = ikinci nokta.</p>
+    <div class="yazi2 mb-1 grid grid-cols-[1.5rem_1fr_2.5rem_1.75rem] items-center gap-2 px-1 text-xs">
       <span></span><span>Seviye</span><span>Renk</span><span></span>
     </div>
     <div id="fib-satirlar" class="max-h-72 space-y-1 overflow-y-auto pr-1"></div>
@@ -162,12 +242,13 @@
       <button type="button" id="fib-ekle" class="btn btn-xs btn-outline">+ Seviye ekle</button>
       <button type="button" id="fib-sifirla" class="btn btn-xs btn-ghost ml-auto">Varsayılana dön</button>
     </div>
-    <div class="my-4 h-px bg-base-300"></div>
-    <div id="fib-secenekler" class="grid grid-cols-2 gap-x-4 gap-y-2 text-sm"></div>
+    <div class="my-4 h-px bg-[var(--cizgi)]"></div>
+    <div id="fib-secenekler" class="grid grid-cols-2 gap-x-4 gap-y-2"></div>
   </div>
   <form method="dialog" class="modal-backdrop"><button>kapat</button></form>
 </dialog>
 
+<div id="ipucu" class="hidden"></div>
 <div id="toast" class="toast toast-end toast-bottom z-50"></div>
 
 <script src="ortak.js"></script>

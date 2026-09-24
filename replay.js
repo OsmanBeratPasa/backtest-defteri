@@ -39,22 +39,25 @@ function engelVar() {
 const yay = (olay) => dinleyiciler[olay].forEach((f) => f());
 
 // ─── Grafik ──────────────────────────────────────────────────────────────────
-// Renkler TradingView'in varsayılanları; grafik kütüphanesi CSS değişkenlerini okuyamadığı
-// için açık ve koyu tema ayrı ayrı yazılı.
+// Renkler TradingView'in varsayılanları (sayfanın CSS'indeki paletle aynı); grafik kütüphanesi CSS
+// değişkenlerini okuyamadığı için açık ve koyu tema ayrı ayrı yazılı. cizgi: ölçeklerin kenar çizgisi
+// (sayfadaki 1 px ayırıcılarla aynı renk); arti: fare artısı; etiket: artının eksendeki etiketi.
 const RENKLER = {
-  light: { zemin: "#ffffff", yazi: "#475569", izgara: "#f1f5f9", cizgi: "#e2e8f0",
-           yukari: "#26a69a", asagi: "#ef5350", hacimY: "rgba(38,166,154,.35)", hacimA: "rgba(239,83,80,.35)" },
-  dark:  { zemin: "#1d232a", yazi: "#a6adbb", izgara: "#232a32", cizgi: "#2e3640",
-           yukari: "#26a69a", asagi: "#ef5350", hacimY: "rgba(38,166,154,.35)", hacimA: "rgba(239,83,80,.35)" },
+  light: { zemin: "#ffffff", yazi: "#131722", izgara: "#f0f3fa", cizgi: "#e0e3eb", arti: "#9598a1", etiket: "#131722",
+           yukari: "#089981", asagi: "#f23645", hacimY: "rgba(8,153,129,.4)", hacimA: "rgba(242,54,69,.4)" },
+  dark:  { zemin: "#131722", yazi: "#b2b5be", izgara: "#1e222d", cizgi: "#2a2e39", arti: "#758696", etiket: "#363a45",
+           yukari: "#089981", asagi: "#f23645", hacimY: "rgba(8,153,129,.4)", hacimA: "rgba(242,54,69,.4)" },
 };
+// Sayfanın yazı tipi: TradingView gibi sistemin arayüz yazısı.
+const YAZI_TIPI = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, sans-serif';
 const renkler = () => RENKLER[document.documentElement.dataset.theme === "dark" ? "dark" : "light"];
 
 const grafik = LWC.createChart($("#grafik"), {
   autoSize: true,
   localization: { locale: "tr-TR", dateFormat: "dd.MM.yyyy" },
   crosshair: { mode: LWC.CrosshairMode.Normal },
-  rightPriceScale: { borderVisible: false },
-  timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false, rightOffset: 15 },
+  rightPriceScale: { borderVisible: true },
+  timeScale: { borderVisible: true, timeVisible: true, secondsVisible: false, rightOffset: 15 },
 });
 const mumSerisi = grafik.addSeries(LWC.CandlestickSeries, { borderVisible: false });
 mumSerisi.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: 0.22 } });
@@ -66,8 +69,11 @@ hacimSerisi.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } }
 function temaUygula() {
   const r = renkler();
   grafik.applyOptions({
-    layout: { background: { color: r.zemin }, textColor: r.yazi, fontSize: 11 },
+    layout: { background: { color: r.zemin }, textColor: r.yazi, fontSize: 12, fontFamily: YAZI_TIPI },
     grid: { vertLines: { color: r.izgara }, horzLines: { color: r.izgara } },
+    rightPriceScale: { borderColor: r.cizgi },
+    timeScale: { borderColor: r.cizgi },
+    crosshair: { vertLine: { color: r.arti, labelBackgroundColor: r.etiket }, horzLine: { color: r.arti, labelBackgroundColor: r.etiket } },
   });
   mumSerisi.applyOptions({ upColor: r.yukari, downColor: r.asagi, wickUpColor: r.yukari, wickDownColor: r.asagi });
   if (durum.mumlar) goster();
@@ -334,7 +340,7 @@ function replaySec() {
   durum.secim = true;
   secimDurumu.l = null;
   $("#grafik").style.cursor = "col-resize";
-  $("#replay-sec").classList.add("btn-active");
+  $("#replay-sec").classList.add("aktif");
   bildir("Replay'in başlayacağı mumu grafikte tıkla. Vazgeçmek için Esc.", "info");
 }
 
@@ -343,7 +349,7 @@ function secimIptal() {
   durum.secim = false;
   secimDurumu.l = null;
   $("#grafik").style.cursor = "";
-  $("#replay-sec").classList.remove("btn-active");
+  $("#replay-sec").classList.toggle("aktif", durum.replay);
   secimKatmani.guncelle();
 }
 
@@ -465,13 +471,18 @@ function zamanYaz(sn) {
   return durum.zd === "1D" ? tarih : `${tarih} ${g.slice(11, 16)}`;
 }
 
+// Metni yalnızca değişince yazar. durumYaz her mumda çağrılır; aynı metni yeniden yazmak da DOM'u
+// değiştirir (Tailwind'in tarayıcı derleyicisi DOM değişimlerini izliyor, bkz. pozisyon.js islemKarti).
+function metinYaz(el, metin) {
+  if (el.textContent !== metin) el.textContent = metin;
+}
+
+// Her mumda çağrılır. classList.toggle(ad, zorla) sınıf zaten istenen hâldeyse özniteliğe hiç yazmaz.
 function durumYaz() {
   if (!durum.mumlar) return;
-  $("#anlik-zaman").textContent = durum.replay ? zamanYaz(durum.mumlar[durum.i][0]) : "Replay kapalı";
-  $("#kalan").textContent = `UTC · ${durum.parite.replace(/USDT$/, "")} ${durum.zd}`;
-  $("#replay-sec").querySelector("span").textContent = durum.replay ? "Başlangıç seç" : "Replay";
-  $("#replay-sec").classList.toggle("btn-primary", !durum.replay);
-  $("#replay-sec").classList.toggle("btn-ghost", durum.replay);
+  metinYaz($("#anlik-zaman"), durum.replay ? zamanYaz(durum.mumlar[durum.i][0]) + " UTC" : "");
+  // Replay düğmesi replay açıkken (ve başlangıç seçilirken) mavi durur: TradingView'deki gibi etkin kip.
+  $("#replay-sec").classList.toggle("aktif", durum.replay || durum.secim);
   $("#replay-kontrol").classList.toggle("hidden", !durum.replay);
   $("#replay-kontrol").classList.toggle("flex", durum.replay);
   document.querySelectorAll("#zd-secici input").forEach((el) => (el.checked = el.value === durum.zd));
@@ -498,7 +509,7 @@ function mesajGoster(html) {
 
 $("#parite").innerHTML = VARSAYILAN_PARITELER.map((p) => `<option value="${p}">${p}</option>`).join("");
 $("#zd-secici").innerHTML = Object.keys(ZD).map((z) =>
-  `<input class="join-item btn btn-sm" type="radio" name="zd" value="${z}" aria-label="${z}">`).join("");
+  `<input class="zd" type="radio" name="zd" value="${z}" aria-label="${z}">`).join("");
 
 // Ekranın ortasındaki an: replay kapalıyken parite/zaman dilimi değişince görünüm buraya döner.
 function ekranOrtasi() {
@@ -517,7 +528,7 @@ $("#parite").addEventListener("change", (e) => degistir(e.target.value, durum.zd
 $("#zd-secici").addEventListener("change", (e) => degistir(durum.parite, e.target.value));
 
 // Tarihe git: grafiği o güne kaydırır (pencere oraya yetmiyorsa oraya taşınır). Replay açıkken
-// yalnızca geriye; ileri gizli.
+// yalnızca geriye; ileri gizli. Tarih kutusu üst çubuktaki takvim düğmesinin açılır kutusunda; gidince kapanır.
 $("#git").addEventListener("click", () => {
   const v = $("#baslangic").value;
   if (!v) return bildir("Bir tarih seç.", "warning");
@@ -526,7 +537,9 @@ $("#git").addEventListener("click", () => {
   const hedef = saat < durum.mumlar[0][0] + ZD[durum.zd] ? 0 : saatteKonumla(saat);
   const g = gorunenGenislik();
   gorunumuKur(hedef - g / 2, hedef + g / 2);
+  if ($("#tarih-menu").matches(":popover-open")) $("#tarih-menu").hidePopover();
 });
+$("#baslangic").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#git").click(); });
 
 $("#replay-sec").addEventListener("click", () => (durum.secim ? secimIptal() : replaySec()));
 $("#replay-bitir").addEventListener("click", replayBitir);
@@ -552,6 +565,38 @@ window.addEventListener("keydown", (e) => {
   e.preventDefault();
   e.stopImmediatePropagation();
 }, true);
+
+// ─── İpucu ───────────────────────────────────────────────────────────────────
+// data-ipucu taşıyan düğmenin üstüne gelince adı (ve data-ek varsa kısa açıklaması) küçük koyu bir kutuda
+// hemen görünür; tarayıcının geç açılan, sade "title" kutusu yerine (TradingView'deki gibi). Tek bir öğe
+// kullanılır. Sol araç çubuğunda düğmenin sağına, başka yerde altına konur; ekranın kenarından taşmaz.
+const ipucu = { el: $("#ipucu"), hedef: null };
+function ipucuGoster(hedef) {
+  ipucu.hedef = hedef;
+  const el = ipucu.el, d = hedef.dataset;
+  el.innerHTML = `<div>${kacis(d.ipucu)}</div>` + (d.ek ? `<div class="ek">${kacis(d.ek)}</div>` : "");
+  el.classList.remove("hidden");
+  const r = hedef.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
+  const yanda = !!hedef.closest("#araclar");
+  const x = yanda ? r.right + 8 : r.left + r.width / 2 - w / 2;
+  const y = yanda ? r.top + r.height / 2 - h / 2 : r.bottom + 6;
+  el.style.left = Math.max(4, Math.min(innerWidth - w - 4, x)) + "px";
+  el.style.top = Math.max(4, Math.min(innerHeight - h - 4, y)) + "px";
+}
+function ipucuGizle() {
+  if (!ipucu.hedef) return;
+  ipucu.hedef = null;
+  ipucu.el.classList.add("hidden");
+}
+document.addEventListener("pointerover", (e) => {
+  const h = e.target.closest?.("[data-ipucu]");
+  if (h === ipucu.hedef) return;
+  if (h) ipucuGoster(h); else ipucuGizle();
+});
+// Basınca, tuşa basınca ya da pencereden çıkınca kalkar (açılan menünün üstünde kalmasın).
+document.addEventListener("pointerdown", ipucuGizle, true);
+document.addEventListener("keydown", ipucuGizle, true);
+window.addEventListener("blur", ipucuGizle);
 
 // ─── Ayarlar ─────────────────────────────────────────────────────────────────
 // Göstergeler (gosterge.js), Fibonacci (cizim.js), seçili strateji ve işlem kartı (pozisyon.js)
