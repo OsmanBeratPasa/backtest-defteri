@@ -341,6 +341,7 @@ function replaySec() {
   secimDurumu.l = null;
   $("#grafik").style.cursor = "col-resize";
   $("#replay-sec").classList.add("aktif");
+  $("#baslangic-sec").classList.add("aktif");
   bildir("Replay'in başlayacağı mumu grafikte tıkla. Vazgeçmek için Esc.", "info");
 }
 
@@ -350,6 +351,7 @@ function secimIptal() {
   secimDurumu.l = null;
   $("#grafik").style.cursor = "";
   $("#replay-sec").classList.toggle("aktif", durum.replay);
+  $("#baslangic-sec").classList.remove("aktif");
   secimKatmani.guncelle();
 }
 
@@ -449,17 +451,24 @@ function ilerle() {
   durumYaz();
 }
 
+// Oynat düğmesi oynatma sürerken durdur simgesini gösterir: CSS data-oynuyor'a bakar. Öznitelik yalnızca
+// değişince yazılır (durdur her → basışında da çağrılıyor).
+function oynatmaSimgesi(oynuyor) {
+  const b = $("#oynat"), d = oynuyor ? "1" : "0";
+  if (b.dataset.oynuyor !== d) b.dataset.oynuyor = d;
+}
+
 function oynat() {
   if (!durum.replay) return bildir("Önce Replay'e bas ve başlangıç mumunu seç.", "info");
   durdur();
   durum.zamanlayici = setInterval(ilerle, Number($("#hiz").value));
-  $("#oynat").textContent = "⏸︎ Durdur";
+  oynatmaSimgesi(true);
 }
 
 function durdur() {
   clearInterval(durum.zamanlayici);
   durum.zamanlayici = null;
-  $("#oynat").textContent = "▶︎ Oynat";
+  oynatmaSimgesi(false);
 }
 
 const oynatDurdur = () => (durum.zamanlayici ? durdur() : oynat());
@@ -480,7 +489,7 @@ function metinYaz(el, metin) {
 // Her mumda çağrılır. classList.toggle(ad, zorla) sınıf zaten istenen hâldeyse özniteliğe hiç yazmaz.
 function durumYaz() {
   if (!durum.mumlar) return;
-  metinYaz($("#anlik-zaman"), durum.replay ? zamanYaz(durum.mumlar[durum.i][0]) + " UTC" : "");
+  metinYaz($("#anlik-zaman"), durum.replay ? zamanYaz(durum.mumlar[durum.i][0]) : "");
   // Replay düğmesi replay açıkken (ve başlangıç seçilirken) mavi durur: TradingView'deki gibi etkin kip.
   $("#replay-sec").classList.toggle("aktif", durum.replay || durum.secim);
   $("#replay-kontrol").classList.toggle("hidden", !durum.replay);
@@ -541,7 +550,11 @@ $("#git").addEventListener("click", () => {
 });
 $("#baslangic").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#git").click(); });
 
-$("#replay-sec").addEventListener("click", () => (durum.secim ? secimIptal() : replaySec()));
+// Üst çubuktaki Replay ve yüzen çubuktaki "Başlangıç seç" aynı işi yapar: seçimi başlatır ya da (seçim
+// sürüyorsa) iptal eder. Replay kapalıyken yüzen çubuk görünmez, yalnızca üstteki düğme vardır.
+const replayDugmesi = () => (durum.secim ? secimIptal() : replaySec());
+$("#replay-sec").addEventListener("click", replayDugmesi);
+$("#baslangic-sec").addEventListener("click", replayDugmesi);
 $("#replay-bitir").addEventListener("click", replayBitir);
 $("#oynat").addEventListener("click", oynatDurdur);
 $("#sonraki").addEventListener("click", () => { durdur(); ilerle(); });
