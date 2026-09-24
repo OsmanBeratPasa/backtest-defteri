@@ -31,6 +31,10 @@ girdiğin işlemleri Edge'de göremezsin.
 
 Defterde sağ üstteki **Replay →** ya da doğrudan `replay.html`.
 
+Sağda panel yok, grafik bütün genişliği kullanır. Üst çubukta soldan sağa: parite, zaman
+dilimi, **ƒx Göstergeler**, tarih kutusu + **Git**, Replay düğmeleri; sağda strateji seçici,
+replay saati ve **?** (kısa kullanım kılavuzu).
+
 1. Üstten parite ve zaman dilimini (15m, 1h, 4h, 1D) seç. Replay kapalıyken grafik bütün
    veriyi gösterir; uzak bir tarihe tarih kutusu ve **Git** ile gidilir.
 2. **Replay**'e bas ve başlamak istediğin mumu grafikte tıkla. O mumun sağı gizlenir.
@@ -38,20 +42,28 @@ Defterde sağ üstteki **Replay →** ya da doğrudan `replay.html`.
 3. `→` (sağ ok) bir mum açar, `Boşluk` oynatır/durdurur. **Başlangıç seç** replay içinde
    geriye başka bir mum seçtirir (ileri gizli olduğu için yalnızca geri). **Bitir** bütün
    veriye döner. Saatler **UTC** (Türkiye saatinin 3 saat gerisi).
-4. İstersen sağ panelden strateji seç. Seçmezsen işlem defterde "stratejisiz" durur.
+4. İstersen üst çubuğun sağındaki seçiciden strateji seç. Seçmezsen işlem defterde
+   "stratejisiz" durur.
 5. Soldan **Long** ya da **Short**'u seç, grafikte **stopu koymak istediğin fiyata** tıkla.
    Giriş son mumun kapanışı, hedef 2R. Başka yere tıklarsan kutu ekranın ~dörtte biri
-   boyunda başlar. Hedef ve stop çizgisini tutup sürükle, sağ kenardan genişlet ya da sağ
-   paneldeki Stop / Hedef / R:R kutularına yaz. Sonraki mum açılınca seviyeler kilitlenir.
-6. İşlem stop ya da hedefe değince kapanır ve deftere yazılır. Aynı mum ikisine de değdiyse
-   **stop** sayılır. **Şimdi kapat** son kapanıştan elle kapatır.
+   boyunda başlar. Hedef ve stop çizgisini tutup sürükle, sağ kenardan genişlet ya da
+   grafiğin sol üstünde çıkan **işlem kartındaki** Stop / Hedef / R:R kutularına yaz.
+   Sonraki mum açılınca seviyeler kilitlenir. Kart yalnızca işlem açıkken görünür; sağ
+   üstündeki `–` ile tek satıra küçülür.
+6. İşlem stop ya da hedefe değince kapanır ve deftere yazılır; sonuç (net ve brüt R) sağ
+   altta birkaç saniye görünür. Aynı mum ikisine de değdiyse **stop** sayılır. Karttaki
+   **Şimdi kapat** son kapanıştan elle kapatır.
 7. Açık işlem **silinebilir**: bu iptal demektir, deftere yazılmaz. Seviyeler kilitlendiyse
    önce sorar. Açık işlem varken parite, zaman dilimi ve replay başlangıcı değişmez.
 
 ### Çizim araçları
 
-Yatay çizgi, dikdörtgen, Fibonacci, çapalı VWAP. Çizimler zamana bağlı ve parite başına
-saklanır; zaman dilimi değişince aynı yerde durur.
+Yatay çizgi, polyline, dikdörtgen, Fibonacci, çapalı VWAP. Çizimler zamana bağlı ve parite
+başına saklanır; zaman dilimi değişince aynı yerde durur.
+
+- **Polyline:** her tıklama bir köşe koyar. Çift tık ya da `Enter` bitirir. İlk köşeye
+  tıklamak şekli kapatır ve içini boyar (en az 3 köşe). `Esc` en az 2 köşe varsa bitirir,
+  yoksa vazgeçer. Sonra köşeleri tek tek, çizginin kendisinden tutarak da hepsini birden taşı.
 
 - **Seçmek / taşımak:** tıkla; içinden tutup sürükle. Fare üstüne gelince tutamaklar görünür.
 - **Boyutlandırmak:** dikdörtgende köşe ya da kenardan (kenarın herhangi bir yerinden) sürükle.
@@ -63,7 +75,16 @@ saklanır; zaman dilimi değişince aynı yerde durur.
 - **Çapalı VWAP:** başlangıç mumuna tıkla. VWAP o mumdan itibaren birikir, sıfırlanmaz.
   Çapayı tutamaktan sağa-sola sürükleyerek taşı.
 
-Gösterge: VWAP, dönemi Gün / Hafta (pazartesi) / Ay, UTC.
+### Göstergeler
+
+Üst çubuktaki **ƒx Göstergeler** menüsünden açılıp kapanır; ayarlar hatırlanır.
+
+- **VWAP:** dönem başından itibaren biriken hacim ağırlıklı ortalama fiyat. Dönemi Gün /
+  Hafta (pazartesi) / Ay, UTC; her dönemin başında sıfırlanır.
+- **Rolling VWAP (RVWAP, mor):** sıfırlanmaz; her mumda geriye doğru sabit bir zaman
+  penceresinin VWAP'ıdır (TradingView'in yerleşik göstergesiyle aynı kural). Pencere
+  **Otomatik**: 15m ve 1h'de 1 gün, 4h'de 3 gün, 1D'de ~30 gün; ya da elle 1 / 3 / 7 / 30 gün.
+  Pencerede en az 10 mum tutulur.
 
 ### Veriyi güncellemek
 
@@ -75,10 +96,19 @@ cd "$env:USERPROFILE\OneDrive\Desktop\projeler\backtest-defteri"
 python veri_hazirla.py
 ```
 
-Beklenen: 12 satır, her biri mum sayısı, tarih aralığı ve `boşluk: 0`. 15m, 1h ve 4h son
-4 yıl (15m parite başına ~8 MB), 1D tüm geçmiş. 15m ve 1h'de `boşluk: 1` görmek normal:
-24.03.2023 12:30–14:00 UTC arasında Binance spot işlemleri durdurmuştu, o sürede mum yok. İndirme 20–30 dakika sürebilir. Süre
-betikteki `GUN_ICI_GUN` sayısıyla değişir.
+Bütün zaman dilimleri paritenin Binance'teki ilk mumundan başlar: BTC ve ETH 17.08.2017,
+SOL 11.08.2020. Daha eskisi Binance'te yok.
+
+Betik dosya varsa yalnızca son mumdan sonrasını indirir; güncelleme ~20 saniye sürer.
+Her şeyi baştan indirmek için `python veri_hazirla.py --sifirdan` (~15 dakika). Tek parite
+ya da zaman dilimi: `python veri_hazirla.py BTCUSDT 15m`.
+
+Beklenen çıktı her dosya için mum sayısı, tarih aralığı ve boşluk sayısı. Boşluk görmek
+normal: Binance 2017–2023 arasında bakım ve işlem durdurmaları yaptı (ör. 24.03.2023
+12:30–14:00 UTC), o sürelerde mum yok. BTC ve ETH 15m'de 33, SOL 15m'de 10 civarı.
+
+Dosyalar sıkıştırılmış biçimde (`veri.js` çözer): bütün geçmiş 12 dosyada ~17 MB, 15m
+dosyası tarayıcıda ~30 ms'de açılır.
 
 ## Hesap
 
@@ -102,11 +132,13 @@ siler. Yedek bu yüzden var.
 | Dosya | İşi |
 | --- | --- |
 | `index.html`, `app.js` | Defter sayfası |
-| `replay.html`, `replay.js` | Replay: grafik, Replay tuşu ve başlangıç seçimi, mum ilerletme, VWAP |
-| `cizim.js` | Çizim araçları (yatay çizgi, dikdörtgen, Fibonacci + ayar penceresi, çapalı VWAP), silme |
-| `pozisyon.js` | Long/Short pozisyon kutusu = işlem, deftere yazma |
+| `replay.html`, `replay.js` | Replay: grafik, Replay tuşu ve başlangıç seçimi, mum ilerletme |
+| `gosterge.js` | VWAP, Rolling VWAP ve Göstergeler menüsü |
+| `cizim.js` | Çizim araçları (yatay çizgi, polyline, dikdörtgen, Fibonacci + ayar penceresi, çapalı VWAP), silme |
+| `pozisyon.js` | Long/Short pozisyon kutusu = işlem, işlem kartı, deftere yazma |
 | `ortak.js` | İki sayfanın ortak kodu: depo, R ve maliyet hesabı |
-| `veri_hazirla.py`, `veri/` | Binance'ten mum verisi |
+| `veri_hazirla.py`, `veri/` | Binance'ten mum verisi (indirme, sıkıştırma, artımlı güncelleme) |
+| `veri.js` | Sıkıştırılmış veri dosyalarının çözücüsü |
 | `vendor/lightweight-charts.js` | TradingView Lightweight Charts 5.2 (Apache 2.0, yerel kopya) |
 | `vendor/tailwind.js` | Tailwind CSS 4.3 tarayıcı sürümü (yerel kopya) |
 | `vendor/daisyui.css` | DaisyUI 5.7 bileşenleri (yerel kopya) |

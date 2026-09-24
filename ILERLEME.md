@@ -35,10 +35,24 @@ ajan aynı anda dokunmasın diye her ajanın kendi dosyaları var; C5 hepsine do
 | C2 | Polyline çizim aracı | `cizim.js` | ✅ `abd448d` |
 | C3 | Sağ panel kalkar: strateji ve Göstergeler üst çubuğa, açık işlem grafiğin üstünde kart, yardım `?` | `replay.html`, `replay.js`, `pozisyon.js`, `gosterge.js` | ✅ `122fb0c` |
 | C4 | Rolling VWAP (TradingView kuralı, otomatik pencere) | `gosterge.js` | ✅ `122fb0c` |
-| C5 | Hız: ölçüm, grafiğe yalnızca görünen bölge, gereksiz yeniden çizimlerin kalkması | hepsi | ⏳ (C1–C4 bitince) |
-| C6 | README, ILERLEME, vault notları | belgeler | ⏳ |
+| C5 | Hız: ölçüm, grafiğe yalnızca görünen bölge, gereksiz yeniden çizimlerin kalkması | hepsi | ✅ `f8227d8` `45ba016` `83cfe0f` |
+| C6 | README, ILERLEME, vault notları | belgeler | ✅ |
 
 C1, C2 ve C3+C4 aynı anda üç ajanla; C5 onlar birleşince tek ajanla.
+
+## Tur 4 — TradingView tarzı yeni görünüm (2026-09-24)
+
+Osman: "görünüşü sevmedim, daha modern bir site olsun, kullanışı artsın". Önizlemeyle üç yön
+gösterildi, **TradingView tarzı** seçildi; ekler: **oturum özeti** ve **kısayol tuşları**.
+C5 bittikten sonra başlar (aynı dosyalar).
+
+| # | Aşama | Durum |
+| --- | --- | --- |
+| D1 | Yerleşim: grafik kenardan kenara, ince ikonlu üst çubuk, sol ince araç çubuğu, çerçeveler ve boşluklar kalkar | ⏳ |
+| D2 | Grafiğin altında yüzen replay çubuğu (başa dön / oynat / sonraki / hız / bitir) | ⏳ |
+| D3 | Oturum özeti: bu replay oturumunda işlem sayısı, kazanma oranı, net R | ⏳ |
+| D4 | Kısayol tuşları (araçlar ve oynatma) + araç ipuçlarında kısayol | ⏳ |
+| D5 | Regresyon testleri, README, vault | ⏳ |
 
 ## Tur 2 — Osman'ın ilk kullanım geri bildirimi (2026-09-19)
 
@@ -109,3 +123,15 @@ ayarı global (tüm Fib'ler). Replay kapalıyken bütün veri görünür; pozisy
   15m bütün veri (140 bin mum) yükleme+çizim ~0,4–0,5 sn (headless).
 - B6: `avwapDegerleri(c)` artımlı birikim, `avwapBellek` (id → birikim); anahtar parite|zd|çapa.
 - Testler: scratchpad'de CDP tabanlı headless Edge betikleri (t1–t7), hepsi geçti.
+
+### Tur 3 notları
+
+- C1: veri biçimi sürüm 1 (`veriCoz`, varint+zigzag+base64); `veri_hazirla.py` artımlı, `--sifirdan`.
+  Biçim değişirse `BICIM_SURUMU` ile `veri.js` kontrolü birlikte artırılır.
+- C2: `cizim.turler.polyline` (`cok: true`), çift tıkta ikinci basış konumla (≤5 px) elenir.
+- C3/C4: panel yok; `islemKarti()`; göstergeler `gosterge.js`; `ayar` replay.js'te kalır.
+- C5: grafiğe yalnızca pencere verilir (`durum.ofset/bitis`, pay max(3000, 3×görünen)).
+  Dizi indeksi ↔ grafik mantıksal indeksi çevirisi TEK yerde (`dizidenMantiksal` vb.).
+  Kural: görünümü pencere dışına götüren her istek `gorunumuKur`'dan geçer.
+  Önce/sonra: 15m geçiş 1229 → 20 ms, Replay başlat 839 → 25 ms, mum başına 14 → 0,5 ms,
+  bellek 408 → 37 MB. Testler: scratchpad `performans/` (12 takım, 459 kontrol).
