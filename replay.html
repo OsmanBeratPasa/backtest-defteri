@@ -185,6 +185,15 @@
         <!-- Replay saati: açılmış son mumun açılış anı (UTC) -->
         <span class="sayi whitespace-nowrap px-1.5"><span id="anlik-zaman" class="font-medium"></span> <span class="yazi2 text-[11px]">UTC</span></span>
         <div class="ayirici"></div>
+        <!-- Oturum özeti: bu replay oturumunda kapanan işlemler (replay.js "Oturum özeti") -->
+        <div id="oturum" class="sayi flex items-center gap-1.5 whitespace-nowrap px-1.5" data-ipucu="Bu replay oturumu"
+             data-ek="Kapanan işlem sayısı · kazanma oranı (net R > 0) · toplam net R (maliyet düşülmüş). Açık işlem katılmaz; yeni başlangıçta ve Bitir'de sıfırlanır.">
+          <span class="yazi2 max-[900px]:hidden">Oturum</span>
+          <span data-oturum="sayi"></span><span class="yazi2">·</span>
+          <span data-oturum="oran"></span><span class="yazi2">·</span>
+          <span data-oturum="net" class="font-semibold"></span>
+        </div>
+        <div class="ayirici"></div>
         <button id="replay-bitir" type="button" class="tb" data-ipucu="Bitir" data-ek="Replay'den çık, bütün veriyi göster">
           <svg viewBox="0 0 20 20"><rect x="5" y="5" width="10" height="10" rx="1.5" fill="currentColor"/></svg>
           <span class="max-[800px]:hidden">Bitir</span>
@@ -243,6 +252,9 @@
     <kbd class="kbd kbd-xs">→</kbd> bir mum açar, <kbd class="kbd kbd-xs">Boşluk</kbd> oynatır ya da durdurur,
     <b>Bitir</b> bütün veriye döner; bu düğmeler replay açıkken grafiğin altındaki çubukta. Uzak bir tarihe takvim
     düğmesiyle gidilir.</p>
+  <p><b>Oturum özeti.</b> Çubuğun sağında: bu replay oturumunda kapanan işlem sayısı, kazanma oranı (net R'si
+    sıfırdan büyük olanlar) ve toplam net R (maliyet düşülmüş). Açık işlem katılmaz. Yeni başlangıç seçince ya da
+    <b>Bitir</b>'e basınca sıfırlanır; sayfayı yenilemek silmez.</p>
   <p><b>Long / Short.</b> Soldan aracı seç, grafikte stopu koymak istediğin fiyata tıkla. Giriş son mumun
     kapanışıdır, hedef 2R'de başlar. Stop ve hedef sürüklenebilir ya da işlem kartına yazılabilir;
     sonraki mum açılınca kilitlenir.</p>

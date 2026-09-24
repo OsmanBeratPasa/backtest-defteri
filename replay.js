@@ -362,6 +362,7 @@ function replayBaslat(l) {
   secimIptal();
   durum.replay = true;
   durum.i = i;
+  oturumSifirla(); // yeni başlangıç = yeni oturum
   kilitli(() => {
     sagaYasla(true);
     tarihSiniri();
@@ -373,9 +374,58 @@ function replayBaslat(l) {
 function replayBitir() {
   if (engelVar()) return;
   durdur();
+  oturumSifirla();
   const saat = durum.mumlar[durum.i][0];
   durum.replay = false;
   yukleVeKonumla(durum.parite, durum.zd, null, saat);
+}
+
+// ─── Oturum özeti ────────────────────────────────────────────────────────────
+// Replay oturumu: Replay'e basıp başlangıç mumu seçildiği andan Bitir'e ya da yeni bir başlangıca kadar
+// (zaman dilimi ya da sayfa yenilemek oturumu bitirmez). Bu oturumda kapanan işlemlerin sayısı, kazanma
+// oranı (net R > 0) ve toplam net R yüzen replay çubuğunda sürekli görünür. Net R ortak.js'teki hesapla()
+// ile, maliyet düşülmüş (defterdeki sayının aynısı). Açık işlemin anlık R'si katılmaz: henüz sonuç değil.
+// Kapanan işlemin hesaba giren alanları burada ayrıca saklanır; defterden sonradan silinen bir işlem
+// oturumun gerçekte ne olduğunu değiştirmesin. Sayfa yenilenince kaybolmasın diye, replay konumu gibi,
+// tarayıcı deposunda durur.
+const OTURUM_ANAHTARI = "backtest-replay-oturum";
+const oturum = (() => {
+  try {
+    const o = JSON.parse(localStorage.getItem(OTURUM_ANAHTARI));
+    if (Array.isArray(o?.islemler)) return o;
+  } catch { /* ilk açılış */ }
+  return { islemler: [] };
+})();
+const oturumKaydet = () => { try { localStorage.setItem(OTURUM_ANAHTARI, JSON.stringify(oturum)); } catch { /* önemsiz */ } };
+
+function oturumSifirla() {
+  oturum.islemler = [];
+  oturumKaydet();
+  oturumYaz();
+}
+
+// pozisyon.js, işlem kapanıp deftere yazılınca çağırır (islem: deftere yazılan kayıt).
+function oturumaEkle(islem) {
+  const { id, yon, giris, stop, hedef, cikis } = islem;
+  oturum.islemler.push({ id, yon, giris, stop, hedef, cikis });
+  oturumKaydet();
+  oturumYaz();
+}
+
+function oturumOzeti() {
+  const netler = oturum.islemler.map((i) => hesapla(i).net);
+  const kazanan = netler.filter((r) => r > 0).length;
+  return { sayi: netler.length, oran: netler.length ? kazanan / netler.length : null, net: netler.reduce((a, r) => a + r, 0) };
+}
+
+// Yalnızca oturum değişince (sıfırlama, kapanan işlem) çağrılır, her mumda değil.
+function oturumYaz() {
+  const o = oturumOzeti(), el = (ad) => document.querySelector(`[data-oturum="${ad}"]`);
+  metinYaz(el("sayi"), `${o.sayi} işlem`);
+  metinYaz(el("oran"), fmtYuzde(o.oran));
+  metinYaz(el("net"), o.sayi ? fmtR(o.net) : "—");
+  const r = o.sayi ? renk(o.net) : "";
+  for (const s of ["text-success", "text-error"]) el("net").classList.toggle(s, s === r);
 }
 
 // Seçim sırasında çizim araçları devre dışı (cizim.js durum.secim'e bakar); bu dinleyiciler yakalama
@@ -624,6 +674,7 @@ const ayarKaydet = () => { try { localStorage.setItem(AYAR_ANAHTARI, JSON.string
 
 // ─── Başlat ──────────────────────────────────────────────────────────────────
 temaUygula();
+oturumYaz();
 // Kaldığı yerden: replay açıksa aynı replay saatine döner. Eski sürümün kaydında "replay" alanı
 // yok; o sürüm hep replay'deydi, o yüzden yoksa açık sayılır (yarım kalmış bir işlem kaybolmasın).
 (function () {

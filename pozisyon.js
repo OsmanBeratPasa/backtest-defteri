@@ -244,6 +244,7 @@ function pozisyonKapat(c, cikis, cikisT, neden) {
   const yazildi = depoYaz(d);
   c.islemId = yazildi ? islem.id : null;
   cizimKaydet();
+  oturumaEkle(islem); // yüzen replay çubuğundaki oturum özeti (replay.js)
 
   const { net, brut } = hesapla(islem);
   if (yazildi) uzunBildir(`İşlem kapandı (${neden}) · net ${fmtR(net)} (brüt ${fmtR(brut)}) · deftere yazıldı`, net > 0 ? "success" : "error");
