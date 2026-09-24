@@ -78,11 +78,13 @@
     .arac.aktif { background: color-mix(in srgb, var(--vurgu) 14%, transparent); color: var(--vurgu); }
     .arac:disabled { opacity: .35; pointer-events: none; }
 
-    /* İpucu: düğmenin adı. Tek bir öğe, üzerine gelinen düğmenin yanına konur (replay.js). */
+    /* İpucu: düğmenin adı ve kısayol tuşu. Tek bir öğe, üzerine gelinen düğmenin yanına konur (replay.js). */
     #ipucu { position: fixed; z-index: 1000; pointer-events: none; padding: .3rem .55rem; border-radius: 4px;
              background: var(--ipucu-zemin); color: #fff; font-size: 12px; line-height: 1.35; max-width: 18rem;
              box-shadow: 0 2px 6px rgba(0, 0, 0, .25); }
     #ipucu .ek { color: rgba(255, 255, 255, .65); }
+    #ipucu kbd { font: inherit; font-size: 11px; line-height: 1; padding: 2px 5px; border-radius: 3px;
+                 border: 1px solid rgba(255, 255, 255, .3); color: rgba(255, 255, 255, .85); }
 
     /* Oynat düğmesi iki simgeyi taşır; hangisinin görüneceğini data-oynuyor seçer (replay.js oynat/durdur). */
     #oynat .durdur-ikon, #oynat[data-oynuyor="1"] .oynat-ikon { display: none; }
@@ -128,7 +130,7 @@
     <!-- Replay: kapalıyken basınca grafikte başlangıç mumu seçilir; açıkken mavi durur ve basmak geriye yeni
          bir başlangıç seçtirir. Oynatma düğmeleri replay açıkken grafiğin altındaki yüzen çubukta. Çıkmak
          orada ayrı düğmede (Bitir): yukarıdaki düğmeye yanlışlıkla basılınca replay kapanmasın. -->
-    <button id="replay-sec" type="button" class="tb" data-ipucu="Replay" data-ek="Grafikte başlangıç mumunu seç">
+    <button id="replay-sec" type="button" class="tb" data-ipucu="Replay" data-tus="R" aria-keyshortcuts="R" data-ek="Grafikte başlangıç mumunu seç">
       <svg viewBox="0 0 20 20"><path d="M4.5 4v12" stroke="currentColor" stroke-width="1.7"/><path d="M16 4.5v11L7.5 10z" fill="currentColor"/></svg>
       <span>Replay</span>
     </button>
@@ -164,16 +166,16 @@
            hemen üstünde, ortada (fiyat ekseni hesaba katılarak ~2 rem sola). Grafiğin kardeşi: üstündeki tıklamalar
            grafiğe ulaşmaz. Dar ekranda (800 px altı) düğme yazıları gizlenir, simgeler ve ipuçları kalır. -->
       <div id="replay-kontrol" class="panel absolute bottom-10 left-[calc(50%-2rem)] z-20 hidden max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-0.5 p-1">
-        <button id="baslangic-sec" type="button" class="tb" data-ipucu="Başlangıç seç" data-ek="Geriye yeni bir başlangıç mumu seç">
+        <button id="baslangic-sec" type="button" class="tb" data-ipucu="Başlangıç seç" data-tus="R" aria-keyshortcuts="R" data-ek="Geriye yeni bir başlangıç mumu seç">
           <svg viewBox="0 0 20 20"><path d="M14 3.5v13" stroke="currentColor" stroke-width="1.7"/><path d="M10.5 10H3.5m3-3l-3 3 3 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <span class="max-[800px]:hidden">Başlangıç seç</span>
         </button>
         <div class="ayirici"></div>
-        <button id="oynat" type="button" class="tb kare" data-oynuyor="0" data-ipucu="Oynat / durdur" aria-label="Oynat / durdur">
+        <button id="oynat" type="button" class="tb kare" data-oynuyor="0" data-ipucu="Oynat / durdur" data-tus="Boşluk" aria-keyshortcuts="Space" aria-label="Oynat / durdur">
           <svg viewBox="0 0 20 20" class="oynat-ikon"><path d="M6.5 4.2l9 5.8-9 5.8z" fill="currentColor"/></svg>
           <svg viewBox="0 0 20 20" class="durdur-ikon"><path d="M5.5 4.5h3v11h-3zM11.5 4.5h3v11h-3z" fill="currentColor"/></svg>
         </button>
-        <button id="sonraki" type="button" class="tb kare" data-ipucu="Sonraki mum" aria-label="Sonraki mum">
+        <button id="sonraki" type="button" class="tb kare" data-ipucu="Sonraki mum" data-tus="→" aria-keyshortcuts="ArrowRight" aria-label="Sonraki mum">
           <svg viewBox="0 0 20 20"><path d="M4.5 4.5l8 5.5-8 5.5z" fill="currentColor"/><path d="M15 4.5v11" stroke="currentColor" stroke-width="2"/></svg>
         </button>
         <select id="hiz" class="secici" data-ipucu="Oynatma hızı" aria-label="Oynatma hızı">
@@ -246,7 +248,7 @@
 </div>
 
 <!-- Yardım -->
-<div id="yardim" popover class="dropdown dropdown-end panel mt-1 w-80 max-w-[calc(100vw-1rem)] space-y-2.5 p-4 leading-relaxed" style="position-anchor:--yardim; position-try-fallbacks:flip-inline">
+<div id="yardim" popover class="dropdown dropdown-end panel mt-1 max-h-[calc(100vh-4rem)] w-96 max-w-[calc(100vw-1rem)] space-y-2.5 overflow-y-auto p-4 leading-relaxed" style="position-anchor:--yardim; position-try-fallbacks:flip-inline">
   <h3 class="font-semibold">Nasıl kullanılır</h3>
   <p><b>Replay.</b> <b>Replay</b>'e bas ve başlamak istediğin mumu grafikte tıkla; sonraki mumlar gizlenir.
     <kbd class="kbd kbd-xs">→</kbd> bir mum açar, <kbd class="kbd kbd-xs">Boşluk</kbd> oynatır ya da durdurur,
@@ -262,6 +264,9 @@
     Fibonacci'ye çift tıklayınca ayarları açılır.</p>
   <p><b>Polyline.</b> Noktalara sırayla tıkla. Çift tık, <kbd class="kbd kbd-xs">Enter</kbd> ya da ilk noktaya
     tıklamak çizgiyi bitirir; <kbd class="kbd kbd-xs">Esc</kbd> bitirir ya da iptal eder.</p>
+  <h3 class="pt-1 font-semibold">Kısayollar</h3>
+  <p class="yazi2 text-xs">Yazı kutusundayken çalışmaz. Araç düğmelerinin üstüne gelince de görünür.</p>
+  <div id="kisayollar" class="grid grid-cols-2 gap-x-4 gap-y-1.5"></div>
 </div>
 
 <!-- Fibonacci ayarları: bütün Fib çizimlerine uygulanır, tarayıcıda saklanır -->

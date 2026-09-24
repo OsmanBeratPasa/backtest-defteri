@@ -610,11 +610,22 @@ $("#oynat").addEventListener("click", oynatDurdur);
 $("#sonraki").addEventListener("click", () => { durdur(); ilerle(); });
 $("#hiz").addEventListener("change", () => { if (durum.zamanlayici) oynat(); });
 
+// Tek harfli kısayollar (R burada, araç harfleri cizim.js'te) şu durumlarda çalışmaz: yazı kutusuna ya da açılır
+// listeye yazılırken (harf oraya aittir), Fib ayar penceresi açıkken, ve Ctrl/Alt/Cmd ile basılınca (Ctrl+R sayfayı
+// yenilesin, Ctrl+F arasın: tarayıcının kendi kısayolları bozulmasın).
+function kisayolaKapali(e) {
+  return e.ctrlKey || e.metaKey || e.altKey || !!e.target.closest?.("input, select, textarea, [contenteditable]") ||
+    !!document.querySelector("dialog[open]");
+}
+
 document.addEventListener("keydown", (e) => {
   if (e.target.closest?.("input, select, textarea")) return;
   if (e.key === "Escape" && durum.secim) secimIptal();
   else if (e.key === "ArrowRight") { e.preventDefault(); durdur(); ilerle(); }
   else if (e.key === " ") { e.preventDefault(); oynatDurdur(); }
+  // R: Replay düğmesiyle aynı: kapalıyken başlangıç seçimini başlatır, açıkken geriye yeni başlangıç seçtirir,
+  // seçim sürüyorsa bırakır.
+  else if (e.key?.toLowerCase() === "r" && !kisayolaKapali(e)) { e.preventDefault(); replayDugmesi(); }
 });
 
 // Açık bir açılır menü (Göstergeler, ?) varken Esc yalnızca onu kapatır: aynı tuş seçili çizimi
@@ -630,14 +641,16 @@ window.addEventListener("keydown", (e) => {
 }, true);
 
 // ─── İpucu ───────────────────────────────────────────────────────────────────
-// data-ipucu taşıyan düğmenin üstüne gelince adı (ve data-ek varsa kısa açıklaması) küçük koyu bir kutuda
+// data-ipucu taşıyan düğmenin üstüne gelince adı, kısayol tuşu (data-tus) ve kısa açıklaması (data-ek) küçük koyu bir kutuda
 // hemen görünür; tarayıcının geç açılan, sade "title" kutusu yerine (TradingView'deki gibi). Tek bir öğe
 // kullanılır. Sol araç çubuğunda düğmenin sağına, başka yerde altına konur; ekranın kenarından taşmaz.
 const ipucu = { el: $("#ipucu"), hedef: null };
 function ipucuGoster(hedef) {
   ipucu.hedef = hedef;
   const el = ipucu.el, d = hedef.dataset;
-  el.innerHTML = `<div>${kacis(d.ipucu)}</div>` + (d.ek ? `<div class="ek">${kacis(d.ek)}</div>` : "");
+  // Adın sağında kısayol tuşu (data-tus), altında kısa açıklama (data-ek)
+  el.innerHTML = `<div class="flex items-center justify-between gap-3"><span>${kacis(d.ipucu)}</span>` +
+    (d.tus ? `<kbd>${kacis(d.tus)}</kbd>` : "") + `</div>` + (d.ek ? `<div class="ek">${kacis(d.ek)}</div>` : "");
   el.classList.remove("hidden");
   const r = hedef.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
   const yanda = !!hedef.closest("#araclar");

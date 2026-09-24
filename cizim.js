@@ -804,22 +804,25 @@ const IKON = {
   sil: '<path d="M5 6h10M8 6V4.5h4V6M6.5 6l.7 10h5.6l.7-10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>',
   avwap: '<path d="M3 15c3-1 4-6 7-6s4 3 7 1" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 12v5M1.5 17h3" stroke="currentColor" stroke-width="1.4"/>',
 };
-// [ad, ipucu, ipucunun ikinci satırı]. İpucu üzerine gelince düğmenin sağında çıkar (replay.js "İpucu").
+// [ad, ipucu, kısayol tuşu, ipucunun ikinci satırı]. İpucu üzerine gelince düğmenin sağında, tuşuyla birlikte
+// çıkar (replay.js "İpucu"). Tuşlar aracın Türkçe adından: Y(atay), P(olyline), K(utu), F(ibonacci),
+// A (çapalı VWAP; "çapa"nın Ç'si Türkçe klavyede ayrı tuş, İngilizce düzende yok), L(ong), S(hort).
 const ARACLAR = [
-  ["imlec", "İmleç", "Esc"], ["yatay", "Yatay çizgi"],
-  ["polyline", "Polyline", "Her tıklama bir köşe; çift tık ya da Enter bitirir, ilk köşeye tıklamak şekli kapatır"],
-  ["kutu", "Dikdörtgen"], ["fib", "Fibonacci düzeltme", "Çift tık: ayarlar"],
-  ["avwap", "Çapalı VWAP", "Başlangıç mumuna tıkla"],
-  ["ayrac"], ["long", "Long pozisyon"], ["short", "Short pozisyon"],
+  ["imlec", "İmleç", "Esc"], ["yatay", "Yatay çizgi", "Y"],
+  ["polyline", "Polyline", "P", "Her tıklama bir köşe; çift tık ya da Enter bitirir, ilk köşeye tıklamak şekli kapatır"],
+  ["kutu", "Dikdörtgen", "K"], ["fib", "Fibonacci düzeltme", "F", "Çift tık: ayarlar"],
+  ["avwap", "Çapalı VWAP", "A", "Başlangıç mumuna tıkla"],
+  ["ayrac"], ["long", "Long pozisyon", "L"], ["short", "Short pozisyon", "S"],
 ];
 const ikonSvg = (ad) => `<svg viewBox="0 0 20 20" class="size-5">${IKON[ad]}</svg>`;
 
 function aracCubugu() {
   $("#araclar").innerHTML =
-    ARACLAR.map(([ad, ipucu, ek]) => ad === "ayrac"
+    ARACLAR.map(([ad, ipucu, tus, ek]) => ad === "ayrac"
       ? `<div class="my-1 h-px w-6" style="background:var(--cizgi)"></div>`
-      : `<button type="button" class="arac" data-arac="${ad}" data-ipucu="${ipucu}" ${ek ? `data-ek="${ek}"` : ""} aria-label="${ipucu}"
-           ${cizim.turler[ad] || cizim.baslaticilar[ad] ? "" : "disabled"}>${ikonSvg(ad)}</button>`
+      : `<button type="button" class="arac" data-arac="${ad}" data-ipucu="${ipucu}" data-tus="${tus}" ${ek ? `data-ek="${ek}"` : ""}
+           aria-label="${ipucu}" aria-keyshortcuts="${tus === "Esc" ? "Escape" : tus}"
+           ${ad === "imlec" || cizim.turler[ad] || cizim.baslaticilar[ad] ? "" : "disabled"}>${ikonSvg(ad)}</button>`
     ).join("") +
     `<div class="mt-auto"></div><button type="button" class="arac" id="hepsini-sil" data-ipucu="Bu paritedeki çizimleri sil"
        data-ek="Açık işlem silinmez" aria-label="Bu paritedeki çizimleri sil">${ikonSvg("sil")}</button>`;
@@ -844,6 +847,26 @@ $("#araclar").addEventListener("click", (e) => {
     yenidenCiz();
   }
 });
+
+// ─── Araç kısayolları ────────────────────────────────────────────────────────
+// Tek harfle araç seçilir (ARACLAR'daki tuşlar). Araç, düğmesine tıklanmış gibi seçilir: tıklamadaki bütün
+// davranış (Long/Short'un ipucu bildirimi, pasif düğmenin çalışmaması) aynen geçerli olsun diye. Yazı kutusunda,
+// açık bir pencerede ve Ctrl/Alt/Cmd ile basılınca çalışmaz (kisayolaKapali, replay.js). Sürükleme sürerken de
+// çalışmaz: araç değişince yarım sürükleme sahipsiz kalırdı.
+const ARAC_TUSU = Object.fromEntries(ARACLAR.filter((a) => a[2]?.length === 1).map((a) => [a[2].toLowerCase(), a[0]]));
+document.addEventListener("keydown", (e) => {
+  const ad = ARAC_TUSU[e.key?.toLowerCase()];
+  if (!ad || kisayolaKapali(e) || cizim.surukle) return;
+  e.preventDefault();
+  $(`#araclar [data-arac="${ad}"]`)?.click();
+});
+
+// Yardımdaki kısayol listesi: araçlarınki buradan, öbürleri sabit. Tek yerden üretilir ki ipucuyla aynı kalsın.
+$("#kisayollar").innerHTML = [
+  ...ARACLAR.filter((a) => a[2]?.length === 1).map((a) => [a[2], a[1]]),
+  ["Esc", "İmleç / vazgeç"], ["R", "Replay: başlangıç seç"], ["→", "Sonraki mum"], ["Boşluk", "Oynat / durdur"],
+  ["Enter", "Polyline'ı bitir"], ["Delete", "Seçili çizimi sil"],
+].map(([tus, ad]) => `<div class="flex items-center gap-2"><kbd class="kbd kbd-xs min-w-7">${tus}</kbd><span>${ad}</span></div>`).join("");
 
 dinleyiciler.kurulum.push(() => { cizim.secili = null; cizim.yapim = null; yenidenCiz(); });
 aracCubugu();
