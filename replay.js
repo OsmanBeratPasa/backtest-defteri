@@ -75,7 +75,8 @@ function temaUygula() {
 window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => setTimeout(temaUygula));
 
 const mumNoktasi = (m) => ({ time: m[0], open: m[1], high: m[2], low: m[3], close: m[4] });
-const hacimNoktasi = (m) => ({ time: m[0], value: m[5], color: m[4] >= m[1] ? renkler().hacimY : renkler().hacimA });
+// r: tema renkleri; çok mum birden verilirken bir kez okunup geçirilir (her mumda DOM'dan okumasın).
+const hacimNoktasi = (m, r = renkler()) => ({ time: m[0], value: m[5], color: m[4] >= m[1] ? r.hacimY : r.hacimA });
 
 // ─── Pencere: grafiğe verilen dilim ve indeks çevirisi ───────────────────────
 // Grafiğe durum.mumlar[ofset .. bitis] dilimi verilir. Grafik kütüphanesinin "mantıksal indeksi"
@@ -106,9 +107,9 @@ function xtenDizi(x) {
 
 // Penceredeki mumları grafiğe (yeniden) verir.
 function goster() {
-  const dilim = durum.mumlar.slice(durum.ofset, durum.bitis + 1);
+  const dilim = durum.mumlar.slice(durum.ofset, durum.bitis + 1), r = renkler();
   mumSerisi.setData(dilim.map(mumNoktasi));
-  hacimSerisi.setData(dilim.map(hacimNoktasi));
+  hacimSerisi.setData(dilim.map((m) => hacimNoktasi(m, r)));
 }
 
 // ─── Pencere: ne kadar, ne zaman ─────────────────────────────────────────────
@@ -197,7 +198,9 @@ function pencereyiDenetle() {
 }
 grafik.timeScale().subscribeVisibleLogicalRangeChange(() => pencereyiDenetle());
 
-// Uzak bir yeri göstermek (Git): pencere oraya yetmiyorsa oraya kurulur.
+// Pencerenin dışına düşebilecek bir yeri göstermek (Git, son muma dönüş, yeni pozisyon kutusu): pencere
+// oraya yetmiyorsa önce oraya kurulur. (diziyiGoster'e doğrudan pencerenin dışı verilmez: kütüphane hiç mum
+// görünmeyecek kadar kaydırmaya izin vermez, isteği kırpar ve görünüm eski pencerenin kenarında kalırdı.)
 function gorunumuKur(a, b) {
   const alt = PAY_ALT(Math.max(1, b - a));
   const yetiyor = (a - durum.ofset >= alt || durum.ofset === 0) && (durum.bitis - b >= alt || durum.bitis === durum.i);
@@ -305,14 +308,14 @@ function gorunenGenislik() {
   const r = gorunenDizi();
   return r && isFinite(r.to - r.from) && r.to - r.from > 10 ? r.to - r.from : 165;
 }
-// Son açık mum sağda, önünde 15 mumluk boşluk kalacak biçimde görünüm. kur: pencere de oraya kurulur
-// (genişlik, yukleVeKonumla'daki nedenle, pencere kurulduktan sonra yeniden okunur).
+// Son açık mum sağda, önünde 15 mumluk boşluk kalacak biçimde görünüm. kur: pencere baştan oraya
+// kurulur (genişlik, yukleVeKonumla'daki nedenle, pencere kurulduktan sonra yeniden okunur); kurulmazsa
+// pencere oraya yetmiyorsa taşınır (replay'de geriye bakarken pencere son mumdan uzakta olabilir).
 function sagaYasla(kur) {
   let g = gorunenGenislik();
-  if (kur) {
-    pencereKur(durum.i + 15 - g, durum.i + 15);
-    g = gorunenGenislik();
-  }
+  if (!kur) return gorunumuKur(durum.i + 15 - g, durum.i + 15);
+  pencereKur(durum.i + 15 - g, durum.i + 15);
+  g = gorunenGenislik();
   diziyiGoster(durum.i + 15 - g, durum.i + 15);
 }
 

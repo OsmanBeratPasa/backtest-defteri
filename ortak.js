@@ -57,10 +57,13 @@ function hesapla(i) {
 const kronolojik = (a, b) => a.tarih.localeCompare(b.tarih) || a.olusturma - b.olusturma;
 
 // ─── Biçim ───────────────────────────────────────────────────────────────────
+// Biçimleyici bir kez kurulur: toLocaleString her çağrıda aynısını yeniden kuruyordu (replay'de açık işlemin
+// kutusu ve kartı her karede birkaç R yazıyor). Çıktı aynı: toLocaleString de bu ayarlarla bunu kullanır.
+const R_BICIMI = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 function fmtR(r) {
   if (r == null || !isFinite(r)) return "—";
   const isaret = r > 0.004 ? "+" : r < -0.004 ? "−" : "";
-  return isaret + Math.abs(r).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "R";
+  return isaret + R_BICIMI.format(Math.abs(r)) + "R";
 }
 const fmtYuzde = (x) => (x == null ? "—" : "%" + Math.round(x * 100));
 const fmtFiyat = (x) => (x == null ? "—" : x.toLocaleString("tr-TR", { maximumFractionDigits: 8 }));

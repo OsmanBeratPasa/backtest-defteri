@@ -185,7 +185,7 @@ function pozisyonAc(tur, tiklanan) {
 function kutuyuGoster(c) {
   const r = gorunenDizi();
   const sag = zamandanDizi(c.n[1].t) + 3;
-  if (r && sag > r.to) diziyiGoster(r.from + (sag - r.to), sag);
+  if (r && sag > r.to) gorunumuKur(r.from + (sag - r.to), sag); // pencere oraya yetmiyorsa taşınır
 }
 
 cizim.baslaticilar.long = (n) => pozisyonAc("long", n);
@@ -339,8 +339,10 @@ function islemKarti(kutulariYaz = false) {
     if (!el) return;
     el.textContent = metin;
     if (sinif === undefined) return;
-    el.classList.remove("text-success", "text-error");
-    if (sinif) el.classList.add(sinif);
+    // toggle(…, zorla) sınıf zaten istenen hâldeyse özniteliğe hiç yazmaz. remove + add her mumda "class"
+    // özniteliğini yeniden yazıyordu; Tailwind'in tarayıcı derleyicisi her yazımda bütün sayfayı tarıyor ve
+    // bir performance kaydı bırakıyordu.
+    for (const s of ["text-success", "text-error"]) el.classList.toggle(s, s === sinif);
   };
   yaz("giris", fiyatYaz(c.n[0].p));
   yaz("stop", fiyatYaz(c.n[2].p));
