@@ -21,7 +21,7 @@ kalan aşama oradadır: ya tamamlanır ya `git checkout -- .` ile son sağlam h�
 | A8 | Long/Short pozisyon = işlem | ✅ |
 | A9 | Deftere yazma + README + vault notu | ✅ |
 
-**Sıradaki:** Tur 3 (aşağıda). İleride: rastgele tarih.
+**Sıradaki:** — (Tur 4 bitti; Osman'ın denemesi bekleniyor). İleride: rastgele tarih.
 
 ## Tur 3 — sağ panel kalkıyor, Rolling VWAP, polyline, daha uzun veri, hız (2026-09-23)
 
@@ -48,11 +48,11 @@ C5 bittikten sonra başlar (aynı dosyalar).
 
 | # | Aşama | Durum |
 | --- | --- | --- |
-| D1 | Yerleşim: grafik kenardan kenara, ince ikonlu üst çubuk, sol ince araç çubuğu, çerçeveler ve boşluklar kalkar | ⏳ |
-| D2 | Grafiğin altında yüzen replay çubuğu (başa dön / oynat / sonraki / hız / bitir) | ⏳ |
-| D3 | Oturum özeti: bu replay oturumunda işlem sayısı, kazanma oranı, net R | ⏳ |
-| D4 | Kısayol tuşları (araçlar ve oynatma) + araç ipuçlarında kısayol | ⏳ |
-| D5 | Regresyon testleri, README, vault | ⏳ |
+| D1 | Yerleşim: grafik kenardan kenara, ince ikonlu üst çubuk, sol ince araç çubuğu, çerçeveler ve boşluklar kalkar | ✅ `9ff8e35` |
+| D2 | Grafiğin altında yüzen replay çubuğu (başa dön / oynat / sonraki / hız / bitir) | ✅ `9556c8d` |
+| D3 | Oturum özeti: bu replay oturumunda işlem sayısı, kazanma oranı, net R | ✅ `78ad72d` |
+| D4 | Kısayol tuşları (araçlar ve oynatma) + araç ipuçlarında kısayol | ✅ `d271109` |
+| D5 | Regresyon testleri, README, vault | ✅ `b04003e` |
 
 ## Tur 2 — Osman'ın ilk kullanım geri bildirimi (2026-09-19)
 
@@ -135,3 +135,14 @@ ayarı global (tüm Fib'ler). Replay kapalıyken bütün veri görünür; pozisy
   Kural: görünümü pencere dışına götüren her istek `gorunumuKur`'dan geçer.
   Önce/sonra: 15m geçiş 1229 → 20 ms, Replay başlat 839 → 25 ms, mum başına 14 → 0,5 ms,
   bellek 408 → 37 MB. Testler: scratchpad `performans/` (12 takım, 459 kontrol).
+
+### Tur 4 notları
+
+- TradingView paleti CSS değişkenlerinde; DaisyUI tema değişkenleri de aynı renklerle eziliyor.
+- Yüzen replay çubuğu `#replay-kontrol` (kimlik korundu); oturum özeti `#oturum`, depo anahtarı
+  `backtest-replay-oturum`; oturum `replayBaslat` ve `replayBitir`'de sıfırlanır.
+- Kısayollar `cizim.js`'teki `ARACLAR` tablosundan ([ad, ipucu, tuş, açıklama]); yardım listesi oradan üretilir.
+  Y/P/K/F/A/L/S araçlar, R replay; yazı alanında, seçicide, Fib penceresinde ve Ctrl/Alt ile çalışmaz.
+- Düzeltilen eski hata: imleç düğmesi baştan beri pasifti.
+- Testler: scratchpad `tasarim/` (15 takım, 586 kontrol, `./hepsi.sh`, port 9361).
+
