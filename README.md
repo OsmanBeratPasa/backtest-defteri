@@ -31,17 +31,28 @@ girdiğin işlemleri Edge'de göremezsin.
 
 Defterde sağ üstteki **Replay →** ya da doğrudan `replay.html`.
 
-Sağda panel yok, grafik bütün genişliği kullanır. Üst çubukta soldan sağa: parite, zaman
-dilimi, **ƒx Göstergeler**, tarih kutusu + **Git**, Replay düğmeleri; sağda strateji seçici,
-replay saati ve **?** (kısa kullanım kılavuzu).
+Görünüş TradingView'e benzer: grafik kenardan kenara, bölgeler arasında yalnızca ince
+çizgiler; sayfa bilgisayarın açık/koyu temasını izler, grafik de onunla renk değiştirir.
 
-1. Üstten parite ve zaman dilimini (15m, 1h, 4h, 1D) seç. Replay kapalıyken grafik bütün
-   veriyi gösterir; uzak bir tarihe tarih kutusu ve **Git** ile gidilir.
-2. **Replay**'e bas ve başlamak istediğin mumu grafikte tıkla. O mumun sağı gizlenir.
-   Sürüklemek grafiği kaydırır, yalnızca kıpırdamadan tıklamak seçer; `Esc` vazgeçer.
-3. `→` (sağ ok) bir mum açar, `Boşluk` oynatır/durdurur. **Başlangıç seç** replay içinde
-   geriye başka bir mum seçtirir (ileri gizli olduğu için yalnızca geri). **Bitir** bütün
-   veriye döner. Saatler **UTC** (Türkiye saatinin 3 saat gerisi).
+- **Üst çubuk**, soldan sağa: parite (büyüteçli düğme), zaman dilimi (15m, 1h, 4h, 1D),
+  **ƒx Göstergeler**, takvim düğmesi (**Tarihe git**), **Replay**. Sağda strateji seçici,
+  **?** (kısa kullanım kılavuzu ve kısayol listesi) ve **Defter**.
+- **Sol araç çubuğu**: imleç, çizim araçları, Long/Short; en altta çöp. Bir düğmenin üstüne
+  gelince adı ve kısayol tuşu hemen görünür.
+- **Yüzen replay çubuğu**: replay açıkken grafiğin altında, zaman ekseninin hemen üstünde:
+  **Başlangıç seç**, Oynat/Durdur, Sonraki mum, hız (Yavaş/Orta/Hızlı), replay saati,
+  **oturum özeti** ve **Bitir**. Replay kapalıyken görünmez.
+- Sağ alt köşedeki **UTC**: grafikteki bütün saatler UTC'dir (Türkiye saatinin 3 saat gerisi).
+
+1. Üstten parite ve zaman dilimini seç. Replay kapalıyken grafik bütün veriyi gösterir;
+   uzak bir tarihe takvim düğmesiyle gidilir: tarihi seç, **Git** (ya da `Enter`).
+2. **Replay**'e (ya da `R`'ye) bas ve başlamak istediğin mumu grafikte tıkla. O mumun sağı
+   gizlenir. Sürüklemek grafiği kaydırır, yalnızca kıpırdamadan tıklamak seçer; `Esc` vazgeçer.
+   Replay açıkken üstteki Replay düğmesi mavi durur.
+3. `→` (sağ ok) ya da çubuktaki Sonraki mum bir mum açar; `Boşluk` ya da Oynat düğmesi
+   oynatır/durdurur. **Başlangıç seç** (ya da üstteki Replay, ya da `R`) replay içinde geriye
+   başka bir mum seçtirir (ileri gizli olduğu için yalnızca geri). **Bitir** bütün veriye döner;
+   replay'den yalnızca bu düğmeyle çıkılır, üstteki Replay'e yanlışlıkla basmak replay'i kapatmaz.
 4. İstersen üst çubuğun sağındaki seçiciden strateji seç. Seçmezsen işlem defterde
    "stratejisiz" durur.
 5. Soldan **Long** ya da **Short**'u seç, grafikte **stopu koymak istediğin fiyata** tıkla.
@@ -55,6 +66,34 @@ replay saati ve **?** (kısa kullanım kılavuzu).
    **Şimdi kapat** son kapanıştan elle kapatır.
 7. Açık işlem **silinebilir**: bu iptal demektir, deftere yazılmaz. Seviyeler kilitlendiyse
    önce sorar. Açık işlem varken parite, zaman dilimi ve replay başlangıcı değişmez.
+8. **Oturum özeti** (yüzen çubukta, ör. `Oturum 3 işlem · %67 · +2,15R`): bu replay
+   oturumunda kapanan işlem sayısı, kazanma oranı ve toplam net R. Oturum, başlangıç mumunu
+   seçtiğin anda başlar; yeni bir başlangıç seçince ya da **Bitir**'e basınca sıfırlanır.
+   Zaman dilimini değiştirmek ya da sayfayı yenilemek oturumu bitirmez. Net R defterdekiyle
+   aynı hesap (maliyet düşülmüş); kazanç = net R'si sıfırdan büyük işlem. Açık işlem, kapanana
+   kadar sayılmaz; iptal edilen işlem hiç sayılmaz.
+
+### Kısayollar
+
+Yazı kutusundayken (tarih, işlem notu, Stop/Hedef kutuları), bir seçici odaktayken ya da
+Fibonacci ayar penceresi açıkken harfler kısayol olarak çalışmaz. `Ctrl`/`Alt` ile basılınca da
+çalışmaz (tarayıcının `Ctrl+R`, `Ctrl+F` gibi kısayolları bozulmasın). Büyük/küçük harf fark etmez.
+
+| Tuş | İş |
+| --- | --- |
+| `Y` | Yatay çizgi |
+| `P` | Polyline |
+| `K` | Dikdörtgen (kutu) |
+| `F` | Fibonacci düzeltme |
+| `A` | Çapalı VWAP |
+| `L` | Long pozisyon |
+| `S` | Short pozisyon |
+| `Esc` | İmlece dön / vazgeç (açık menüyü kapatır, yarım polyline'ı bitirir) |
+| `R` | Replay: başlangıç seç (seçim sürüyorsa bırakır) |
+| `→` | Sonraki mum |
+| `Boşluk` | Oynat / durdur |
+| `Enter` | Polyline'ı bitir |
+| `Delete`, `Backspace` | Seçili çizimi sil (açık işlemde: iptal) |
 
 ### Çizim araçları
 
@@ -67,8 +106,8 @@ başına saklanır; zaman dilimi değişince aynı yerde durur.
 
 - **Seçmek / taşımak:** tıkla; içinden tutup sürükle. Fare üstüne gelince tutamaklar görünür.
 - **Boyutlandırmak:** dikdörtgende köşe ya da kenardan (kenarın herhangi bir yerinden) sürükle.
-- **Silmek:** seçiliyken üstte çıkan çubuktaki **Sil**, `Delete`, ya da çizime **sağ tık**.
-  Sol alttaki çöp o paritedeki bütün çizimleri siler (açık işlem hariç).
+- **Silmek:** seçiliyken grafiğin üstünde çıkan küçük çubuktaki **Sil**, `Delete`, ya da çizime
+  **sağ tık**. Sol alttaki çöp o paritedeki bütün çizimleri siler (açık işlem hariç).
 - **Fibonacci ayarları:** Fib'e ya da soldaki Fib aracına çift tık, veya çubuktaki
   **Ayarlar**. Seviyeleri aç/kapa, değer (0,618 ya da 0.618) ve rengini değiştir, seviye
   ekle/sil; fiyat, dolgu, sağa uzat, ters çevir. Bütün Fib'lere uygulanır, hatırlanır.
@@ -132,9 +171,9 @@ siler. Yedek bu yüzden var.
 | Dosya | İşi |
 | --- | --- |
 | `index.html`, `app.js` | Defter sayfası |
-| `replay.html`, `replay.js` | Replay: grafik, Replay tuşu ve başlangıç seçimi, mum ilerletme |
+| `replay.html`, `replay.js` | Replay: görünüm (TradingView renkleri), grafik, Replay tuşu ve başlangıç seçimi, mum ilerletme, yüzen replay çubuğu, oturum özeti, ipuçları, `R` kısayolu |
 | `gosterge.js` | VWAP, Rolling VWAP ve Göstergeler menüsü |
-| `cizim.js` | Çizim araçları (yatay çizgi, polyline, dikdörtgen, Fibonacci + ayar penceresi, çapalı VWAP), silme |
+| `cizim.js` | Çizim araçları (yatay çizgi, polyline, dikdörtgen, Fibonacci + ayar penceresi, çapalı VWAP), silme, araç kısayolları |
 | `pozisyon.js` | Long/Short pozisyon kutusu = işlem, işlem kartı, deftere yazma |
 | `ortak.js` | İki sayfanın ortak kodu: depo, R ve maliyet hesabı |
 | `veri_hazirla.py`, `veri/` | Binance'ten mum verisi (indirme, sıkıştırma, artımlı güncelleme) |
