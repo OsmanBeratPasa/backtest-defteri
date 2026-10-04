@@ -50,7 +50,9 @@ const grafik = LWC.createChart($("#grafik"), {
   timeScale: { borderVisible: true, timeVisible: true, secondsVisible: false, rightOffset: 15 },
 });
 const mumSerisi = grafik.addSeries(LWC.CandlestickSeries, { borderVisible: false });
-mumSerisi.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: 0.22 } });
+// Üst pay: grafiğin sol üstündeki bilgi satırı ve onun altındaki seçili çizim çubuğu mumların ve ölçeğe katılan
+// seviyelerin (açık işlemin hedefi) üstüne gelmesin.
+mumSerisi.priceScale().applyOptions({ scaleMargins: { top: 0.11, bottom: 0.22 } });
 const hacimSerisi = grafik.addSeries(LWC.HistogramSeries, {
   priceScaleId: "hacim", priceFormat: { type: "volume" }, lastValueVisible: false, priceLineVisible: false,
 });

@@ -1,6 +1,6 @@
 "use strict";
-// Görünüş karşılaştırması. Takım değildir; elle çalıştırılır. 27 belirli sahnenin (çizimler, seçili çizim çubuğu,
-// menüler, Fib penceresi, yapım önizlemeleri, işlem kartı, koyu tema, dar ekran, zaman dilimleri) ekran görüntüsünü
+// Görünüş karşılaştırması. Takım değildir; elle çalıştırılır. 28 belirli sahnenin (çizimler, seçili çizim çubuğu,
+// menüler, Fibonacci ayar penceresi (varsayılan stil ve çizimin kendi ayarı), yapım önizlemeleri, işlem kartı, koyu tema, dar ekran, zaman dilimleri) ekran görüntüsünü
 // GORUNUS_KLASOR klasörüne yazar. Görünüşü değiştirmemesi gereken bir işten (ör. dosyalara bölme) ÖNCE ve SONRA
 // çalıştırılır; iki klasör karsilastir.js ile karşılaştırılır. Aynı kodda iki koşu bayt bayt aynı görüntü verir.
 //
@@ -82,11 +82,17 @@ module.exports = async (t) => {
   await s.ogeyeTikla("#tarih-ac"); await bos();
   await cek("tarih-menu", 500);
   await s.tus("Escape");
-  // Fib penceresi
+  // Fibonacci ayar penceresi (sekmeli pencere, js/cizim/araclar/fib.js). Araç düğmesine çift tık: yeni çizimlerin
+  // varsayılan stili. Çizime çift tık: o çizimin kendi ayarı.
   const k = await s.kutu('#araclar [data-arac="fib"]');
   await s.ciftTikla(k.ox, k.oy); await bos();
   await s.calistir(() => document.activeElement.blur());
   await cek("fib-ayar", 700);
+  await s.tus("Escape"); await s.tus("Escape");
+  p = await nokta(s, i0 - 52, 43400);
+  await s.ciftTikla(p.x, p.y); await bos();
+  await s.calistir(() => document.activeElement.blur());
+  await cek("fib-ayar-cizim", 700);
   await s.tus("Escape"); await s.tus("Escape");
   // Araç seçili + ipucu
   await s.tus("k");

@@ -105,8 +105,13 @@ module.exports = async (t) => {
   t.esit((await sayfaHatalari(s, "fare")).length, 1, "fare dinleyicisindeki hata yakalandı");
   t.esit([await s.calistir(() => [cizim.arac, cizim.yapim, cizim.surukle, document.querySelector("#grafik").style.cursor]), await kaydirmaAcik(s)],
     [["imlec", null, null, ""], [true, true]], "hatadan sonra araç imlece döner, grafik kaydırması açık, imleç sıfırlanır");
+  // Kaydırma boş bir yerden denenir: yatay çizgilerin (y1, y2) üstünden tutulursa grafik değil çizgi taşınırdı.
+  const bosY = await s.calistir(() => {
+    const cizgiler = cizimler().filter((c) => c.tur === "yatay").map((c) => mumSerisi.priceToCoordinate(c.n[0].p));
+    return [300, 340, 260, 380, 220].find((y) => cizgiler.every((v) => v == null || Math.abs(v - y) > 20));
+  });
   let once = await s.calistir(() => gorunenDizi());
-  await s.surukle(g.x + 500, g.y + 300, g.x + 300, g.y + 300);
+  await s.surukle(g.x + 500, g.y + bosY, g.x + 300, g.y + bosY);
   await s.kare(3);
   let sonra = await s.calistir(() => gorunenDizi());
   t.dogru(sonra.from > once.from + 5, `hatadan sonra grafik fareyle kaydırılabiliyor (${once.from.toFixed(1)} → ${sonra.from.toFixed(1)})`);
@@ -122,7 +127,7 @@ module.exports = async (t) => {
   t.esit([await s.calistir(() => [cizim.surukle, cizim.arac, cizimKapali.has("sp"), cizim.depo.BTCUSDT.find((c) => c.id === "sp").n]), await kaydirmaAcik(s)],
     [[null, "imlec", true, n0], [true, true]], "sürüklerken hata: sürükleme bırakılır, çizim yerine döner, grafik kilitli kalmaz");
   once = await s.calistir(() => gorunenDizi());
-  await s.surukle(g.x + 300, g.y + 300, g.x + 500, g.y + 300);
+  await s.surukle(g.x + 300, g.y + bosY, g.x + 500, g.y + bosY);
   await s.kare(3);
   sonra = await s.calistir(() => gorunenDizi());
   t.dogru(sonra.from < once.from - 5, "sürükleme hatasından sonra da grafik kaydırılabiliyor");

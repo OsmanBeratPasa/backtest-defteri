@@ -169,7 +169,11 @@ if (typeof hpVeri !== "object" || typeof hpSatirlariCiz !== "function") {
         ctx.fillStyle = cizgiRenk;
         ctx.textAlign = disarida ? "left" : "right";
         ctx.textBaseline = disarida ? "middle" : "bottom";
-        ctx.fillText(yazi, disarida ? son + 5 : son - 4, disarida ? y : y - kal / 2 - 2);
+        // Etiket çoğu zaman mumların üstüne düşer: zemin renginde ince bir hale ile okunur kalır.
+        const yx = disarida ? son + 5 : son - 4, yy2 = disarida ? y : y - kal / 2 - 2;
+        ctx.setLineDash([]); ctx.lineJoin = "round"; ctx.lineWidth = 3; ctx.strokeStyle = cizimRgba(renkler().zemin, 0.85);
+        ctx.strokeText(yazi, yx, yy2);
+        ctx.fillText(yazi, yx, yy2);
         yazilan.push(y);
       }
       ctx.setLineDash([]);
