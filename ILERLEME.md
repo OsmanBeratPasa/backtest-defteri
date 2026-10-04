@@ -54,13 +54,20 @@ Testler artık projenin içinde (`test/`); önceki turların testleri geçici kl
 Sıra: E0 → (E1 ‖ E1h ‖ E1b) → (E2a ‖ E2b ‖ E2c ‖ E2d ‖ E3) → E4 → E5. `‖` = aynı anda, ayrı ajanlar,
 dosya sahipliğiyle.
 
-**Kararlar (Alfred seçti, Osman değiştirebilir):**
+**Kararlar:**
 
-- **Long/Short "istediğim gibi sürükle":** (1) kilitlenmeden önce hedef ve stop çizgiden, tutamaktan ve
-  bölgenin içinden sürüklenir; (2) kilitlendikten sonra da stop ve hedef taşınabilir (stopu başa baş
-  çekmek, iz sürmek); 1R her zaman **ilk stoptan** ölçülür, yani R geriye dönük değişmez; (3) giriş
-  fiyatı son kapanışta sabit kalır. Girişi de taşımak bekleyen emir (limit) demektir, ayrı bir iş;
-  Osman isterse eklenir. Eski kural "sonraki mumda kilitlenir"di; gerekçesi R'nin değişmemesiydi, o korunuyor.
+- **Long/Short (Osman onayladı, 2026-10-04): giriş de taşınır = bekleyen emir.** E2c bu kurallarla yazılır:
+  - Kutu son kapanışta açılır. Girişe dokunulmazsa bugünkü gibi o fiyattan işleme girilir. Giriş çizgisi
+    başka fiyata sürüklenirse emir **bekler**: sonraki mumlardan biri o fiyata değince işlem açılır.
+  - Dolana kadar giriş, stop ve hedef serbestçe taşınır; emir iptal edilebilir (deftere yazılmaz).
+  - Belirsiz durumda kötü senaryo (mumun içinde fiyatın sırası bilinmez): dolduğu mumda stopa da değdiyse
+    **stop**; dolduğu mumda hedefe değmesi **sayılmaz**; mum boşlukla girişin ötesinde açılırsa daha kötü
+    fiyattan dolar (fiyatın ötesine konan kırılım emri açılıştan; fiyatın berisine konan emir kendi fiyatından).
+  - Açıldıktan sonra giriş taşınmaz. Stop ve hedef taşınır (başa baş, iz süren stop); 1R işlemin **açıldığı
+    andaki stoptan** ölçülür, deftere o stop yazılır: R geriye dönük değişmez.
+  - Hedef ve stop çizgiden, tutamaktan ve bölgenin (yeşil/kırmızı alan) içinden sürüklenir.
+  - Bekleyen emir de "açık işlem" sayılır: aynı anda tek tane; varken parite/zaman dilimi değişmez.
+  - Deftere yazılan tarih dolum mumunun tarihidir.
 - **Hacim profili:** mum verisinden yaklaşık hesap (her mumun hacmi düşük–yüksek aralığına eşit dağıtılır);
   daha doğru olsun diye mümkünse 15 dakikalık mumlardan. Değer alanı %70.
 - **Fibonacci ayarı** artık çizim başına; eski ortak ayar yeni çizimlerin varsayılanı olur, mevcut
