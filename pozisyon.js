@@ -219,7 +219,7 @@ function yeniMumdaKontrol() {
   cizimKaydet();
   islemKarti();
 }
-dinleyiciler.mum.push(yeniMumdaKontrol);
+olay.dinle("mum", yeniMumdaKontrol, "pozisyon");
 
 // ─── Kapatma ve deftere yazma ────────────────────────────────────────────────
 function pozisyonKapat(c, cikis, cikisT, neden) {
@@ -416,7 +416,7 @@ $("#araclar").addEventListener("click", (e) => {
 // önceki fiyatları içerebilir ve stop/hedef kontrolü yanlış mumlara bakar.
 engeller.push(() => (durum.mumlar && acikPozisyon() ? "Açık işlem varken parite, zaman dilimi ya da replay başlangıcı değiştirilemez. Önce işlemi kapat ya da iptal et." : null));
 
-dinleyiciler.kurulum.push(() => islemKarti());
+olay.dinle("kurulum", () => islemKarti(), "pozisyon");
 stratejileriDoldur();
 aracCubugu();
 islemKarti(); // veri bu dosyadan önce hazır olduysa ilk kurulum kaçmış olabilir

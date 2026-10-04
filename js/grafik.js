@@ -1,0 +1,253 @@
+"use strict";
+
+// Grafik: grafik kütüphanesinin kurulumu, tema, mumları gösterme ve "pencere" (grafiğe verilen dilim).
+// cekirdek.js'ten hemen sonra yüklenir. Sayfanın ortak durumu (durum) da buradadır, çünkü pencere onun
+// alanlarıyla (ofset, bitis, i) çalışır; replay'in kendisi (başlatma, oynatma, üst çubuk) js/replay.js'te.
+//
+// Veri veri/<PARITE>_<ZD>.js dosyalarından gelir (veri_hazirla.py üretir). İki hâl var:
+//  - Replay kapalı: bütün veri açık (durum.i = son mum), normal bir grafik gibi kaydırılır.
+//  - Replay açık: yalnızca açılmış mumlar grafiğe verilebilir. durum.i'den sonraki mumlar bellekte
+//    durur ama grafiğe hiç gönderilmez; sağa kaydırarak ya da yakınlaştırarak görülemez.
+// Hız için grafiğe hiçbir zaman bütün dizi verilmez, ekranın çevresindeki bir "pencere" verilir;
+// kaydırdıkça pencere kendiliğinden kayar (aşağıda "Pencere").
+//
+// KURAL: dizi indeksi ↔ grafik (mantıksal) indeksi çevirisi YALNIZCA bu dosyadadır.
+
+const LWC = LightweightCharts;
+const ZD = { "15m": 900, "1h": 3600, "4h": 14400, "1D": 86400 }; // mum süresi, saniye
+
+const durum = {
+  parite: "BTCUSDT",
+  zd: "4h",
+  mumlar: null, // seçili parite/zaman diliminin bütün mumları: [zaman, a, y, d, k, hacim]
+  i: -1,        // açılmış son mumun indeksi (replay kapalıyken verinin son mumu)
+  ofset: 0,     // grafiğe verilen ilk mumun dizi indeksi (bkz. "Pencere")
+  bitis: -1,    // grafiğe verilen son mumun dizi indeksi; hiçbir zaman i'yi geçmez
+  replay: false, // replay açık mı
+  secim: false,  // "Replay"e basıldı, başlangıç mumu seçiliyor
+  zamanlayici: null,
+};
+
+// ─── Grafik ──────────────────────────────────────────────────────────────────
+// Renkler TradingView'in varsayılanları (sayfanın CSS'indeki paletle aynı); grafik kütüphanesi CSS
+// değişkenlerini okuyamadığı için açık ve koyu tema ayrı ayrı yazılı. cizgi: ölçeklerin kenar çizgisi
+// (sayfadaki 1 px ayırıcılarla aynı renk); arti: fare artısı; etiket: artının eksendeki etiketi.
+const RENKLER = {
+  light: { zemin: "#ffffff", yazi: "#131722", izgara: "#f0f3fa", cizgi: "#e0e3eb", arti: "#9598a1", etiket: "#131722",
+           yukari: "#089981", asagi: "#f23645", hacimY: "rgba(8,153,129,.4)", hacimA: "rgba(242,54,69,.4)" },
+  dark:  { zemin: "#131722", yazi: "#b2b5be", izgara: "#1e222d", cizgi: "#2a2e39", arti: "#758696", etiket: "#363a45",
+           yukari: "#089981", asagi: "#f23645", hacimY: "rgba(8,153,129,.4)", hacimA: "rgba(242,54,69,.4)" },
+};
+// Sayfanın yazı tipi: TradingView gibi sistemin arayüz yazısı.
+const YAZI_TIPI = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, sans-serif';
+const renkler = () => RENKLER[document.documentElement.dataset.theme === "dark" ? "dark" : "light"];
+
+const grafik = LWC.createChart($("#grafik"), {
+  autoSize: true,
+  localization: { locale: "tr-TR", dateFormat: "dd.MM.yyyy" },
+  crosshair: { mode: LWC.CrosshairMode.Normal },
+  rightPriceScale: { borderVisible: true },
+  timeScale: { borderVisible: true, timeVisible: true, secondsVisible: false, rightOffset: 15 },
+});
+const mumSerisi = grafik.addSeries(LWC.CandlestickSeries, { borderVisible: false });
+mumSerisi.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: 0.22 } });
+const hacimSerisi = grafik.addSeries(LWC.HistogramSeries, {
+  priceScaleId: "hacim", priceFormat: { type: "volume" }, lastValueVisible: false, priceLineVisible: false,
+});
+hacimSerisi.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
+
+// Tema değişince grafik yeniden boyanır ve "tema" olayı yayılır (grafik renklerini kullanan göstergeler için).
+function temaUygula() {
+  const r = renkler();
+  grafik.applyOptions({
+    layout: { background: { color: r.zemin }, textColor: r.yazi, fontSize: 12, fontFamily: YAZI_TIPI },
+    grid: { vertLines: { color: r.izgara }, horzLines: { color: r.izgara } },
+    rightPriceScale: { borderColor: r.cizgi },
+    timeScale: { borderColor: r.cizgi },
+    crosshair: { vertLine: { color: r.arti, labelBackgroundColor: r.etiket }, horzLine: { color: r.arti, labelBackgroundColor: r.etiket } },
+  });
+  mumSerisi.applyOptions({ upColor: r.yukari, downColor: r.asagi, wickUpColor: r.yukari, wickDownColor: r.asagi });
+  if (durum.mumlar) goster();
+  olay.yay("tema", r);
+}
+// Sayfanın başındaki betik data-theme'i aynı olayda yazar; ondan sonra okunsun diye bir tur beklenir.
+dinle(window.matchMedia("(prefers-color-scheme: dark)"), "change", () => setTimeout(guvenli("grafik", temaUygula)), "grafik");
+
+const mumNoktasi = (m) => ({ time: m[0], open: m[1], high: m[2], low: m[3], close: m[4] });
+// r: tema renkleri; çok mum birden verilirken bir kez okunup geçirilir (her mumda DOM'dan okumasın).
+const hacimNoktasi = (m, r = renkler()) => ({ time: m[0], value: m[5], color: m[4] >= m[1] ? r.hacimY : r.hacimA });
+
+// ─── Pencere: grafiğe verilen dilim ve indeks çevirisi ───────────────────────
+// Grafiğe durum.mumlar[ofset .. bitis] dilimi verilir. Grafik kütüphanesinin "mantıksal indeksi"
+// bu dilimin içindeki sıradır: mantıksal 0 = dizideki ofset. Dizi indeksi ↔ mantıksal indeks
+// çevirisi YALNIZCA buradaki fonksiyonlarda yapılır; kodun geri kalanı (çizimler, pozisyon kutusu,
+// göstergeler, replay) hep dizi indeksiyle çalışır ve grafiğe bu fonksiyonlarla gider.
+const dizidenMantiksal = (j) => j - durum.ofset;
+const mantiksaldanDiziye = (l) => l + durum.ofset;
+// Ekranda görünen aralık, dizi indeksiyle (kesirli); grafik henüz boyutlanmadıysa null.
+function gorunenDizi() {
+  const r = grafik.timeScale().getVisibleLogicalRange();
+  return r ? { from: mantiksaldanDiziye(r.from), to: mantiksaldanDiziye(r.to) } : null;
+}
+// Dizi indeksiyle verilen aralığı ekrana getirir. Kütüphane bunu hemen değil, bir sonraki çizimde
+// uygular; o zamana kadar okunan görünür aralık eskidir. Bu yüzden arada pencere denetlenmez
+// (pencere yanlış görünüme göre kayardı), çizim yapıldıktan sonraki karede denetlenir.
+function diziyiGoster(from, to) {
+  grafik.timeScale().setVisibleLogicalRange({ from: dizidenMantiksal(from), to: dizidenMantiksal(to) });
+  pencereDurumu.bekleyen = true;
+  requestAnimationFrame(pencereBekleyenBitti);
+}
+const pencereBekleyenBitti = guvenli("grafik", () => { pencereDurumu.bekleyen = false; pencereyiDenetle(); });
+// Dizi indeksi (kesirli olabilir) → grafikteki x (piksel), ve tersi.
+const diziX = (j) => grafik.timeScale().logicalToCoordinate(dizidenMantiksal(j));
+function xtenDizi(x) {
+  const l = grafik.timeScale().coordinateToLogical(x);
+  return l == null ? null : mantiksaldanDiziye(l);
+}
+
+// Penceredeki mumları grafiğe (yeniden) verir.
+function goster() {
+  const dilim = durum.mumlar.slice(durum.ofset, durum.bitis + 1), r = renkler();
+  mumSerisi.setData(dilim.map(mumNoktasi));
+  hacimSerisi.setData(dilim.map((m) => hacimNoktasi(m, r)));
+}
+
+// Replay'de açılan yeni mumu (durum.i) grafiğe ekler; pencere son açık mumda bitiyorsa. (Kullanıcı çok
+// geriye kaydırıp pencere oradayken mum grafiğe verilmez; sağa dönünce pencere kendiliğinden buraya uzar.)
+function yeniMumuGoster() {
+  if (durum.bitis !== durum.i - 1) return;
+  const m = durum.mumlar[durum.i];
+  durum.bitis = durum.i;
+  mumSerisi.update(mumNoktasi(m));
+  hacimSerisi.update(hacimNoktasi(m));
+}
+
+// ─── Pencere: ne kadar, ne zaman ─────────────────────────────────────────────
+// Neden: grafik kütüphanesi bir serinin verisi her değiştiğinde (yeni tek mum dahil) o serinin BÜTÜN
+// noktalarını yeniden işler. 15m'de 318 bin mum × 4 seri (mum, hacim, VWAP, RVWAP) replay'de her yeni
+// mumu ~230 ms'ye, zaman dilimi geçişini ~1,5 sn'ye çıkarıyordu. Maliyet grafiğe verilen mum sayısıyla
+// orantılı olduğundan grafiğe ekranın çevresindeki bir dilim verilir.
+//
+// Boyut, ekranda görünen mum sayısına (g) göre:
+//  - kurulurken ve her genişletmede ekranın iki yanında PAY_HEDEF = max(3000, 3g) mum bırakılır;
+//  - bir yanda PAY_ALT = max(500, 1,5g) mumdan az kalınca (ve veri orada bitmiyorsa) o yan genişletilir;
+//  - bir yanda PAY_UST = 2 × PAY_HEDEF mumdan çok birikince fazlası atılır (replay'de oynattıkça pencere
+//    büyür; atılmazsa her mum yine pahalılaşırdı).
+// Varsayılan yakınlıkta (g ≈ 165–225) pencere ~6 bin mum: dört serinin setData'sı ~10 ms, yeni mum
+// ~1 ms + çizim. En uzak yakınlıkta (g ≈ 2800) pay g ile büyür; yoksa her birkaç yüz mumluk kaydırmada
+// yeniden kurulurdu.
+const PAY_ALT = (g) => Math.max(500, 1.5 * g);
+const PAY_HEDEF = (g) => Math.max(3000, 3 * g);
+const PAY_UST = (g) => 2 * PAY_HEDEF(g);
+
+const pencereDurumu = {
+  basili: false,   // grafikte fare/dokunma basılı (kaydırma sürüyor olabilir)
+  bekleyen: false, // diziyiGoster'in istediği görünüm henüz uygulanmadı
+  kilit: 0,        // seriler güncelleniyor: pencere denetlenmez (bkz. kilitli)
+};
+
+// Kütüphane görünür aralık olayını setData'nın İÇİNDE, hemen ateşler. Mumlar yeni pencereye geçmiş ama
+// göstergeler henüz eski verideyken grafiğin zaman ekseni ikisinin birleşimidir; o anda okunan görünüm
+// yanlıştır. Bu yüzden bir dizi güncelleme sürerken pencere denetlenmez.
+function kilitli(f) {
+  pencereDurumu.kilit++;
+  try { return f(); } finally { pencereDurumu.kilit--; }
+}
+
+// Görünmesi istenen [a, b] dizi aralığı için baştan pencere sınırları. Sağ uç açılmış son mumu
+// (durum.i) hiçbir zaman geçmez: replay'de gelecek grafiğe hiç verilmez. Görünüm verinin sonuna
+// dayansa da pencere en az iki pay boyunda kalır.
+function pencereSiniri(a, b) {
+  const pay = Math.ceil(PAY_HEDEF(Math.max(1, b - a)));
+  const bit = Math.max(0, Math.min(durum.i, Math.ceil(b) + pay));
+  const bas = Math.max(0, Math.min(Math.floor(a) - pay, bit - 2 * pay));
+  return { bas, bit };
+}
+
+// Pencereyi [a, b] görünümüne göre baştan kurar ve mumları grafiğe verir. (Göstergeler kendi
+// dilimlerini "kurulum" ya da "pencere" olayında verir; görünümü çağıran ayarlar.)
+function pencereKur(a, b) {
+  const { bas, bit } = pencereSiniri(a, b);
+  durum.ofset = bas;
+  durum.bitis = bit;
+  goster();
+}
+
+// Pencereyi yeni sınırlara taşır, görünümü aynı zaman aralığında tutar.
+// Sol uç değişince (parça ekleme ya da soldan atma) grafiğin son mumu aynı kalır; kütüphane görünümü
+// "son muma uzaklık" olarak tuttuğu için ekran kendiliğinden, kesin olarak yerinde durur (sürükleme
+// sürerken de). Sağ uç değişince son mum değişir; o zaman görünüm önceki dizi aralığına geri istenir.
+function pencereyiDegistir(bas, bit) {
+  if (bas === durum.ofset && bit === durum.bitis) return;
+  const once = gorunenDizi(), sagDegisti = bit !== durum.bitis;
+  kilitli(() => {
+    durum.ofset = bas;
+    durum.bitis = bit;
+    goster();
+    olay.yay("pencere");
+    if (sagDegisti && once) diziyiGoster(once.from, once.to);
+  });
+}
+
+// Her görünüm değişiminde (kaydırma, yakınlaştırma, yeni mum) çağrılır: pencerenin bir yanı kısaldıysa
+// genişletir, fazla uzadıysa kırpar. Fare basılıyken yalnızca sol uç değişir: kütüphane sürüklemeyi
+// başladığı andaki "son muma uzaklık"tan hesaplıyor; sürükleme sürerken son mum değişirse görünüm o
+// kadar mum zıplardı. Sağ uç fare bırakılınca ayarlanır (tek sürükleme en çok bir ekran kaydırır,
+// PAY_ALT da en az bir buçuk ekran olduğu için o arada pencerenin sonu görünmez).
+function pencereyiDenetle() {
+  if (!durum.mumlar || pencereDurumu.kilit || pencereDurumu.bekleyen || durum.bitis < durum.ofset) return;
+  const r = gorunenDizi();
+  if (!r || !isFinite(r.from) || !isFinite(r.to)) return;
+  const g = Math.max(1, r.to - r.from), alt = PAY_ALT(g), ust = PAY_UST(g);
+  const solPay = r.from - durum.ofset, sagPay = durum.bitis - r.to;
+  const sol = (solPay < alt && durum.ofset > 0) || solPay > ust;
+  const sag = !pencereDurumu.basili && ((sagPay < alt && durum.bitis < durum.i) || sagPay > ust);
+  if (!sol && !sag) return;
+  const yeni = pencereSiniri(r.from, r.to);
+  pencereyiDegistir(Math.min(yeni.bas, sag ? yeni.bit : durum.bitis), sag ? yeni.bit : durum.bitis);
+}
+grafik.timeScale().subscribeVisibleLogicalRangeChange(guvenli("grafik", () => pencereyiDenetle()));
+
+// Pencerenin dışına düşebilecek bir yeri göstermek (Git, son muma dönüş, yeni pozisyon kutusu): pencere
+// oraya yetmiyorsa önce oraya kurulur. (diziyiGoster'e doğrudan pencerenin dışı verilmez: kütüphane hiç mum
+// görünmeyecek kadar kaydırmaya izin vermez, isteği kırpar ve görünüm eski pencerenin kenarında kalırdı.)
+function gorunumuKur(a, b) {
+  const alt = PAY_ALT(Math.max(1, b - a));
+  const yetiyor = (a - durum.ofset >= alt || durum.ofset === 0) && (durum.bitis - b >= alt || durum.bitis === durum.i);
+  kilitli(() => {
+    if (!yetiyor) {
+      pencereKur(a, b);
+      olay.yay("pencere");
+    }
+    diziyiGoster(a, b);
+  });
+}
+
+const pencereBirak = () => {
+  if (!pencereDurumu.basili) return;
+  pencereDurumu.basili = false;
+  // Kütüphanenin kendi bırakma işlemi (sürüklemenin bitişi) önce çalışsın.
+  setTimeout(guvenli("grafik", pencereyiDenetle));
+};
+dinle("#grafik", "pointerdown", () => { pencereDurumu.basili = true; }, "grafik", true);
+dinle(window, "pointerup", pencereBirak, "grafik", true);
+dinle(window, "pointercancel", pencereBirak, "grafik", true);
+dinle(window, "blur", pencereBirak, "grafik");
+
+// Ekranda görünen mum sayısı; yakınlaştırma düzeyi korunsun diye (ilk açılışta 165).
+function gorunenGenislik() {
+  const r = gorunenDizi();
+  return r && isFinite(r.to - r.from) && r.to - r.from > 10 ? r.to - r.from : 165;
+}
+// Son açık mum sağda, önünde 15 mumluk boşluk kalacak biçimde görünüm. kur: pencere baştan oraya
+// kurulur (genişlik, replay.js yukleVeKonumla'daki nedenle, pencere kurulduktan sonra yeniden okunur);
+// kurulmazsa pencere oraya yetmiyorsa taşınır (replay'de geriye bakarken pencere son mumdan uzakta olabilir).
+function sagaYasla(kur) {
+  let g = gorunenGenislik();
+  if (!kur) return gorunumuKur(durum.i + 15 - g, durum.i + 15);
+  pencereKur(durum.i + 15 - g, durum.i + 15);
+  g = gorunenGenislik();
+  diziyiGoster(durum.i + 15 - g, durum.i + 15);
+}
+
+modulHazir("grafik");

@@ -13,6 +13,10 @@
 // değerler ise hep bütün diziden gelen tam hesapla birebir aynıdır (dilimden önceki mumlar da hesaba
 // girer). Gizli bir gösterge hiç hesaplanmaz ve grafiğe verilmez; açılınca hesaplanır.
 
+// İlk açılışta iki gösterge de açık gelir.
+ayar.vwap ??= true;
+ayar.rvwap ??= true;
+
 const tipik = (m) => (m[2] + m[3] + m[4]) / 3;
 
 // ─── Oturum VWAP'ı ───────────────────────────────────────────────────────────
@@ -240,9 +244,9 @@ function gostergeleriKur() {
   rvwapKur();
   menuYaz();
 }
-dinleyiciler.kurulum.push(gostergeleriKur);
-dinleyiciler.pencere.push(() => { vwapDilimi(); rvwapDilimi(); });
-dinleyiciler.mum.push(() => { vwapIlerle(); rvwapIlerle(); });
+olay.dinle("kurulum", gostergeleriKur, "gosterge");
+olay.dinle("pencere", () => { vwapDilimi(); rvwapDilimi(); }, "gosterge");
+olay.dinle("mum", () => { vwapIlerle(); rvwapIlerle(); }, "gosterge");
 
 // Açma/kapama: gizlenen gösterge grafikten boşaltılır, açılan hesaplanıp verilir.
 $("#vwap-ac").addEventListener("change", (e) => {

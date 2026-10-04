@@ -1,0 +1,80 @@
+/* TradingView'in görünümü. Renkler TradingView'in kendi paletinden; sayfa sistemin açık/koyu temasını
+   izler (replay.html'in başındaki betik data-theme yazar). DaisyUI bileşenleri (düğme, kutu, anahtar, pencere) aynı
+   renkleri kullansın diye DaisyUI'nin tema değişkenleri de burada ezilir. Bu dosya katmansız (unlayered)
+   olduğu için DaisyUI'nin ve Tailwind'in katmanlı kurallarından her zaman önce gelir. */
+:root, :root[data-theme="light"] {
+  --zemin: #ffffff; --panel: #ffffff; --cizgi: #e0e3eb; --yazi: #131722; --yazi2: #787b86;
+  --vurgu: #2962ff; --hover: #f0f3fa; --golge: 0 2px 10px rgba(19, 23, 34, .12);
+  --ipucu-zemin: #131722;
+  --color-base-100: #ffffff; --color-base-200: #f0f3fa; --color-base-300: #e0e3eb; --color-base-content: #131722;
+  --color-primary: #2962ff; --color-primary-content: #ffffff; --color-info: #2962ff; --color-info-content: #ffffff;
+  --color-success: #089981; --color-success-content: #ffffff; --color-error: #f23645; --color-error-content: #ffffff;
+  --color-warning: #f57c00; --color-warning-content: #ffffff;
+  --radius-field: 4px; --radius-selector: 4px; --radius-box: 8px; --depth: 0; --noise: 0;
+}
+:root[data-theme="dark"] {
+  --zemin: #131722; --panel: #1e222d; --cizgi: #2a2e39; --yazi: #d1d4dc; --yazi2: #787b86;
+  --vurgu: #2962ff; --hover: #2a2e39; --golge: 0 4px 16px rgba(0, 0, 0, .45);
+  --ipucu-zemin: #363a45;
+  --color-base-100: #1e222d; --color-base-200: #131722; --color-base-300: #2a2e39; --color-base-content: #d1d4dc;
+  --color-warning: #ff9800; --color-warning-content: #131722;
+}
+html, body { background: var(--zemin); color: var(--yazi); }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, sans-serif; font-size: 13px; }
+input::placeholder { color: color-mix(in oklab, var(--color-base-content) 32%, transparent); }
+
+/* Yüzen paneller (işlem kartı, çizim çubuğu, açılır menüler): ince kenar, küçük gölge, 8 px köşe */
+.panel { background: var(--panel); border: 1px solid var(--cizgi); border-radius: 8px; box-shadow: var(--golge); }
+
+/* Üst çubuk düğmesi: çerçevesiz, üzerine gelince hafif zemin; etkinse mavi */
+.tb { display: inline-flex; align-items: center; gap: .375rem; height: 2rem; padding: 0 .5rem; flex: none;
+      border-radius: 4px; color: var(--yazi); font-weight: 500; white-space: nowrap; cursor: pointer; }
+.tb:hover { background: var(--hover); }
+.tb.aktif { color: var(--vurgu); background: color-mix(in srgb, var(--vurgu) 12%, transparent); }
+.tb:disabled { opacity: .4; pointer-events: none; }
+.tb.kare { width: 2rem; padding: 0; justify-content: center; }
+.tb svg { width: 18px; height: 18px; flex: none; }
+.ayirici { width: 1px; height: 1.25rem; background: var(--cizgi); margin: 0 .25rem; flex: none; }
+
+/* Seçici (parite, strateji, hız): tarayıcının açılır listesi, düğme görünüşünde. Yerli <select> kalır:
+   klavyeyle gezilir, harfle aranır, engel mantığı (change olayı) aynen çalışır. */
+.secici { appearance: none; height: 2rem; padding: 0 1.5rem 0 .5rem; border: 0; border-radius: 4px; background-color: transparent;
+          color: var(--yazi); font-weight: 500; cursor: pointer; outline: none;
+          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M6 8l4 4 4-4' fill='none' stroke='%23787b86' stroke-width='1.6'/%3E%3C/svg%3E");
+          background-repeat: no-repeat; background-position: right .3rem center; background-size: 16px; }
+.secici:hover, .secici:focus-visible { background-color: var(--hover); }
+.secici:disabled { opacity: .45; cursor: not-allowed; }
+.secici option { background: var(--panel); color: var(--yazi); }
+.secici.sembol { padding-left: 1.75rem; font-weight: 600; }
+
+/* Zaman dilimi: radyo düğmeleri, yazısı aria-label'dan; seçili olan mavi */
+.zd { appearance: none; display: inline-flex; align-items: center; height: 2rem; padding: 0 .5rem; border: 0; border-radius: 4px;
+      color: var(--yazi); font-weight: 500; cursor: pointer; }
+.zd::after { content: attr(aria-label); }
+.zd:hover { background: var(--hover); }
+.zd:checked { color: var(--vurgu); }
+
+/* Sol araç çubuğu */
+.arac { width: 2.25rem; height: 2.25rem; display: grid; place-items: center; border-radius: 4px; color: var(--yazi); }
+.arac:hover { background: var(--hover); }
+.arac.aktif { background: color-mix(in srgb, var(--vurgu) 14%, transparent); color: var(--vurgu); }
+.arac:disabled { opacity: .35; pointer-events: none; }
+
+/* İpucu: düğmenin adı ve kısayol tuşu. Tek bir öğe, üzerine gelinen düğmenin yanına konur (js/arayuz.js). */
+#ipucu { position: fixed; z-index: 1000; pointer-events: none; padding: .3rem .55rem; border-radius: 4px;
+         background: var(--ipucu-zemin); color: #fff; font-size: 12px; line-height: 1.35; max-width: 18rem;
+         box-shadow: 0 2px 6px rgba(0, 0, 0, .25); }
+#ipucu .ek { color: rgba(255, 255, 255, .65); }
+#ipucu kbd { font: inherit; font-size: 11px; line-height: 1; padding: 2px 5px; border-radius: 3px;
+             border: 1px solid rgba(255, 255, 255, .3); color: rgba(255, 255, 255, .85); }
+
+/* Oynat düğmesi iki simgeyi taşır; hangisinin görüneceğini data-oynuyor seçer (js/replay.js oynat/durdur). */
+#oynat .durdur-ikon, #oynat[data-oynuyor="1"] .oynat-ikon { display: none; }
+#oynat[data-oynuyor="1"] .durdur-ikon { display: block; }
+
+/* Bildirimler sağ altta, yüzen replay çubuğunun hizasının üstünde ve dar: grafiği az kapatsın */
+#toast { bottom: 5rem; }
+#toast .alert { max-width: 24rem; padding: .5rem .75rem; }
+
+.yazi2 { color: var(--yazi2); }
+.sayi { font-variant-numeric: tabular-nums; }

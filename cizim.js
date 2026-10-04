@@ -868,5 +868,6 @@ $("#kisayollar").innerHTML = [
   ["Enter", "Polyline'ı bitir"], ["Delete", "Seçili çizimi sil"],
 ].map(([tus, ad]) => `<div class="flex items-center gap-2"><kbd class="kbd kbd-xs min-w-7">${tus}</kbd><span>${ad}</span></div>`).join("");
 
-dinleyiciler.kurulum.push(() => { cizim.secili = null; cizim.yapim = null; yenidenCiz(); });
+olay.dinle("kurulum", () => { cizim.secili = null; cizim.yapim = null; yenidenCiz(); }, "cizim");
+olay.dinle("baslangicSecimi", () => aracSec("imlec"), "cizim");
 aracCubugu();
