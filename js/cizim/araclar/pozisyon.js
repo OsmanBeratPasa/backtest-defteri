@@ -171,6 +171,10 @@ function pozisyonTuru(tur) {
         .map(([yy, pi, yer]) => ({ uzak: Math.abs(y - yy), pi, yer }))
         .filter((a) => a.uzak <= YAKINLIK).sort((a, b) => a.uzak - b.uzak)[0];
       if (cizgi) return { ti: null, pi: cizgi.pi, yer: cizgi.yer };
+      // Açılmış işlemde giriş çizgisi (ve üstündeki durum etiketi) yalnızca seçer: yoksa giriş çizgisinden
+      // tutan kullanıcı, farenin çizginin bir piksel altında ya da üstünde olmasına göre stopu ya da hedefi
+      // taşımış olurdu.
+      if (!serbest && Math.abs(y - yG) <= YAKINLIK) return "govde";
       // Bölgeler. Önce stop bölgesi: kâra taşınmış stopta o bölge hedef bölgesinin içindedir.
       if (pozArada(y, yG, yS)) return { ti: null, pi: 2, yer: "stop" };
       if (pozArada(y, yG, yH)) return { ti: null, pi: 1, yer: "hedef" };
