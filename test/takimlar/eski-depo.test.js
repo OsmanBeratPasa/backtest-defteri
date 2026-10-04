@@ -3,7 +3,7 @@
 // Osman'ın tarayıcısında önceki sürümlerden kalan gerçek veri var: çizimler, ayarlar, replay konumu, oturum,
 // defter. Bu takım tarayıcı deposunu ESKİ biçimde (Tur 4 sonundaki hâliyle) yazar ve sayfayı açar: her şey
 // olduğu gibi gelmeli, hiçbir şey kaybolmamalı. Depo anahtarları ve biçimleri değişirse bu takım kırılır.
-const { DEPO, SAAT, ac, yenile, depoOku, nokta, zamanIndeksi, bildirimler, gorunur, metin, cizimListesi } = require("./_yardimci");
+const { DEPO, SAAT, ac, yenile, depoOku, nokta, fiyat, zamanIndeksi, bildirimler, gorunur, metin, cizimListesi } = require("./_yardimci");
 
 module.exports = async (t) => {
   const S = 14400, T = (k) => SAAT - k * S; // SAAT'ten k mum (4h) önce
@@ -99,14 +99,60 @@ module.exports = async (t) => {
 
   // Kullanmaya devam: ayar kaydı tetiklenir (kart açılır), mum ilerler, açık işlem elle kapanır.
   await s.ogeyeTikla('#islem-karti [data-kart="buyut"]');
-  t.dogru((await metin(s, "#islem-karti")).includes("Seviyeler kilitli"), "eski açık işlem kilitli olarak sürüyor");
+  // Eski açık işlem (alanlar: durum "acik", kilit true; ilkStop, emir yok) yeni kurallarla açık işlem sayılır:
+  // giriş taşınmaz, stop ve hedef taşınır, 1R o anki (kayıttaki) stoptan ölçülür ve deftere o yazılır.
+  const s2 = async () => (await cizimListesi(s)).find((c) => c.id === "s2");
+  const kartta = (secici) => s.calistir((sc) => { const el = document.querySelector(`#islem-karti ${sc}`); return el ? [el.value ?? el.textContent, !!el.disabled] : null; }, secici);
+  t.esit([await metin(s, '#islem-karti [data-deger="durum"]'), await s.calistir(() => document.querySelector("#islem-karti").dataset.durum)], ["Açık", "acik"], "eski açık işlem açık işlem olarak sürüyor (rozet: Açık)");
+  t.dogru((await metin(s, '#islem-karti [data-deger="aciklama"]')).includes("Giriş kilitli"), "eski açık işlemde giriş kilitli");
+  t.esit([await kartta('[data-seviye="giris"]'), await kartta('[data-seviye="stop"]'), await kartta('[data-seviye="hedef"]'), await metin(s, '#islem-karti [data-deger="risk"]')],
+    [["46100.00", true], ["52000.00", false], ["40000.00", false], "5900.00"], "kart: giriş kutusu kapalı, stop ve hedef açık, 1R kayıttaki stoptan");
+  t.esit(await s2(), CIZIMLER.BTCUSDT[7], "kart açılınca eski kayıt değişmedi");
   t.esit(await s.calistir(() => document.querySelector("#islem-not").value), "eski not", "işlem notu yerinde");
+  // Kutunun içindeki bir yer (sayfa pikseli): x sol kenardan sağa `oran`, y = p fiyatı.
+  const kutuda = async (oran, p) => {
+    await s.kare(3);
+    const c = await s2();
+    return s.calistir((t0, t1, oran, p) => {
+      const r = document.querySelector("#grafik").getBoundingClientRect(), x0 = xHesapla(t0), x1 = xHesapla(t1);
+      return { x: Math.round(r.left + x0 + (x1 - x0) * oran), y: Math.round(r.top + mumSerisi.priceToCoordinate(p)) };
+    }, c.n[0].t, c.n[1].t, oran, p);
+  };
+  const surukle = async (x, y, dy) => {
+    await s.bekleKosul((x, y) => !document.elementFromPoint(x, y)?.closest("#toast"), { ad: "bildirim kalktı", sure: 9000 }, x, y);
+    const dp = (await fiyat(s, y + dy)) - (await fiyat(s, y));
+    await s.surukle(x, y, x, y + dy);
+    await s.kare(3);
+    return dp;
+  };
+  // Giriş çizgisi sürüklenmez.
+  let yer = await kutuda(0.1, 46100);
+  await surukle(yer.x, yer.y, 40);
+  t.esit(await s2(), CIZIMLER.BTCUSDT[7], "eski açık işlemde giriş sürüklenmez");
+  // Stop çizgisi fareyle taşınır: ilk stop = taşımadan önceki (kayıttaki) stop.
+  yer = await kutuda(0.1, 52000);
+  const dp = await surukle(yer.x, yer.y, 30);
+  let c = await s2();
+  t.dogru(dp < 0 && Math.abs(c.n[2].p - (52000 + dp)) <= 1e-9 * 52000 && c.ilkStop === 52000 && c.n[0].p === 46100 && c.n[1].p === 40000 && c.kilit === true && c.durum === "acik" && !c.bekliyor,
+    `eski açık işlemde stop taşınır; ilk stop kayıttaki stop olur (${JSON.stringify(c)})`);
+  t.esit([await metin(s, '#islem-karti [data-deger="risk"]'), await s.calistir(() => document.querySelector('#islem-karti [data-satir="stopta"]').hidden)], ["5900.00", false], "stop taşınınca 1R değişmez; \"Stopta çıkış\" satırı görünür");
+  // Hedef karttan taşınır.
+  await s.ogeyeTikla('#islem-karti [data-seviye="hedef"]');
+  await s.calistir(() => document.activeElement.select());
+  await s.yaz("41000");
+  await s.tus("Enter");
+  await s.kare(2);
+  const sonStop = c.n[2].p;
+  c = await s2();
+  t.esit([c.n[1].p, c.n[2].p, c.ilkStop, c.n[0].p], [41000, sonStop, 52000, 46100], "eski açık işlemde hedef karttan taşınır");
   await s.tus("ArrowRight");
-  t.esit(await s.calistir(() => [durum.i, cizim.depo.BTCUSDT.find((c) => c.id === "s2").durum]), [i0 + 1, "acik"], "mum ilerledi, eski açık işlem (seviyeler uzak) açık kaldı");
+  c = await s2();
+  t.esit([await s.calistir(() => durum.i), c.durum, c.kilit, c.ilkStop, c.n[2].p, c.n[1].p, c.n[0].p, c.girisMumu], [i0 + 1, "acik", true, 52000, sonStop, 41000, 46100, T(1)], "mum ilerledi, eski açık işlem (seviyeler uzak) açık kaldı; giriş ve ilk stop yerinde");
   await s.ogeyeTikla('#islem-karti [data-kart="kapat"]');
   const d = await depoOku(s, DEPO.defter);
   t.esit([d.islemler.length, d.islemler[0], d.stratejiler], [2, DEFTER.islemler[0], DEFTER.stratejiler], "kapanan işlem deftere eklendi; eski kayıtlar ve stratejiler aynen");
-  t.esit([d.islemler[1].yon, d.islemler[1].giris, d.islemler[1].stop, d.islemler[1].hedef, d.islemler[1].stratejiId, d.islemler[1].not], ["short", 46100, 52000, 40000, "s1", "Replay · elle kapatıldı · eski not"], "eski açık işlemin kaydı");
+  t.esit([d.islemler[1].yon, d.islemler[1].giris, d.islemler[1].stop, d.islemler[1].hedef, d.islemler[1].stratejiId, d.islemler[1].not], ["short", 46100, 52000, 41000, "s1", "Replay · elle kapatıldı · stop taşındı · eski not"], "eski açık işlemin kaydı: stop = ilk (kayıttaki) stop, tarih alanları yerinde");
+  t.esit(d.islemler[1].tarih, new Date(T(1) * 1000).toISOString().slice(0, 10), "eski açık işlemin kayıt tarihi giriş mumunun günü");
   t.dogru((await bildirimler(s)).some((b) => b.includes("deftere yazıldı")), "kapanış bildirimi");
   t.esit(await anahtarlar(), BES_ANAHTAR, "kullanımdan sonra da depoda yalnızca beş anahtar");
 
