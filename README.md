@@ -168,16 +168,34 @@ siler. Yedek bu yüzden var.
 
 ## Dosyalar
 
+Replay ekranı küçük dosyalara bölünmüştür: her çizim aracı ve her gösterge kendi dosyasında durur ve bir
+parça hata verirse yalnızca o parça durur. Yapının ayrıntısı ve yeni parça ekleme kuralları `GELISTIRME.md`'de.
+
 | Dosya | İşi |
 | --- | --- |
 | `index.html`, `app.js` | Defter sayfası |
-| `replay.html`, `replay.js` | Replay: görünüm (TradingView renkleri), grafik, Replay tuşu ve başlangıç seçimi, mum ilerletme, yüzen replay çubuğu, oturum özeti, ipuçları, `R` kısayolu |
-| `gosterge.js` | VWAP, Rolling VWAP ve Göstergeler menüsü |
-| `cizim.js` | Çizim araçları (yatay çizgi, polyline, dikdörtgen, Fibonacci + ayar penceresi, çapalı VWAP), silme, araç kısayolları |
-| `pozisyon.js` | Long/Short pozisyon kutusu = işlem, işlem kartı, deftere yazma |
+| `replay.html` | Replay sayfasının iskeleti ve dosya listesi |
+| `css/replay.css` | Replay'in görünümü (TradingView renkleri, açık/koyu tema) |
+| `css/bilesen.css`, `css/stil.css`, `css/fib.css`, `css/pozisyon.css`, `css/hacim.css` | Parçaların kendi stilleri |
 | `ortak.js` | İki sayfanın ortak kodu: depo, R ve maliyet hesabı |
-| `veri_hazirla.py`, `veri/` | Binance'ten mum verisi (indirme, sıkıştırma, artımlı güncelleme) |
 | `veri.js` | Sıkıştırılmış veri dosyalarının çözücüsü |
+| `js/cekirdek.js` | Hata yalıtımı, parçalar arası olay yolu, tarayıcı deposu, ayarlar, modül kaydı |
+| `js/grafik.js` | Grafik, tema, grafiğe yalnızca görünen bölgenin verilmesi (pencere) |
+| `js/replay.js` | Replay tuşu ve başlangıç seçimi, mum ilerletme, yüzen replay çubuğu, oturum özeti, üst çubuk, `R` kısayolu |
+| `js/arayuz.js` | İpuçları, kısayolların ne zaman çalışmayacağı, açılır menülerde Esc |
+| `js/bilesen/` | Hazır arayüz parçaları: renk seçici, pencere, şablon menüsü, küçük kontroller |
+| `js/hesap/` | Saf hesaplar: hacim profili, emir |
+| `js/gosterge/cekirdek.js` | Gösterge kaydı ve Göstergeler menüsü |
+| `js/gosterge/vwap.js`, `rvwap.js`, `hacim-profili.js` | Göstergeler: VWAP, Rolling VWAP, hacim profili |
+| `js/cizim/cekirdek.js` | Çizimlerin saklanması ve doğrulanması, çizim türü kaydı, stil ve şablon modeli |
+| `js/cizim/katman.js` | Çizimlerin grafiğe çizilmesi |
+| `js/cizim/fare.js` | Fare ve klavyeyle çizme, seçme, sürükleme, silme |
+| `js/cizim/cubuk.js` | Sol araç çubuğu, araç kısayolları, seçili çizimin çubuğu |
+| `js/cizim/stil.js` | Çizim stilini düzenleme arayüzü, şablonlar |
+| `js/cizim/araclar/` | Çizim araçları: `yatay.js`, `polyline.js`, `kutu.js`, `fib.js` (+ ayar penceresi), `avwap.js`, `pozisyon.js` (Long/Short = işlem, işlem kartı, deftere yazma), `hacim-araligi.js` |
+| `test/` | Testler: `node test/kos.js` (kurulum gerektirmez; Node ve Edge yeter) |
+| `GELISTIRME.md`, `ILERLEME.md` | Yapı ve kurallar; yapılanların ve sıradakilerin kaydı |
+| `veri_hazirla.py`, `veri/` | Binance'ten mum verisi (indirme, sıkıştırma, artımlı güncelleme) |
 | `vendor/lightweight-charts.js` | TradingView Lightweight Charts 5.2 (Apache 2.0, yerel kopya) |
 | `vendor/tailwind.js` | Tailwind CSS 4.3 tarayıcı sürümü (yerel kopya) |
 | `vendor/daisyui.css` | DaisyUI 5.7 bileşenleri (yerel kopya) |

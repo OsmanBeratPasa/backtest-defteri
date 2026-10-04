@@ -40,7 +40,7 @@ Testler artık projenin içinde (`test/`); önceki turların testleri geçici kl
 | # | Aşama | Dosyalar (sahiplik) | Bitti sayılması için | Durum |
 | --- | --- | --- | --- | --- |
 | E0 | Test koşucusu, çekirdek (hata yalıtımı), sözleşme | `test/kos.js`, `js/cekirdek.js`, `GELISTIRME.md` | duman + çekirdek takımları geçiyor | ✅ |
-| E1 | Temel: dosyalara bölme, tür ve gösterge kayıtları, hata yalıtımı her yerde, stil veri modeli, depo doğrulama. **Davranış aynı kalır.** | bütün mevcut dosyalar (tek başına) | önce bugünkü davranışı sabitleyen takımlar yazılır; bölmeden sonra hepsi geçer; bilerek patlatılan araç/gösterge sayfayı durdurmaz | E1.0 ✅ `98c6522` `af682c0`; E1.1 ✅ `5679588` `ed6d495` `5a547a0` (bölme bitti, kök dosyalar kalktı; tür ve gösterge kayıtları, stil modeli, katman yalıtımı, depo doğrulama kodu yerinde; 1374 kontrol, görünüş aynı); **E1.3'ten devam**: sayfa sonu modül denetimi, `dayaniklilik` ve stil modeli takımları, yer tutucular + bileşenlerin bağlanması, belgeler |
+| E1 | Temel: dosyalara bölme, tür ve gösterge kayıtları, hata yalıtımı her yerde, stil veri modeli, depo doğrulama. **Davranış aynı kalır.** | bütün mevcut dosyalar (tek başına) | önce bugünkü davranışı sabitleyen takımlar yazılır; bölmeden sonra hepsi geçer; bilerek patlatılan araç/gösterge sayfayı durdurmaz | ✅ `98c6522` `af682c0` (E1.0) · `5679588` `ed6d495` `5a547a0` (E1.1–E1.2: bölme ve kayıtlar) · `f19e4de` `5892a8a` (E1.3–E1.5: modül denetimi, bağlama, dayanıklılık ve stil takımları) + belgeler. 12 takım 1476 kontrol, görünüş 27/27 aynı; notlar aşağıda "Tur 5 notları" |
 | E1h | Hacim profili hesabı (saf): satırlara dağıtma, POC, VAH, VAL | `js/hesap/hacim-profili.js` | kaba kuvvetle aynı sonuç; 50 bin mum < 20 ms | ✅ (140 kontrol; 50 bin mum 1,7 ms) |
 | E1b | Bileşenler: renk seçici, modern pencere, şablon menüsü, küçük kontroller | `js/bilesen/*`, `css/bilesen.css`, `test/sayfalar/bilesen.html` | deneme sayfasında fare ve klavyeyle çalışıyor, açık/koyu tema | ✅ `f955de8` `5929d6f` (319 kontrol; arayüz `js/bilesen/OKU.md`) |
 | E2a | Özelleştirme arayüzü: seçili çizim çubuğunda renk, kalınlık, çizgi tipi, dolgu; şablon kaydet/uygula/varsayılan yap. Kutu, yatay çizgi, çapalı VWAP | `js/cizim/stil.js`, `js/cizim/cubuk.js`, `css/stil.css`, `araclar/kutu.js`, `yatay.js`, `avwap.js` | kutunun rengi değişiyor, yenilemede duruyor, şablon başka kutuya uygulanıyor | |
@@ -196,3 +196,27 @@ ayarı global (tüm Fib'ler). Replay kapalıyken bütün veri görünür; pozisy
 - Düzeltilen eski hata: imleç düğmesi baştan beri pasifti.
 - Testler: scratchpad `tasarim/` (15 takım, 586 kontrol, `./hepsi.sh`, port 9361).
 
+### Tur 5 notları
+
+- E1 (bölme, davranış aynı): kök `replay.js`, `gosterge.js`, `cizim.js`, `pozisyon.js` kalktı; yapı `GELISTIRME.md`'de
+  (dosya listesi, tür ve gösterge kayıtları, olaylar, stil modeli, sözleşmeden sapmalar). Kod aynen taşındı; değişenler:
+  `dinleyiciler` → `olay.dinle/yay`, `addEventListener` → `dinle`, zamanlayıcılar → `guvenli`, depolar → `kayit`.
+- İlk veri artık sayfa sonundaki betikte `baslat()` ile yüklenir (önce eksik modül denetimi). Göstergeler ve çizimler
+  ilk `kurulum`'dan önce dinlemeye başlamış olur.
+- `ayar` çekirdekte boş başlar. Taşınan eski kayıtlar: `ayar.vwap`/`ayar.rvwap` → `ayar.gosterge`, `ayar.fib` →
+  `ayar.stil.fib` (açılışta bellekte; ilk `ayarKaydet`'te depoya yazılır). `eski-depo` takımı aynen geçiyor.
+- Katman her çizimi ayrı korur (`turCagir`, `cizimHatasi`): aynı işlevde art arda 3 hata → o oturumda kapalı
+  (`cizimKapali`), depoya yazılmaz. `fare.js` `"hata"` olayında etkileşimi toparlar; yalnızca yarım iş varsa (sürükleme,
+  oluşturma, seçili araç) dokunur. Yan etkisi: bir araç seçiliyken başka bir parça (ör. gösterge) hata verirse araç
+  imlece döner.
+- Depo doğrulaması ilk `kurulum`'da. Geçersiz çizimler `backtest-replay-cizimler-bozuk`'a taşınır ve geçerli olunca geri
+  alınır; anahtar yalnızca gerekince oluşur (`eski-depo` "yalnızca beş anahtar" kontrolü geçerli).
+- Seçili çizim çubuğunda `[data-cubuk-ek]` (display: contents, boşken yer tutmaz) ve `cubuk` olayı: E2a kontrollerini
+  oraya koyar. Köşe köşe oluşturma `fare.js`'te genel `"cok"` türü olarak duruyor (E2b değiştirecek).
+- Bileşenler ve hacim hesabı sayfaya bağlı ama henüz kullanılmıyor. `js/hesap/emir.js` (E2c-hesap) bağlı değil: E2c
+  `replay.html`'e `hesap/` sırasına ekleyecek (`data-modul="emir-hesap"`).
+- Ölçüm (bölmeden önce → sonra, `test/olcum/hiz.js`, ortanca; ölçümden ölçüme ±%15 oynuyor): 15m'e geçiş (veri bellekte)
+  25,9 → 22,9 / 21,7 ms; replay'de mum başına JS 0,61 → 0,59 / 0,58 ms, mum + kare 7,3 → 6,6 ms; 20 çizimle fare
+  hareketi 1,4 → 1,5 / 1,3 ms. Kötüleşme yok. Görünüş (`test/olcum/gorunus.js` + `karsilastir.js`): 27 sahnenin 27'si
+  bayt bayt aynı (her alt adımdan sonra ve sonda).
+- Testler: 12 takım, 1476 kontrol (yeni: `dayaniklilik` 59, `stil` 43; `emir-hesap` 243 E2c-hesap'ın).
