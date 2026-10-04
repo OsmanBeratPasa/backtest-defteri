@@ -1,0 +1,31 @@
+"use strict";
+
+// Yatay çizgi: tek tıkla konur, bütün grafik boyunca uzanır; fiyatı fiyat ekseninde etiketlenir.
+
+cizim.turEkle("yatay", {
+  ad: "Yatay çizgi",
+  ikon: '<path d="M2 10h16" stroke="currentColor" stroke-width="1.6"/><circle cx="10" cy="10" r="2" fill="currentColor"/>',
+  tus: "Y",
+  sira: 10,
+  nokta: 1,
+  varsayilanStil: { renk: "#2962ff", kalinlik: 1, cizgi: "duz" },
+  stilAlanlari: [
+    { alan: "renk", tip: "renk", ad: "Çizgi" },
+    { alan: "kalinlik", tip: "kalinlik" }, { alan: "cizgi", tip: "cizgi" },
+  ],
+  tutamaklar: () => [],
+  ciz(ctx, c, boyut, secili, stil) {
+    const y = yHesapla(c.n[0].p);
+    if (y == null) return;
+    cizgiUygula(ctx, stil, secili ? 1 : 0); // seçiliyken bir piksel kalın
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(boyut.width, y); ctx.stroke();
+  },
+  isabet(c, x, y) {
+    const yy = yHesapla(c.n[0].p);
+    return yy != null && Math.abs(y - yy) <= YAKINLIK ? "govde" : null;
+  },
+  // Fiyat ekseninde, TradingView'deki gibi çizginin fiyat etiketi.
+  eksen: (c) => ({ p: c.n[0].p, renk: cizimStili(c).renk }),
+});
+
+modulHazir("yatay");

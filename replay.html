@@ -55,7 +55,7 @@
     </button>
 
     <div class="ml-auto flex flex-none items-center gap-0.5">
-      <!-- Açılacak işlemin stratejisi; açık işlem varken kilitli (pozisyon.js) -->
+      <!-- Açılacak işlemin stratejisi; açık işlem varken kilitli (pozisyon aracı) -->
       <select id="strateji" class="secici w-40 max-[700px]:w-28" title="Strateji"></select>
       <button type="button" class="tb kare" popovertarget="yardim" style="anchor-name:--yardim; font-size:15px; font-weight:600"
               data-ipucu="Nasıl kullanılır" aria-label="Nasıl kullanılır">?</button>
@@ -68,14 +68,14 @@
   </header>
 
   <div class="flex min-h-0 flex-1">
-    <!-- Sol araç çubuğu (çizim araçları cizim.js'te dolar) -->
+    <!-- Sol araç çubuğu: düğmeler çizim türü kaydından üretilir (js/cizim/cubuk.js) -->
     <nav id="araclar" class="flex w-12 flex-none flex-col items-center gap-0.5 border-r border-[var(--cizgi)] py-1.5"></nav>
 
     <!-- Grafik: kenardan kenara. Kart ve çubuklar grafiğin kardeşi, içi değil: üstlerindeki fare olayları
          grafiğe hiç ulaşmaz (içlerinden çizim yapılmaz, grafik kaymaz). -->
     <main class="relative min-w-0 flex-1 overflow-hidden">
       <div id="grafik" class="absolute inset-0"></div>
-      <!-- Açık işlem kartı: yalnızca işlem açıkken görünür (pozisyon.js). Sol üstte, çünkü son mum ve
+      <!-- Açık işlem kartı: yalnızca işlem açıkken görünür (pozisyon aracı). Sol üstte, çünkü son mum ve
            pozisyon kutusu sağda durur; sol üst en eski mumların yeri, fiyat ekseni ve çizim çubuğu uzakta.
            Dar ekranda (lg altı) üst ortadaki çizim çubuğuna yetişeceği için onun altından başlar. -->
       <div id="islem-karti" class="panel absolute left-2 top-2 z-20 hidden max-h-[calc(100%-6rem)] w-64 overflow-y-auto p-3 max-lg:top-12 max-lg:max-h-[calc(100%-8.5rem)]"></div>
@@ -106,7 +106,7 @@
         <!-- Replay saati: açılmış son mumun açılış anı (UTC) -->
         <span class="sayi whitespace-nowrap px-1.5"><span id="anlik-zaman" class="font-medium"></span> <span class="yazi2 text-[11px]">UTC</span></span>
         <div class="ayirici"></div>
-        <!-- Oturum özeti: bu replay oturumunda kapanan işlemler (replay.js "Oturum özeti") -->
+        <!-- Oturum özeti: bu replay oturumunda kapanan işlemler (js/replay.js "Oturum özeti") -->
         <div id="oturum" class="sayi flex items-center gap-1.5 whitespace-nowrap px-1.5" data-ipucu="Bu replay oturumu"
              data-ek="Kapanan işlem sayısı · kazanma oranı (net R > 0) · toplam net R (maliyet düşülmüş). Açık işlem katılmaz; yeni başlangıçta ve Bitir'de sıfırlanır.">
           <span class="yazi2 max-[900px]:hidden">Oturum</span>
@@ -132,7 +132,7 @@
      "anchor" ile bağlı (DaisyUI'nin popover dropdown'ı); ekranın kenarına taşacaksa ters yöne açılır. -->
 <div id="gosterge-menu" popover class="dropdown panel mt-1 w-80 max-w-[calc(100vw-1rem)] p-3" style="position-anchor:--gosterge-menu; position-try-fallbacks:flip-inline"></div>
 
-<!-- Tarihe git: grafiği o güne kaydırır (replay.js). Kutudayken Enter da Git'e basar. -->
+<!-- Tarihe git: grafiği o güne kaydırır (js/replay.js). Kutudayken Enter da Git'e basar. -->
 <div id="tarih-menu" popover class="dropdown panel mt-1 w-64 max-w-[calc(100vw-1rem)] p-3" style="position-anchor:--tarih-menu; position-try-fallbacks:flip-inline">
   <div class="mb-2 font-medium">Tarihe git</div>
   <div class="flex items-center gap-1.5">
@@ -199,8 +199,16 @@
 <script src="js/gosterge/cekirdek.js" data-modul="gosterge"></script>
 <script src="js/gosterge/vwap.js" data-modul="vwap"></script>
 <script src="js/gosterge/rvwap.js" data-modul="rvwap"></script>
-<script src="cizim.js"></script>
-<script src="pozisyon.js"></script>
+<script src="js/cizim/cekirdek.js" data-modul="cizim"></script>
+<script src="js/cizim/katman.js" data-modul="katman"></script>
+<script src="js/cizim/fare.js" data-modul="fare"></script>
+<script src="js/cizim/cubuk.js" data-modul="cubuk"></script>
+<script src="js/cizim/araclar/yatay.js" data-modul="yatay"></script>
+<script src="js/cizim/araclar/polyline.js" data-modul="polyline"></script>
+<script src="js/cizim/araclar/kutu.js" data-modul="kutu"></script>
+<script src="js/cizim/araclar/fib.js" data-modul="fib"></script>
+<script src="js/cizim/araclar/avwap.js" data-modul="avwap"></script>
+<script src="js/cizim/araclar/pozisyon.js" data-modul="pozisyon"></script>
 <script>
   // Bütün dosyalar yüklendi: ilk veri yüklenir (js/replay.js).
   baslat();
