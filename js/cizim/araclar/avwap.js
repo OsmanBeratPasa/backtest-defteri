@@ -54,6 +54,7 @@ cizim.turEkle("avwap", {
     const bas = Math.max(o.bas, durum.ofset, Math.floor(r.from) - 1);
     const bit = Math.min(o.son, durum.bitis, Math.ceil(r.to) + 1);
     cizgiUygula(ctx, stil, secili ? 0.5 : 0); // seçiliyken yarım piksel kalın
+    ctx.lineJoin = "round"; // kalın çizgide köşeler sivrilmesin
     ctx.beginPath();
     let ilk = true;
     for (let j = bas; j <= bit; j++) {
@@ -62,6 +63,7 @@ cizim.turEkle("avwap", {
       if (ilk) { ctx.moveTo(x, y); ilk = false; } else ctx.lineTo(x, y);
     }
     ctx.stroke();
+    ctx.setLineDash([]);
     // Çapada küçük bir işaret ve ad (çapa pencerenin içindeyse)
     const xa = o.bas >= durum.ofset && o.bas <= durum.bitis ? diziX(o.bas) : null, ya = yHesapla(o.degerler[0]);
     if (xa != null && ya != null) {

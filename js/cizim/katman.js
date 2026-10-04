@@ -10,6 +10,28 @@
 // öbürleri çizilir; art arda hata verirse o oturumda kapatılır ve bir kez bildirilir.
 
 const CIZIM_TUTAMAK_RENK = "#2962ff";
+const CIZIM_TUTAMAK_YARICAP = 4.5; // çizilen daire; tutulabildiği yarıçap daha büyük (TUTAMAK_YAKINLIK)
+
+// ─── Keskin çizgi ────────────────────────────────────────────────────────────
+// Yatay ve dikey çizgiler ekran piksellerine tam oturmazsa iki piksele yayılır ve bulanık görünür (1 px çizgi
+// gri ve kalın çıkar). Araçlar düz kenarlarının koordinatını buradan geçirir: değer, çizginin kalınlığına göre
+// piksel sınırına ya da piksel ortasına yuvarlanır. Oran (ekran pikseli / CSS pikseli; Windows'ta %125–150
+// ölçekte 1'den büyük) her karede çizim bağlamından okunur.
+const cizimPikselOrani = { x: 1, y: 1 };
+function cizimKeskin(v, kalinlik, oran) {
+  const k = Math.max(1, Math.round((Number(kalinlik) || 1) * oran));
+  return (Math.round(v * oran) + (k % 2 ? 0.5 : 0)) / oran;
+}
+const cizimKeskinX = (x, kalinlik = 1) => cizimKeskin(x, kalinlik, cizimPikselOrani.x);
+const cizimKeskinY = (y, kalinlik = 1) => cizimKeskin(y, kalinlik, cizimPikselOrani.y);
+
+// Zemin rengi açıksa koyu, koyuysa beyaz yazı (fiyat eksenindeki etiketler: sarı çizginin etiketi okunmalı).
+function cizimYaziRengi(zemin) {
+  const h = /^#?([0-9a-f]{6})$/i.exec(String(zemin).trim())?.[1];
+  if (!h) return "#ffffff";
+  const s = parseInt(h, 16), parlaklik = (0.299 * (s >> 16) + 0.587 * ((s >> 8) & 255) + 0.114 * (s & 255)) / 255;
+  return parlaklik > 0.68 ? "#131722" : "#ffffff";
+}
 
 // ─── Grafik katmanı ──────────────────────────────────────────────────────────
 // Lightweight Charts "primitive": grafik her yeniden çizildiğinde bizim çizimlerimizi de çizer.
@@ -24,6 +46,8 @@ const cizimKatmani = {
       renderer: () => ({
         draw: guvenli("katman", (hedef) => hedef.useMediaCoordinateSpace(({ context: ctx, mediaSize }) => {
           if (!durum.mumlar) return;
+          const d = typeof ctx.getTransform === "function" ? ctx.getTransform() : null;
+          if (d && d.a > 0 && d.d > 0) { cizimPikselOrani.x = d.a; cizimPikselOrani.y = d.d; }
           const hepsi = [...cizimler(), ...(cizim.yapim ? [cizim.yapim.c] : [])];
           for (const c of hepsi) {
             const tur = cizim.turler[c.tur];
@@ -68,7 +92,7 @@ const cizimKatmani = {
         etiketler.push({
           coordinate: () => yHesapla(p) ?? -100,
           text: () => fiyatYaz(p),
-          textColor: () => "#ffffff",
+          textColor: () => cizimYaziRengi(renk),
           backColor: () => renk,
           visible: () => true,
           tickVisible: () => true,
@@ -88,16 +112,22 @@ function tutamakKonumlari(c) {
   return (turCagir(c, "tutamaklar", []) || []).map((h) => ({ ...h, x: xHesapla(h.t), y: yHesapla(h.p) }));
 }
 
-// Seçili çizimde tam, yalnızca üstünde durulan çizimde soluk daireler.
+// Tutamak: TradingView'deki gibi küçük, içi grafiğin zemin renginde (açık temada beyaz), ince mavi kenarlı daire.
+// Seçili çizimde tam, yalnızca üstünde durulan çizimde soluk.
 function tutamaklariCiz(ctx, c, secili) {
+  const zemin = renkler().zemin;
+  ctx.save();
+  ctx.setLineDash([]);
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = CIZIM_TUTAMAK_RENK;
+  ctx.fillStyle = zemin;
+  ctx.globalAlpha = secili ? 1 : 0.6;
   for (const { x, y } of tutamakKonumlari(c)) {
     if (x == null || y == null) continue;
-    ctx.beginPath(); ctx.arc(x, y, 5.5, 0, Math.PI * 2);
-    ctx.globalAlpha = secili ? 1 : 0.6;
-    ctx.fillStyle = renkler().zemin; // grafiğin zemini: dairenin içi boş görünür
-    ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = CIZIM_TUTAMAK_RENK; ctx.stroke();
-    ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.arc(x, y, CIZIM_TUTAMAK_YARICAP, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
   }
+  ctx.restore();
 }
 
 // Yeni bir tür kaydedilince (araç dosyası yüklendi) o türün çizimleri çizilebilir olur.

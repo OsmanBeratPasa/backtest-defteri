@@ -21,11 +21,12 @@ module.exports = async (t) => {
   const noktaEsit = (n, b) => !!n && n.t === b.t && yakin(n.p, b.p);
   const noktalarEsit = (n, b) => n.length === b.length && n.every((x, k) => noktaEsit(x, b[k]));
   const yaz = (n) => JSON.stringify(n);
-  // Seçili çizim çubuğu: [ad, düğme yazıları]
+  // Seçili çizim çubuğu: [ad, çubuğun kendi düğmeleri (ayar, sil)]. Düğmeler ikonludur: adları aria-label'da.
+  // Stil kontrolleri (renk, kalınlık, şablon) ozellestirme takımında sınanır.
   const cubuk = () => s.calistir(() => {
     const el = document.querySelector("#cizim-cubugu");
     if (el.classList.contains("hidden")) return null;
-    return [el.querySelector("span").textContent.trim(), [...el.querySelectorAll("button")].map((b) => b.textContent.trim())];
+    return [el.querySelector("span").textContent.trim(), [...el.querySelectorAll("button[data-cubuk]")].map((b) => b.getAttribute("aria-label") || b.textContent.trim())];
   });
   // Çizimin c.n[k] noktasının sayfadaki yeri.
   const noktaYeri = async (n) => nokta(s, await zamanIndeksi(s, n.t), n.p);
@@ -125,10 +126,11 @@ module.exports = async (t) => {
   let kose = [await yer(s, i0 - 140, 0.55), await yer(s, i0 - 130, 0.65), await yer(s, i0 - 120, 0.55), await yer(s, i0 - 110, 0.65)];
   for (const v of kose.slice(0, 3)) await s.tikla(v.x, v.y);
   h = await hal();
-  t.esit([h.arac, h.yapim, h.kaydirma, (await liste()).length], ["polyline", true, false, 5], "polyline çizilirken: yapım sürüyor, henüz kaydedilmedi");
-  // Çizerken Backspace önceki seçili çizimi (F2) silmez.
+  t.esit([h.arac, h.yapim, h.kaydirma, (await liste()).length], ["polyline", true, true, 5], "polyline çizilirken: yapım sürüyor, henüz kaydedilmedi, grafik kaydırılabilir");
+  // Çizerken Backspace önceki seçili çizimi (F2) silmez; son köşeyi geri alır.
   await s.tus("Backspace");
-  t.esit((await liste()).length, 5, "polyline çizilirken Backspace seçili çizimi silmez");
+  t.esit([(await liste()).length, await s.calistir(() => cizim.yapim.c.n.length - 1)], [5, 2], "polyline çizilirken Backspace seçili çizimi silmez, son köşeyi geri alır");
+  await s.tikla(kose[2].x, kose[2].y);
   await s.ciftTikla(kose[3].x, kose[3].y);
   l = await liste();
   const P1 = l.at(-1);
@@ -155,7 +157,7 @@ module.exports = async (t) => {
   l = await liste();
   const P3 = l.at(-1);
   t.dogru(l.length === 8 && P3.tur === "polyline" && P3.kapali === true && noktalarEsit(P3.n, kose), `polyline ilk köşeye tıklayınca kapanır (${yaz(P3)})`);
-  // Esc: tek köşeyle iptal, iki köşeyle bitirir.
+  // Esc: çizimi atar (kaç köşe olursa olsun). Sağ tık bitirir.
   await s.tus("p");
   a = await yer(s, i0 - 148, 0.30);
   await s.tikla(a.x, a.y);
@@ -167,9 +169,15 @@ module.exports = async (t) => {
   await s.tikla(a.x, a.y);
   await s.tikla(b.x, b.y);
   await s.tus("Escape");
+  h = await hal();
+  t.esit([(await liste()).length, h.arac, h.yapim, h.kaydirma], [8, "imlec", false, true], "iki köşeli polyline'da da Esc çizimi atar");
+  await s.tus("p");
+  await s.tikla(a.x, a.y);
+  await s.tikla(b.x, b.y);
+  await s.sagTikla(b.x + 40, b.y + 30);
   l = await liste();
   const P4 = l.at(-1);
-  t.dogru(l.length === 9 && P4.tur === "polyline" && noktalarEsit(P4.n, [a, b]), `iki köşeli polyline'da Esc bitirir (${yaz(P4)})`);
+  t.dogru(l.length === 9 && P4.tur === "polyline" && noktalarEsit(P4.n, [a, b]), `iki köşeli polyline sağ tıkla biter (${yaz(P4)})`);
 
   // ─── Çapalı VWAP (tek tık) ─────────────────────────────────────────────────
   // Çapadan son açık muma kadar Σ(tipik × hacim) ÷ Σ hacim (kaba kuvvet).

@@ -9,6 +9,7 @@
 const CUBUK_IKON = {
   imlec: '<path d="M5 3l12 6.5-5.2 1.3L9.5 16z" fill="currentColor"/>',
   sil: '<path d="M5 6h10M8 6V4.5h4V6M6.5 6l.7 10h5.6l.7-10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>',
+  ayar: '<path d="M8.9 4.5L9.2 2.7L10.8 2.7L11.1 4.5L13.1 5.3L14.6 4.3L15.7 5.4L14.7 6.9L15.5 8.9L17.3 9.2L17.3 10.8L15.5 11.1L14.7 13.1L15.7 14.6L14.6 15.7L13.1 14.7L11.1 15.5L10.8 17.3L9.2 17.3L8.9 15.5L6.9 14.7L5.4 15.7L4.3 14.6L5.3 13.1L4.5 11.1L2.7 10.8L2.7 9.2L4.5 8.9L5.3 6.9L4.3 5.4L5.4 4.3L6.9 5.3z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><circle cx="10" cy="10" r="2.2" fill="none" stroke="currentColor" stroke-width="1.3"/>',
 };
 const ikonSvg = (icerik) => `<svg viewBox="0 0 20 20" class="size-5">${icerik}</svg>`;
 
@@ -96,27 +97,50 @@ function kisayolListesi() {
 }
 
 // ─── Seçili çizim çubuğu ─────────────────────────────────────────────────────
-// Grafiğin üst ortasında: çizimin adı (türün ad'ı), (varsa) ayarları, Sil. Yalnızca seçim ya da çizimin
-// durumu değişince yeniden yazılır. Yeniden yazıldıktan sonra "cubuk" olayı yayılır (c, kap): stil arayüzü
-// (js/cizim/stil.js) kontrollerini çubuğun içindeki [data-cubuk-ek] öğesine koyar. Öğe "contents"tir:
-// boşken yer tutmaz.
+// Grafiğin üst ortasında yüzen ince çubuk (TradingView'in çizim çubuğu gibi): çizimin adı, stil kontrolleri,
+// (varsa) ayar düğmesi, Sil. Yalnızca seçim ya da çizimin biçimi (türü, durumu, kilidi) değişince yeniden
+// kurulur, her karede değil; yapım ve sürükleme sürerken gizlidir. Kurulduktan sonra "cubuk" olayı yayılır
+// (c, kap): stil arayüzü (js/cizim/stil.js) renk, kalınlık, çizgi tipi, hazır renk ve şablon kontrollerini
+// çubuğun içindeki [data-cubuk-ek] öğesine koyar. Öğe "contents"tir: boşken yer tutmaz. Stil değişince çubuk
+// yeniden kurulmaz; stil arayüzü kontrollerini yerinde günceller.
+//
+// Tür çubuğu iki alanla yönlendirebilir (ikisi de isteğe bağlı):
+//   ayarCubukta: false   ayarlar(c) kancası olsa da dişli düğmesi çıkmaz (ör. kutu: çift tık metni düzenler)
+//   cubuk(c) → { ad?, ek?, silYazi?, silIpucu?, anahtar? }
+//     ad        çubuktaki ad (yoksa türün ad'ı)
+//     ek        adın yanındaki durum yazısı (" · bekleyen emir"); yoksa c.durum'dan ("açık işlem", "kapandı")
+//     silYazi   verilirse Sil düğmesi yazılı olur ("İptal et"); yoksa yalnızca çöp simgesi
+//     silIpucu  Sil düğmesinin ipucu
+//     anahtar   değişince çubuk yeniden kurulur (türün kendi durumu). Her "cizim" olayında çağrılır: ucuz olmalı.
+// İşlem araçlarında (grup: "islem") Sil düğmesi her zaman yazılıdır: "İptal et" ile "Sil" ayrımı okunmalı.
 let cubukDurumu = "";
+function cubukBilgisi(c, tur) {
+  const k = (typeof tur?.cubuk === "function" && turCagir(c, "cubuk", null)) || {};
+  const islem = tur?.grup === "islem";
+  return {
+    ad: k.ad ?? tur?.ad ?? c.tur,
+    ek: k.ek ?? (c.durum === "acik" ? " · açık işlem" : c.durum === "kapali" ? " · kapandı" : ""),
+    silYazi: k.silYazi ?? (islem ? (c.durum === "acik" ? "İptal et" : "Sil") : ""),
+    silIpucu: k.silIpucu ?? (c.durum === "kapali" ? "Grafikten siler; defterdeki kayıt kalır" : "Sil"),
+    anahtar: k.anahtar ?? "",
+  };
+}
 function cubukGuncelle() {
   const c = cizim.surukle || cizim.yapim ? null : seciliCizim();
-  const d = c ? `${c.id}|${c.durum || ""}|${c.kilit || ""}` : "";
+  const tur = c ? cizim.turler[c.tur] : null;
+  const b = c ? cubukBilgisi(c, tur) : null;
+  const d = c ? [c.id, c.tur, c.durum || "", c.kilit || "", b.ad, b.ek, b.silYazi, b.anahtar].join("|") : "";
   if (d === cubukDurumu) return;
   cubukDurumu = d;
   const el = $("#cizim-cubugu");
   el.classList.toggle("hidden", !c);
   el.classList.toggle("flex", !!c);
   if (!c) return;
-  const tur = cizim.turler[c.tur];
-  const ek = c.durum === "acik" ? " · açık işlem" : c.durum === "kapali" ? " · kapandı" : "";
-  const silYazi = c.durum === "acik" ? "İptal et" : "Sil";
-  el.innerHTML = `<span class="mr-1 text-base-content/70">${kacis(tur?.ad || c.tur)}${ek}</span><span class="contents" data-cubuk-ek></span>` +
-    (tur?.ayarlar ? `<button type="button" class="btn btn-ghost btn-xs" data-cubuk="ayar">Ayarlar</button>` : "") +
-    `<button type="button" class="btn btn-ghost btn-xs text-error" data-cubuk="sil"
-       title="${c.durum === "kapali" ? "Grafikten siler; defterdeki kayıt kalır" : "Sil (Delete ya da sağ tık)"}">${ikonSvg(CUBUK_IKON.sil).replace("size-5", "size-4")} ${silYazi}</button>`;
+  const ayar = typeof tur?.ayarlar === "function" && tur.ayarCubukta !== false;
+  el.innerHTML = `<span class="cubuk-ad">${kacis(b.ad)}${kacis(b.ek)}</span><span class="contents" data-cubuk-ek></span>` +
+    (ayar ? `<button type="button" class="cubuk-dugme" data-cubuk="ayar" data-ipucu="Ayarlar" data-ek="Çizime çift tık da açar" aria-label="Ayarlar">${ikonSvg(CUBUK_IKON.ayar)}</button>` : "") +
+    `<button type="button" class="cubuk-dugme cubuk-sil${b.silYazi ? " yazili" : ""}" data-cubuk="sil" data-ipucu="${kacis(b.silIpucu)}" data-tus="Delete"
+       ${b.silYazi ? "" : `aria-label="Sil"`}>${ikonSvg(CUBUK_IKON.sil)}${b.silYazi ? `<span>${kacis(b.silYazi)}</span>` : ""}</button>`;
   olay.yay("cubuk", c, el.querySelector("[data-cubuk-ek]"));
 }
 dinle("#cizim-cubugu", "click", (e) => {
@@ -125,6 +149,10 @@ dinle("#cizim-cubugu", "click", (e) => {
   if (!b || !c) return;
   if (b.dataset.cubuk === "sil") cizimSil(c);
   else turCagir(c, "ayarlar");
+}, "cubuk");
+// Çubuktaki bir düğme odaktayken Boşluk/Enter onu çalıştırır; aynı tuş sayfanın kısayoluna da gitmesin (Boşluk = oynat).
+dinle("#cizim-cubugu", "keydown", (e) => {
+  if ((e.key === " " || e.key === "Enter") && e.target.closest("button")) e.stopPropagation();
 }, "cubuk");
 
 // Çizimlerde ya da seçimde bir şey değişti (js/cizim/katman.js yenidenCiz).

@@ -1,6 +1,7 @@
 "use strict";
 
 // Yatay çizgi: tek tıkla konur, bütün grafik boyunca uzanır; fiyatı fiyat ekseninde etiketlenir.
+// Rengi, kalınlığı ve çizgi tipi seçili çizim çubuğundan değişir (stilAlanlari; js/cizim/stil.js).
 
 cizim.turEkle("yatay", {
   ad: "Yatay çizgi",
@@ -18,7 +19,8 @@ cizim.turEkle("yatay", {
     const y = yHesapla(c.n[0].p);
     if (y == null) return;
     cizgiUygula(ctx, stil, secili ? 1 : 0); // seçiliyken bir piksel kalın
-    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(boyut.width, y); ctx.stroke();
+    const yy = cizimKeskinY(y, ctx.lineWidth); // piksele oturt: 1 px çizgi bulanık çıkmasın
+    ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(boyut.width, yy); ctx.stroke();
   },
   isabet(c, x, y) {
     const yy = yHesapla(c.n[0].p);

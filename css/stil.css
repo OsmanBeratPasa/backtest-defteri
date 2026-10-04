@@ -1,0 +1,51 @@
+/* Seçili çizim çubuğu ve stil arayüzü (js/cizim/cubuk.js, js/cizim/stil.js). TradingView'in yüzen çizim çubuğu
+   gibi: ince, ikon düğmeli, grupları ince ayraçlarla ayrılmış. Renkler sayfanın değişkenlerinden; açık/koyu tema
+   onlarla kendiliğinden değişir. Kontrollerin kendisi bileşenlerdir (css/bilesen.css, "bl-" sınıfları); burada
+   yalnızca çubuğun kendisi ve çubuğa özel görünüşler var. Çubuğun yeri ve görünürlüğü replay.html'deki
+   sınıflardan (absolute, hidden/flex); bu dosya katmansız olduğu için oradaki boşlukları ezer. */
+
+#cizim-cubugu {
+  gap: 1px; padding: 3px; border-radius: 6px; max-width: calc(100% - 1rem);
+  flex-wrap: wrap; justify-content: center; user-select: none;
+}
+#cizim-cubugu .cubuk-ad { padding: 0 6px 0 8px; color: var(--yazi2); font-size: 12px; font-weight: 500; line-height: 28px; white-space: nowrap; }
+.cubuk-ayrac { flex: none; width: 1px; height: 18px; margin: 0 3px; background: var(--cizgi); }
+/* Kontrol yoksa (Long/Short) ad ile Sil arasında ayraç olmaz; art arda iki ayraç da görünmez. */
+.cubuk-ayrac + .cubuk-ayrac { display: none; }
+
+.cubuk-dugme {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px; flex: none; height: 28px; min-width: 28px;
+  border-radius: 4px; color: var(--yazi); font-size: 13px; white-space: nowrap; cursor: pointer;
+  transition: background-color 100ms, color 100ms;
+}
+.cubuk-dugme > svg { width: 18px; height: 18px; flex: none; }
+.cubuk-dugme:hover { background: var(--hover); }
+.cubuk-dugme:focus-visible { outline: 2px solid var(--vurgu); outline-offset: 1px; }
+.cubuk-sil:hover { color: var(--color-error); background: color-mix(in srgb, var(--color-error) 12%, transparent); }
+/* Yazılı Sil ("İptal et", işlem araçlarında): kırmızı durur */
+.cubuk-sil.yazili { padding: 0 8px 0 5px; color: var(--color-error); font-weight: 500; }
+
+/* Seçim listeleri (kalınlık, çizgi tipi) çubukta sıkı durur */
+#cizim-cubugu .bl-secim { padding: 0 0 0 6px; gap: 0; }
+#cizim-cubugu .bl-secim-deger { min-width: 24px; justify-content: center; }
+
+/* Kenar rengi: içi boş çerçeve (dolgu düğmesinden ayırt edilsin) */
+.bl-renk-dugme.stil-kenar > .bl-renk-boya { background: none; box-shadow: inset 0 0 0 3px var(--bl-boya, #000); }
+
+/* Hazır renkler: kenar rengiyle çerçeveli, soluk dolgulu küçük kareler; geçerli olan halkalı */
+.stil-hazirlar { display: inline-flex; align-items: center; flex: none; }
+.stil-hazir {
+  appearance: none; -webkit-appearance: none; display: grid; place-items: center; flex: none; width: 22px; height: 28px;
+  margin: 0; padding: 0; border: 0; border-radius: 4px; background: none; cursor: pointer; transition: background-color 100ms;
+}
+.stil-hazir::before {
+  content: ""; width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid var(--stil-kenar);
+  background: color-mix(in srgb, var(--stil-dolgu) 26%, transparent); transition: box-shadow 100ms;
+}
+.stil-hazir:hover { background: var(--hover); }
+.stil-hazir.secili::before { box-shadow: 0 0 0 1.5px var(--panel), 0 0 0 3px var(--stil-kenar); }
+.stil-hazir:focus-visible { outline: 2px solid var(--vurgu); outline-offset: -1px; }
+
+/* Metin kutusu (kutunun etiketi) */
+.stil-metin { padding: 8px; }
+.stil-metin-girdi { width: 220px; max-width: calc(100vw - 48px); }

@@ -1,6 +1,25 @@
 "use strict";
 
 // Dikdörtgen: iki köşeyle çizilir (sürükle-bırak ya da iki tık). Dört köşeden ve dört kenardan boyutlanır.
+// Özelleştirme (seçili çizim çubuğu, js/cizim/stil.js): kenar rengi, dolgu rengi + opaklık, kalınlık, çizgi tipi,
+// hazır renk çiftleri, isteğe bağlı kısa metin (kutunun sol üstünde; çift tık da düzenler) ve "sağa uzat"
+// (sağ kenar grafiğin sonuna kadar gider: destek/direnç bölgesi). Metin ve uzatma c.stil'de durur
+// (stil.metin, stil.uzat); varsayılanda ikisi de yoktur.
+
+const KUTU_YAZI = '12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, sans-serif';
+// Hazır renkler (TradingView paletinden): kenar + aynı rengin soluk dolgusu. Opaklık kutunun kendi ayarında kalır.
+const KUTU_RENKLERI = [
+  ["Mavi", "#2962ff"], ["Mor", "#9c27b0"], ["Yeşil", "#089981"], ["Kırmızı", "#f23645"],
+  ["Turuncu", "#ff9800"], ["Sarı", "#fbc02d"], ["Gri", "#787b86"],
+];
+
+// Kutunun ekrandaki kenarları (piksel); nokta ekrana çevrilemiyorsa null. uzat: sağ kenar grafiğin sağ ucunda.
+function kutuKenarlari(c, uzat, genislik) {
+  const x1 = xHesapla(c.n[0].t), x2 = xHesapla(c.n[1].t), y1 = yHesapla(c.n[0].p), y2 = yHesapla(c.n[1].p);
+  if ([x1, x2, y1, y2].includes(null)) return null;
+  const sol = Math.min(x1, x2);
+  return { x1, x2, y1, y2, sol, sag: uzat ? Math.max(genislik, sol) : Math.max(x1, x2), ust: Math.min(y1, y2), alt: Math.max(y1, y2) };
+}
 
 cizim.turEkle("kutu", {
   ad: "Dikdörtgen",
@@ -13,29 +32,53 @@ cizim.turEkle("kutu", {
     { alan: "renk", tip: "renk", ad: "Kenar" },
     { alan: "dolgu", tip: "dolgu", ad: "Dolgu", saydamlik: "dolguSaydamlik" },
     { alan: "kalinlik", tip: "kalinlik" }, { alan: "cizgi", tip: "cizgi" },
+    { alan: "metin", tip: "metin", ad: "Metin", yerTutucu: "Kutunun etiketi", kisisel: true },
+    { alan: "uzat", tip: "anahtar", ad: "Sağa uzat",
+      ikon: '<path d="M11 5H4.5v10H11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8.5 10h8m-2.8-2.8L16.5 10l-2.8 2.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' },
   ],
+  hazirStiller: KUTU_RENKLERI.map(([ad, renk]) => ({ ad, stil: { renk, dolgu: renk } })),
+  // Çift tık metni düzenler (çubuktaki metin düğmesiyle aynı kutu); ayrıca dişli düğmesi çıkmaz.
+  ayarCubukta: false,
+  ayarlar(c) { if (c && typeof stilMetinDuzenle === "function") stilMetinDuzenle(c); },
   // Dört köşe ve dört kenarın ortası. Köşe iki yönde, kenar tek yönde taşır.
   tutamaklar: (c) => [
     tut(c, 0, 0), tut(c, 1, 1), tut(c, 0, 1), tut(c, 1, 0),
     tut(c, 0, null), tut(c, 1, null), tut(c, null, 0), tut(c, null, 1),
   ],
   ciz(ctx, c, boyut, secili, stil) {
-    const x1 = xHesapla(c.n[0].t), x2 = xHesapla(c.n[1].t), y1 = yHesapla(c.n[0].p), y2 = yHesapla(c.n[1].p);
-    if ([x1, x2, y1, y2].includes(null)) return;
-    ctx.fillStyle = cizimRgba(stil.dolgu, stil.dolguSaydamlik);
-    ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
+    const k = kutuKenarlari(c, stil.uzat, boyut.width);
+    if (!k) return;
     cizgiUygula(ctx, stil);
-    ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+    // Kenarlar piksel ızgarasına oturtulur (bulanık 1 px çizgi olmasın); dolgu da aynı köşelere.
+    const kal = ctx.lineWidth;
+    const sol = cizimKeskinX(k.sol, kal), ust = cizimKeskinY(k.ust, kal), alt = cizimKeskinY(k.alt, kal);
+    // Uzatılmış kutunun sağ kenarı ekranın dışında kalır: çizgisi görünmez.
+    const sag = stil.uzat ? boyut.width + kal + 1 : cizimKeskinX(k.sag, kal);
+    if (Number(stil.dolguSaydamlik) > 0) {
+      ctx.fillStyle = cizimRgba(stil.dolgu, stil.dolguSaydamlik);
+      ctx.fillRect(sol, ust, sag - sol, alt - ust);
+    }
+    ctx.strokeRect(sol, ust, sag - sol, alt - ust);
+    const metin = typeof stil.metin === "string" ? stil.metin.trim() : "";
+    if (!metin) return;
+    // Metin kutunun içinde, sol üstte; kutudan taşan kısmı kesilir.
+    ctx.beginPath(); ctx.rect(sol, ust, Math.min(sag, boyut.width) - sol, alt - ust); ctx.clip();
+    ctx.font = KUTU_YAZI; ctx.textBaseline = "top"; ctx.textAlign = "left";
+    ctx.fillStyle = stil.renk;
+    ctx.fillText(metin, sol + 6 + kal / 2, ust + 5 + kal / 2);
   },
-  // Kenarın herhangi bir yerinden tutmak o kenarı taşır; içi bütün kutuyu taşır.
+  // Kenarın herhangi bir yerinden tutmak o kenarı taşır; içi bütün kutuyu taşır. Uzatılmış kutuda sağdaki
+  // uzantı da gövdedir ve sağ kenar çizilmediği için oradan tutulmaz (sağdaki noktanın zamanı tutamağından taşınır).
   isabet(c, x, y) {
-    const x1 = xHesapla(c.n[0].t), x2 = xHesapla(c.n[1].t), y1 = yHesapla(c.n[0].p), y2 = yHesapla(c.n[1].p);
-    if ([x1, x2, y1, y2].includes(null)) return null;
-    const icinde = x >= Math.min(x1, x2) - YAKINLIK && x <= Math.max(x1, x2) + YAKINLIK &&
-                   y >= Math.min(y1, y2) - YAKINLIK && y <= Math.max(y1, y2) + YAKINLIK;
+    const uzat = !!cizimStili(c).uzat;
+    const k = kutuKenarlari(c, uzat, Infinity);
+    if (!k) return null;
+    const icinde = x >= k.sol - YAKINLIK && x <= k.sag + YAKINLIK && y >= k.ust - YAKINLIK && y <= k.alt + YAKINLIK;
     if (!icinde) return null;
-    if (Math.abs(x - x1) <= YAKINLIK) return { ti: 0, pi: null };
-    if (Math.abs(x - x2) <= YAKINLIK) return { ti: 1, pi: null };
+    const { x1, x2, y1, y2 } = k;
+    const sagdaki = uzat ? (x1 > x2 ? 0 : 1) : -1;
+    if (sagdaki !== 0 && Math.abs(x - x1) <= YAKINLIK) return { ti: 0, pi: null };
+    if (sagdaki !== 1 && Math.abs(x - x2) <= YAKINLIK) return { ti: 1, pi: null };
     if (Math.abs(y - y1) <= YAKINLIK) return { ti: null, pi: 0 };
     if (Math.abs(y - y2) <= YAKINLIK) return { ti: null, pi: 1 };
     return "govde";
