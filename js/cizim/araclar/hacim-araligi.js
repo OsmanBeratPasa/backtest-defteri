@@ -152,7 +152,7 @@ if (typeof hpVeri !== "object" || typeof hpSatirlariCiz !== "function") {
       const ton = (hex, o) => ({ deger: cizimRgba(hex, o), dis: cizimRgba(hex, o * HA_DIS_ORANI) });
       hpSatirlariCiz(ctx, p, {
         x: k.sol, yon: 1, genislik: ((k.sag - k.sol) * a.genislik) / 100, yukseklik: boyut.height,
-        renk: ton(renk, a.opaklik), satisRenk: stil.ayrim ? ton(haRenk(stil.satis, HA_VARSAYILAN.satis), Math.min(1, a.opaklik + 0.03)) : null,
+        renk: ton(renk, a.opaklik), satisRenk: stil.ayrim ? ton(haRenk(stil.satis, HA_VARSAYILAN.satis), a.opaklik) : null,
       });
       // POC (düz) ve VAH / VAL (kesikli): aralık boyunca ya da sağ kenara kadar.
       const son = stil.uzat ? Math.round(boyut.width) : k.sag;

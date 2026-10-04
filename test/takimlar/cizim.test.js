@@ -40,14 +40,15 @@ module.exports = async (t) => {
     ["kutu", "Dikdörtgen", "K", null, false],
     ["fib", "Fibonacci düzeltme", "F", "Çift tık: ayarlar", false],
     ["avwap", "Çapalı VWAP", "A", "Başlangıç mumuna tıkla", false],
+    ["hacim-araligi", "Hacim profili (sabit aralık)", "H", "İki mum seç: aradaki hacmin dağılımı · Çift tık: ayarlar", false],
     ["long", "Long pozisyon", "L", null, false],
     ["short", "Short pozisyon", "S", null, false],
   ], "araç çubuğu: araçlar, ipuçları, tuşlar");
   t.esit(await s.calistir(() => [...document.querySelector("#araclar").children].map((e) => e.dataset.arac || e.id || (e.classList.contains("h-px") ? "ayrac" : e.classList.contains("mt-auto") ? "bosluk" : "?"))),
-    ["imlec", "yatay", "polyline", "kutu", "fib", "avwap", "ayrac", "long", "short", "bosluk", "hepsini-sil"], "araç çubuğunun sırası: çizimler, ayraç, Long/Short, altta çöp");
+    ["imlec", "yatay", "polyline", "kutu", "fib", "avwap", "hacim-araligi", "ayrac", "long", "short", "bosluk", "hepsini-sil"], "araç çubuğunun sırası: çizimler, ayraç, Long/Short, altta çöp");
   t.esit(await s.calistir(() => [...document.querySelectorAll("#araclar [data-arac]")].map((b) => !!b.querySelector("svg") && b.getAttribute("aria-label") === b.dataset.ipucu).every(Boolean)), true, "her araç düğmesinde simge ve erişilebilir ad");
   t.esit(await s.calistir(() => [...document.querySelectorAll("#kisayollar > div")].map((d) => [d.querySelector("kbd").textContent, d.querySelector("span").textContent])), [
-    ["Y", "Yatay çizgi"], ["P", "Polyline"], ["K", "Dikdörtgen"], ["F", "Fibonacci düzeltme"], ["A", "Çapalı VWAP"],
+    ["Y", "Yatay çizgi"], ["P", "Polyline"], ["K", "Dikdörtgen"], ["F", "Fibonacci düzeltme"], ["A", "Çapalı VWAP"], ["H", "Hacim profili (sabit aralık)"],
     ["L", "Long pozisyon"], ["S", "Short pozisyon"], ["Esc", "İmleç / vazgeç"], ["R", "Replay: başlangıç seç"],
     ["→", "Sonraki mum"], ["Boşluk", "Oynat / durdur"], ["Enter", "Polyline'ı bitir"], ["Delete", "Seçili çizimi sil"],
   ], "yardımdaki kısayol listesi");
@@ -344,7 +345,7 @@ module.exports = async (t) => {
   t.esit(s.diyaloglar, [], "tek çizim silerken onay sorulmaz");
 
   // ─── Kısayollar ────────────────────────────────────────────────────────────
-  for (const [tus, arac] of [["y", "yatay"], ["p", "polyline"], ["k", "kutu"], ["f", "fib"], ["a", "avwap"], ["l", "long"], ["s", "short"]]) {
+  for (const [tus, arac] of [["y", "yatay"], ["p", "polyline"], ["k", "kutu"], ["f", "fib"], ["a", "avwap"], ["h", "hacim-araligi"], ["l", "long"], ["s", "short"]]) {
     await s.tus(tus);
     t.esit([(await hal()).arac, await aracDugmesi(arac)], [arac, true], `${tus.toUpperCase()} kısayolu ${arac} aracını seçer`);
   }
