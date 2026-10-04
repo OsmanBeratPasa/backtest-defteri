@@ -160,13 +160,37 @@
   <p><b>Oturum özeti.</b> Çubuğun sağında: bu replay oturumunda kapanan işlem sayısı, kazanma oranı (net R'si
     sıfırdan büyük olanlar) ve toplam net R (maliyet düşülmüş). Açık işlem katılmaz. Yeni başlangıç seçince ya da
     <b>Bitir</b>'e basınca sıfırlanır; sayfayı yenilemek silmez.</p>
-  <p><b>Long / Short.</b> Soldan aracı seç, grafikte stopu koymak istediğin fiyata tıkla. Giriş son mumun
-    kapanışıdır, hedef 2R'de başlar. Stop ve hedef sürüklenebilir ya da işlem kartına yazılabilir;
-    sonraki mum açılınca kilitlenir.</p>
-  <p><b>Çizimler.</b> Tıklayıp seç, tutamaktan sürükle. <kbd class="kbd kbd-xs">Delete</kbd> ya da sağ tık siler.
-    Fibonacci'ye çift tıklayınca ayarları açılır.</p>
-  <p><b>Polyline.</b> Noktalara sırayla tıkla. Çift tık, <kbd class="kbd kbd-xs">Enter</kbd> ya da ilk noktaya
-    tıklamak çizgiyi bitirir; <kbd class="kbd kbd-xs">Esc</kbd> bitirir ya da iptal eder.</p>
+  <p><b>Bilgi satırı.</b> Grafiğin sol üstünde: farenin üstündeki mumun açılış (A), yüksek (Y), düşük (D), kapanış (K)
+    fiyatı, önceki kapanışa göre değişimi ve hacmi. Fare grafikte değilken son açık mum.</p>
+  <p><b>Long / Short.</b> Aracı seç, stopu koymak istediğin fiyata tıkla. Kutu son kapanışa yerleşir, hedef 2R'de
+    başlar. Girişe dokunmazsan işlem sonraki mumda o fiyattan açılır.</p>
+  <p><b>Bekleyen emir.</b> Giriş çizgisini başka bir fiyata sürüklersen emir bekler; fiyat oraya değince dolar.
+    Fiyatın gerisine konan emir <b>limit</b> (long'da altı), ötesine konan <b>kırılım</b> emridir (long'da üstü).
+    Girişi son kapanışın hemen yanına bırakırsan kapanışa yapışır (mıknatıs). Dolana kadar giriş, stop ve hedef
+    serbestçe taşınır: çizgiden, tutamaktan ya da renkli bölgenin içinden; işlem kartına sayı da yazılır.</p>
+  <p><b>Dolum kuralları.</b> Mumun içinde fiyatın sırası bilinmez; belirsiz durumda kötü senaryo sayılır. Emir dolduğu
+    mumda stopa da değdiyse işlem stopla kapanır; dolduğu mumda hedefe değmesi sayılmaz. Bir mum hem stopa hem hedefe
+    değdiyse stop. Mum boşlukla açılırsa: kırılım emri açılıştan (daha kötü fiyattan), limit emir kendi fiyatından
+    dolar; stopun ötesinde açılan mumda çıkış açılıştandır.</p>
+  <p><b>Açık işlem.</b> Giriş kilitlenir; stop ve hedef taşınmaya devam eder (başa baş, iz süren stop). 1R hep işlemin
+    açıldığı andaki stoptan ölçülür ve deftere o yazılır. <b>Şimdi kapat</b> son kapanıştan çıkar. Silmek iptaldir:
+    deftere yazılmaz.</p>
+  <p><b>Çizimler.</b> Tıklayıp seç; tutamaktan, kenardan ya da gövdeden sürükle. <kbd class="kbd kbd-xs">Delete</kbd> ya
+    da sağ tık siler. Çizimler zamana ve fiyata bağlıdır: zaman dilimi değişince yerinde durur.</p>
+  <p><b>Çizim çubuğu.</b> Bir çizim seçilince grafiğin üst ortasında çıkar: renk, dolgu ve opaklığı, kalınlık, çizgi
+    tipi. Dikdörtgende hazır renkler, metin (çift tık da açar) ve "sağa uzat" da var. <b>Şablon</b> düğmesi görünümü adla kaydeder, başka çizime uygular;
+    "Varsayılan yap" yeni çizimleri o görünümle başlatır.</p>
+  <p><b>Fibonacci.</b> Çizime çift tık ya da çubuktaki dişli ayar penceresini açar: seviyeler (aç/kapa, değer, renk,
+    ekle/sil), stil, etiketler, seçenekler. Ayar o çizime aittir. Pencerenin altındaki <b>Şablon</b> kendi
+    şablonlarını, <b>Hazır</b> hazır seviye takımlarını verir. Seçili
+    Fibonacci yokken araç düğmesine çift tık yeni çizimlerin varsayılanını açar.</p>
+  <p><b>Polyline.</b> Her tık bir köşe. Çizerken basılı sürüklemek ve tekerlek grafiği kaydırır. Çift tık,
+    <kbd class="kbd kbd-xs">Enter</kbd>, sağ tık ya da son köşeye yeniden tıklamak bitirir; ilk köşeye tıklamak şekli
+    kapatır. <kbd class="kbd kbd-xs">Backspace</kbd> son köşeyi geri alır, <kbd class="kbd kbd-xs">Esc</kbd> çizimi atar.
+    Bittikten sonra: kenara çift tık köşe ekler; fare bir köşenin üstündeyken <kbd class="kbd kbd-xs">Delete</kbd> o köşeyi siler.</p>
+  <p><b>Hacim profili.</b> Hacmin hangi fiyatlarda döndüğünü yatay çubuklarla gösterir. <b>Göstergeler</b> menüsünden
+    açılan ekranda görünen mumları, <kbd class="kbd kbd-xs">H</kbd> aracı seçtiğin iki mumun arasını hesaplar.
+    <b>POC</b> hacmin en çok döndüğü fiyat; <b>VAH</b> ve <b>VAL</b> hacmin çoğunu (varsayılan %70) taşıyan değer alanının üst ve alt sınırı.</p>
   <h3 class="pt-1 font-semibold">Kısayollar</h3>
   <p class="yazi2 text-xs">Yazı kutusundayken çalışmaz. Araç düğmelerinin üstüne gelince de görünür.</p>
   <div id="kisayollar" class="grid grid-cols-2 gap-x-4 gap-y-1.5"></div>
