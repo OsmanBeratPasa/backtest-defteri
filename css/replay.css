@@ -72,8 +72,9 @@ input::placeholder { color: color-mix(in oklab, var(--color-base-content) 32%, t
 #oynat .durdur-ikon, #oynat[data-oynuyor="1"] .oynat-ikon { display: none; }
 #oynat[data-oynuyor="1"] .durdur-ikon { display: block; }
 
-/* Bildirimler sağ altta, yüzen replay çubuğunun hizasının üstünde ve dar: grafiği az kapatsın */
-#toast { bottom: 5rem; }
+/* Bildirimler sağ altta, yüzen replay çubuğunun hizasının üstünde ve dar: grafiği az kapatsın.
+   Fare olaylarını geçirir: bildirim ekrandayken altındaki grafik kaydırılır, çizim ve kutu sürüklenir. */
+#toast { bottom: 5rem; pointer-events: none; }
 #toast .alert { max-width: 24rem; padding: .5rem .75rem; }
 
 .yazi2 { color: var(--yazi2); }
