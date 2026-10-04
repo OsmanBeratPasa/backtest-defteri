@@ -36,7 +36,7 @@ module.exports = async (t) => {
   t.esit(await s.calistir(() => [...document.querySelectorAll("#araclar [data-arac]")].map((b) => [b.dataset.arac, b.dataset.ipucu, b.dataset.tus, b.dataset.ek ?? null, b.disabled])), [
     ["imlec", "İmleç", "Esc", null, false],
     ["yatay", "Yatay çizgi", "Y", null, false],
-    ["polyline", "Polyline", "P", "Her tıklama bir köşe; çift tık ya da Enter bitirir, ilk köşeye tıklamak şekli kapatır", false],
+    ["polyline", "Polyline", "P", "Her tıklama bir köşe; çift tık, Enter ya da sağ tık bitirir, ilk köşeye tıklamak şekli kapatır. Backspace son köşeyi geri alır", false],
     ["kutu", "Dikdörtgen", "K", null, false],
     ["fib", "Fibonacci düzeltme", "F", "Çift tık: ayarlar", false],
     ["avwap", "Çapalı VWAP", "A", "Başlangıç mumuna tıkla", false],
