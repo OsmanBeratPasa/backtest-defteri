@@ -4,7 +4,7 @@
 // sablonKaydet/Sil/Uygula, cizgiUygula. Arayüzü yok (başka aşamanın işi); model sayfada doğrudan çağrılarak sınanır.
 // Ayrıca: araçların varsayılan stili bugünkü sabit renklerle aynı, ciz stili oradan okuyor; eski ayarların
 // (ayar.fib, ayar.vwap, ayar.rvwap) açılışta yeni yerlerine taşınması.
-const { DEPO, SAAT, replayKonumu, ac, yenile, depoOku, nokta } = require("./_yardimci");
+const { DEPO, SAAT, replayKonumu, ac, yenile, depoOku } = require("./_yardimci");
 
 const S = 14400, T = (k) => SAAT - k * S;
 
@@ -37,7 +37,9 @@ module.exports = async (t) => {
       },
       set(o, ad, v) { o[ad] = v; return true; },
     });
-    cizim.turler[c.tur].ciz(ctx, c, { width: 1000, height: 600 }, secili, cizimStili(c));
+    // Sahte tuval grafiğin gerçek genişliğinde: "sağa uzat" çizgileri sağ kenara kadar çizer; tuval çizimin
+    // solunda biterse (dar tuval) çizecek bir şey kalmaz.
+    cizim.turler[c.tur].ciz(ctx, c, { width: document.querySelector("#grafik").clientWidth, height: 600 }, secili, cizimStili(c));
     return { cizgi: k.cizgiler.at(-1) ?? null, dolgu: k.dolgular.at(-1) ?? null, cizgiSayisi: k.cizgiler.length };
   }, id, secili);
   const stil = (id) => s.calistir((id) => cizimStili(cizim.depo.BTCUSDT.find((x) => x.id === id)), id);
@@ -126,21 +128,14 @@ module.exports = async (t) => {
   // Kendi stili olan Fibonacci kendi seviyeleriyle; öbürü ortak ayarı izler.
   await s.calistir(() => stilYaz(cizim.depo.BTCUSDT.find((c) => c.id === "f2"), { seviyeler: [{ d: 0, renk: "#000000", acik: true }, { d: 1, renk: "#000000", acik: true }], dolgu: false }));
   t.esit([(await cizdir("f2")).cizgiSayisi, (await cizdir("f1")).cizgiSayisi, (await stil("f2")).uzat], [3, 4, true], "kendi stili olan Fibonacci kendi seviyeleriyle; vermediği alan ortak ayardan");
-  // Ayar penceresi ortak ayarı düzenler: kendi stili olmayan bütün Fibonacci'lere uygulanır.
-  let p = await nokta(s, (await s.calistir(() => durum.i)) - 36, 43400);
-  await s.ciftTikla(p.x, p.y);
-  t.esit(await s.calistir(() => [document.querySelector("#fib-ayar").open, document.querySelectorAll("#fib-satirlar [data-fib-satir]").length]), [true, 4], "çift tık ayar penceresini açar: ortak ayarın 4 seviyesi");
-  await s.ogeyeTikla('#fib-satirlar [data-fib-satir="1"] [data-fib="acik"]');
-  t.esit([(await depoOku(s, DEPO.ayar)).stil.fib.seviyeler[1].acik, (await cizdir("f1")).cizgiSayisi, (await cizdir("f2")).cizgiSayisi], [false, 3, 3], "pencere ayar.stil.fib'i değiştirir; kendi stili olan etkilenmez");
-  await s.ogeyeTikla("#fib-sifirla");
-  t.esit(await s.calistir(() => [JSON.stringify(fibAyar()) === JSON.stringify(FIB_VARSAYILAN), fibAyar() !== FIB_VARSAYILAN]), [true, true], "Varsayılana dön: ortak ayar varsayılanın kopyası");
-  await s.ogeyeTikla('#fib-ayar [aria-label="Kapat"]');
+  // Ayar penceresi çizim başına stili düzenler; pencere, varsayılan stil ve eski ortak ayarlı depo
+  // test/takimlar/fib.test.js'te sınanır.
 
   // ─── Göstergeler: eski ayar.vwap / ayar.rvwap → ayar.gosterge ──────────────
   const a3 = await depoOku(s, DEPO.ayar);
   t.esit([a3.gosterge, "vwap" in a3, "rvwap" in a3, a3.capa, a3.kartKucuk], [{ vwap: false, rvwap: true }, false, false, { "4h": "hafta" }, true], "eski gösterge seçimleri ayar.gosterge'ye taşındı; öbür ayarlar aynen");
   t.esit(await s.calistir(() => [vwapSerisi.options().visible, rvwapSerisi.options().visible, gosterge.liste.map((x) => [x.kimlik, x.varsayilanAcik])]),
-    [false, true, [["vwap", true], ["rvwap", true]]], "kapalı VWAP kapalı; ilk açılış varsayılanı gösterge kaydında");
+    [false, true, [["vwap", true], ["rvwap", true], ["hacim-profili", false]]], "kapalı VWAP kapalı; ilk açılış varsayılanı gösterge kaydında");
 
   // ─── Yenileme: hepsi yerinde ───────────────────────────────────────────────
   await yenile(s);

@@ -2,8 +2,8 @@
 
 // Çizim araçları: her aracı fareyle oluşturma, seçme, tutamaktan ve gövdeden sürükleme, silme yolları,
 // kısayollar, araç çubuğu ve yardım listesi, kalıcılık, zaman dilimi değişince aynı yerde durma,
-// parite başına saklama, Fibonacci ayar penceresi.
-const { DEPO, replayKonumu, ac, yenile, veriBekle, yer, nokta, fiyat, zamanIndeksi, sec, degerYaz, gorunur, cizimListesi } = require("./_yardimci");
+// parite başına saklama, Fibonacci varsayılanı (ayar penceresi: fib.test.js).
+const { DEPO, replayKonumu, ac, yenile, veriBekle, yer, nokta, fiyat, zamanIndeksi, sec, gorunur, cizimListesi } = require("./_yardimci");
 
 module.exports = async (t) => {
   const s = await ac(t, { [DEPO.konum]: replayKonumu() });
@@ -411,7 +411,10 @@ module.exports = async (t) => {
   }
   await zdSec("4h");
 
-  // ─── Fibonacci ayar penceresi ──────────────────────────────────────────────
+  // ─── Fibonacci varsayılanı ─────────────────────────────────────────────────
+  // Ayar penceresi (çizim başına stil, sekmeler, şablonlar) test/takimlar/fib.test.js'te sınanır. Burada yalnızca
+  // önceki sürümden gelen alanlar: varsayılan seviyeler, renkler ve dört seçenek aynı kalmalı (stil yeni alanlarla
+  // genişledi; onlar fib takımında).
   const VARSAYILAN = {
     seviyeler: [
       { d: -0.618, renk: "#9c27b0", acik: false }, { d: -0.272, renk: "#e91e63", acik: false },
@@ -423,88 +426,10 @@ module.exports = async (t) => {
     ],
     fiyat: true, dolgu: true, uzat: false, ters: false,
   };
-  const fib = () => s.calistir(() => JSON.parse(JSON.stringify(fibAyar())));
-  const pencereAcik = () => s.calistir(() => document.querySelector("#fib-ayar").open);
-  const satir = (n) => `#fib-satirlar [data-fib-satir="${n}"]`;
-  t.esit(await fib(), VARSAYILAN, "Fibonacci varsayılanı: TradingView düzeltme seviyeleri açık, uzatmalar kapalı");
+  t.esit(await s.calistir(() => { const a = fibAyar(); return JSON.parse(JSON.stringify({ seviyeler: a.seviyeler, fiyat: a.fiyat, dolgu: a.dolgu, uzat: a.uzat, ters: a.ters })); }), VARSAYILAN,
+    "Fibonacci varsayılanı: TradingView düzeltme seviyeleri açık, uzatmalar kapalı");
   t.esit(await s.calistir(() => fibSeviyeleri()), [[0, "#787b86"], [0.236, "#f23645"], [0.382, "#ff9800"], [0.5, "#4caf50"], [0.618, "#089981"], [0.786, "#2962ff"], [1, "#787b86"]], "açık seviyeler küçükten büyüğe");
-  // Çift tık pencereyi açar.
-  c = await bul(F1.id);
-  o = await ortasi(c);
-  await s.ciftTikla(o.x, o.y);
-  t.esit(await pencereAcik(), true, "Fibonacci'ye çift tık ayar penceresini açar");
-  t.esit(await s.calistir(() => [...document.querySelectorAll("#fib-satirlar [data-fib-satir]")].map((el) => [el.querySelector('[data-fib="acik"]').checked, el.querySelector('[data-fib="d"]').value, el.querySelector('[data-fib="renk"]').value])),
-    VARSAYILAN.seviyeler.map((x) => [x.acik, String(x.d), x.renk]), "pencerede her seviyenin satırı: açık, değer, renk");
-  t.esit(await s.calistir(() => [...document.querySelectorAll("#fib-secenekler [data-fib-secenek]")].map((el) => [el.dataset.fibSecenek, el.checked])),
-    [["fiyat", true], ["dolgu", true], ["uzat", false], ["ters", false]], "pencerede seçenekler");
-  // Pencere açıkken kısayollar çalışmaz.
-  await s.calistir(() => document.activeElement.blur());
-  await s.tus("k");
-  t.esit((await hal()).arac, "imlec", "ayar penceresi açıkken araç kısayolu çalışmaz");
-  // Seviye aç/kapa.
-  await s.ogeyeTikla(`${satir(3)} [data-fib="acik"]`);
-  t.esit((await fib()).seviyeler[3], { d: 0.236, renk: "#f23645", acik: false }, "seviye kapatılır");
-  t.esit(await s.calistir(() => fibSeviyeleri().map((x) => x[0])), [0, 0.382, 0.5, 0.618, 0.786, 1], "kapatılan seviye çizilenlerden çıkar");
-  await s.ogeyeTikla(`${satir(9)} [data-fib="acik"]`);
-  t.esit((await fib()).seviyeler[9].acik, true, "uzatma seviyesi açılır");
-  // Değer: virgüllü yazım da olur; geçersiz yazı uygulanmaz.
-  await s.ogeyeTikla(`${satir(4)} [data-fib="d"]`);
-  await s.calistir(() => document.activeElement.select());
-  await s.yaz("0,4");
-  t.esit((await fib()).seviyeler[4].d, 0.4, "seviye değeri yazılır (0,4)");
-  await s.calistir(() => document.activeElement.select());
-  await s.yaz("abc");
-  t.esit([(await fib()).seviyeler[4].d, await s.calistir(() => document.activeElement.classList.contains("input-error"))], [0.4, true], "geçersiz değer uygulanmaz, kutu kırmızı olur");
-  await s.calistir(() => document.activeElement.select());
-  await s.yaz("0.41");
-  t.esit([(await fib()).seviyeler[4].d, await s.calistir(() => document.activeElement.classList.contains("input-error"))], [0.41, false], "geçerli değer yazılınca uygulanır");
-  // Renk.
-  await degerYaz(s, `${satir(5)} [data-fib="renk"]`, "#123456");
-  t.esit((await fib()).seviyeler[5].renk, "#123456", "seviye rengi değişir");
-  // Ekle / sil.
-  await s.ogeyeTikla("#fib-ekle");
-  let f = await fib();
-  t.esit([f.seviyeler.length, f.seviyeler.at(-1)], [12, { d: 0.705, renk: "#00bcd4", acik: true }], "+ Seviye ekle yeni seviye ekler");
-  t.esit(await s.calistir(() => [document.querySelectorAll("#fib-satirlar [data-fib-satir]").length, document.activeElement.dataset.fib, document.activeElement.closest("[data-fib-satir]").dataset.fibSatir]), [12, "d", "11"], "yeni seviyenin değer kutusu odakta");
-  // Liste kaydırılabilir; yeni satıra odaklanınca ilk satır görünmez olabilir.
-  await s.calistir((sc) => document.querySelector(sc).scrollIntoView({ block: "nearest" }), satir(0));
-  await s.ogeyeTikla(`${satir(0)} [data-fib="sil"]`);
-  f = await fib();
-  t.esit([f.seviyeler.length, f.seviyeler[0].d, await s.calistir(() => document.querySelectorAll("#fib-satirlar [data-fib-satir]").length)], [11, -0.272, 11], "seviye silinir");
-  // Seçenekler.
-  for (const ad of ["fiyat", "dolgu", "uzat", "ters"]) await s.ogeyeTikla(`#fib-secenekler [data-fib-secenek="${ad}"]`);
-  f = await fib();
-  t.esit([f.fiyat, f.dolgu, f.uzat, f.ters], [false, false, true, true], "seçenekler: fiyat, dolgu, uzat, ters");
-  // Ters çevir: 0 seviyesi ilk noktaya geçer (hesap: fibFiyati).
-  t.esit(await s.calistir((id) => { const c = cizim.depo[durum.parite].find((x) => x.id === id); return [fibFiyati(c, 0) === c.n[0].p, fibFiyati(c, 1) === c.n[1].p]; }, F1.id), [true, true], "ters çevirince 0 ilk noktada, 1 ikinci noktada");
-  // Kapat (✕) ve kalıcılık.
-  await s.ogeyeTikla('#fib-ayar [aria-label="Kapat"]');
-  t.esit(await pencereAcik(), false, "✕ pencereyi kapatır");
-  const ayarli = await fib();
-  await yenile(s);
-  t.esit(await fib(), ayarli, "Fibonacci ayarı yenilemede korunur");
-  // Çubuktaki Ayarlar düğmesi; Esc pencereyi kapatır.
-  c = await bul(F1.id);
-  o = await ortasi(c);
-  await s.tikla(o.x, o.y);
-  t.esit((await hal()).secili, F1.id, "ayarlı Fibonacci seçilir");
-  await s.ogeyeTikla('#cizim-cubugu [data-cubuk="ayar"]');
-  t.esit(await pencereAcik(), true, "çubuktaki Ayarlar pencereyi açar");
-  // Varsayılana dön.
-  await s.ogeyeTikla("#fib-sifirla");
-  t.esit(await fib(), VARSAYILAN, "Varsayılana dön bütün ayarı sıfırlar");
-  t.esit(await s.calistir(() => [document.querySelectorAll("#fib-satirlar [data-fib-satir]").length, document.querySelector('#fib-secenekler [data-fib-secenek="ters"]').checked]), [11, false], "pencere varsayılanla yeniden yazılır");
-  await s.tus("Escape");
-  t.esit(await pencereAcik(), false, "Esc pencereyi kapatır");
-  await yenile(s);
-  t.esit(await fib(), VARSAYILAN, "sıfırlanan ayar yenilemede de varsayılan");
-  // Soldaki Fib aracına çift tık.
-  k = await s.kutu('#araclar [data-arac="fib"]');
-  await s.ciftTikla(k.ox, k.oy);
-  t.esit(await pencereAcik(), true, "Fib aracına çift tık ayar penceresini açar");
-  await s.tus("Escape");
-  await s.tus("Escape");
-  t.esit([await pencereAcik(), (await hal()).arac], [false, "imlec"], "pencere kapandı, imlece dönüldü");
+  t.esit(await s.calistir((id) => { const c = cizim.depo[durum.parite].find((x) => x.id === id); return [fibFiyati(c, 0) === c.n[1].p, fibFiyati(c, 1) === c.n[0].p]; }, F1.id), [true, true], "1 ilk noktada, 0 ikinci noktada");
 
   // ─── Parite başına ─────────────────────────────────────────────────────────
   await sec(s, "#parite", "ETHUSDT");
