@@ -16,6 +16,11 @@
   <script src="vendor/tailwind.js"></script>
   <script src="vendor/lightweight-charts.js"></script>
   <link rel="stylesheet" href="css/replay.css">
+  <link rel="stylesheet" href="css/bilesen.css">
+  <link rel="stylesheet" href="css/stil.css">
+  <link rel="stylesheet" href="css/fib.css">
+  <link rel="stylesheet" href="css/pozisyon.css">
+  <link rel="stylesheet" href="css/hacim.css">
 </head>
 <body class="h-screen overflow-hidden antialiased">
 <div class="flex h-full flex-col">
@@ -189,29 +194,65 @@
 <div id="ipucu" class="hidden"></div>
 <div id="toast" class="toast toast-end toast-bottom z-50"></div>
 
-<!-- Dosyalar sırayla yüklenir ve ortak kapsamı paylaşır (derleme yok). Sıra ve kurallar: GELISTIRME.md. -->
+<!-- Dosyalar sırayla yüklenir ve ortak kapsamı paylaşır (derleme yok). Sıra ve kurallar: GELISTIRME.md.
+     Her dosya data-modul adını taşır ve sonunda modulHazir("ad") der; sayfa onsuz çalışamıyorsa data-cekirdek.
+     Yeni bir araç ya da gösterge eklemek: dosyayı yazmak ve buraya bir satır eklemek. -->
 <script src="ortak.js"></script>
 <script src="veri.js"></script>
 <script src="js/cekirdek.js" data-modul="cekirdek" data-cekirdek></script>
 <script src="js/grafik.js" data-modul="grafik" data-cekirdek></script>
 <script src="js/replay.js" data-modul="replay" data-cekirdek></script>
 <script src="js/arayuz.js" data-modul="arayuz" data-cekirdek></script>
+<script src="js/bilesen/kontroller.js" data-modul="kontroller"></script>
+<script src="js/bilesen/renk-secici.js" data-modul="renk-secici"></script>
+<script src="js/bilesen/pencere.js" data-modul="pencere"></script>
+<script src="js/bilesen/sablon-menu.js" data-modul="sablon-menu"></script>
+<script src="js/hesap/hacim-profili.js" data-modul="hacim-profili-hesap"></script>
 <script src="js/gosterge/cekirdek.js" data-modul="gosterge"></script>
 <script src="js/gosterge/vwap.js" data-modul="vwap"></script>
 <script src="js/gosterge/rvwap.js" data-modul="rvwap"></script>
+<script src="js/gosterge/hacim-profili.js" data-modul="hacim-profili"></script>
 <script src="js/cizim/cekirdek.js" data-modul="cizim"></script>
 <script src="js/cizim/katman.js" data-modul="katman"></script>
 <script src="js/cizim/fare.js" data-modul="fare"></script>
 <script src="js/cizim/cubuk.js" data-modul="cubuk"></script>
+<script src="js/cizim/stil.js" data-modul="stil"></script>
 <script src="js/cizim/araclar/yatay.js" data-modul="yatay"></script>
 <script src="js/cizim/araclar/polyline.js" data-modul="polyline"></script>
 <script src="js/cizim/araclar/kutu.js" data-modul="kutu"></script>
 <script src="js/cizim/araclar/fib.js" data-modul="fib"></script>
 <script src="js/cizim/araclar/avwap.js" data-modul="avwap"></script>
 <script src="js/cizim/araclar/pozisyon.js" data-modul="pozisyon"></script>
+<script src="js/cizim/araclar/hacim-araligi.js" data-modul="hacim-araligi"></script>
 <script>
-  // Bütün dosyalar yüklendi: ilk veri yüklenir (js/replay.js).
-  baslat();
+  // Bütün dosyalar yüklendi. Önce eksik modül denetimi: dosyası bulunamayan ya da yüklenirken patlayan
+  // modül "hazır" olamamıştır. Çekirdek (data-cekirdek) eksikse sayfa çalışamaz: açık bir mesaj gösterilir.
+  // Öbürleri eksikse yalnızca o özellik yoktur: tek bir bildirim çıkar, sayfa açılır. Sonra ilk veri yüklenir.
+  (function () {
+    function dur(html) {
+      var m = document.getElementById("grafik-mesaj");
+      m.innerHTML = html;
+      m.classList.remove("hidden");
+      m.classList.add("grid");
+    }
+    var ipucu = "<br>Proje klasöründeki dosyaların yerinde olduğunu denetle; ayrıntı tarayıcının konsolunda (F12).";
+    // ortak.js, veri.js ve çekirdeğin kendisi yoksa modül kaydı da yoktur; adlarına bakılır.
+    if (typeof depoOku !== "function" || typeof veriCoz !== "function" || typeof eksikModuller !== "function") {
+      return dur("Sayfa açılamadı: temel dosyalardan biri yüklenemedi (<code>ortak.js</code>, <code>veri.js</code> ya da <code>js/cekirdek.js</code>)." + ipucu);
+    }
+    var eksik = eksikModuller();
+    var cekirdek = eksik.filter(function (e) { return e.cekirdek; });
+    if (cekirdek.length) {
+      return dur("Sayfa açılamadı: şu temel dosyalar yüklenemedi: " +
+        cekirdek.map(function (e) { return "<code>" + kacis(e.dosya || e.ad) + "</code>"; }).join(", ") + "." + ipucu);
+    }
+    if (eksik.length) {
+      console.warn("Yüklenemeyen modüller:", eksik);
+      bildir("Yüklenemeyen parçalar: " + eksik.map(function (e) { return e.ad; }).join(", ") +
+        ". Bu özellikler yok; sayfanın geri kalanı çalışıyor.", "warning");
+    }
+    guvenli("replay", baslat)();
+  })();
 </script>
 </body>
 </html>
