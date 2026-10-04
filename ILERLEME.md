@@ -21,7 +21,8 @@ kalan aşama oradadır: ya tamamlanır ya `git checkout -- .` ile son sağlam h�
 | A8 | Long/Short pozisyon = işlem | ✅ |
 | A9 | Deftere yazma + README + vault notu | ✅ |
 
-**Sıradaki:** Tur 5, aşağıdaki tabloda ilk ✅ olmayan satır. İleride: rastgele tarih.
+**Sıradaki:** Tur 5 bitti (2026-10-04). Osman'ın denemesi bekleniyor: bulduğu sorunlar ve aşağıdaki "Kararlar"daki
+onay bekleyen iki ayrıntı. İleride: rastgele başlangıç tarihi.
 
 ## Tur 5 — özelleştirme, hacim profili, modüler ve dayanıklı yapı (2026-10-04)
 
@@ -43,13 +44,13 @@ Testler artık projenin içinde (`test/`); önceki turların testleri geçici kl
 | E1 | Temel: dosyalara bölme, tür ve gösterge kayıtları, hata yalıtımı her yerde, stil veri modeli, depo doğrulama. **Davranış aynı kalır.** | bütün mevcut dosyalar (tek başına) | önce bugünkü davranışı sabitleyen takımlar yazılır; bölmeden sonra hepsi geçer; bilerek patlatılan araç/gösterge sayfayı durdurmaz | ✅ `98c6522` `af682c0` (E1.0) · `5679588` `ed6d495` `5a547a0` (E1.1–E1.2: bölme ve kayıtlar) · `f19e4de` `5892a8a` (E1.3–E1.5: modül denetimi, bağlama, dayanıklılık ve stil takımları) + belgeler. 12 takım 1476 kontrol, görünüş 27/27 aynı; notlar aşağıda "Tur 5 notları" |
 | E1h | Hacim profili hesabı (saf): satırlara dağıtma, POC, VAH, VAL | `js/hesap/hacim-profili.js` | kaba kuvvetle aynı sonuç; 50 bin mum < 20 ms | ✅ (140 kontrol; 50 bin mum 1,7 ms) |
 | E1b | Bileşenler: renk seçici, modern pencere, şablon menüsü, küçük kontroller | `js/bilesen/*`, `css/bilesen.css`, `test/sayfalar/bilesen.html` | deneme sayfasında fare ve klavyeyle çalışıyor, açık/koyu tema | ✅ `f955de8` `5929d6f` (319 kontrol; arayüz `js/bilesen/OKU.md`) |
-| E2a | Özelleştirme arayüzü: seçili çizim çubuğunda renk, kalınlık, çizgi tipi, dolgu; şablon kaydet/uygula/varsayılan yap. Kutu, yatay çizgi, çapalı VWAP | `js/cizim/stil.js`, `js/cizim/cubuk.js`, `css/stil.css`, `araclar/kutu.js`, `yatay.js`, `avwap.js` | kutunun rengi değişiyor, yenilemede duruyor, şablon başka kutuya uygulanıyor | |
-| E2b | Polyline: takılma düzeltmesi, çizerken grafik kaydırılabilir, son köşeyi geri alma, TradingView davranışı | `js/cizim/fare.js`, `araclar/polyline.js` | takılma senaryoları testte; çizim hiçbir durumda grafiği kilitli bırakmıyor | |
-| E2c | Long/Short: serbest sürükleme, modern görünüm, işlem kartı | `araclar/pozisyon.js`, `css/pozisyon.css` | aşağıdaki karara göre; R hesabı testte kuruşu kuruşuna | |
-| E2d | Hacim profili: görünen aralık göstergesi + sabit aralık çizim aracı; POC/VAH/VAL çizgileri ve eksen etiketleri | `js/gosterge/hacim-profili.js`, `araclar/hacim-araligi.js`, `css/hacim.css` | replay'de gelecek sızmıyor (test); değerler E1h ile aynı | |
-| E3 | Fibonacci: çizim başına stil, şablonlar, modern ayar penceresi | `araclar/fib.js`, `css/fib.css` | şablon kaydet/uygula/sil, varsayılan yap; eski ayar korunuyor | |
-| E4 | Birleştirme: bütün takımlar, hız ölçümü ve iyileştirme, görünüm tutarlılığı, fiyat/hacim satırı (grafiğin sol üstü), yardım metni | hepsi (tek başına) | önce/sonra süreleri `ILERLEME.md`'de; 0 hata | ⏳ sürüyor. Biten: bildirim fareyi geçiriyor (`b5bc8ca`), `diziX` kesirli indeks düzeltmesi (`25364bf`), fiyat/hacim satırı (`384538d`), görünüm tutarlılığı (`a975993`), hız ölçümü (kötüleşme yok; sayılar "Tur 5 notları"nda). yardım metni yeniden yazıldı. E4 bitti; kalan: E5 (belgeler) |
-| E5 | README, GELISTIRME, ILERLEME, vault notları | belgeler | | |
+| E2a | Özelleştirme arayüzü: seçili çizim çubuğunda renk, kalınlık, çizgi tipi, dolgu; şablon kaydet/uygula/varsayılan yap. Kutu, yatay çizgi, çapalı VWAP | `js/cizim/stil.js`, `js/cizim/cubuk.js`, `css/stil.css`, `araclar/kutu.js`, `yatay.js`, `avwap.js` | kutunun rengi değişiyor, yenilemede duruyor, şablon başka kutuya uygulanıyor | ✅ `39206b1` `4546dfe` (`ozellestirme` 59 kontrol) |
+| E2b | Polyline: takılma düzeltmesi, çizerken grafik kaydırılabilir, son köşeyi geri alma, TradingView davranışı | `js/cizim/fare.js`, `araclar/polyline.js` | takılma senaryoları testte; çizim hiçbir durumda grafiği kilitli bırakmıyor | ✅ `957efce` `16fd6cb` (`polyline` 76 kontrol) |
+| E2c | Long/Short: serbest sürükleme, modern görünüm, işlem kartı | `araclar/pozisyon.js`, `css/pozisyon.css` | aşağıdaki karara göre; R hesabı testte kuruşu kuruşuna | ✅ `c024c87` (hesap) `9f0ded6` `60ea340` `75e71ea` `4b698f7` (`emir-hesap` 243, `pozisyon` 373, `eski-depo` 61 kontrol) |
+| E2d | Hacim profili: görünen aralık göstergesi + sabit aralık çizim aracı; POC/VAH/VAL çizgileri ve eksen etiketleri | `js/gosterge/hacim-profili.js`, `araclar/hacim-araligi.js`, `css/hacim.css` | replay'de gelecek sızmıyor (test); değerler E1h ile aynı | ✅ `d848dd4` `3a39e46` (gösterge; `hacim-profili` 72 kontrol) · `4a25e2b` `43cde43` (sabit aralık aracı; `hacim-araligi` 139 kontrol) |
+| E3 | Fibonacci: çizim başına stil, şablonlar, modern ayar penceresi | `araclar/fib.js`, `css/fib.css` | şablon kaydet/uygula/sil, varsayılan yap; eski ayar korunuyor | ✅ `9b38c38` `b72aa77` `fc04d52` (`fib` 116 kontrol) |
+| E4 | Birleştirme: bütün takımlar, hız ölçümü ve iyileştirme, görünüm tutarlılığı, fiyat/hacim satırı (grafiğin sol üstü), yardım metni | hepsi (tek başına) | önce/sonra süreleri `ILERLEME.md`'de; 0 hata | ✅ `b5bc8ca` (bildirim fareyi geçirir) `25364bf` (`diziX`) `384538d` (bilgi satırı) `a975993` (görünüm) `2ec9dc2` (hız) `eab96a5` (yardım). Yeni takımlar: `birlestirme` 27, `bilgi-satiri` 31. Toplam 19 takım, 2210 kontrol, 0 hata |
+| E5 | README, GELISTIRME, ILERLEME, vault notları | belgeler | | ✅ README `3a349e3`, GELISTIRME ve ILERLEME sonraki iki commit. Vault notları bu aşamada yazılmadı (vault'a Alfred yazar) |
 
 Sıra: E0 → (E1 ‖ E1h ‖ E1b) → (E2a ‖ E2b ‖ E2c ‖ E2d ‖ E3) → E4 → E5. `‖` = aynı anda, ayrı ajanlar,
 dosya sahipliğiyle.
@@ -68,6 +69,11 @@ dosya sahipliğiyle.
   - Hedef ve stop çizgiden, tutamaktan ve bölgenin (yeşil/kırmızı alan) içinden sürüklenir.
   - Bekleyen emir de "açık işlem" sayılır: aynı anda tek tane; varken parite/zaman dilimi değişmez.
   - Deftere yazılan tarih dolum mumunun tarihidir.
+  - **Onay bekleyen iki ayrıntı** (Osman'a bildirildi, itiraz etmedi; kurallar `js/hesap/emir.js`'te böyle, testleri var):
+    - (a) Mum boşlukla hem girişin hem stopun ötesinde açılırsa limit emir **kendi fiyatından** dolar, çıkış **açılıştan**
+      olur: zarar 1R'den büyük çıkar (en kötü senaryo).
+    - (b) Kırılım emri boşlukla **hedefin de ötesinden** dolarsa işlem aynı mumda dolum fiyatından kapanır (brüt 0R,
+      net eksi maliyet; neden "hedef").
 - **Hacim profili:** mum verisinden yaklaşık hesap (her mumun hacmi düşük–yüksek aralığına eşit dağıtılır);
   daha doğru olsun diye mümkünse 15 dakikalık mumlardan. Değer alanı %70.
 - **Fibonacci ayarı** artık çizim başına; eski ortak ayar yeni çizimlerin varsayılanı olur, mevcut
@@ -227,3 +233,38 @@ ayarı global (tüm Fib'ler). Replay kapalıyken bütün veri görünür; pozisy
   varken 15m'de mum başına JS 0,63 ms (kapalıyken 0,61): profil mum başına bir kez, çizilirken hesaplanıyor.
   `test/olcum/polyline-hiz.js` (31 çizim + 50 köşeli polyline, kare başına 1 fare olayı): imleçte gezinme 1,37 ms,
   polyline çizerken 0,32 ms, köşe sürüklerken 0,26 ms; "cizim" olayı kare başına en çok 1.
+- E2a (özelleştirme): seçili çizim çubuğu ikon düğmeli; kontroller türün `stilAlanlari` listesinden (`js/cizim/stil.js`,
+  `cubuk` olayı). Kutu: yedi hazır renk, metin (`stil.metin`, şablona girmez), sağa uzat. Şablonlar `ayar.sablon[tur]`,
+  varsayılan `ayar.stil[tur]`. Çizgiler piksele oturtulur (`cizimKeskinX/Y`).
+- E2b (polyline): köşe basınca değil kıpırdamadan bırakınca eklenir; çizerken grafik kaydırılır. Bitirme: çift tık,
+  Enter, sağ tık, son köşeye tık; ilk köşeye tık kapatır. Backspace/Ctrl+Z geri alır. Sürükleme pencere odağı
+  kaybında ve işaretçi iptalinde bırakılır (takılmanın nedeni buydu). Yeni kancalar: `ciftTik`, `tutamakSil`.
+- E2c (Long/Short): hesap saf (`js/hesap/emir.js`), araç yalnızca çağırır. Yeni çizim alanları: `bekliyor`, `emir`,
+  `ilkStop`, `emirFiyati`, `dolumT`. Mıknatıs 6 piksel; sürükleme 3 piksel oynamadan başlamaz. Eski biçimli açık
+  pozisyon yeni kurallarla sürer (`ilkStop` yoksa o anki stop). Kart `css/pozisyon.css`; karta yalnızca değişen alan yazılır.
+- E2d (hacim profili): gösterge `ayar.hacimProfili`, varsayılan kapalı. Hesap olabildiğince ince dilimden (4h grafikte
+  15m); ince veri eşzamansız yüklenir, gelene kadar kaba dilimle hesaplanır. Geleceği gizleme tek yerde
+  (`hpVeri.profil`). Sabit aralık aracında `sure` alanı; profil önbellekli (`haBellek`), fare gezerken hesap yok.
+- E3 (Fibonacci): stil çizim başına; pencere `pencere.ac` ile, dört sekme, şablon ve hazır şablon menüleri. Eski
+  `<dialog id="fib-ayar">` kalktı. Çapraz çizgi artık stilde (`trend`, `trendRenk`).
+- E4 `diziX`: iddia gerçekti. Kütüphane `logicalToCoordinate`'te tam olmayan indekse 0 döndürüyor. 15m'de mum
+  sınırına gelmeyen zamana konan kutu, polyline, Fibonacci, pozisyon kutusu ve tutamaklar 4h/1D'de x = 0'a (grafiğin
+  sol kenarına) yığılıyordu; yatay çizgi (x'i yok) ve çapalı VWAP (tam indeks) etkilenmiyordu. `cizim` takımındaki
+  "zaman dilimi değişince yerinde" kontrolü beklenen yeri de `diziX` ile hesapladığı için hatayı görmüyordu (ikisi de 0).
+  Şimdi kesirli indeks iki komşu mumun ortası arasında ara değer. `xtenDizi` tam indeks döner (muma yapışma; bilerek).
+- E4 bilgi satırı: `js/bilgi-satiri.js`. Değişim önceki mumun kapanışına göre. Sayılar eksenlerin biçimiyle (nokta
+  ondalık). İşlem kartı ve çizim çubuğu satırın altına indi (`top-8`); fiyat ölçeğinin üst payı %8 → %11.
+- E4 görünüm: `test/olcum/bakis.js` 36 görüntü (18 sahne × açık/koyu), `test/cikti/bakis-*.png`. Düzeltilenler: sabit
+  aralık profilinin etiketleri mumların üstünde okunmuyordu (hale eklendi); geniş çizim çubuğu bilgi satırına değiyordu.
+- **Bilinen sınırlar / açık kalanlar:**
+  - Kesirli zaman, mumun ortasından sonraki mumun ortasına doğru yerleşir (mumun sol kenarından sağ kenarına değil):
+    15m'de çizilen nokta 4h'te en çok yarım mum sağda görünebilir. Sabit aralık profili kendi yarım mum kaydırmasını yapar.
+  - Kaba dilimde bir çizimi gövdesinden ya da köşesinden sürüklemek noktayı o dilimin mumuna yapıştırır (tıklama hep
+    muma yapışır); ince dilimdeki tam yeri kaybolur.
+  - Kısa pencerede (yükseklik ~750 pikselin altı) ve dar ekranda seçili çizim çubuğu, ekranın en üstüne gelen hedef
+    etiketini örtebilir.
+  - VWAP'ın eksen etiketi dönemin ilk mumunda siyah zeminli çıkar (o noktanın rengi saydam; Tur 1'den beri böyle).
+  - Dar Fibonacci'de etiketler kutunun sağına taşar.
+  - Bekleyen emir kurallarından (a) ve (b) Osman'ın açık onayını bekliyor ("Kararlar").
+  - Vault notları (E5'in son kalemi) yazılmadı.
+- Testler: 19 takım, 2210 kontrol, 0 hata (`node test/kos.js`, ~1,5 dakika).

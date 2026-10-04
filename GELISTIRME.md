@@ -336,8 +336,8 @@ penceresi için `ayarlar(c)` (`hacim-araligi.js`'teki `haAyarAc`: `pencere.ac` +
 - `durum` ve `ZD` `js/grafik.js`'te (pencere onlarla çalışır); replay'in işlevleri `js/replay.js`'te.
 - İlk veri `js/replay.js`'in sonunda değil, sayfa sonundaki betikte `baslat()` ile yüklenir.
 - Geçersiz çizimler silinmez, ayrı anahtara taşınır ve geçerli olunca geri alınır (yukarıda).
-- Fibonacci'nin çapraz çizgisinin rengi (`FIB_CAPRAZ_RENK`) stilde değil, dosyada sabit: stile yeni alan eklemek
-  kullanıcının kayıtlı ortak ayarının biçimini değiştirirdi.
+- Fibonacci'nin çapraz (trend) çizgisi E1'de dosyada sabitti; E3'ten beri stilde (`trend`, `trendRenk`). Eski kayıtta
+  bu alanlar yoksa fabrika ayarı kullanılır.
 
 ## Test
 
