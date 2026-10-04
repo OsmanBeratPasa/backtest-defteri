@@ -1,0 +1,59 @@
+/* İşlem kartı (js/cizim/araclar/pozisyon.js): grafiğin sol üstünde yüzen kart. Kutunun kendisi canvas'a
+   çizilir; buradaki yalnızca kartın stili. Renkler sayfanın değişkenlerinden: açık/koyu tema kendiliğinden. */
+#islem-karti { font-size: 12px; line-height: 1.35; }
+#islem-karti.pz-kucuk { padding-top: .4rem; padding-bottom: .4rem; }
+
+.pz-bas { display: flex; align-items: center; gap: .375rem; min-height: 1.5rem; }
+.pz-bosluk { flex: 1; }
+.pz-yon { padding: .1rem .45rem; border-radius: 999px; font-weight: 600; font-size: 11px; color: #fff; }
+.pz-yon[data-yon="long"] { background: var(--color-success); }
+.pz-yon[data-yon="short"] { background: var(--color-error); }
+.pz-zd { color: var(--yazi2); font-variant-numeric: tabular-nums; }
+
+/* Durum rozeti: Hazır (gri) / Bekliyor (turuncu, kesikli kenar) / Açık (mavi) */
+.pz-rozet { padding: .05rem .45rem; border-radius: 999px; font-size: 11px; font-weight: 500;
+            border: 1px solid var(--cizgi); color: var(--yazi2); white-space: nowrap; }
+#islem-karti[data-durum="bekliyor"] .pz-rozet { border-style: dashed; border-color: var(--color-warning); color: var(--color-warning); }
+#islem-karti[data-durum="acik"] .pz-rozet { border-color: transparent; color: var(--vurgu);
+                                             background: color-mix(in srgb, var(--vurgu) 13%, transparent); }
+
+.pz-simge { width: 1.5rem; height: 1.5rem; flex: none; display: grid; place-items: center; border-radius: 4px;
+            color: var(--yazi2); font-size: 15px; line-height: 1; cursor: pointer; }
+.pz-simge:hover { background: var(--hover); color: var(--yazi); }
+.pz-kucuk-net { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.pz-aciklama { margin: .4rem 0 .55rem; color: var(--yazi2); font-size: 11px; line-height: 1.4; }
+
+/* Sayı kutuları: iki sütun. Sol kenardaki ince şerit seviyenin grafikteki rengini taşır. */
+.pz-kutular { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
+.pz-kutu { display: block; min-width: 0; }
+.pz-kutu > span { display: block; margin-bottom: .15rem; color: var(--yazi2); font-size: 11px; }
+.pz-kutu > input { width: 100%; height: 1.75rem; padding: 0 .45rem; border: 1px solid var(--cizgi); border-left-width: 3px;
+                   border-radius: 4px; background: var(--zemin); color: var(--yazi); font: inherit;
+                   font-variant-numeric: tabular-nums; outline: none; }
+.pz-kutu > input:hover { border-color: color-mix(in srgb, var(--yazi2) 55%, var(--cizgi)); }
+.pz-kutu > input:focus { border-color: var(--vurgu); }
+.pz-kutu > input:disabled { background: var(--hover); color: var(--yazi2); cursor: not-allowed; }
+.pz-kutu[data-kutu="giris"] > input { border-left-color: var(--yazi2); }
+.pz-kutu[data-kutu="stop"] > input { border-left-color: var(--color-error); }
+.pz-kutu[data-kutu="hedef"] > input { border-left-color: var(--color-success); }
+.pz-kutu[data-kutu="rr"] > input { border-left-width: 1px; }
+
+.pz-satirlar { margin-top: .6rem; display: grid; gap: .15rem; }
+.pz-satir, .pz-net { display: flex; justify-content: space-between; gap: .5rem; font-variant-numeric: tabular-nums; }
+.pz-satir[hidden] { display: none; }
+.pz-satir > span:first-child, .pz-net > span:first-child { color: var(--yazi2); }
+.pz-net { margin-top: .4rem; padding-top: .4rem; border-top: 1px solid var(--cizgi); font-weight: 600; font-size: 13px; }
+.pz-net > span:first-child { font-weight: 400; font-size: 12px; align-self: center; }
+#islem-karti [data-isaret="arti"] { color: var(--color-success); }
+#islem-karti [data-isaret="eksi"] { color: var(--color-error); }
+
+.pz-uyari { margin-top: .45rem; color: var(--color-warning); font-size: 11px; }
+.pz-uyari[hidden] { display: none; }
+.pz-not { width: 100%; height: 1.75rem; margin-top: .6rem; padding: 0 .45rem; border: 1px solid var(--cizgi); border-radius: 4px;
+          background: var(--zemin); color: var(--yazi); font: inherit; outline: none; }
+.pz-not:focus { border-color: var(--vurgu); }
+.pz-kapat { width: 100%; height: 1.85rem; margin-top: .45rem; border: 1px solid var(--cizgi); border-radius: 4px;
+            color: var(--yazi); font-weight: 500; cursor: pointer; font-variant-numeric: tabular-nums; }
+.pz-kapat:hover { background: var(--hover); }
+#islem-karti[data-durum="bekliyor"] .pz-kapat { color: var(--color-error); }
