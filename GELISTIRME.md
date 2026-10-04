@@ -31,26 +31,26 @@ js/cekirdek.js              hata yalıtımı, olay yolu, tarayıcı deposu (kayi
 js/grafik.js                durum, grafik, tema, pencere (dizi indeksi ↔ grafik indeksi), mumları gösterme
 js/replay.js                replay (başlat, bitir, oynat), veri yükleme, oturum özeti, konumu hatırlama, üst çubuk, baslat()
 js/arayuz.js                kısayol kapısı (kisayolaKapali, bilesenAcik), açılır menülerde Esc, ipucu
+js/bilgi-satiri.js          grafiğin sol üstündeki bilgi satırı (farenin üstündeki mumun fiyatları, değişimi, hacmi)
 js/bilesen/…                kontroller, renk seçici, pencere, şablon menüsü (arayüzü js/bilesen/OKU.md)
-js/hesap/…                  saf hesap (DOM'a ve grafiğe dokunmaz): hacim profili, emir
+js/hesap/hacim-profili.js   saf hesap (DOM'a ve grafiğe dokunmaz): hacmi fiyat satırlarına dağıtma, POC, VAH, VAL
+js/hesap/emir.js            saf hesap: Long/Short emrinin mum mum değerlendirilmesi (dolum, stop, hedef, sınırlar)
 js/gosterge/cekirdek.js     gösterge kaydı + Göstergeler menüsü + göstergelerin ortak hesabı (tipik)
-js/gosterge/vwap.js  rvwap.js  hacim-profili.js
+js/gosterge/vwap.js  rvwap.js  hacim-profili.js (görünen aralık profili + sabit aralık aracının da kullandığı hpVeri, hpSatirlariCiz)
 js/cizim/cekirdek.js        çizim deposu + doğrulama, tür kaydı, tür çağrılarının yalıtımı, koordinat çevirileri, stil ve şablon modeli
 js/cizim/katman.js          çizimleri grafiğe çizen katman, tutamaklar, eksen etiketleri, ölçek; yenidenCiz()
 js/cizim/fare.js            fare ve klavye: araç seçme, yeni çizim oluşturma (tek tık, iki nokta, köşe köşe), seçme, sürükleme, silme, toparlama
 js/cizim/cubuk.js           sol araç çubuğu, araç kısayolları, yardımdaki kısayol listesi, seçili çizimin çubuğu
-js/cizim/stil.js            stil düzenleme arayüzü, şablonlar
-js/cizim/araclar/           yatay.js  polyline.js  kutu.js  fib.js  avwap.js  pozisyon.js  hacim-araligi.js
+js/cizim/stil.js            stil düzenleme arayüzü (çubuktaki kontroller), şablon menüsü
+js/cizim/araclar/           yatay.js  polyline.js  kutu.js  fib.js (+ ayar penceresi)  avwap.js
+                            pozisyon.js (Long/Short, bekleyen emir, işlem kartı, deftere yazma)  hacim-araligi.js (+ ayar penceresi)
 test/kos.js                 test koşucusu
 test/takimlar/*.test.js     test takımları
-test/olcum/                 hız ölçümü ve görünüş karşılaştırması (elle çalıştırılır)
+test/olcum/                 elle çalıştırılır: hiz.js, polyline-hiz.js (hız), gorunus.js + karsilastir.js (bayt bayt görünüş),
+                            bakis.js (Tur 5 sahnelerinin açık/koyu ekran görüntüleri, gözle bakmak için)
 ```
 
-Henüz yer tutucu olanlar (içlerinde yalnızca açıklama ve `modulHazir`; sayfaya bağlılar): `js/gosterge/hacim-profili.js`,
-`js/cizim/stil.js`, `js/cizim/araclar/hacim-araligi.js`, `css/stil.css`, `css/fib.css`, `css/pozisyon.css`, `css/hacim.css`.
-`js/hesap/emir.js` yazılı ama sayfaya henüz bağlı değil (pozisyon aracını yeniden yazan aşama bağlar).
-
-Sıra: `ortak` → `veri` → `cekirdek` → `grafik` → `replay` → `arayuz` → `bilesen/*` (kontroller, renk-secici, pencere,
+Sıra: `ortak` → `veri` → `cekirdek` → `grafik` → `replay` → `arayuz` → `bilgi-satiri` → `bilesen/*` (kontroller, renk-secici, pencere,
 sablon-menu) → `hesap/*` → `gosterge/cekirdek` → göstergeler → `cizim/cekirdek` → `katman` → `fare` → `cubuk` → `stil`
 → araçlar. Sayfanın sonundaki küçük betik eksik modülleri denetler ve `baslat()` ile ilk veriyi yükler: bütün
 dosyalar ilk `kurulum` olayından önce dinlemeye başlamış olur.
@@ -96,8 +96,13 @@ Olaylar:
 
 ### Grafik ve replay
 
-`js/grafik.js`: `durum` (parite, zd, mumlar, i, ofset, bitis, replay, secim), `ZD`, `grafik`, `mumSerisi`, `renkler()`,
-`diziX(j)`, `xtenDizi(x)`, `gorunenDizi()`, `gorunumuKur(a, b)`, `kilitli(f)`, `temaUygula()`.
+`js/grafik.js`: `durum` (parite, zd, mumlar, i, ofset, bitis, replay, secim), `ZD`, `grafik`, `mumSerisi`, `hacimSerisi`,
+`renkler()`, `diziX(j)`, `xtenDizi(x)`, `gorunenDizi()`, `gorunumuKur(a, b)`, `kilitli(f)`, `temaUygula()`.
+
+`diziX(j)`: dizi indeksi → ekrandaki x (piksel). Tam indeks o mumun ortasıdır. Kesirli indeks iki komşu mumun ortası
+arasında doğrusal bulunur (kütüphane kesirli indekste 0 döndürür; ara değeri `diziX` hesaplar). Böylece ince zaman
+diliminde çizilen bir nokta kaba dilimde mumunun içinde, orantılı yerde durur. Sonlu olmayan indekste `null` döner.
+`xtenDizi(x)`: x'in üstünde durduğu mumun **tam** indeksi (tıklamalar bu yüzden muma yapışır).
 `js/replay.js`: `replaySaati()`, `veriYukle(parite, zd)`, `engeller`, `ilerle()`, `durdur()`, `oturumaEkle(islem)`,
 `secimIptal()`, `metinYaz(el, metin)`, `baslat()`.
 `js/arayuz.js`: `kisayolaKapali(e)`, `bilesenAcik()`.
@@ -139,7 +144,12 @@ cizim.turEkle("kutu", {
   govdeSabit: true,            // gövdeden sürüklenmez, yalnızca seçilir (pozisyon)
   eksen(c) {}, olcek(c) {},    // fiyat eksenindeki etiketler ({ p, renk } ya da dizisi); otomatik ölçeğe katılacak fiyatlar
   surukleSonrasi(c) {}, birakinca(c) {}, silmeOnayi(c) {}, silinince(c) {},
-  ayarlar(c) {},               // araca özel ayar penceresi (Fibonacci): çizime çift tık, çubuktaki "Ayarlar"; araç düğmesine çift tıkta c yoktur
+  ayarlar(c) {},               // araca özel ayar penceresi (Fibonacci, hacim profili): çizime çift tık, çubuktaki dişli; araç düğmesine çift tıkta c yoktur
+  ayarCubukta: false,          // ayarlar(c) olsa da çubukta dişli çıkmaz (kutu: çift tık metni düzenler)
+  ciftTik(c, x, y, tutamak) {},   // çizime çift tık; true dönerse çizim değişti sayılır, ayarlar(c) açılmaz (polyline: kenara köşe ekler)
+  tutamakSil(c, tutamak) {},   // seçiliyken fare bir tutamağın üstündeyken Delete; true dönerse yalnızca o köşe silindi (polyline)
+  cubuk(c) {},                 // seçili çizim çubuğunu yönlendirir: { ad?, ek?, silYazi?, silIpucu?, anahtar? } (pozisyon: "bekleyen limit emir", "İptal et")
+  hazirStiller: [{ ad, stil }],   // çubukta tek tıkla uygulanan hazır seçenekler (kutunun yedi renk çifti)
   dogrula(c) {},               // depodan okunan çizim geçerli mi (verilmezse: nokta sayısı yeterli; noktaların sonlu olduğuna hep bakılır)
 });
 ```
@@ -147,11 +157,26 @@ cizim.turEkle("kutu", {
 Yalnızca `ciz` zorunludur. Kayıt `cizim.turler[ad]`'da durur (`kimlik: ad` eklenir); doğrudan yazılmaz.
 
 Çizim nesnesi: `{ id, tur, n: [{ t, p }, …], stil?, kilitli?, … }`. `t` zaman (saniye), `p` fiyat.
-Çizimler parite başına, zamana ve fiyata bağlı saklanır (`backtest-replay-cizimler`).
+Çizimler parite başına, zamana ve fiyata bağlı saklanır (`backtest-replay-cizimler`). Araç kendi alanlarını
+ekleyebilir; eski kayıtlarda bu alanlar yoktur, kod yokluğunu da karşılar:
+
+- **Polyline:** `kapali` (son köşe ilkine bağlı, içi boyalı).
+- **Hacim profili (`hacim-araligi`):** `n[0].t`, `n[1].t` seçilen iki mumun açılışı; `sure` sağdaki mumun süresi
+  (saniye). Aralık = [soldaki mumun açılışı, sağdaki mumun açılışı + `sure`]. `sure` saklandığı için zaman dilimi
+  değişince aralık aynı kalır. Yeni çizimde ilk `cizim` olayında yazılır.
+- **Pozisyon (`long`, `short`):** `n[0]` giriş (sol kenar), `n[1]` hedef, `n[2]` stop (ikisi sağ kenar). `durum`
+  (`"acik"` | `"kapali"`; bekleyen emir de `"acik"`tır), `bekliyor` (emir henüz dolmadı), `kilit` (işlem açıldı; giriş
+  taşınmaz), `emir` (`"piyasa"` | `"limit"` | `"kirilim"`), `ilkStop` (işlemin açıldığı andaki stop: 1R buradan; eski
+  kayıtta yoksa o anki stop), `emirFiyati` (boşlukla başka fiyattan dolduysa emrin fiyatı), `dolumT` (dolum mumu),
+  `girisMumu` (deftere yazılan tarih), kapanınca `cikis`, `cikisT`, `neden`, `islemId`, `ayniMumda`; ayrıca `zd`,
+  `stratejiId`, `not`. Kuralların kendisi `js/hesap/emir.js`'in başında yazılıdır; pozisyon aracı yalnızca çağırır
+  (`emirOlustur`, `emirSinirla`, `emirDegerlendir`, `emirElleKapat`, `emirKaydi`).
 
 Oluşturma ve sürükleme akışı (`js/cizim/fare.js`): araç seçiliyken grafiğe basınca `baslat` varsa o çağrılır; yoksa
 `nokta`'ya göre çizim oluşur (1: hemen eklenir; 2: `cizim.yapim = { c, basX, basY }`, sürükle-bırak ya da ikinci tık
-bitirir; `"cok"`: `cizim.yapim = { c, cok: true }`, her tık bir köşe, çift tık/Enter/Esc/ilk köşeye tık bitirir).
+bitirir; `"cok"`: `cizim.yapim = { c, cok: true }`, kıpırdamadan bırakılan her tık bir köşe, basılı sürükleme ve tekerlek
+grafiği kaydırır; çift tık/Enter/sağ tık/son köşeye tık bitirir, ilk köşeye tık kapatır, Backspace ve Ctrl+Z son köşeyi
+geri alır, Esc atar). Fare hareketi kare başına bir kez işlenir.
 İmleçteyken `isabetBul(x, y)` tutulan çizimi ve yeri bulur; sürükleme `cizim.surukle = { c, tutamak, bas, kopya, isaretci }`
 ile yürür: her adımda `surukleSonrasi(c)`, bırakınca `birakinca(c)` çağrılır ve çizim kaydedilir.
 
@@ -186,8 +211,16 @@ Stil alanlarının ortak adları: `renk`, `kalinlik` (piksel), `cizgi` (`"duz" |
 `ayar.stil[tur]` kendi stili (`c.stil`) olmayan mevcut çizimlere de uygulanır. Şablon adı büyük/küçük harfe
 bakmadan (Türkçe kurallarıyla) tektir; aynı adla kaydetmek üstüne yazar. Şablon ve stil hep kopyalanır.
 
-Fibonacci: ortak ayar `ayar.stil.fib`'tedir (`fibAyar()`); eski `ayar.fib` açılışta oraya taşınır. Mevcut ayar penceresi
-(`#fib-ayar`) bu ortak ayarı düzenler. Kendi `c.stil`'i olan bir Fibonacci kendi seviyeleriyle çizilir.
+Stil arayüzü (`js/cizim/stil.js`) `cubuk` olayını dinler ve türün `stilAlanlari` listesinden kontrolleri kurar. Alan
+tipleri: `renk`, `dolgu` (renk + opaklık; opaklık `saydamlik` adlı alana), `kalinlik`, `cizgi`, `anahtar` (aç/kapa ikon
+düğmesi; `ikon` verilir), `metin` (kısa yazı; `yerTutucu`). `kisisel: true` alan o çizime özeldir: şablona ve
+varsayılana girmez. `stilAlanlari` olmayan tür (Fibonacci, pozisyon) çubuğa kontrol koymaz; kendi arayüzünü kurar.
+
+Fibonacci: stil **çizim başınadır** (`c.stil`). Kullanıcının varsayılanı `ayar.stil.fib`'tedir (`fibAyar()`); eski
+`ayar.fib` açılışta oraya taşınır ve kendi stili olmayan eski çizimler onu izler (aynı görünür). Ayar penceresi
+`js/cizim/araclar/fib.js`'te, `pencere.ac(...)` bileşeniyle kurulur: dört sekme (Seviyeler, Stil, Etiketler,
+Seçenekler), altta Şablon menüsü (`sablonMenusu`) ve Hazır şablonlar. Çizim verilirse onun stilini, verilmezse
+varsayılanı düzenler; her değişiklik anında yazılır, "Tamam" yalnızca kapatır. Eski `<dialog id="fib-ayar">` kalktı.
 
 ### Gösterge eklemek (`gosterge.ekle`)
 
@@ -209,18 +242,97 @@ anahtarı ortak: gösterge bölümüne `gosterge.anahtar(kimlik, renk, ad)`'ın 
 işler. Her göstergenin her çağrısı ayrı korunur; hata göstergenin `kimlik`'i adına bildirilir. Eski `ayar.vwap` /
 `ayar.rvwap` açılışta `ayar.gosterge`'ye taşınır.
 
+Hacim profili göstergesi (`js/gosterge/hacim-profili.js`) iki ortak parça da verir; sabit aralık aracı bunları kullanır:
+`hpVeri.profil(t0, t1, secenek)` (bir zaman aralığının profili: kaynak dilimi seçer, **geleceği gizler**; kural tek
+yerdedir) ve `hpSatirlariCiz(ctx, profil, o)`. Göstergenin ayarı `ayar.hacimProfili`'nde (`satir`, `degerAlani`,
+`genislik`, `ayrim`).
+
+### Bilgi satırı (`js/bilgi-satiri.js`)
+
+Grafiğin sol üstündeki satır (`#bilgi-satiri`). Kütüphanenin artı imleci olayını (`grafik.subscribeCrosshairMove`)
+dinler; farenin x'inden `xtenDizi` ile mumu bulur, indeksi `durum.i`'de keser (açılmamış mum gösterilmez). Mum
+değişmediyse hiçbir şey yapmaz; değiştiyse yalnızca metni değişen alanı yazar. `kurulum` ve `mum` olaylarında da
+yazar. İşlem kartı ve seçili çizim çubuğu bu satırın altından başlar (`top-8`); fiyat ölçeğinin üst payı (%11) ikisine
+yer bırakır.
+
 ### Bileşenler (`js/bilesen/`)
 
 Renk seçici, pencere (modern ayar penceresi), şablon menüsü, küçük kontroller. Arayüzleri
 `js/bilesen/OKU.md` dosyasında. Sayfaya bağlılar; üst düzey adları (`pencere`, `acilirKutu`, `renkSecici`,
 `sablonMenusu`, `renkDugmesi`, `kaydirici`, `bl…`, `BL_…`) başka dosyada yeniden tanımlanmaz.
 
+## Adım adım: yeni çizim aracı
+
+Örnek: yatay çizgi (`js/cizim/araclar/yatay.js`, 33 satır; aracın tamamı budur).
+
+1. `js/cizim/araclar/<ad>.js` dosyasını aç. Üst düzey adlara aracın ön ekini ver (çakışmasın).
+2. Aracı kaydet. Yalnızca `ciz` zorunlu; tıklanabilsin diye `isabet` de gerekir:
+
+   ```js
+   cizim.turEkle("yatay", {
+     ad: "Yatay çizgi", ikon: '<path d="M2 10h16" stroke="currentColor" stroke-width="1.6"/>', tus: "Y", sira: 10,
+     nokta: 1,                                              // tek tıkla konur
+     varsayilanStil: { renk: "#2962ff", kalinlik: 1, cizgi: "duz" },
+     stilAlanlari: [{ alan: "renk", tip: "renk", ad: "Çizgi" }, { alan: "kalinlik", tip: "kalinlik" }, { alan: "cizgi", tip: "cizgi" }],
+     ciz(ctx, c, boyut, secili, stil) {
+       const y = yHesapla(c.n[0].p);                        // fiyat → piksel; ekranda değilse null
+       if (y == null) return;
+       cizgiUygula(ctx, stil, secili ? 1 : 0);
+       const yy = cizimKeskinY(y, ctx.lineWidth);           // piksele oturt
+       ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(boyut.width, yy); ctx.stroke();
+     },
+     isabet(c, x, y) { const yy = yHesapla(c.n[0].p); return yy != null && Math.abs(y - yy) <= YAKINLIK ? "govde" : null; },
+     eksen: (c) => ({ p: c.n[0].p, renk: cizimStili(c).renk }),   // fiyat eksenindeki etiket
+   });
+   modulHazir("yatay");
+   ```
+
+3. `replay.html`'de araçların sonuna satırı ekle: `<script src="js/cizim/araclar/<ad>.js" data-modul="<ad>"></script>`.
+   Düğme, kısayol, yardımdaki kısayol satırı ve seçili çizim çubuğu kayıttan kendiliğinden gelir.
+4. Zamanı piksele `xHesapla(t)`, fiyatı `yHesapla(p)` çevirir. Dizi indeksiyle çalış; grafik indeksine çevirme.
+5. Mum verisi okuyorsan (çapalı VWAP, hacim profili gibi) replay'de `durum.i`'den sonrasına bakma; testini yaz.
+6. Takımını yaz (`test/takimlar/<ad>.test.js`): fareyle oluşturma, taşıma, silme, yenilemede kalıcılık, zaman dilimi
+   değişince yer. Araç listesini sayan kontrolleri (`cizim`, `dayaniklilik` takımları) güncelle.
+
+İki noktalı araç için `nokta: 2` (örnek: `kutu.js`), köşe köşe için `nokta: "cok"` (`polyline.js`), kendi ayar
+penceresi için `ayarlar(c)` (`hacim-araligi.js`'teki `haAyarAc`: `pencere.ac` + `js/bilesen/` kontrolleri).
+
+## Adım adım: yeni gösterge
+
+Örnek: VWAP (`js/gosterge/vwap.js`).
+
+1. `js/gosterge/<ad>.js` dosyasını aç. Çizgi için kütüphaneye bir seri ekle:
+   `const vwapSerisi = grafik.addSeries(LWC.LineSeries, { color: "#2962ff", lineWidth: 2, title: "VWAP" });`
+2. Göstergeyi kaydet:
+
+   ```js
+   gosterge.ekle({
+     kimlik: "vwap", ad: "VWAP", sira: 10, varsayilanAcik: true,
+     kur: vwapKur,          // veri baştan kuruldu ya da açıldı/kapandı: hesapla, seriye pencerenin dilimini ver (kapalıysa setData([]))
+     pencere: vwapDilimi,   // grafiğe verilen dilim kaydı: durum.ofset … durum.bitis arasını yeniden ver
+     mum: vwapIlerle,       // replay'de yeni mum: yalnızca durum.i'deki mumu ekle (baştan hesaplama)
+     menu(kap) {            // Göstergeler menüsündeki bölüm
+       kap.innerHTML = gosterge.anahtar("vwap", "#2962ff", "VWAP");   // ortak aç/kapa anahtarı
+     },
+   });
+   modulHazir("vwap");
+   ```
+
+3. `replay.html`'de göstergelerin sonuna satırı ekle: `<script src="js/gosterge/<ad>.js" data-modul="<ad>"></script>`.
+4. Seriye yalnızca pencereyi ver (`durum.mumlar[durum.ofset … durum.bitis]`), bütün diziyi değil: hız buna bağlı.
+   `durum.bitis` hiçbir zaman `durum.i`'yi geçmez; hesap da `durum.i`'den sonrasına bakmamalı.
+5. Ayarını `ayar.<ad>` altında tut, `ayarKaydet()` ile yaz. Açık/kapalı durumu çekirdek tutar (`gosterge.acik(kimlik)`).
+6. Seri yerine tuvale çizen gösterge için örnek `hacim-profili.js` (kütüphanenin "primitive" katmanı).
+7. Takımını yaz: değerler bağımsız bir hesapla aynı, artımlı hesap = baştan hesap, replay'de sızıntı yok (gelecekteki
+   mumları değiştirince sonuç değişmiyor), yenilemede ayar kalıyor.
+
 ## Sözleşmenin ilk taslağından sapmalar (Tur 5, E1)
 
 - `secim` olayı yok; yerine `cizim` olayı var (her `yenidenCiz()`'de). Seçili çizim çubuğu neyin değiştiğine kendisi
   bakar: çubuk seçimle birlikte çizimin durumuna (açık/kapalı işlem, kilit) da bağlı.
 - Eklenen olaylar: `turler`, `cubuk`, `baslangicSecimi`. Eklenen tür alanları: `aracAdi`, `grup`, `secilince`,
-  `govdeSabit`, `tutamakImleci`. `cizgiUygula`'ya `ek` parametresi, yanına `cizimRgba` eklendi.
+  `govdeSabit`, `tutamakImleci`; sonraki aşamalarda `ciftTik`, `tutamakSil` (E2b), `hazirStiller`, `ayarCubukta` (E2a),
+  `cubuk(c)` (E2c). `cizgiUygula`'ya `ek` parametresi, yanına `cizimRgba` eklendi.
 - `durum` ve `ZD` `js/grafik.js`'te (pencere onlarla çalışır); replay'in işlevleri `js/replay.js`'te.
 - İlk veri `js/replay.js`'in sonunda değil, sayfa sonundaki betikte `baslat()` ile yüklenir.
 - Geçersiz çizimler silinmez, ayrı anahtara taşınır ve geçerli olunca geri alınır (yukarıda).
@@ -246,7 +358,9 @@ Kurallar:
 - `eski-depo` takımı önceki sürümlerin tarayıcı deposuyla sayfanın aynen açıldığını sınar; geçmeye devam etmelidir.
 
 Görünüşü ya da hızı değiştirmemesi gereken bir işten önce ve sonra: `test/olcum/gorunus.js` + `karsilastir.js`
-(27 sahnenin ekran görüntüsü, bayt bayt) ve `test/olcum/hiz.js`; kullanımları dosyaların başında.
+(28 sahnenin ekran görüntüsü, bayt bayt) ve `test/olcum/hiz.js`, `polyline-hiz.js`; kullanımları dosyaların başında.
+Görünüşü değiştiren bir işten sonra `test/olcum/bakis.js` (açık ve koyu temada sahneler) çalıştırılır ve görüntülere
+bakılır. Penceresiz tarayıcı bilgisayarın temasını izler; takım tema bekliyorsa başta `s.tema(false)` der.
 
 ## Tarayıcı deposundaki anahtarlar
 
@@ -257,7 +371,7 @@ eski kayıt açılışta yeni biçime çevrilir (`ayar.fib` → `ayar.stil.fib`,
 | --- | --- |
 | `backtest-defteri-v1` | stratejiler ve işlemler (defterle ortak) |
 | `backtest-replay-cizimler` | çizimler, parite başına |
-| `backtest-replay-ayar` | `gosterge` (açık/kapalı), `capa`, `rvwapPencere`, `stil` (tür başına; `stil.fib` ortak Fibonacci ayarı), `sablon`, `stratejiId`, `kartKucuk` |
+| `backtest-replay-ayar` | `gosterge` (açık/kapalı), `capa`, `rvwapPencere`, `hacimProfili`, `stil` (tür başına varsayılan; `stil.fib` Fibonacci varsayılanı), `sablon` (tür başına), `stratejiId`, `kartKucuk` |
 | `backtest-replay-konum` | parite, zaman dilimi, replay saati |
 | `backtest-replay-oturum` | oturum özeti |
 | `backtest-replay-cizimler-bozuk` | yalnızca gerekirse: depodan ayıklanan geçersiz çizimler (silinmesin diye) |
