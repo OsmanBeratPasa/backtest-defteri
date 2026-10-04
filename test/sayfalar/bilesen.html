@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bileşenler · deneme sayfası</title>
+  <!-- Bileşenleri (js/bilesen/) replay.html'den bağımsız, tek başına açar: elle bakmak ve test/takimlar/bilesen.test.js için.
+       Tailwind/DaisyUI yüklenmez: bileşenler yalnızca css/bilesen.css ve aşağıdaki CSS değişkenleriyle görünür. -->
+  <script>
+    (function () {
+      var m = window.matchMedia('(prefers-color-scheme: dark)');
+      function uygula() { document.documentElement.setAttribute('data-theme', m.matches ? 'dark' : 'light'); }
+      uygula();
+      m.addEventListener('change', uygula);
+    })();
+  </script>
+  <link rel="stylesheet" href="../../css/bilesen.css">
+  <style>
+    /* CSS değişkenleri: replay.html'dekilerin kopyası (aynı değerler). Orada değişirse burada da değiştir. */
+    :root, :root[data-theme="light"] {
+      --zemin: #ffffff; --panel: #ffffff; --cizgi: #e0e3eb; --yazi: #131722; --yazi2: #787b86;
+      --vurgu: #2962ff; --hover: #f0f3fa; --golge: 0 2px 10px rgba(19, 23, 34, .12);
+      --ipucu-zemin: #131722;
+      --color-success: #089981; --color-error: #f23645; --color-warning: #f57c00;
+    }
+    :root[data-theme="dark"] {
+      --zemin: #131722; --panel: #1e222d; --cizgi: #2a2e39; --yazi: #d1d4dc; --yazi2: #787b86;
+      --vurgu: #2962ff; --hover: #2a2e39; --golge: 0 4px 16px rgba(0, 0, 0, .45);
+      --ipucu-zemin: #363a45;
+      --color-warning: #ff9800;
+    }
+    html, body { background: var(--zemin); color: var(--yazi); }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, sans-serif; font-size: 13px; line-height: 1.4; }
+
+    /* Sayfanın kendi düzeni (bileşenlerin değil) */
+    .ust { display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 16px; border-bottom: 1px solid var(--cizgi); }
+    .ust h1 { margin: 0; font-size: 14px; font-weight: 600; }
+    .ust .yazi2 { flex: 1; }
+    .yazi2 { color: var(--yazi2); }
+    .izgara { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; max-width: 1100px; padding: 16px; }
+    .kart { padding: 14px 16px; border: 1px solid var(--cizgi); border-radius: 8px; background: var(--panel); }
+    .kart h2 { margin: 0 0 2px; font-size: 13px; font-weight: 600; }
+    .kart > p { margin: 0 0 10px; color: var(--yazi2); font-size: 12px; }
+    .satir { display: flex; align-items: center; gap: 10px; min-height: 36px; }
+    .satir .ad { flex: 0 0 96px; color: var(--yazi2); }
+    .satir .yer { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
+    code[data-cikti] { flex: none; max-width: 190px; overflow: hidden; color: var(--yazi2); font: 12px ui-monospace, "Cascadia Mono", Consolas, monospace; text-overflow: ellipsis; white-space: nowrap; }
+    code[data-cikti]:empty::before { content: "—"; }
+    .dugmeler { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+    /* Önizleme: kontrollerin değeri küçük bir çizime anında yansır (grafikteki çizimin yerine) */
+    #onizleme { display: block; width: 100%; height: 120px; margin-bottom: 8px; border: 1px solid var(--cizgi); border-radius: 6px;
+                background: var(--zemin); }
+    #kose-dugme { position: fixed; right: 8px; bottom: 8px; }
+    #toast { position: fixed; right: 12px; bottom: 52px; z-index: 50; display: flex; flex-direction: column; gap: 6px; }
+    #toast .alert { max-width: 24rem; padding: 8px 12px; border: 1px solid var(--cizgi); border-radius: 6px; background: var(--panel); box-shadow: var(--golge); }
+  </style>
+</head>
+<body>
+  <header class="ust">
+    <h1>Bileşenler</h1>
+    <span class="yazi2">deneme sayfası · js/bilesen/OKU.md</span>
+    <span id="tema-yeri"></span>
+  </header>
+
+  <main class="izgara">
+    <section class="kart">
+      <h2>Kontroller</h2>
+      <p>Her biri bir öğe döndürür; değer değişince geri çağırır. Sağda son değer.</p>
+      <svg id="onizleme" viewBox="0 0 320 120" preserveAspectRatio="none" aria-hidden="true">
+        <rect id="onizleme-kutu" x="40" y="24" width="240" height="72" rx="1"/>
+        <text id="onizleme-yazi" x="48" y="42" font-size="11">0.618</text>
+      </svg>
+      <div class="satir" id="k-renk"><span class="ad">Kenar rengi</span><span class="yer"></span><code data-cikti="k-renk"></code></div>
+      <div class="satir" id="k-dolgu"><span class="ad">Dolgu</span><span class="yer"></span><code data-cikti="k-dolgu"></code></div>
+      <div class="satir" id="k-kalinlik"><span class="ad">Kalınlık</span><span class="yer"></span><code data-cikti="k-kalinlik"></code></div>
+      <div class="satir" id="k-cizgi"><span class="ad">Çizgi tipi</span><span class="yer"></span><code data-cikti="k-cizgi"></code></div>
+      <div class="satir" id="k-liste"><span class="ad">Seçim listesi</span><span class="yer"></span><code data-cikti="k-liste"></code></div>
+      <div class="satir" id="k-onay"><span class="ad">Onay kutusu</span><span class="yer"></span><code data-cikti="k-onay"></code></div>
+      <div class="satir" id="k-sayi"><span class="ad">Sayı kutusu</span><span class="yer"></span><code data-cikti="k-sayi"></code></div>
+      <div class="satir" id="k-kaydirici"><span class="ad">Kaydırıcı</span><span class="yer"></span><code data-cikti="k-kaydirici"></code></div>
+      <div class="satir" id="k-ikon"><span class="ad">İkon düğme</span><span class="yer"></span><code data-cikti="k-ikon"></code></div>
+    </section>
+
+    <div style="display: grid; gap: 16px; align-content: start;">
+      <section class="kart">
+        <h2>Renk seçici</h2>
+        <p>Palet, son kullanılanlar, hex kutusu, tarayıcının renk seçicisi (+), isteğe bağlı opaklık.</p>
+        <div class="dugmeler" id="renk-dugmeler"></div>
+        <div class="satir"><span class="ad">Opaklıklı</span><code data-cikti="renk"></code></div>
+        <div class="satir"><span class="ad">Opaklıksız</span><code data-cikti="renkDuz"></code></div>
+      </section>
+
+      <section class="kart">
+        <h2>Pencere</h2>
+        <p>Başlığından sürüklenir, ekran dışına çıkmaz; Esc ve dışarı tık kapatır. Arkadaki sayfa görünür kalır.</p>
+        <div class="dugmeler" id="pencere-dugmeler"></div>
+        <div class="satir"><span class="ad">Son değişiklik</span><code data-cikti="pencere"></code></div>
+      </section>
+
+      <section class="kart">
+        <h2>Şablon menüsü</h2>
+        <p>Veri tutmaz; liste ve işler geri çağrılarla gelir (burada sayfanın belleğinde).</p>
+        <div class="dugmeler" id="sablon-dugmeler"></div>
+        <div class="satir"><span class="ad">Son iş</span><code data-cikti="sablon"></code></div>
+      </section>
+    </div>
+  </main>
+
+  <div id="toast"></div>
+
+  <script src="../../ortak.js"></script>
+  <script src="../../js/cekirdek.js"></script>
+  <!-- Bileşen dosyalarının sırası önemli değil; kontroller.js bilerek sonda (öbürleri onu yalnızca çağrı anında kullanır). -->
+  <script src="../../js/bilesen/renk-secici.js" data-modul="renk-secici"></script>
+  <script src="../../js/bilesen/pencere.js" data-modul="pencere"></script>
+  <script src="../../js/bilesen/sablon-menu.js" data-modul="sablon-menu"></script>
+  <script src="../../js/bilesen/kontroller.js" data-modul="kontroller"></script>
+  <script>
+    "use strict";
+    (function () {
+      // Testlerin ve meraklı gözün baktığı yer: geri çağrıların son değerleri (son), hepsi sırayla (gunluk),
+      // bileşenlerin içinden sayfaya sızan tuş ve fare basışları (sizan; boş kalmalı), şablonlar.
+      const deneme = window.deneme = { son: {}, gunluk: [], sizan: [], sablonlar: [], p: null, eksik: eksikModuller() };
+      function yaz(ad, ...deger) {
+        deneme.son[ad] = deger.length === 1 ? deger[0] : deger;
+        deneme.gunluk.push([ad, ...deger]);
+        const el = document.querySelector(`[data-cikti="${ad}"]`);
+        if (el) el.textContent = JSON.stringify(deneme.son[ad]);
+      }
+      // Sayfanın kısayolları document'ta dinler; bileşenlerin içindeki tuş ve basışlar buraya ulaşmamalı.
+      dinle(document, "keydown", (e) => deneme.sizan.push("tus:" + e.key), "deneme");
+      dinle(document, "mousedown", (e) => { if (e.target.closest(".bl-acilir, .bl-perde")) deneme.sizan.push("fare"); }, "deneme");
+
+      const yer = (kimlik) => document.querySelector(`#${kimlik} .yer`);
+
+      // ─── Kontroller ve önizleme ────────────────────────────────────────────
+      const stil = { renk: "#2962ff", kalinlik: 2, cizgi: "duz", dolgu: "#2962ff", dolguSaydamlik: 0.12, fiyat: true, seviye: 0.618 };
+      const DESEN = { duz: "", kesik: "8 5", nokta: "2 4" };
+      function onizle() {
+        const kutu = $("#onizleme-kutu"), yazi = $("#onizleme-yazi");
+        kutu.setAttribute("stroke", stil.renk);
+        kutu.setAttribute("stroke-width", stil.kalinlik);
+        kutu.setAttribute("stroke-dasharray", DESEN[stil.cizgi]);
+        kutu.setAttribute("fill", blRgba(stil.dolgu, stil.dolguSaydamlik));
+        yazi.setAttribute("fill", stil.renk);
+        yazi.textContent = stil.fiyat ? String(stil.seviye) : "";
+      }
+      const degis = (ad, alan) => (v) => { if (alan) stil[alan] = v; yaz(ad, v); onizle(); };
+
+      yer("k-renk").append(renkDugmesi({ renk: stil.renk, baslik: "Kenar rengi", degisince(r, s) { stil.renk = r; yaz("k-renk", r, s === undefined ? "yok" : s); onizle(); } }));
+      yer("k-dolgu").append(renkDugmesi({ renk: stil.dolgu, saydamlik: stil.dolguSaydamlik, baslik: "Dolgu",
+        degisince(r, s) { stil.dolgu = r; stil.dolguSaydamlik = s; yaz("k-dolgu", r, s); onizle(); } }));
+      yer("k-kalinlik").append(kalinlikSecici({ deger: stil.kalinlik, degisince: degis("k-kalinlik", "kalinlik") }));
+      yer("k-cizgi").append(cizgiTipiSecici({ deger: stil.cizgi, degisince: degis("k-cizgi", "cizgi") }));
+      yer("k-liste").append(secimListesi({ deger: "yok", baslik: "Uzat", degisince: degis("k-liste"),
+        secenekler: [{ deger: "yok", yazi: "Uzatma" }, { deger: "sag", yazi: "Sağa uzat" }, { deger: "iki", yazi: "İki yana uzat" }] }));
+      yer("k-onay").append(onayKutusu({ deger: stil.fiyat, yazi: "Fiyatları göster", degisince: degis("k-onay", "fiyat") }));
+      yer("k-sayi").append(sayiKutusu({ deger: stil.seviye, adim: 0.1, min: -5, max: 5, baslik: "Seviye", degisince: degis("k-sayi", "seviye") }));
+      yer("k-kaydirici").append(kaydirici({ deger: 40, min: 0, max: 100, baslik: "Kaydırıcı", degisince: degis("k-kaydirici") }));
+      let ikonSayaci = 0;
+      yer("k-ikon").append(ikonDugme({ ikon: BL_IKON.cop, baslik: "Sil", tikla: () => yaz("k-ikon", ++ikonSayaci) }));
+      onizle();
+
+      // ─── Renk seçici ───────────────────────────────────────────────────────
+      const renk = { renk: "#2962ff", saydamlik: 0.12, duz: "#f23645", kapanis: 0 };
+      function renkAc(capa, saydamli) {
+        renkSecici.ac(capa, saydamli
+          ? { renk: renk.renk, saydamlik: renk.saydamlik,
+              degisince(r, s) { renk.renk = r; renk.saydamlik = s; yaz("renk", r, s); },
+              kapaninca() { yaz("renkKapandi", ++renk.kapanis); } }
+          : { renk: renk.duz,
+              degisince(r, s) { renk.duz = r; yaz("renkDuz", r, s === undefined ? "yok" : s); },
+              kapaninca() { yaz("renkKapandi", ++renk.kapanis); } });
+      }
+      const dugme = (kimlik, secenek) => Object.assign(yaziDugme(secenek), { id: kimlik });
+      $("#renk-dugmeler").append(
+        dugme("renk-ac-saydam", { yazi: "Renk + opaklık", tikla: (e) => renkAc(e.currentTarget, true) }),
+        dugme("renk-ac", { yazi: "Yalnızca renk", tikla: (e) => renkAc(e.currentTarget, false) }));
+      // Ekranın sağ alt köşesinde: açılır kutu taşmamalı, yukarı ve sola açılmalı.
+      document.body.append(dugme("kose-dugme", { yazi: "Köşeden aç", tikla: (e) => renkAc(e.currentTarget, true) }));
+
+      // ─── Şablon menüsü ─────────────────────────────────────────────────────
+      function sablonAc(capa) {
+        sablonMenusu.ac(capa, {
+          sablonlar: () => deneme.sablonlar,
+          uygula(ad) { yaz("sablon", "uygula", ad); },
+          kaydet(ad) {
+            if (!deneme.sablonlar.some((s) => s.ad === ad)) deneme.sablonlar.push({ ad });
+            yaz("sablon", "kaydet", ad);
+          },
+          sil(ad) { deneme.sablonlar = deneme.sablonlar.filter((s) => s.ad !== ad); yaz("sablon", "sil", ad); },
+          varsayilanYap() { yaz("sablon", "varsayilanYap"); },
+          varsayilanaDon() { yaz("sablon", "varsayilanaDon"); },
+        });
+      }
+      $("#sablon-dugmeler").append(dugme("sablon-ac", { yazi: "Şablon", ok: true, tikla: (e) => sablonAc(e.currentTarget) }));
+
+      // ─── Pencere ───────────────────────────────────────────────────────────
+      // Fibonacci ayar penceresinin bir taslağı: seviyeler (aç/kapa, değer, renk) ve stil.
+      const SEVIYELER = [[0, "#787b86"], [0.236, "#f23645"], [0.382, "#ff9800"], [0.5, "#4caf50"], [0.618, "#089981"], [0.786, "#00bcd4"], [1, "#787b86"], [1.618, "#2962ff"]];
+      let pencereKapanis = 0;
+      function pencereAc(genislik) {
+        const pd = (ad) => (v, s) => yaz("pencere", ad, v, ...(s === undefined ? [] : [s]));
+        const satir = (...cocuklar) => blOge("div", "bl-satir", null, cocuklar);
+        const seviyeler = blOge("div", null, null, [
+          ...SEVIYELER.map(([d, r], k) => satir(
+            onayKutusu({ deger: k !== 7, baslik: "Göster", degisince: pd(`acik${k}`) }),
+            sayiKutusu({ deger: d, adim: 0.001, baslik: "Seviye", degisince: pd(`seviye${k}`) }),
+            renkDugmesi({ renk: r, baslik: "Seviye rengi", degisince: pd(`renk${k}`) }),
+            blOge("span", "bl-esnek"),
+            ikonDugme({ ikon: BL_IKON.kapat, baslik: "Seviyeyi sil", tikla: () => yaz("pencere", "sil", k) }))),
+          blOge("p", "bl-not", { yazi: "1 = ilk tıkladığın nokta, 0 = ikinci nokta." }),
+        ]);
+        const stilSekmesi = blOge("div", null, null, [
+          blOge("div", "bl-bolum", { yazi: "Çizgi" }),
+          satir(blOge("span", "bl-etiket", { yazi: "Eğilim çizgisi" }),
+            renkDugmesi({ renk: "#787b86", baslik: "Çizgi rengi", degisince: pd("cizgiRengi") }),
+            kalinlikSecici({ deger: 1, degisince: pd("kalinlik") }), cizgiTipiSecici({ deger: "kesik", degisince: pd("cizgi") })),
+          satir(blOge("span", "bl-etiket", { yazi: "Dolgu" }),
+            kaydirici({ deger: 12, baslik: "Dolgu opaklığı", degisince: pd("dolgu") })),
+          blOge("div", "bl-bolum", { yazi: "Görünüm" }),
+          satir(onayKutusu({ deger: true, yazi: "Fiyatları göster", degisince: pd("fiyat") })),
+          satir(onayKutusu({ deger: false, yazi: "Çizgileri sağa uzat", degisince: pd("uzat") })),
+          satir(onayKutusu({ deger: false, yazi: "Ters çevir", degisince: pd("ters") })),
+        ]);
+        const p = deneme.p = pencere.ac({
+          baslik: "Fibonacci", genislik,
+          sekmeler: [{ ad: "Seviyeler", icerik: seviyeler }, { ad: "Stil", icerik: stilSekmesi }],
+          altSol: dugme("pencere-sablon", { yazi: "Şablon", ok: true, tikla: (e) => sablonAc(e.currentTarget) }),
+          altSag: dugme("pencere-tamam", { yazi: "Tamam", birincil: true, tikla: () => p.kapat() }),
+          kapaninca() { yaz("pencereKapandi", ++pencereKapanis); },
+        });
+      }
+      $("#pencere-dugmeler").append(
+        dugme("pencere-ac", { yazi: "Fibonacci ayarları", tikla: () => pencereAc(420) }),
+        dugme("pencere-ac-yalin", { yazi: "Sekmesiz pencere", tikla: () => {
+          deneme.p = pencere.ac({ baslik: "Dikdörtgen", genislik: 320,
+            icerik: blOge("div", null, null, [
+              blOge("div", "bl-satir", null, [blOge("span", "bl-etiket", { yazi: "Kenar" }), renkDugmesi({ renk: "#9c27b0" }), kalinlikSecici({ deger: 1 }), cizgiTipiSecici({ deger: "duz" })]),
+              blOge("div", "bl-satir", null, [blOge("span", "bl-etiket", { yazi: "Dolgu" }), renkDugmesi({ renk: "#9c27b0", saydamlik: 0.12 })]),
+            ]),
+            kapaninca() { yaz("pencereKapandi", ++pencereKapanis); } });
+        } }));
+
+      // Tema: sayfa sistemin temasını izler; bu düğme elle bakarken çevirir.
+      $("#tema-yeri").append(dugme("tema-dugme", { yazi: "Açık / koyu", tikla() {
+        const kok = document.documentElement;
+        kok.setAttribute("data-theme", kok.getAttribute("data-theme") === "dark" ? "light" : "dark");
+      } }));
+    })();
+  </script>
+</body>
+</html>
