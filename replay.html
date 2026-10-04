@@ -127,34 +127,10 @@
   </div>
 </div>
 
-<!-- Göstergeler menüsü (gosterge.js). Ayarlar tarayıcıda saklanır. Açılır menüler düğmelerine CSS
+<!-- Göstergeler menüsü: içi gösterge kaydından üretilir (js/gosterge/cekirdek.js; her gösterge kendi bölümünü
+     kurar). Ayarlar tarayıcıda saklanır. Açılır menüler düğmelerine CSS
      "anchor" ile bağlı (DaisyUI'nin popover dropdown'ı); ekranın kenarına taşacaksa ters yöne açılır. -->
-<div id="gosterge-menu" popover class="dropdown panel mt-1 w-80 max-w-[calc(100vw-1rem)] p-3" style="position-anchor:--gosterge-menu; position-try-fallbacks:flip-inline">
-  <div class="flex items-center justify-between gap-2">
-    <label class="flex cursor-pointer items-center gap-2">
-      <input id="vwap-ac" type="checkbox" class="toggle toggle-sm toggle-primary">
-      <span class="inline-block h-0.5 w-3" style="background:#2962ff"></span><span class="font-medium">VWAP</span>
-    </label>
-    <div id="vwap-capa" class="join" title="VWAP'ın sıfırlandığı dönem (UTC)">
-      <input class="join-item btn btn-xs" type="radio" name="vwap-capa" value="gun" aria-label="Gün">
-      <input class="join-item btn btn-xs" type="radio" name="vwap-capa" value="hafta" aria-label="Hafta">
-      <input class="join-item btn btn-xs" type="radio" name="vwap-capa" value="ay" aria-label="Ay">
-    </div>
-  </div>
-  <div class="my-3 h-px bg-[var(--cizgi)]"></div>
-  <label class="flex cursor-pointer items-center gap-2">
-    <input id="rvwap-ac" type="checkbox" class="toggle toggle-sm toggle-primary">
-    <span class="inline-block h-0.5 w-3" style="background:#7e57c2"></span><span class="font-medium">Rolling VWAP</span>
-  </label>
-  <div id="rvwap-pencere" class="join mt-2 flex w-full" title="Geriye doğru bakılan zaman penceresi">
-    <input class="join-item btn btn-xs flex-1" type="radio" name="rvwap-pencere" value="oto" aria-label="Otomatik">
-    <input class="join-item btn btn-xs flex-1" type="radio" name="rvwap-pencere" value="1" aria-label="1 gün">
-    <input class="join-item btn btn-xs flex-1" type="radio" name="rvwap-pencere" value="3" aria-label="3 gün">
-    <input class="join-item btn btn-xs flex-1" type="radio" name="rvwap-pencere" value="7" aria-label="7 gün">
-    <input class="join-item btn btn-xs flex-1" type="radio" name="rvwap-pencere" value="30" aria-label="30 gün">
-  </div>
-  <p id="rvwap-bilgi" class="yazi2 mt-1.5 text-xs"></p>
-</div>
+<div id="gosterge-menu" popover class="dropdown panel mt-1 w-80 max-w-[calc(100vw-1rem)] p-3" style="position-anchor:--gosterge-menu; position-try-fallbacks:flip-inline"></div>
 
 <!-- Tarihe git: grafiği o güne kaydırır (replay.js). Kutudayken Enter da Git'e basar. -->
 <div id="tarih-menu" popover class="dropdown panel mt-1 w-64 max-w-[calc(100vw-1rem)] p-3" style="position-anchor:--tarih-menu; position-try-fallbacks:flip-inline">
@@ -220,7 +196,9 @@
 <script src="js/grafik.js" data-modul="grafik" data-cekirdek></script>
 <script src="js/replay.js" data-modul="replay" data-cekirdek></script>
 <script src="js/arayuz.js" data-modul="arayuz" data-cekirdek></script>
-<script src="gosterge.js"></script>
+<script src="js/gosterge/cekirdek.js" data-modul="gosterge"></script>
+<script src="js/gosterge/vwap.js" data-modul="vwap"></script>
+<script src="js/gosterge/rvwap.js" data-modul="rvwap"></script>
 <script src="cizim.js"></script>
 <script src="pozisyon.js"></script>
 <script>
