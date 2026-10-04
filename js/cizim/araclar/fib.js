@@ -157,7 +157,7 @@ cizim.turEkle("fib", {
       ctx.fillStyle = s.renk;
       ctx.textAlign = hiza;
       ctx.textBaseline = ortada ? "middle" : "bottom";
-      ctx.fillText(yazi, yaziX, ortada ? Math.round(s.y) + 0.5 : Math.floor(s.y - kalinlik / 2) - 2);
+      ctx.fillText(yazi, yaziX, ortada ? s.y : Math.floor(s.y - kalinlik / 2) - 2);
     }
     ctx.setLineDash([]);
   },
