@@ -2,14 +2,26 @@
 
 // Fibonacci düzeltme: 1. nokta = seviye 1, 2. nokta = seviye 0 (TradingView'deki yön).
 // Dipten tepeye çekilirse 0 tepede, 1 dipte olur; 0,618 "tepeden %61,8 geri çekilme" demek.
-// "Ters çevir" ayarı iki noktanın rolünü değiştirir.
+// 0'ın altındaki ve 1'in üstündeki seviyeler uzatmadır: 1,618 ilk noktanın, −0,618 ikinci noktanın ötesine düşer.
+// "Ters çevir" iki noktanın rolünü değiştirir.
 //
-// Stil (cizimStili(c)): { seviyeler: [{ d, renk, acik }, …], fiyat, dolgu, uzat, ters }. Türün varsayılanı
-// FIB_VARSAYILAN; kullanıcının ortak ayarı ayar.stil.fib'te durur ve kendi stili (c.stil) olmayan bütün
-// Fibonacci çizimlerine uygulanır. Aşağıdaki ayar penceresi şimdilik bu ortak ayarı düzenler.
+// Stil ÇİZİM BAŞINADIR (c.stil). cizimStili(c) üç katmanı birleştirir: FIB_VARSAYILAN (fabrika ayarı) →
+// ayar.stil.fib (kullanıcının varsayılanı: yeni çizimler böyle başlar; kendi stili olmayan eski çizimler de bunu
+// izler, yani önceki sürümün ortak ayarı aynen görünür) → c.stil. Ayar penceresi (aşağıda) seçili çizimin
+// stilini düzenler; ilk değişiklikte stilin tamamı c.stil'e yazılır, çizim ondan sonra varsayılanı izlemez.
+//
+// Stil alanları:
+//   seviyeler: [{ d, renk, acik }, …]   fiyat, dolgu, uzat, ters            (önceki sürümden; anlamları aynı)
+//   seviyeYazi, yuzde                   etikette seviye değeri / yüzde olarak (0.618 → 61.8%)
+//   etiketYan: "sol" | "sag"            etiketDikey: "ust" | "orta"         yaziBoyutu: "kucuk" | "orta" | "buyuk"
+//   kalinlik (1–4), cizgi ("duz" | "kesik" | "nokta")                       seviye çizgileri
+//   tekRenk, renk                       bütün seviyeler tek renkte
+//   dolguSaydamlik (0–1)                seviyeler arası dolgunun opaklığı
+//   trend, trendRenk                    iki nokta arasındaki kesikli çizgi
+//   solaUzat                            (uzat = sağa uzat)
 
-// Fibonacci varsayılanı: TradingView'in düzeltme seviyeleri ve renkleri, açık. Uzatma seviyeleri
-// (hedef için) hazır ama kapalı gelir.
+// Fabrika ayarı: TradingView'in düzeltme seviyeleri ve renkleri, açık. Uzatma seviyeleri (hedef için) hazır
+// ama kapalı gelir.
 const FIB_VARSAYILAN = {
   seviyeler: [
     { d: -0.618, renk: "#9c27b0", acik: false }, { d: -0.272, renk: "#e91e63", acik: false },
@@ -20,8 +32,25 @@ const FIB_VARSAYILAN = {
     { d: 1.272, renk: "#e91e63", acik: false }, { d: 1.618, renk: "#9c27b0", acik: false },
   ],
   fiyat: true, dolgu: true, uzat: false, ters: false,
+  seviyeYazi: true, yuzde: false, etiketYan: "sol", etiketDikey: "ust", yaziBoyutu: "orta",
+  kalinlik: 1, cizgi: "duz", tekRenk: false, renk: "#787b86",
+  dolguSaydamlik: 0.08, trend: true, trendRenk: "#787b86", solaUzat: false,
 };
-const FIB_CAPRAZ_RENK = "#787b86"; // iki nokta arasındaki kesikli çizgi
+const FIB_GRI = "#787b86";
+const FIB_YAZI_BOYUTU = { kucuk: 10, orta: 11, buyuk: 13 };
+
+// Hazır şablonlar (silinmez; ayar penceresindeki "Hazır" menüsü). Her biri stilin tamamını taşır: fabrika
+// ayarının seçenekleri + kendi seviyeleri.
+const fibHazirStil = (seviyeler, ek) => ({ ...FIB_VARSAYILAN, seviyeler: seviyeler.map(([d, renk, acik = true]) => ({ d, renk, acik })), ...ek });
+const FIB_HAZIR = [
+  { ad: "Klasik", aciklama: "0–1 arası düzeltme seviyeleri", stil: fibHazirStil(FIB_VARSAYILAN.seviyeler.map((s) => [s.d, s.renk, s.acik])) },
+  { ad: "Altın bölge", aciklama: "0,5 · 0,618 · 0,705 · 0,786 vurgulu",
+    stil: fibHazirStil([[0, FIB_GRI], [0.236, FIB_GRI, false], [0.382, FIB_GRI, false], [0.5, "#b0b3bc"], [0.618, "#f5a623"], [0.705, "#f5a623"],
+      [0.786, "#f5a623"], [1, FIB_GRI]], { dolguSaydamlik: 0.14 }) },
+  { ad: "Uzatmalar", aciklama: "1,272 · 1,618 · 2 · 2,618 hedefleri açık",
+    stil: fibHazirStil([[0, FIB_GRI], [0.236, "#f23645", false], [0.382, "#ff9800"], [0.5, "#4caf50"], [0.618, "#089981"], [0.786, "#2962ff", false],
+      [1, FIB_GRI], [1.272, "#e91e63"], [1.618, "#9c27b0"], [2, "#00bcd4"], [2.618, "#3f51b5"]]) },
+];
 
 // Eski sürüm ortak Fibonacci ayarını ayar.fib'te tutuyordu; açılışta yeni yerine (ayar.stil.fib) taşınır.
 // Kullanıcının seviyeleri ve renkleri kaybolmaz, çizimler aynı görünür.
@@ -31,19 +60,26 @@ if (ayar.fib && typeof ayar.fib === "object") {
   delete ayar.fib;
 }
 
-// Kullanıcının ortak Fibonacci ayarı (yoksa varsayılanın kopyasıyla başlar).
+// Kullanıcının varsayılan Fibonacci stili (ayar.stil.fib); yoksa fabrika ayarı. Döndürdüğü nesne değiştirilmez.
 function fibAyar() {
-  const stiller = ayarBolumu("stil");
-  if (!stiller.fib || typeof stiller.fib !== "object" || !Array.isArray(stiller.fib.seviyeler)) stiller.fib = structuredClone(FIB_VARSAYILAN);
-  return stiller.fib;
+  const s = stilNesnesi(stilNesnesi(ayar.stil)?.fib);
+  return s && Array.isArray(s.seviyeler) ? s : FIB_VARSAYILAN;
 }
-// Açık seviyeler, küçükten büyüğe: [[değer, renk], …]. a: stil (verilmezse ortak ayar).
+// Açık seviyeler, küçükten büyüğe: [[değer, renk], …]. a: stil (verilmezse kullanıcının varsayılanı).
 const fibSeviyeleri = (a = fibAyar()) => (Array.isArray(a.seviyeler) ? a.seviyeler : FIB_VARSAYILAN.seviyeler)
-  .filter((s) => s && s.acik && isFinite(s.d)).sort((x, y) => x.d - y.d).map((s) => [s.d, s.renk]);
+  .filter((s) => s && s.acik && s.d != null && isFinite(s.d)).sort((x, y) => x.d - y.d).map((s) => [Number(s.d), s.renk]);
 
-function fibFiyati(c, seviye, a = fibAyar()) {
+// Seviyenin fiyatı. a: stil (verilmezse çizimin kendi stili); yalnızca "ters" alanına bakılır.
+function fibFiyati(c, seviye, a = cizimStili(c)) {
   const [bir, sifir] = a.ters ? [c.n[1].p, c.n[0].p] : [c.n[0].p, c.n[1].p];
   return sifir + (bir - sifir) * seviye;
+}
+
+// Etiket yazısı: "0.618 (43250.00)", yalnızca biri ya da boş.
+function fibEtiket(seviye, fiyat, a) {
+  const s = a.seviyeYazi === false ? "" : a.yuzde ? `${Number((seviye * 100).toFixed(2))}%` : `${seviye}`;
+  const f = a.fiyat ? fiyatYaz(fiyat) : "";
+  return s && f ? `${s} (${f})` : s || f;
 }
 
 cizim.turEkle("fib", {
@@ -59,36 +95,75 @@ cizim.turEkle("fib", {
   ciz(ctx, c, boyut, secili, a) {
     const x1 = xHesapla(c.n[0].t), x2 = xHesapla(c.n[1].t);
     if (x1 == null || x2 == null) return;
-    const seviyeler = fibSeviyeleri(a);
-    const sol = Math.min(x1, x2), sag = a.uzat ? boyut.width : Math.max(x1, x2);
-    // Seviyeler arası hafif dolgu
-    for (let k = 0; a.dolgu && k < seviyeler.length - 1; k++) {
-      const ya = yHesapla(fibFiyati(c, seviyeler[k][0], a)), yb = yHesapla(fibFiyati(c, seviyeler[k + 1][0], a));
-      if (ya == null || yb == null) continue;
-      ctx.globalAlpha = 0.08;
-      ctx.fillStyle = seviyeler[k + 1][1];
-      ctx.fillRect(sol, ya, sag - sol, yb - ya);
+    const uzerinde = !secili && cizim.uzerinde === c.id;
+    const renkOf = (r) => (a.tekRenk ? a.renk : r) || FIB_GRI;
+    // Çizgiler piksel sınırına oturur: tek kalınlıkta yarım piksele, çift kalınlıkta tam piksele (bulanık olmasın).
+    const kalinlik = Math.max(1, Math.min(4, Math.round(Number(a.kalinlik) || 1))) + (secili ? 1 : 0);
+    const otur = (v) => (kalinlik % 2 ? Math.round(v - 0.5) + 0.5 : Math.round(v));
+    const sol = a.solaUzat ? 0 : Math.round(Math.min(x1, x2)), sag = a.uzat ? Math.round(boyut.width) : Math.round(Math.max(x1, x2));
+    const seviyeler = [];
+    for (const [d, renk] of fibSeviyeleri(a)) {
+      const fiyat = fibFiyati(c, d, a), y = yHesapla(fiyat);
+      if (y != null) seviyeler.push({ d, fiyat, y: otur(y), renk: renkOf(renk) });
+    }
+
+    // Seviyeler arası dolgu: bantlar aynı tam piksel sınırını paylaşır, üst üste binmez ve aralarında boşluk kalmaz.
+    const opaklik = Math.max(0, Math.min(1, Number(a.dolguSaydamlik ?? 0.08) || 0)) * (secili || uzerinde ? 1.5 : 1);
+    if (a.dolgu && opaklik > 0 && sag > sol) {
+      for (let k = 0; k < seviyeler.length - 1; k++) {
+        const ya = Math.round(seviyeler[k].y), yb = Math.round(seviyeler[k + 1].y);
+        ctx.fillStyle = cizimRgba(seviyeler[k + 1].renk, Math.min(1, opaklik));
+        ctx.fillRect(sol, Math.min(ya, yb), sag - sol, Math.abs(yb - ya));
+      }
+    }
+    // Trend çizgisi: iki nokta arasındaki hareket (kesikli).
+    const y1 = yHesapla(c.n[0].p), y2 = yHesapla(c.n[1].p);
+    if (a.trend !== false && y1 != null && y2 != null) {
+      ctx.setLineDash([4, 4]); ctx.strokeStyle = a.trendRenk || FIB_GRI; ctx.lineWidth = 1;
+      ctx.globalAlpha = secili || uzerinde ? 1 : 0.75;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
       ctx.globalAlpha = 1;
     }
-    // Çapraz kesikli çizgi: iki nokta arasındaki hareket
-    const y1 = yHesapla(c.n[0].p), y2 = yHesapla(c.n[1].p);
-    if (y1 != null && y2 != null) {
-      ctx.setLineDash([4, 4]); ctx.strokeStyle = FIB_CAPRAZ_RENK; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]);
+
+    // Seviye çizgileri ve etiketleri. Etiket çizginin üstünde durur ("ust") ya da çizgiyle aynı hizada, çizginin
+    // ucunun dışında ("orta"); çizgi o kenara uzatılmışsa etiket kenara yaslanır ve çizgi etiketin bittiği yerde
+    // başlar: yazı hiçbir durumda çizginin üstüne binmez. Birbirine çok yakın seviyelerde üst üste gelecek
+    // etiket yazılmaz (çizgisi çizilir).
+    const yaziPx = FIB_YAZI_BOYUTU[a.yaziBoyutu] || FIB_YAZI_BOYUTU.orta;
+    const sagda = a.etiketYan === "sag", ortada = a.etiketDikey === "orta";
+    const BOSLUK = 6;
+    ctx.font = `${yaziPx}px -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif`;
+    let sonEtiketY = null;
+    for (const s of seviyeler) {
+      let yazi = fibEtiket(s.d, s.fiyat, a);
+      if (yazi && sonEtiketY != null && Math.abs(s.y - sonEtiketY) < yaziPx + 3) yazi = "";
+      let bas = sol, son = sag, yaziX = 0, hiza = "left";
+      if (yazi && ortada) {
+        const w = Math.ceil(ctx.measureText(yazi).width);
+        const disariSigar = sagda ? !a.uzat && sag + BOSLUK + w <= boyut.width : !a.solaUzat && sol - BOSLUK - w >= 0;
+        if (disariSigar || sag - sol < w + 4 * BOSLUK) {
+          [yaziX, hiza] = sagda ? [sag + BOSLUK, "left"] : [sol - BOSLUK, "right"];
+        } else if (sagda) { yaziX = sag - BOSLUK; hiza = "right"; son = sag - w - 2 * BOSLUK; }
+        else { yaziX = sol + BOSLUK; bas = sol + w + 2 * BOSLUK; }
+      } else if (yazi) {
+        [yaziX, hiza] = sagda ? [sag - 4, "right"] : [sol + 4, "left"];
+      }
+      if (son > bas) {
+        cizgiUygula(ctx, { renk: s.renk, kalinlik, cizgi: a.cizgi });
+        ctx.beginPath(); ctx.moveTo(bas, s.y); ctx.lineTo(son, s.y); ctx.stroke();
+      }
+      if (!yazi) continue;
+      sonEtiketY = s.y;
+      ctx.fillStyle = s.renk;
+      ctx.textAlign = hiza;
+      ctx.textBaseline = ortada ? "middle" : "bottom";
+      ctx.fillText(yazi, yaziX, ortada ? Math.round(s.y) + 0.5 : Math.floor(s.y - kalinlik / 2) - 2);
     }
-    ctx.font = "11px system-ui, sans-serif";
-    ctx.textBaseline = "bottom";
-    for (const [seviye, renk] of seviyeler) {
-      const fiyat = fibFiyati(c, seviye, a);
-      const y = yHesapla(fiyat);
-      if (y == null) continue;
-      ctx.strokeStyle = renk; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(sol, y); ctx.lineTo(sag, y); ctx.stroke();
-      ctx.fillStyle = renk;
-      ctx.fillText(a.fiyat ? `${seviye} (${fiyatYaz(fiyat)})` : `${seviye}`, sol + 4, y - 2);
-    }
+    ctx.setLineDash([]);
   },
-  ayarlar: () => fibAyarAc(),
+  // Çizime çift tık ve seçili çizim çubuğundaki ayar düğmesi: o çizimin stili. Araç düğmesine çift tık (c yok):
+  // seçili bir Fibonacci varsa onun, yoksa varsayılan stil.
+  ayarlar: (c) => fibAyarAc(c),
   // Seviyelerin kapladığı alanın tamamı tıklanabilir; yalnızca ince çizgilere denk getirmek zordu.
   isabet(c, x, y) {
     const a = cizimStili(c);
@@ -101,69 +176,255 @@ cizim.turEkle("fib", {
   },
 });
 
-// ─── Fibonacci ayar penceresi ────────────────────────────────────────────────
-// Ortak ayarı (ayar.stil.fib) düzenler. Her değişiklik anında uygulanır ve kaydedilir; ayrı bir "Kaydet"
-// düğmesi yok.
-function fibAyarAc() {
-  fibSatirlari();
-  const a = fibAyar();
-  const secenek = (ad, yazi) => `<label class="flex cursor-pointer items-center gap-2">
-      <input type="checkbox" class="checkbox checkbox-xs" data-fib-secenek="${ad}" ${a[ad] ? "checked" : ""}> ${yazi}</label>`;
-  $("#fib-secenekler").innerHTML = secenek("fiyat", "Fiyatları göster") + secenek("dolgu", "Dolgu") +
-    secenek("uzat", "Çizgileri sağa uzat") + secenek("ters", "Ters çevir");
-  $("#fib-ayar").showModal();
+// ─── Ayar penceresi ──────────────────────────────────────────────────────────
+// Bileşenlerle kurulur (js/bilesen/: pencere, onayKutusu, sayiKutusu, renkDugmesi, …). Seçili Fibonacci'nin kendi
+// stilini düzenler; çizim verilmediyse kullanıcının varsayılan stilini (ayar.stil.fib). Her değişiklik anında
+// uygulanır ve kaydedilir; arkadaki grafik görünür kalır. Ayrı bir "Kaydet" yok, "Tamam" yalnızca kapatır.
+let fibAcikPencere = null;      // açıkken: { p, c }
+
+// Depodan gelen stili pencerenin düzenleyeceği hâle getirir: bütün alanlar dolu, seviyeler sayı ve sıralı.
+function fibDuzenlenecekStil(ham) {
+  const s = { ...stilKopya(FIB_VARSAYILAN), ...stilKopya(ham) };
+  s.seviyeler = (Array.isArray(s.seviyeler) ? s.seviyeler : stilKopya(FIB_VARSAYILAN).seviyeler)
+    .filter((x) => x && x.d != null && isFinite(x.d))
+    .map((x) => ({ d: Number(x.d), renk: blHex(x.renk) || FIB_GRI, acik: !!x.acik }))
+    .sort((x, y) => x.d - y.d);
+  return s;
 }
 
-function fibSatirlari() {
-  $("#fib-satirlar").innerHTML = fibAyar().seviyeler.map((s, k) => `
-    <div class="grid grid-cols-[1.5rem_1fr_2.5rem_1.75rem] items-center gap-2 rounded-field px-1 hover:bg-base-200" data-fib-satir="${k}">
-      <input type="checkbox" class="checkbox checkbox-xs" data-fib="acik" ${s.acik ? "checked" : ""} title="Göster / gizle">
-      <input type="text" inputmode="decimal" class="input input-xs w-full tabular-nums" data-fib="d" value="${s.d}">
-      <input type="color" class="h-6 w-10 cursor-pointer rounded border-0 bg-transparent p-0" data-fib="renk" value="${s.renk}">
-      <button type="button" class="btn btn-ghost btn-xs btn-square text-base-content/50" data-fib="sil" title="Seviyeyi sil">✕</button>
-    </div>`).join("");
-}
-
-function fibDegisti() { ayarKaydet(); yenidenCiz(); }
-
-dinle("#fib-satirlar", "input", (e) => {
-  const satir = e.target.closest("[data-fib-satir]"), alan = e.target.dataset.fib;
-  if (!satir || !alan) return;
-  const s = fibAyar().seviyeler[Number(satir.dataset.fibSatir)];
-  if (alan === "acik") s.acik = e.target.checked;
-  else if (alan === "renk") s.renk = e.target.value;
-  else if (alan === "d") {
-    // Virgül de nokta da olur: 0,618 ya da 0.618
-    const v = Number(e.target.value.trim().replace(",", "."));
-    e.target.classList.toggle("input-error", !isFinite(v) || e.target.value.trim() === "");
-    if (!isFinite(v) || e.target.value.trim() === "") return;
-    s.d = v;
+// Kendi stili olmayan Fibonacci'ler varsayılanı izler. Varsayılan bir çizimin penceresinden değiştirilirken
+// ("Varsayılan yap") onlar olduğu gibi kalsın diye o anki görünüşleri kendi stilleri olarak yazılır.
+function fibStilleriSabitle() {
+  let degisti = false;
+  for (const liste of Object.values(cizim.depo)) {
+    if (!Array.isArray(liste)) continue;
+    for (const x of liste) {
+      if (x && x.tur === "fib" && !stilNesnesi(x.stil)) { x.stil = stilKopya(cizimStili(x)); degisti = true; }
+    }
   }
-  fibDegisti();
-}, "fib");
-dinle("#fib-satirlar", "click", (e) => {
-  if (e.target.closest("[data-fib]")?.dataset.fib !== "sil") return;
-  fibAyar().seviyeler.splice(Number(e.target.closest("[data-fib-satir]").dataset.fibSatir), 1);
-  fibSatirlari();
-  fibDegisti();
-}, "fib");
-dinle("#fib-ekle", "click", () => {
-  fibAyar().seviyeler.push({ d: 0.705, renk: "#00bcd4", acik: true });
-  fibSatirlari();
-  fibDegisti();
-  const son = $("#fib-satirlar").lastElementChild.querySelector("[data-fib=d]");
-  son.focus(); son.select();
-}, "fib");
-dinle("#fib-sifirla", "click", () => {
-  ayarBolumu("stil").fib = structuredClone(FIB_VARSAYILAN);
-  fibAyarAc();
-  fibDegisti();
-}, "fib");
-dinle("#fib-secenekler", "change", (e) => {
-  const ad = e.target.dataset.fibSecenek;
-  if (!ad) return;
-  fibAyar()[ad] = e.target.checked;
-  fibDegisti();
-}, "fib");
+  if (degisti) cizimKaydet();
+}
+
+// Yeni seviye için değer: listede olmayan ilk yaygın seviye.
+const FIB_EK_SEVIYELER = [0.705, 0.886, 1.272, 1.414, 1.618, 2, 2.618, 3.618, 4.236, -0.272, -0.618, 0.236, 0.382, 0.5, 0.618, 0.786];
+const FIB_EK_RENKLER = ["#00bcd4", "#3f51b5", "#e91e63", "#9c27b0", "#ff9800", "#4caf50", "#2962ff", "#f23645"];
+
+function fibAyarAc(istenen) {
+  if (typeof pencere !== "object" || typeof onayKutusu !== "function") { bildir("Ayar penceresi açılamadı: bileşenler yüklenmemiş.", "warning"); return; }
+  const secili = seciliCizim();
+  const c = istenen?.tur === "fib" ? istenen : secili?.tur === "fib" ? secili : null;
+  let stil = fibDuzenlenecekStil(c ? cizimStili(c) : fibAyar());
+
+  // Düzenlenen stilin tamamını yazar: çizime (c.stil) ya da varsayılana (ayar.stil.fib).
+  const uygula = () => (c ? stilYaz(c, stil) : varsayilanStilYaz("fib", stil));
+  const degistir = (alan, deger) => { stil[alan] = deger; uygula(); };
+  const isaretle = (el, ad) => { el.dataset.fib = ad; return el; };
+  const satir = (...ogeler) => blOge("div", "bl-satir", null, ogeler);
+  const onay = (alan, yazi, sonra) => isaretle(onayKutusu({ deger: stil[alan] !== false && !!stil[alan], yazi,
+    degisince: (v) => { degistir(alan, v); if (sonra) sonra(v); } }), alan);
+  const solukYap = (el, soluk) => { el.classList.toggle("fib-soluk", !!soluk); return el; };
+
+  // ── Seviyeler ──────────────────────────────────────────────────────────────
+  const svListe = blOge("div", "fib-sv-liste");
+  const svSayi = blOge("span", "fib-sv-sayi");
+  const tumu = isaretle(onayKutusu({ yazi: "Tüm seviyeler", degisince: (v) => {
+    for (const s of stil.seviyeler) s.acik = v;
+    uygula(); satirlariYaz();
+  } }), "tumu");
+  const tumuGirdi = tumu.querySelector("input");
+  let satirlar = [];      // { s, el, acik, sayi, renk, fiyat }
+
+  // Başlıktaki sayaç ve "tümü" kutusu, satırlardaki fiyatlar: her değişiklikten sonra.
+  function ozetYaz() {
+    const acik = stil.seviyeler.filter((s) => s.acik).length, n = stil.seviyeler.length;
+    svSayi.textContent = n ? `${acik} / ${n} açık` : "";
+    tumu.degerYaz(n > 0 && acik === n);
+    if (tumuGirdi) tumuGirdi.indeterminate = acik > 0 && acik < n;
+    svListe.classList.toggle("fib-tek-renk", !!stil.tekRenk);
+    for (const r of satirlar) {
+      r.el.classList.toggle("fib-kapali", !r.s.acik);
+      r.fiyat.textContent = c ? fiyatYaz(fibFiyati(c, r.s.d, stil)) : "";
+    }
+  }
+  function satirKur(s) {
+    const r = { s };
+    r.acik = isaretle(onayKutusu({ deger: s.acik, baslik: "Göster / gizle", degisince: (v) => { s.acik = v; uygula(); ozetYaz(); } }), "acik");
+    r.sayi = isaretle(sayiKutusu({ deger: s.d, adim: 0.1, min: -100, max: 100, genislik: 92, baslik: "Seviye değeri",
+      degisince: (v) => { s.d = v; uygula(); ozetYaz(); } }), "d");
+    r.renk = isaretle(renkDugmesi({ renk: s.renk, baslik: "Seviye rengi", degisince: (renk) => { s.renk = renk; uygula(); } }), "renk");
+    r.fiyat = blOge("span", "fib-sv-fiyat");
+    const sil = isaretle(ikonDugme({ ikon: BL_IKON.cop, baslik: "Seviyeyi sil", sinif: "fib-sv-sil", tikla: () => {
+      stil.seviyeler = stil.seviyeler.filter((x) => x !== s);
+      uygula(); satirlariYaz();
+    } }), "sil");
+    r.el = blOge("div", "fib-sv-satir", { "data-fib-satir": "" }, [r.acik, r.sayi, r.renk, r.fiyat, sil]);
+    // Sıralama yazarken değil, değer kutusundan çıkınca: satır yazanın elinin altından kaymasın.
+    dinle(r.sayi.girdi, "blur", siralaIste, "fib");
+    return r;
+  }
+  function satirlariYaz() {
+    satirlar = stil.seviyeler.map(satirKur);
+    svListe.replaceChildren(...(satirlar.length ? satirlar.map((r) => r.el) : [blOge("div", "bl-not fib-sv-bos", { yazi: "Seviye yok. Aşağıdan ekleyebilirsin." })]));
+    ozetYaz();
+  }
+  // Seviyeleri değere göre sıralar (model ve satırlar). Sıra değiştiyse kaydeder.
+  function sirala() {
+    if (!fibAcikPencere || fibAcikPencere.p !== p) return;
+    const sirali = [...stil.seviyeler].sort((x, y) => x.d - y.d);
+    if (sirali.every((s, k) => s === stil.seviyeler[k])) return;
+    stil.seviyeler = sirali;
+    const odak = document.activeElement;
+    satirlar.sort((x, y) => sirali.indexOf(x.s) - sirali.indexOf(y.s));
+    svListe.append(...satirlar.map((r) => r.el));
+    // Taşınan öğe odağını yitirir; odak (Tab ile geçilen sonraki kutu) geri verilir.
+    if (odak && odak !== document.activeElement && svListe.contains(odak)) odak.focus({ preventScroll: true });
+    uygula();
+  }
+  // Odak bir tıkla değiştiyse sıralama tık bitince yapılır: basış ile bırakış arasında satırlar yer değiştirirse
+  // tık başka satıra düşerdi.
+  let fareBasili = false, siralamaBekliyor = false;
+  function siralaIste() {
+    if (fareBasili) siralamaBekliyor = true; else sirala();
+  }
+  function seviyeEkle() {
+    const mevcut = new Set(stil.seviyeler.map((s) => s.d));
+    const d = FIB_EK_SEVIYELER.find((x) => !mevcut.has(x)) ?? Number((Math.max(1, ...mevcut) + 0.5).toFixed(3));
+    const s = { d, renk: FIB_EK_RENKLER[stil.seviyeler.length % FIB_EK_RENKLER.length], acik: true };
+    stil.seviyeler.push(s);
+    uygula(); satirlariYaz();
+    // Yeni satır sonda durur (kutusundan çıkınca yerine gider); değeri hemen yazılabilsin.
+    const r = satirlar.find((x) => x.s === s);
+    r.el.scrollIntoView({ block: "nearest" });
+    r.sayi.girdi.focus(); r.sayi.girdi.select();
+  }
+  const sekmeSeviyeler = blOge("div", "fib-sekme", null, [
+    blOge("div", "fib-sv-bas", null, [tumu, blOge("span", "bl-esnek"), svSayi]),
+    svListe,
+    blOge("div", "fib-sv-alt", null, [isaretle(yaziDugme({ yazi: "Seviye ekle", ikon: BL_IKON.arti, tikla: seviyeEkle }), "ekle")]),
+  ]);
+
+  // ── Stil / Etiketler / Seçenekler ──────────────────────────────────────────
+  // Şablon uygulanınca ya da varsayılana dönülünce baştan kurulur (doldur).
+  const sekmeStil = blOge("div", "fib-sekme"), sekmeEtiket = blOge("div", "fib-sekme"), sekmeSecenek = blOge("div", "fib-sekme");
+  function digerSekmeleriYaz() {
+    const secim = (alan, baslik, secenekler) => isaretle(secimListesi({ deger: stil[alan], baslik, secenekler, degisince: (v) => degistir(alan, v) }), alan);
+    // Stil
+    const tekRenkDugme = solukYap(isaretle(renkDugmesi({ renk: blHex(stil.renk) || FIB_GRI, baslik: "Seviyelerin rengi", degisince: (r) => degistir("renk", r) }), "renk"), !stil.tekRenk);
+    const yuzdeYaz = () => `%${Math.round((Number(stil.dolguSaydamlik) || 0) * 100)}`;
+    const opaklikYazi = blOge("span", "fib-yuzde", { yazi: yuzdeYaz() });
+    const opaklik = isaretle(kaydirici({ deger: Math.round((Number(stil.dolguSaydamlik) || 0) * 100), min: 0, max: 50, baslik: "Dolgu opaklığı",
+      degisince: (v) => { degistir("dolguSaydamlik", v / 100); opaklikYazi.textContent = yuzdeYaz(); } }), "dolguSaydamlik");
+    const opaklikKap = solukYap(blOge("span", "fib-opaklik", null, [opaklik, opaklikYazi]), !stil.dolgu);
+    const trendDugme = solukYap(isaretle(renkDugmesi({ renk: blHex(stil.trendRenk) || FIB_GRI, baslik: "Trend çizgisinin rengi", degisince: (r) => degistir("trendRenk", r) }), "trendRenk"), stil.trend === false);
+    sekmeStil.replaceChildren(
+      satir(blOge("span", "bl-etiket", { yazi: "Seviye çizgileri" }),
+        isaretle(kalinlikSecici({ deger: Math.max(1, Math.min(4, Math.round(Number(stil.kalinlik) || 1))), degisince: (v) => degistir("kalinlik", v) }), "kalinlik"),
+        isaretle(cizgiTipiSecici({ deger: ["duz", "kesik", "nokta"].includes(stil.cizgi) ? stil.cizgi : "duz", degisince: (v) => degistir("cizgi", v) }), "cizgi")),
+      satir(onay("tekRenk", "Tek renk kullan", (v) => { solukYap(tekRenkDugme, !v); ozetYaz(); }), blOge("span", "bl-esnek"), tekRenkDugme),
+      blOge("div", "bl-ayrac"),
+      satir(onay("dolgu", "Dolgu", (v) => solukYap(opaklikKap, !v)), blOge("span", "bl-esnek"), opaklikKap),
+      satir(onay("trend", "Trend çizgisi", (v) => solukYap(trendDugme, !v)), blOge("span", "bl-esnek"), trendDugme),
+    );
+    // Etiketler
+    const yuzde = solukYap(onay("yuzde", "Yüzde olarak göster"), stil.seviyeYazi === false);
+    sekmeEtiket.replaceChildren(
+      satir(onay("seviyeYazi", "Seviye değeri", (v) => solukYap(yuzde, !v))),
+      blOge("div", "bl-satir fib-girinti", null, [yuzde]),
+      satir(onay("fiyat", "Fiyat")),
+      blOge("div", "bl-ayrac"),
+      satir(blOge("span", "bl-etiket", { yazi: "Konum" }),
+        secim("etiketYan", "Yatay konum", [{ deger: "sol", yazi: "Sol" }, { deger: "sag", yazi: "Sağ" }]),
+        secim("etiketDikey", "Dikey konum", [{ deger: "ust", yazi: "Çizginin üstü" }, { deger: "orta", yazi: "Çizginin ortası" }])),
+      satir(blOge("span", "bl-etiket", { yazi: "Yazı boyutu" }),
+        secim("yaziBoyutu", "Yazı boyutu", [{ deger: "kucuk", yazi: "Küçük" }, { deger: "orta", yazi: "Orta" }, { deger: "buyuk", yazi: "Büyük" }])),
+    );
+    // Seçenekler
+    sekmeSecenek.replaceChildren(
+      satir(onay("uzat", "Çizgileri sağa uzat")),
+      satir(onay("solaUzat", "Çizgileri sola uzat")),
+      blOge("div", "bl-ayrac"),
+      satir(onay("ters", "Ters çevir", ozetYaz)),
+      blOge("div", "bl-not fib-girinti", { yazi: "0 ve 1 seviyeleri yer değiştirir: 0 ilk noktaya, 1 ikinci noktaya geçer." }),
+    );
+  }
+  // Seçim listesinin değeri bilinmeyen bir şeyse (eski ya da bozuk kayıt) varsayılanı gösterilsin.
+  for (const [alan, gecerli] of [["etiketYan", ["sol", "sag"]], ["etiketDikey", ["ust", "orta"]], ["yaziBoyutu", ["kucuk", "orta", "buyuk"]]]) {
+    if (!gecerli.includes(stil[alan])) stil[alan] = FIB_VARSAYILAN[alan];
+  }
+  function doldur() { satirlariYaz(); digerSekmeleriYaz(); }
+
+  // ── Alt çubuk: şablonlar ───────────────────────────────────────────────────
+  // Bütün stili değiştirir (şablon, hazır şablon, fabrika ayarı) ve pencereyi yeni stille yeniden yazar.
+  function stiliDegistir(yeni) {
+    stil = fibDuzenlenecekStil(yeni);
+    if (c) { c.stil = stilKopya(stil); cizimKaydet(); yenidenCiz(); } else varsayilanStilYaz("fib", stil);
+    doldur();
+  }
+  const sablonDugme = isaretle(yaziDugme({ yazi: "Şablon", ok: true, baslik: "Şablonlar: kaydet, uygula, varsayılan yap", tikla: () => sablonMenusu.ac(sablonDugme, {
+    yon: "ust",
+    sablonlar: () => sablonlar("fib"),
+    uygula(ad) {
+      const s = sablonlar("fib").find((x) => sablonAdiAyni(x.ad, ad));
+      if (s) stiliDegistir(s.stil);
+    },
+    kaydet(ad) { if (sablonKaydet("fib", ad, stil)) bildir(`“${ad}” şablonu kaydedildi.`); },
+    sil(ad) { sablonSil("fib", ad); },
+    // Varsayılanı düzenlerken "Varsayılan yap" anlamsız: zaten o düzenleniyor.
+    varsayilanYap: c ? () => {
+      fibStilleriSabitle();
+      varsayilanStilYaz("fib", stil);
+      bildir("Yeni Fibonacci çizimleri bu stille başlayacak.");
+    } : undefined,
+    varsayilanaDon() { stiliDegistir(FIB_VARSAYILAN); },
+  }) }), "sablon");
+  const hazirDugme = isaretle(yaziDugme({ yazi: "Hazır", ok: true, baslik: "Hazır şablonlar", tikla: () => {
+    const kok = blOge("div", "bl-menu fib-hazir", null, [blOge("div", "bl-menu-baslik", { yazi: "Hazır şablonlar" })]);
+    for (const h of FIB_HAZIR) {
+      const oge = blOge("button", "bl-menu-oge", { type: "button", "data-ad": h.ad }, [
+        blOge("span", "fib-hazir-ornek", null, h.stil.seviyeler.filter((s) => s.acik).slice(0, 8).map((s) => {
+          const cizgi = blOge("i");
+          cizgi.style.background = s.renk;
+          return cizgi;
+        })),
+        blOge("span", "bl-menu-metin", null, [blOge("span", "bl-menu-yazi", { yazi: h.ad }), blOge("span", "bl-menu-aciklama", { yazi: h.aciklama })]),
+      ]);
+      dinle(oge, "click", () => { acilirKutu.kapat(); stiliDegistir(h.stil); }, "fib");
+      kok.append(oge);
+    }
+    hazirDugme.setAttribute("aria-expanded", String(acilirKutu.ac(hazirDugme, kok, { sinif: "bl-acilir-menu", etiket: "Hazır şablonlar", yon: "ust",
+      kapaninca: () => hazirDugme.setAttribute("aria-expanded", "false") })));
+  } }), "hazir");
+
+  doldur();
+  const p = pencere.ac({
+    baslik: c ? "Fibonacci" : "Fibonacci · varsayılan stil",
+    genislik: 420,
+    sekmeler: [{ ad: "Seviyeler", icerik: sekmeSeviyeler }, { ad: "Stil", icerik: sekmeStil }, { ad: "Etiketler", icerik: sekmeEtiket }, { ad: "Seçenekler", icerik: sekmeSecenek }],
+    altSol: [sablonDugme, hazirDugme],
+    altSag: isaretle(yaziDugme({ yazi: "Tamam", birincil: true, tikla: () => p.kapat() }), "tamam"),
+    kapaninca() {
+      for (const b of birak) b();
+      if (fibAcikPencere?.p === p) fibAcikPencere = null;
+    },
+  });
+  p.el.classList.add("fib-pencere");
+  p.el.dataset.fibHedef = c ? "cizim" : "varsayilan";
+  if (!c) p.govde.prepend(blOge("div", "bl-not fib-varsayilan-not", { yazi: "Yeni Fibonacci çizimleri bu stille başlar; kendi stili olmayan çizimler de bunu izler." }));
+  fibAcikPencere = { p, c };
+  const birak = [
+    dinle(p.el, "pointerdown", () => { fareBasili = true; }, "fib", true),
+    dinle(window, "pointerup", () => {
+      fareBasili = false;
+      if (!siralamaBekliyor) return;
+      siralamaBekliyor = false;
+      setTimeout(guvenli("fib", sirala), 0);      // tık (click) işlendikten sonra
+    }, "fib", true),
+    dinle(window, "pointercancel", () => { fareBasili = false; }, "fib", true),
+  ];
+  return p;
+}
+
+// Veri baştan kurulunca (parite, zaman dilimi) açık pencerenin çizimi ekranda olmayabilir: pencere kapanır.
+olay.dinle("kurulum", () => { if (fibAcikPencere) fibAcikPencere.p.kapat(); }, "fib");
 
 modulHazir("fib");

@@ -1,0 +1,39 @@
+/* Fibonacci ayar penceresi (js/cizim/araclar/fib.js). Pencerenin kendisi, kontroller ve menüler bileşenlerden
+   (css/bilesen.css) gelir; burada yalnızca Fibonacci'ye özel yerleşim var. Renkler sayfanın değişkenlerinden:
+   açık/koyu tema kendiliğinden uyar. Sınıf adları "fib-" ile başlar. */
+
+.fib-sekme { display: flex; flex-direction: column; min-height: 318px; }
+.fib-soluk { opacity: .38; pointer-events: none; }
+.fib-girinti { padding-left: 24px; }
+.fib-varsayilan-not { margin-bottom: 10px; padding: 7px 10px; border-radius: 6px; background: color-mix(in srgb, var(--vurgu) 9%, transparent); color: var(--yazi); }
+
+/* ─── Seviyeler ─────────────────────────────────────────────────────────── */
+.fib-sv-bas { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 6px 6px; border-bottom: 1px solid var(--cizgi); }
+.fib-sv-sayi { color: var(--yazi2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.fib-sv-liste {
+  flex: 1 1 auto; max-height: min(396px, calc(100vh - 330px)); margin: 4px -6px 0; padding: 0 6px; overflow-y: auto; overscroll-behavior: contain;
+  scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--yazi2) 50%, transparent) transparent;
+}
+.fib-sv-satir { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 2px 0 6px; border-radius: 6px; }
+.fib-sv-satir:hover, .fib-sv-satir:focus-within { background: var(--hover); }
+.fib-sv-satir .bl-sayi-girdi { font-variant-numeric: tabular-nums; }
+.fib-sv-fiyat { flex: 1; min-width: 0; overflow: hidden; color: var(--yazi2); font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+.fib-sv-sil { color: var(--yazi2); opacity: 0; }
+.fib-sv-satir:hover .fib-sv-sil, .fib-sv-satir:focus-within .fib-sv-sil, .fib-sv-sil:focus-visible { opacity: 1; }
+.fib-sv-sil:hover { background: color-mix(in srgb, var(--color-error, #f23645) 14%, transparent); color: var(--color-error, #f23645); }
+/* Kapalı seviye soluk; onay kutusu ve sil düğmesi tam görünür kalır. */
+.fib-kapali > .bl-sayi, .fib-kapali > .bl-renk-dugme, .fib-kapali > .fib-sv-fiyat { opacity: .45; }
+/* "Tek renk" açıkken seviyelerin kendi rengi kullanılmaz. */
+.fib-tek-renk .fib-sv-satir > .bl-renk-dugme { opacity: .3; }
+.fib-sv-bos { padding: 18px 6px; text-align: center; }
+.fib-sv-alt { display: flex; padding-top: 8px; margin-top: auto; }
+
+/* ─── Stil ──────────────────────────────────────────────────────────────── */
+.fib-opaklik { display: inline-flex; align-items: center; gap: 8px; transition: opacity 100ms; }
+.fib-opaklik .bl-kaydirici { width: 132px; }
+.fib-yuzde { width: 34px; color: var(--yazi2); font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; }
+
+/* ─── Hazır şablonlar menüsü ────────────────────────────────────────────── */
+.fib-hazir .bl-menu-oge { min-height: 44px; }
+.fib-hazir-ornek { display: flex; flex-direction: column; justify-content: center; gap: 2px; flex: none; width: 26px; height: 30px; padding: 0 3px; border: 1px solid var(--cizgi); border-radius: 4px; }
+.fib-hazir-ornek > i { display: block; height: 1.5px; border-radius: 1px; }
