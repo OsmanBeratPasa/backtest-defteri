@@ -6,6 +6,8 @@
 //
 //   node test/kos.js                 bütün takımlar (test/takimlar/*.test.js)
 //   node test/kos.js cizim replay    yalnızca adı geçen takımlar
+//   node test/kos.js test/olcum/hiz.js   yoluyla verilen takım dosyası (içinde / ya da \ olan argüman yoldur;
+//                                    "bütün takımlar"a girmeyen ölçüm ve tek seferlik betikler için)
 //
 // Takım dosyası:  module.exports = async (t) => { … };   (isteğe bağlı: module.exports.zamanAsimi = ms)
 //
@@ -13,6 +15,10 @@
 // t.betik("a.js", …)       dosyaları tarayıcısız, Node içinde çalıştırır (saf hesap testleri için)
 // t.dogru / t.esit / t.yakin   kontroller
 // t.cikti("ad.png")        test çıktıları için dosya yolu (test/cikti/, git dışında)
+//
+// Sayfa nesnesinde ayrıca: s.diyaloglar (sayfanın açtığı confirm/alert kutuları: { tur, mesaj }) ve
+// s.diyalogCevabi(kabul): sonraki kutulara verilecek cevap (varsayılan: kabul). Kutular kendiliğinden
+// cevaplanır; yoksa sayfa kutu kapanana kadar donar.
 //
 // Her takım kendi tarayıcı bağlamında çalışır: tarayıcı deposu (localStorage) boş başlar ve takımlar
 // birbirinin verisini görmez. Aynı takımın açtığı sayfalar depoyu paylaşır (yenileme, defter ↔ replay).
@@ -102,11 +108,15 @@ async function sayfaAc(tarayici, baglam, url, { genislik = 1400, yukseklik = 900
   const g = (method, params) => tarayici.gonder(method, params, sessionId);
 
   // Sayfada yakalanmamış hata ve console.error çıktıları. Takımlar "hiç hata yok" diye kontrol edebilir.
-  const hatalar = [];
-  let yuklendi = null;
+  const hatalar = [], diyaloglar = [];
+  let yuklendi = null, diyalogKabul = true;
   const olay = (m) => {
     if (m.sessionId !== sessionId) return;
-    if (m.method === "Runtime.exceptionThrown") {
+    if (m.method === "Page.javascriptDialogOpening") {
+      // confirm/alert: sayfa cevap gelene kadar durur; hemen cevaplanır ve kaydedilir.
+      diyaloglar.push({ tur: m.params.type, mesaj: m.params.message });
+      g("Page.handleJavaScriptDialog", { accept: diyalogKabul }).catch(() => {});
+    } else if (m.method === "Runtime.exceptionThrown") {
       const d = m.params.exceptionDetails;
       hatalar.push(d.exception?.description || d.text);
     } else if (m.method === "Runtime.consoleAPICalled" && m.params.type === "error") {
@@ -210,7 +220,8 @@ async function sayfaAc(tarayici, baglam, url, { genislik = 1400, yukseklik = 900
   await git(url);
 
   return {
-    hatalar, calistir, bekle, bekleKosul, kare, git,
+    hatalar, diyaloglar, diyalogCevabi: (kabul) => { diyalogKabul = !!kabul; },
+    calistir, bekle, bekleKosul, kare, git,
     fare, tikla, ciftTikla, sagTikla, surukle, tekerlek, tus, yaz, kutu, ogeyeTikla, ekranGoruntusu,
     yenile: () => git(url),
     boyut: (w, h) => g("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: false }),
@@ -224,7 +235,7 @@ async function sayfaAc(tarayici, baglam, url, { genislik = 1400, yukseklik = 900
 
 // ─── Takım ───────────────────────────────────────────────────────────────────
 async function takimKos(dosya, tarayiciGetir) {
-  const ad = path.basename(dosya).replace(/\.test\.js$/, "");
+  const ad = path.basename(dosya).replace(/(\.test)?\.js$/, "");
   const sonuc = { ad, gecen: 0, kalan: [] };
   const sayfalar = [];
   let baglam = null;
@@ -294,12 +305,21 @@ async function takimKos(dosya, tarayiciGetir) {
 }
 
 (async () => {
-  const istenen = process.argv.slice(2).filter((a) => !a.startsWith("--"));
+  const argumanlar = process.argv.slice(2).filter((a) => !a.startsWith("--"));
+  // İçinde / ya da \ olan argüman bir takım dosyasının yoludur; öbürleri takım adıdır.
+  const yolMu = (a) => a.includes("/") || a.includes("\\");
+  const yollar = argumanlar.filter(yolMu).map((a) => path.resolve(a));
+  const istenen = argumanlar.filter((a) => !yolMu(a));
   const hepsi = fs.existsSync(TAKIM_KLASORU) ? fs.readdirSync(TAKIM_KLASORU).filter((d) => d.endsWith(".test.js")).sort() : [];
   const adlar = hepsi.map((d) => d.replace(/\.test\.js$/, ""));
   const olmayan = istenen.filter((a) => !adlar.includes(a));
   if (olmayan.length) { console.error(`Takım yok: ${olmayan.join(", ")}. Var olanlar: ${adlar.join(", ") || "—"}`); process.exit(2); }
-  const dosyalar = hepsi.filter((d, k) => !istenen.length || istenen.includes(adlar[k]));
+  const yolYok = yollar.filter((y) => !fs.existsSync(y));
+  if (yolYok.length) { console.error(`Dosya yok: ${yolYok.join(", ")}`); process.exit(2); }
+  const dosyalar = [
+    ...hepsi.filter((d, k) => (yollar.length ? istenen.includes(adlar[k]) : !istenen.length || istenen.includes(adlar[k]))).map((d) => path.join(TAKIM_KLASORU, d)),
+    ...yollar,
+  ];
   if (!dosyalar.length) { console.error("Çalıştırılacak takım yok (test/takimlar/*.test.js)."); process.exit(2); }
 
   // Tarayıcı ilk sayfa istenince açılır: yalnızca saf hesap takımları koşuluyorsa hiç açılmaz.
@@ -308,7 +328,7 @@ async function takimKos(dosya, tarayiciGetir) {
 
   const sonuclar = [];
   try {
-    for (const d of dosyalar) sonuclar.push(await takimKos(path.join(TAKIM_KLASORU, d), tarayiciGetir));
+    for (const d of dosyalar) sonuclar.push(await takimKos(d, tarayiciGetir));
   } finally {
     if (tarayici) await tarayici.kapat();
   }
