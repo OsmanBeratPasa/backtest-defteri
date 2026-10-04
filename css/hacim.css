@@ -13,3 +13,9 @@
 .hp-ornek + .hp-ornek { margin-left: -4px; }
 .hp-cizgi { display: inline-block; width: 14px; margin-right: 4px; vertical-align: middle; border-top: 2px solid; }
 .hp-cizgi.hp-kesik { border-top-style: dashed; border-top-width: 1px; }
+
+/* Sabit aralık aracının ayar penceresi (pencere ve kontroller css/bilesen.css'ten) */
+.hp-pencere { display: flex; flex-direction: column; }
+.hp-yuzde-yazi { min-width: 2.6rem; text-align: right; color: var(--yazi2); font-variant-numeric: tabular-nums; }
+.hp-soluk { opacity: .4; }
+.hp-pencere-bilgi { margin-top: 8px; }
