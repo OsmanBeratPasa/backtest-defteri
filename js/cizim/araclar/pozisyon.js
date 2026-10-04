@@ -105,7 +105,8 @@ function pozMiknatis(p) {
 }
 
 // ─── Kutunun ekrandaki yerleri ───────────────────────────────────────────────
-// Gövde tutamağı: giriş çizgisinin ortasındaki durum etiketi (hap). Son çizilen yeri saklanır; isabet ona bakar.
+// Giriş çizgisinin ortasındaki durum etiketi (hap): kilitlenmeden önce gövde tutamağıdır. Son çizilen yeri
+// saklanır (kapanmamış her kutu için); isabet ona bakar.
 const pozGovdeYeri = new Map(); // id → { x, y, w, h }
 function pozGovdeKutusu(c) {
   const k = pozGovdeYeri.get(c.id);
@@ -162,19 +163,19 @@ function pozisyonTuru(tur) {
       if (c.durum !== "acik") return "govde";
       if (Math.abs(x - x1) <= YAKINLIK) return { ti: 1, pi: null };
       const serbest = !c.kilit;
-      if (serbest) {
-        const k = pozGovdeKutusu(c);
-        if (k && x >= k.x - 2 && x <= k.x + k.w + 2 && y >= k.y - 2 && y <= k.y + k.h + 2) return { ti: null, pi: 0, yer: "govde" };
-      }
+      // Durum etiketi: kilitlenmeden önce gövde tutamağı (üç seviye birlikte).
+      const k = pozGovdeKutusu(c);
+      const etikette = !!k && x >= k.x - 2 && x <= k.x + k.w + 2 && y >= k.y - 2 && y <= k.y + k.h + 2;
+      if (serbest && etikette) return { ti: null, pi: 0, yer: "govde" };
       // Çizgiler: birden çoğu yakınsa en yakını.
       const cizgi = [[yH, 1, "hedef"], [yS, 2, "stop"], ...(serbest ? [[yG, 0, "giris"]] : [])]
         .map(([yy, pi, yer]) => ({ uzak: Math.abs(y - yy), pi, yer }))
         .filter((a) => a.uzak <= YAKINLIK).sort((a, b) => a.uzak - b.uzak)[0];
       if (cizgi) return { ti: null, pi: cizgi.pi, yer: cizgi.yer };
-      // Açılmış işlemde giriş çizgisi (ve üstündeki durum etiketi) yalnızca seçer: yoksa giriş çizgisinden
+      // Açılmış işlemde giriş çizgisi ve üstündeki durum etiketi yalnızca seçer: yoksa giriş çizgisinden
       // tutan kullanıcı, farenin çizginin bir piksel altında ya da üstünde olmasına göre stopu ya da hedefi
-      // taşımış olurdu.
-      if (!serbest && Math.abs(y - yG) <= YAKINLIK) return "govde";
+      // taşımış olurdu. (Çizgilerden sonra bakılır: başa başa çekilmiş stop girişin üstündedir, yine tutulur.)
+      if (!serbest && (etikette || Math.abs(y - yG) <= YAKINLIK)) return "govde";
       // Bölgeler. Önce stop bölgesi: kâra taşınmış stopta o bölge hedef bölgesinin içindedir.
       if (pozArada(y, yG, yS)) return { ti: null, pi: 2, yer: "stop" };
       if (pozArada(y, yG, yH)) return { ti: null, pi: 1, yer: "hedef" };
@@ -373,14 +374,13 @@ function pozCiz(ctx, c, boyut, secili, stil) {
     durumHap = pozHap(ctx, { x: orta, y: yG, yon: "orta", genislik, renk: anlik > 0 ? karRenk : zararRenk, yazilar: [`Açık · net ${fmtR(anlik)}`, fmtR(anlik)] });
   }
   if (durumHap) engeller.push(durumHap);
-  if (serbest) {
-    // Etiket sığmadıysa gövde tutamağı küçük bir daire olarak kalır.
-    if (!durumHap) {
-      ctx.beginPath(); ctx.arc(orta, yG, 4.5, 0, Math.PI * 2);
-      ctx.fillStyle = renkler().zemin; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = stil.giris; ctx.stroke();
-    }
-    pozGovdeYeri.set(c.id, durumHap || { x: orta - 8, y: yG - 8, w: 16, h: 16 });
-  } else if (pozGovdeYeri.size) pozGovdeYeri.delete(c.id);
+  // Etiket sığmadıysa gövde tutamağı küçük bir daire olarak kalır.
+  if (serbest && !durumHap) {
+    ctx.beginPath(); ctx.arc(orta, yG, 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = renkler().zemin; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = stil.giris; ctx.stroke();
+  }
+  if (!kapali) pozGovdeYeri.set(c.id, durumHap || { x: orta - 8, y: yG - 8, w: 16, h: 16 });
+  else if (pozGovdeYeri.size) pozGovdeYeri.delete(c.id);
 
   const hedefHap = pozHap(ctx, { x: orta, y: yH, yon: yH <= yG ? "ust" : "alt", genislik, renk: karRenk, engeller, bos: bekliyor,
     yazilar: [`Hedef ${f(c.n[1].p)} · ${yuzde(c.n[1].p)} · ${fmtR(h.planRR)}`, `Hedef ${f(c.n[1].p)} · ${fmtR(h.planRR)}`, fmtR(h.planRR)] });
@@ -389,7 +389,8 @@ function pozCiz(ctx, c, boyut, secili, stil) {
   const stopP = kapali ? ilkStop : c.n[2].p, yStop = kapali ? yIlk ?? yS : yS;
   const stopR = tasindi && !kapali ? hesapla(pozKayit(c, stopP)).brut : -1;
   const stopRYazi = Math.abs(stopR) < 0.005 ? "başa baş" : stopR === -1 ? "−1R" : fmtR(stopR);
-  pozHap(ctx, { x: orta, y: yStop, yon: yStop >= yH ? "alt" : "ust", genislik, renk: zararRenk, engeller, bos: bekliyor,
+  // Etiket çizginin girişten uzak yanına konur: kâra taşınmış stopta da kendi çizgisinin yanında kalır.
+  pozHap(ctx, { x: orta, y: yStop, yon: yStop >= yG ? "alt" : "ust", genislik, renk: zararRenk, engeller, bos: bekliyor,
     yazilar: [`Stop ${f(stopP)} · ${yuzde(stopP)} · ${stopRYazi}`, `Stop ${f(stopP)} · ${stopRYazi}`, stopRYazi] });
 
   // ─── Mıknatıs kılavuzu: giriş sürüklenirken son kapanış ────────────────────

@@ -152,6 +152,18 @@ module.exports = async (t) => {
     t.esit([(await defter()).islemler.length, await oturumYazisi()], [netler.length, ozet()], `${ad}: defterde ${netler.length} işlem, oturum özeti güncel`);
     return kayit;
   };
+  // İşlem kartına yapılan DOM yazımları: izlemeyi başlatır; okununca yazılan yerlerin adları döner ("kok" =
+  // kartın iskeleti baştan yazıldı; öbürleri değeri değişen alanın data-deger adı).
+  const kartIzle = () => s.calistir(() => {
+    const kart = document.querySelector("#islem-karti");
+    window.__kartYazim = [];
+    window.__kartGozcu?.disconnect();
+    window.__kartGozcu = new MutationObserver((l) => {
+      for (const r of l) window.__kartYazim.push(r.target === kart ? "kok" : r.target.closest?.("[data-deger]")?.dataset.deger || r.target.parentElement?.closest("[data-deger]")?.dataset.deger || r.target.nodeName);
+    });
+    window.__kartGozcu.observe(kart, { childList: true, subtree: true, attributes: true, characterData: true });
+  });
+  const kartYazimlari = async () => { await s.kare(2); return s.calistir(() => { window.__kartGozcu.disconnect(); return [...new Set(window.__kartYazim)].sort(); }); };
   const netler = [];
   const ozet = () => [`${netler.length} işlem`, "%" + Math.round((netler.filter((x) => x > 0).length / netler.length) * 100), rYaz(netler.reduce((x, y) => x + y, 0))];
 
@@ -379,8 +391,8 @@ module.exports = async (t) => {
   gt = await kutuNoktasi(c, 0, K0);
   await s.surukle(gt.x, gt.y, gt.x, gt.y - 60);
   await s.kare(3);
-  gt = await kutuNoktasi(c, 0.5, K0);
-  await s.surukle(gt.x, gt.y + 1, gt.x + 20, gt.y + 50);
+  gt = await govdeYeri(c);
+  await s.surukle(gt.x, gt.y + 7, gt.x + 20, gt.y + 50);
   await s.kare(3);
   t.esit([(await acik()).n, await s.calistir(() => !!cizim.surukle)], [kilitli, false], "açılmış işlemde giriş (çizgi, tutamak, durum etiketi) sürüklenmez; stop ve hedef de yerinde kalır");
   // Kapalı giriş kutusuna tıklamak odağı almaz: karttan da değiştirilemez.
@@ -501,7 +513,9 @@ module.exports = async (t) => {
   // ─── Long limit: beklerken hedefe değmek hiçbir şey yapmaz; dolduğu mumda hedef sayılmaz ─
   p = await emirKur("long", 0.99, 0.98, 1.01);
   t.esit(p.tur, "limit", "long'da girişin altındaki emir limit");
+  await kartIzle();
   await mumIlerle(p.K, p.K * 1.02, p.K * 0.995, p.K * 0.998);
+  t.esit(await kartYazimlari(), [], "emir beklerken yeni mumda karta hiçbir şey yazılmaz (yalnızca değişen alan yazılır)");
   c = await acik();
   t.esit([c?.id, c?.bekliyor, c?.kilit, c?.n[0].p, c?.girisMumu, c?.dolumT ?? null, (await defter()).islemler.length], [p.id, true, false, p.giris, (await mum(p.i))[0], null, netler.length], "girişe değmeyen mumda emir bekler (hedefe değse de)");
   t.esit([await kart("durum"), await kart("net")], ["Bekliyor", "—"], "kart: hâlâ Bekliyor");
@@ -544,6 +558,12 @@ module.exports = async (t) => {
   // Stopu başa başa (dolum fiyatına) taşı.
   await kutuyaYaz("stop", dolumF);
   c = await acik();
+  // Başa baş stop giriş çizgisinin üstündedir; yine çizgisinden tutulup taşınır (sonra geri yazılır).
+  st = await kutuNoktasi(c, 0.5, dolumF);
+  dp = await surukle(st.x, st.y, 10);
+  t.dogru(dp < 0 && yakin((await acik()).n[2].p, dolumF + dp) && (await acik()).n[0].p === dolumF, "başa başa çekilmiş stop, giriş çizgisinin üstündeyken de tutulur");
+  await kutuyaYaz("stop", dolumF);
+  c = await acik();
   r = rHesapla({ yon: "long", giris: dolumF, stop: p.stop, cikis: dolumF });
   t.esit([c.n[2].p, c.ilkStop, c.n[0].p, await satirGizli("stopta"), await kart("stopta"), await kart("risk")], [dolumF, p.stop, dolumF, false, rYaz(r.net), await fiyatYaz(dolumF - p.stop)], "stop başa başa taşındı: ilk stop ve 1R değişmedi; stopta çıkış = −maliyet");
   // Yenileme: açık işlem (taşınmış stopla) aynen sürer.
@@ -571,7 +591,9 @@ module.exports = async (t) => {
   p = await emirKur("short", 1.01, 1.02, 0.98);
   t.esit(p.tur, "limit", "short'ta girişin üstündeki emir limit");
   dolumZ = await mumIlerle(p.K, p.K * 1.012, p.K * 0.999, p.K);
+  await kartIzle();
   await mumIlerle(p.K, p.K * 1.001, p.K * 0.994, p.K * 0.995);
+  t.esit(await kartYazimlari(), ["kapat", "net"], "açık işlemde yeni mumda kartta yalnızca anlık net ve Şimdi kapat yazısı yazılır; iskelet baştan kurulmaz");
   c = await acik();
   t.esit([c?.kilit, c?.n[0].p, c?.ilkStop, c?.n[2].p, c?.girisMumu, c?.dolumT], [true, p.giris, p.stop, p.stop, dolumZ, dolumZ], "short limit doldu, bir mum daha açık kaldı");
   // Stop çizgisinden aşağı, girişin altına (kâr tarafı).
