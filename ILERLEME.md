@@ -21,7 +21,50 @@ kalan aşama oradadır: ya tamamlanır ya `git checkout -- .` ile son sağlam h�
 | A8 | Long/Short pozisyon = işlem | ✅ |
 | A9 | Deftere yazma + README + vault notu | ✅ |
 
-**Sıradaki:** — (Tur 4 bitti; Osman'ın denemesi bekleniyor). İleride: rastgele tarih.
+**Sıradaki:** Tur 5, aşağıdaki tabloda ilk ✅ olmayan satır. İleride: rastgele tarih.
+
+## Tur 5 — özelleştirme, hacim profili, modüler ve dayanıklı yapı (2026-10-04)
+
+Osman'ın istekleri: Fibonacci özelleştirme ve **şablon**; kutuda **renk seçenekleri**; polyline bazen
+**takılı kalıyor**, TradingView'deki gibi olsun; Long/Short **istediğim gibi sürüklensin**, daha modern
+görünsün; görünümler güzelleşsin; **hacim profili** (POC, VAH); proje hızlansın, **modüler** olsun, bir
+yer patlarsa program çökmesin, geliştirmeye açık olsun; iş **limit biterse kaldığı yerden sürecek**
+biçimde tasarlansın.
+
+**Limit kesince nasıl devam edilir:** bu tabloda ✅ olmayan ilk aşamaya bakılır. `git status` temiz
+değilse o aşama yarımdır: dosya sahipliğine göre kimin yarım bıraktığı bellidir; `node test/kos.js`
+geçiyorsa commit edilir, geçmiyorsa aşamanın kendi dosyaları son commit'e döndürülür
+(`git checkout -- <o aşamanın dosyaları>`) ve aşama yeniden başlatılır. Yapı ve kurallar `GELISTIRME.md`'de.
+Testler artık projenin içinde (`test/`); önceki turların testleri geçici klasörde kaldığı için kayboldu.
+
+| # | Aşama | Dosyalar (sahiplik) | Bitti sayılması için | Durum |
+| --- | --- | --- | --- | --- |
+| E0 | Test koşucusu, çekirdek (hata yalıtımı), sözleşme | `test/kos.js`, `js/cekirdek.js`, `GELISTIRME.md` | duman + çekirdek takımları geçiyor | ✅ |
+| E1 | Temel: dosyalara bölme, tür ve gösterge kayıtları, hata yalıtımı her yerde, stil veri modeli, depo doğrulama. **Davranış aynı kalır.** | bütün mevcut dosyalar (tek başına) | önce bugünkü davranışı sabitleyen takımlar yazılır; bölmeden sonra hepsi geçer; bilerek patlatılan araç/gösterge sayfayı durdurmaz | |
+| E1h | Hacim profili hesabı (saf): satırlara dağıtma, POC, VAH, VAL | `js/hesap/hacim-profili.js` | kaba kuvvetle aynı sonuç; 50 bin mum < 20 ms | |
+| E1b | Bileşenler: renk seçici, modern pencere, şablon menüsü, küçük kontroller | `js/bilesen/*`, `css/bilesen.css`, `test/sayfalar/bilesen.html` | deneme sayfasında fare ve klavyeyle çalışıyor, açık/koyu tema | |
+| E2a | Özelleştirme arayüzü: seçili çizim çubuğunda renk, kalınlık, çizgi tipi, dolgu; şablon kaydet/uygula/varsayılan yap. Kutu, yatay çizgi, çapalı VWAP | `js/cizim/stil.js`, `js/cizim/cubuk.js`, `css/stil.css`, `araclar/kutu.js`, `yatay.js`, `avwap.js` | kutunun rengi değişiyor, yenilemede duruyor, şablon başka kutuya uygulanıyor | |
+| E2b | Polyline: takılma düzeltmesi, çizerken grafik kaydırılabilir, son köşeyi geri alma, TradingView davranışı | `js/cizim/fare.js`, `araclar/polyline.js` | takılma senaryoları testte; çizim hiçbir durumda grafiği kilitli bırakmıyor | |
+| E2c | Long/Short: serbest sürükleme, modern görünüm, işlem kartı | `araclar/pozisyon.js`, `css/pozisyon.css` | aşağıdaki karara göre; R hesabı testte kuruşu kuruşuna | |
+| E2d | Hacim profili: görünen aralık göstergesi + sabit aralık çizim aracı; POC/VAH/VAL çizgileri ve eksen etiketleri | `js/gosterge/hacim-profili.js`, `araclar/hacim-araligi.js`, `css/hacim.css` | replay'de gelecek sızmıyor (test); değerler E1h ile aynı | |
+| E3 | Fibonacci: çizim başına stil, şablonlar, modern ayar penceresi | `araclar/fib.js`, `css/fib.css` | şablon kaydet/uygula/sil, varsayılan yap; eski ayar korunuyor | |
+| E4 | Birleştirme: bütün takımlar, hız ölçümü ve iyileştirme, görünüm tutarlılığı, fiyat/hacim satırı (grafiğin sol üstü), yardım metni | hepsi (tek başına) | önce/sonra süreleri `ILERLEME.md`'de; 0 hata | |
+| E5 | README, GELISTIRME, ILERLEME, vault notları | belgeler | | |
+
+Sıra: E0 → (E1 ‖ E1h ‖ E1b) → (E2a ‖ E2b ‖ E2c ‖ E2d ‖ E3) → E4 → E5. `‖` = aynı anda, ayrı ajanlar,
+dosya sahipliğiyle.
+
+**Kararlar (Alfred seçti, Osman değiştirebilir):**
+
+- **Long/Short "istediğim gibi sürükle":** (1) kilitlenmeden önce hedef ve stop çizgiden, tutamaktan ve
+  bölgenin içinden sürüklenir; (2) kilitlendikten sonra da stop ve hedef taşınabilir (stopu başa baş
+  çekmek, iz sürmek); 1R her zaman **ilk stoptan** ölçülür, yani R geriye dönük değişmez; (3) giriş
+  fiyatı son kapanışta sabit kalır. Girişi de taşımak bekleyen emir (limit) demektir, ayrı bir iş;
+  Osman isterse eklenir. Eski kural "sonraki mumda kilitlenir"di; gerekçesi R'nin değişmemesiydi, o korunuyor.
+- **Hacim profili:** mum verisinden yaklaşık hesap (her mumun hacmi düşük–yüksek aralığına eşit dağıtılır);
+  daha doğru olsun diye mümkünse 15 dakikalık mumlardan. Değer alanı %70.
+- **Fibonacci ayarı** artık çizim başına; eski ortak ayar yeni çizimlerin varsayılanı olur, mevcut
+  çizimler aynı görünür.
 
 ## Tur 3 — sağ panel kalkıyor, Rolling VWAP, polyline, daha uzun veri, hız (2026-09-23)
 
