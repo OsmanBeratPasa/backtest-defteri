@@ -77,5 +77,19 @@ input::placeholder { color: color-mix(in oklab, var(--color-base-content) 32%, t
 #toast { bottom: 5rem; pointer-events: none; }
 #toast .alert { max-width: 24rem; padding: .5rem .75rem; }
 
+/* Bilgi satırı (js/bilgi-satiri.js): grafiğin sol üstünde tek satır; fareyi geçirir. Zemin yarı saydam: mumların
+   üstüne gelince de okunur. Dar ekranda fiyat eksenine taşmaz, sondan kesilir. */
+#bilgi-satiri { position: absolute; left: .5rem; top: .25rem; z-index: 10; pointer-events: none;
+                display: flex; align-items: baseline; gap: .6rem; max-width: calc(100% - 5.5rem); overflow: hidden;
+                padding: 1px 5px; border-radius: 4px; font-size: 12px; line-height: 1.5; white-space: nowrap;
+                background: color-mix(in srgb, var(--zemin) 72%, transparent); }
+#bilgi-satiri.hidden { display: none; }
+#bilgi-satiri > * { flex: none; }
+#bilgi-satiri .bs-ad { font-weight: 600; margin-right: .15rem; }
+#bilgi-satiri .bs-cift { display: inline-flex; align-items: baseline; gap: .25rem; }
+#bilgi-satiri .bs-etiket { color: var(--yazi2); }
+#bilgi-satiri[data-mum="yukari"] .bs-fiyat, #bilgi-satiri[data-degisim="yukari"] [data-bs="degisim"] { color: #089981; }
+#bilgi-satiri[data-mum="asagi"] .bs-fiyat, #bilgi-satiri[data-degisim="asagi"] [data-bs="degisim"] { color: #f23645; }
+
 .yazi2 { color: var(--yazi2); }
 .sayi { font-variant-numeric: tabular-nums; }

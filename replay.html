@@ -80,12 +80,15 @@
          grafiğe hiç ulaşmaz (içlerinden çizim yapılmaz, grafik kaymaz). -->
     <main class="relative min-w-0 flex-1 overflow-hidden">
       <div id="grafik" class="absolute inset-0"></div>
+      <!-- Bilgi satırı: farenin üstündeki mumun açılış/yüksek/düşük/kapanış fiyatı, değişimi ve hacmi; fare grafikte
+           değilken son açık mum (js/bilgi-satiri.js). Fareyi geçirir. İşlem kartı ve çizim çubuğu bunun altından başlar. -->
+      <div id="bilgi-satiri" class="sayi hidden"></div>
       <!-- Açık işlem kartı: yalnızca işlem açıkken görünür (pozisyon aracı). Sol üstte, çünkü son mum ve
            pozisyon kutusu sağda durur; sol üst en eski mumların yeri, fiyat ekseni ve çizim çubuğu uzakta.
-           Dar ekranda (lg altı) üst ortadaki çizim çubuğuna yetişeceği için onun altından başlar. -->
-      <div id="islem-karti" class="panel absolute left-2 top-2 z-20 hidden max-h-[calc(100%-6rem)] w-64 overflow-y-auto p-3 max-lg:top-12 max-lg:max-h-[calc(100%-8.5rem)]"></div>
-      <!-- Seçili çizimin çubuğu: adı, ayarları, sil -->
-      <div id="cizim-cubugu" class="panel absolute left-1/2 top-2 z-10 hidden -translate-x-1/2 items-center gap-1 py-1 pl-3 pr-1"></div>
+           Bilgi satırının altından başlar; dar ekranda (lg altı) üst ortadaki çizim çubuğuna yetişeceği için onun da altından. -->
+      <div id="islem-karti" class="panel absolute left-2 top-8 z-20 hidden max-h-[calc(100%-7.5rem)] w-64 overflow-y-auto p-3 max-lg:top-[4.75rem] max-lg:max-h-[calc(100%-10.25rem)]"></div>
+      <!-- Seçili çizimin çubuğu: adı, ayarları, sil. Bilgi satırının altında. -->
+      <div id="cizim-cubugu" class="panel absolute left-1/2 top-8 z-10 hidden -translate-x-1/2 items-center gap-1 py-1 pl-3 pr-1"></div>
       <!-- Yüzen replay çubuğu: yalnızca replay açıkken. TradingView'deki yerinde: grafiğin altında, zaman ekseninin
            hemen üstünde, ortada (fiyat ekseni hesaba katılarak ~2 rem sola). Grafiğin kardeşi: üstündeki tıklamalar
            grafiğe ulaşmaz. Dar ekranda (800 px altı) düğme yazıları gizlenir, simgeler ve ipuçları kalır. -->
@@ -181,6 +184,7 @@
 <script src="js/grafik.js" data-modul="grafik" data-cekirdek></script>
 <script src="js/replay.js" data-modul="replay" data-cekirdek></script>
 <script src="js/arayuz.js" data-modul="arayuz" data-cekirdek></script>
+<script src="js/bilgi-satiri.js" data-modul="bilgi-satiri"></script>
 <script src="js/bilesen/kontroller.js" data-modul="kontroller"></script>
 <script src="js/bilesen/renk-secici.js" data-modul="renk-secici"></script>
 <script src="js/bilesen/pencere.js" data-modul="pencere"></script>

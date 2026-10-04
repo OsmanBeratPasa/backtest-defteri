@@ -70,7 +70,9 @@ module.exports = async (t) => {
     ["Kenar rengi", "Dolgu rengi ve opaklık", "Kalınlık", "Çizgi tipi", "Mavi", "Mor", "Yeşil", "Kırmızı", "Turuncu", "Sarı", "Gri", "Metin", "Sağa uzat", "Şablon", "Sil"], "ipuçları");
   t.esit(await s.calistir(() => document.querySelector('#cizim-cubugu [data-hazir="Mor"]').classList.contains("secili")), true, "geçerli stile uyan hazır renk işaretli");
   const b = await s.kutu("#cizim-cubugu"), g = await s.kutu("#grafik");
-  t.dogru(Math.abs(b.ox - g.ox) <= 1 && b.y - g.y < 20 && b.h <= 40, `çubuk grafiğin üst ortasında, ince (${JSON.stringify(b)})`);
+  // Çubuk, grafiğin sol üstündeki bilgi satırının (fiyat/hacim) hemen altından başlar: geniş çubuk satıra değmesin.
+  const bs = await s.kutu("#bilgi-satiri");
+  t.dogru(Math.abs(b.ox - g.ox) <= 1 && b.y - g.y < 40 && b.y >= bs.y + bs.h && b.h <= 40, `çubuk grafiğin üst ortasında, bilgi satırının altında, ince (${JSON.stringify(b)})`);
   // İpucu: düğmenin altında, sayfanın ipucu kutusunda.
   const sk = await s.kutu(SABLON);
   await s.fare("mouseMoved", sk.ox, sk.oy);
