@@ -11,18 +11,57 @@
 // Sürükleme: tutulan yer (isabetBul) bir tutamaksa o nokta, gövdeyse bütün çizim taşınır; her adımda
 // türün surukleSonrasi(c)'si, bırakınca birakinca(c)'si çağrılır.
 //
+// Türün bu dosyada kullanılan kancaları (hepsi isteğe bağlı; tanımları js/cizim/cekirdek.js turEkle'de):
+//   baslat, nokta, isabet, tutamaklar, tutamakImleci, govdeSabit, surukleSonrasi, birakinca,
+//   silmeOnayi, silinince, ayarlar
+// ve E2b'de eklenenler:
+//   ciftTik(c, x, y, tutamak) → true   çizime çift tıklandı (tutamak: isabetBul'un bulduğu yer, "govde" ya da
+//                                      { ti, pi }). Tür çizimi değiştirdiyse true döner: çizim seçilir,
+//                                      kaydedilir, yeniden çizilir ve ayarlar(c) AÇILMAZ. Yoksa/false ise
+//                                      eskisi gibi ayarlar(c) çağrılır. (Polyline: kenara çift tık köşe ekler.)
+//   tutamakSil(c, tutamak) → true      çizim seçiliyken ve fare bir tutamağının üstündeyken Delete/Backspace'e
+//                                      basıldı. Tür o tutamağı (köşeyi) sildiyse true döner: çizim kaydedilir.
+//                                      Yoksa/false ise eskisi gibi çizimin tamamı silinir.
+//
+// Grafiğin kendi kaydırma/yakınlaştırması (aşağıda "Grafik etkileşimi"): köşe köşe çizerken tümüyle açık,
+// iki noktalı araçta yalnızca tekerlek, sürüklerken kapalı. Hiçbir yol grafiği kilitli bırakmaz.
+//
+// Hız: fare hareketi olayda değil, karede işlenir (kare başına en çok bir isabet taraması ve bir yeniden
+// çizim; aşağıda "Fare hareketi").
+//
 // Yalıtım: dinleyiciler dinle() ile korunur; tür işlevleri turCagir ile. Herhangi bir parça hata verince
 // ("hata" olayı) etkileşim toparlanır: grafik hiçbir hatadan sonra kilitli kalmaz (aşağıda "Toparlama").
 
 const kap = $("#grafik");
+const TIK_PAYI = 5; // basışla bırakış arasında fare bundan (piksel) az kaydıysa tıklamadır, çoksa sürükleme
 
-// Grafiğin kendi kaydırma/yakınlaştırmasını, çizim yaparken ve sürüklerken kapatırız;
-// yoksa kutu çizmek için fareyi sürüklemek grafiği de kaydırırdı.
+// ─── Grafik etkileşimi ───────────────────────────────────────────────────────
+// Grafiğin kendi kaydırma/yakınlaştırması üç kipte durur:
+//   true        hepsi açık (imleç; köşe köşe çizim: sürükleme grafiği kaydırır, tıklama köşe ekler)
+//   "tekerlek"  yalnızca tekerlek ve fiyat ekseni (iki noktalı araç: sürüklemek çizer, grafiği kaydırmaz)
+//   false       hepsi kapalı (bir çizim sürüklenirken; tek tıklık ve kendi başlayan araç seçiliyken)
+// Kip her zaman durumdan (cizim.surukle, cizim.arac) hesaplanır: etkilesimiAyarla(). Böylece bir yol
+// kipi kapatıp açmayı unutamaz.
 let grafikEtkilesimAcik = true;
-function grafikEtkilesimi(acik) {
-  grafikEtkilesimAcik = !!acik;
-  grafik.applyOptions({ handleScroll: acik, handleScale: acik });
+function grafikEtkilesimi(kip) {
+  grafikEtkilesimAcik = kip === true;
+  if (kip === "tekerlek") {
+    grafik.applyOptions({
+      handleScroll: { mouseWheel: true, pressedMouseMove: false, horzTouchDrag: false, vertTouchDrag: false },
+      handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: { time: false, price: true }, axisDoubleClickReset: { time: false, price: true } },
+    });
+  } else {
+    grafik.applyOptions({ handleScroll: !!kip, handleScale: !!kip });
+  }
 }
+const cokTuru = (ad) => cizim.turler[ad]?.nokta === "cok" && typeof cizim.turler[ad].baslat !== "function";
+function etkilesimKipi() {
+  if (cizim.surukle) return false;
+  if (cizim.arac === "imlec" || cokTuru(cizim.arac)) return true;
+  const tur = cizim.turler[cizim.arac];
+  return tur && tur.nokta === 2 && typeof tur.baslat !== "function" ? "tekerlek" : false;
+}
+const etkilesimiAyarla = () => grafikEtkilesimi(etkilesimKipi());
 
 function fareKonumu(e) {
   const r = kap.getBoundingClientRect();
@@ -30,6 +69,8 @@ function fareKonumu(e) {
 }
 // Fiyat ekseninin üstüne tıklamaları yok say (orası grafik alanı değil).
 const alanIcinde = (x) => x <= grafik.timeScale().width();
+// Mumların çizildiği alanın yüksekliği (altındaki zaman ekseni hariç).
+const alanYuksekligi = () => kap.clientHeight - grafik.timeScale().height();
 
 // Tıklanan yerdeki çizimi ve tutulan yeri bul. Sıra: seçili çizimin tutamakları, sonra en üstteki
 // çizimden başlayarak her çizimin tutamakları ve kendisi. Böylece seçmeden de köşeden tutulabilir.
@@ -46,7 +87,7 @@ function isabetBul(x, y) {
   for (let k = liste.length - 1; k >= 0; k--) {
     const c = liste[k];
     if (!cizim.turler[c.tur] || cizimKapali.has(c.id)) continue;
-    const hit = tutamakta(c);
+    const hit = c === s ? null : tutamakta(c); // seçilinin tutamaklarına yukarıda bakıldı
     if (hit) return hit;
     const i = turCagir(c, "isabet", null, x, y);
     if (i) return { c, tutamak: i };
@@ -70,16 +111,31 @@ function imlecSekli(hit) {
 
 function aracSec(ad) {
   if (ad !== "imlec" && !cizim.turler[ad]) ad = "imlec"; // kayıtlı olmayan araç seçilemez
+  // Köşe köşe çizim sürerken aynı araç yeniden seçilirse (kısayoluna yeniden basmak) yarım çizim atılmaz.
+  const suruyor = ad === cizim.arac && !!cizim.yapim?.cok;
   if (ad !== "imlec") secimIptal();
   cizim.arac = ad;
-  cizim.yapim = null;
-  grafikEtkilesimi(ad === "imlec");
+  if (!suruyor) yapimiBirak();
+  cokBasis = null;
+  etkilesimiAyarla();
   kap.style.cursor = ad === "imlec" ? "" : "crosshair";
   document.querySelectorAll("#araclar [data-arac]").forEach((b) => b.classList.toggle("aktif", b.dataset.arac === ad));
   yenidenCiz();
 }
 
+// Yarım çizimi atar (iki noktalıda basılı fare yakalanmışsa bırakır).
+function yapimiBirak() {
+  const y = cizim.yapim;
+  cizim.yapim = null;
+  if (y?.isaretci != null) { try { kap.releasePointerCapture(y.isaretci); } catch { /* yakalama zaten bırakılmış */ } }
+}
+
+// Köşe köşe çizimde basılan yer: köşe basınca değil, fare kıpırdamadan BIRAKILINCA eklenir (basıp
+// sürüklemek grafiği kaydırır). { x, y }
+let cokBasis = null;
+
 dinle(kap, "pointerdown", (e) => {
+  hareketiIsle();
   // Menüde ya da tarih kutusunda kalan klavye odağını al; yoksa Delete ve oklar oraya gider.
   if (document.activeElement?.closest?.("input, select, textarea, button")) document.activeElement.blur();
   if (e.button !== 0 || !durum.mumlar || durum.secim) return;
@@ -93,7 +149,11 @@ dinle(kap, "pointerdown", (e) => {
     const tur = cizim.turler[cizim.arac];
     if (!tur) { aracSec("imlec"); return; }
     if (typeof tur.baslat === "function") { tur.baslat(n, x, y); return; }
-    if (tur.nokta === "cok") { koseEkle(n, x, y); yenidenCiz(); return; }
+    if (tur.nokta === "cok") {
+      // Zaman ekseninden tutup sürüklemek grafiği sıkıştırır; orası köşe yeri değildir.
+      cokBasis = y <= alanYuksekligi() ? { x, y } : null;
+      return;
+    }
     if (tur.nokta === 1) {
       const c = { id: yeniId(), tur: cizim.arac, n: [n] };
       cizimler().push(c);
@@ -103,9 +163,10 @@ dinle(kap, "pointerdown", (e) => {
       return;
     }
     if (!cizim.yapim) {
-      // İlk nokta. İkinci nokta ya sürükleyip bırakınca ya da ikinci tıklamada konur.
-      cizim.yapim = { c: { id: yeniId(), tur: cizim.arac, n: [n, { ...n }] }, basX: x, basY: y };
-      grafikEtkilesimi(false);
+      // İlk nokta. İkinci nokta ya sürükleyip bırakınca ya da ikinci tıklamada konur. Fare yakalanır:
+      // sürüklerken grafiğin (hatta pencerenin) dışında bırakılırsa da bırakış buraya gelir ve çizim biter.
+      cizim.yapim = { c: { id: yeniId(), tur: cizim.arac, n: [n, { ...n }] }, basX: x, basY: y, isaretci: e.pointerId };
+      try { kap.setPointerCapture(e.pointerId); } catch { /* yakalanamadıysa bırakış grafiğin içinde beklenir */ }
     } else {
       yapimiBitir(n);
     }
@@ -119,7 +180,7 @@ dinle(kap, "pointerdown", (e) => {
     cizim.secili = hit.c.id;
     if (hit.c.kilitli || (hit.tutamak === "govde" && cizim.turler[hit.c.tur].govdeSabit)) { yenidenCiz(); return; }
     cizim.surukle = { c: hit.c, tutamak: hit.tutamak, bas: n, kopya: hit.c.n.map((p) => ({ ...p })), isaretci: e.pointerId };
-    grafikEtkilesimi(false);
+    etkilesimiAyarla();
     kap.setPointerCapture(e.pointerId);
   } else {
     cizim.secili = null;
@@ -137,32 +198,50 @@ function yapimiBitir(n) {
 }
 
 // ─── Köşe köşe çizim ("cok": polyline) ───────────────────────────────────────
-// İlk tıklama: c.n = [köşe, fareyi izleyen nokta]. Sonraki her tıklama izleyen noktanın yerine
-// köşeyi koyar ve arkasına yeni bir izleyen nokta ekler. Bitirme: çift tık (dblclick), Enter, Esc
-// ya da ilk köşeye tıklama (şekli kapatır). Sürükle-bırak burada bir şey bitirmez.
+// TradingView'deki gibi. cizim.yapim = { c, cok: true, parite, tik }; c.n = [köşeler…, fareyi izleyen nokta].
+//   tıklama (basıp kıpırdamadan bırakma)   köşe ekler
+//   basıp sürükleme, tekerlek              grafiği kaydırır/yakınlaştırır; köşeler zamana ve fiyata bağlı,
+//                                          yerlerinde kalır; önizleme çizgisi fareyi izler
+//   son köşeye yeniden tıklama, çift tık,
+//   Enter, sağ tık                         bitirir (2 köşeden azsa: çift tık/son köşe yok sayılır, Enter ve
+//                                          sağ tık iptal eder)
+//   ilk köşeye tıklama (en az 3 köşe)      şekli kapatır ve bitirir
+//   Backspace, Ctrl+Z                      son köşeyi geri alır; tek köşe varken çizimi atar (araç seçili kalır)
+//   Esc                                    çizimi atar, imlece döner
+// Çizim sürerken zaman dilimi değişirse yarım çizim korunur (köşeler zamana bağlı); parite değişirse atılır.
 const ilkKoseyeYakin = (c, x, y) => {
   const x0 = xHesapla(c.n[0].t), y0 = yHesapla(c.n[0].p);
   return x0 != null && y0 != null && uzaklik(x, y, x0, y0) <= TUTAMAK_YAKINLIK;
 };
+// İki nokta ekranda (mumlara yapışmış hâlleriyle) aynı yerde mi.
+const ayniYer = (a, b) => uzaklik(xHesapla(a.t), yHesapla(a.p), xHesapla(b.t), yHesapla(b.p)) <= TIK_PAYI;
+// Çift tıkla biten çizimin ardından gelen dblclick olayı başka bir şey yapmasın diye bitiş anı tutulur.
+let cokBitisZamani = -Infinity;
 
 function koseEkle(n, x, y) {
   if (!cizim.yapim) {
-    cizim.yapim = { c: { id: yeniId(), tur: cizim.arac, n: [n, { ...n }] }, cok: true };
-    grafikEtkilesimi(false);
+    cizim.yapim = { c: { id: yeniId(), tur: cizim.arac, n: [n, { ...n }] }, cok: true, parite: durum.parite, tik: { x, y } };
     return;
   }
-  const c = cizim.yapim.c, sayi = c.n.length - 1; // kesinleşmiş köşe sayısı
-  // Mumlara yapışmış hâliyle son köşeden en fazla 5 piksel uzakta: çift tıkın ikinci basışı (ya da
-  // yanlışlıkla ikinci tıklama). Köşe eklenmez; çift tıkla bitirmeyi dblclick olayı yapar. Tarayıcı
-  // ikinci basışta bunun çift tık olacağını henüz söylemez, bu yüzden konuma bakılır. Kapatmadan
-  // önce bakılır: ilk köşenin yanına çift tıklamak yozlaşmış bir kapalı şekil üretmesin.
-  const son = c.n[sayi - 1];
-  if (uzaklik(xHesapla(son.t), yHesapla(son.p), xHesapla(n.t), yHesapla(n.p)) <= 5) return;
+  const yapim = cizim.yapim, c = yapim.c, sayi = c.n.length - 1; // kesinleşmiş köşe sayısı
+  delete c.kapali; // önizleme ilk köşeye yapışmış olabilir; kapanıp kapanmadığına aşağıda bakılır
+  // Önceki tıklamanın hemen yanına (ekranda) tıklandı: çift tıkın ikinci tıkı olabilir (aşağıda dblclick).
+  const yanYana = uzaklik(x, y, yapim.tik.x, yapim.tik.y) <= TIK_PAYI;
+  yapim.tik = { x, y };
+  yapim.ciftAdayi = false;
+  // Son köşenin üstüne tıklandı: çizim biter (çift tıkın ikinci tıkı da buraya düşer; tarayıcının çift tık
+  // süresine bağlı değildir, yavaş çift tık da bitirir). Tek köşe varken yok sayılır.
+  if (ayniYer(c.n[sayi - 1], n)) {
+    if (sayi >= 2) cokluBitir(false); else c.n[sayi] = n;
+    return;
+  }
   // İlk köşeye tıklandı: şekli kapat. Kapalı bir şekil en az üç köşe ister; daha azında bu
   // tıklama sıradan bir köşedir.
   if (sayi >= 3 && ilkKoseyeYakin(c, x, y)) return cokluBitir(true);
   c.n[sayi] = n;
   c.n.push({ ...n });
+  // Tıklama öncekinin yanında ama komşu muma yapıştı: çift tıksa bu köşe fazladır, dblclick geri alır.
+  yapim.ciftAdayi = yanYana;
 }
 
 // Köşe köşe çizimi bitirir: izleyen nokta atılır. 2 köşeden azsa hiçbir şey kaydedilmez (iptal).
@@ -175,24 +254,54 @@ function cokluBitir(kapat) {
     cizim.secili = c.id;
     cizimKaydet();
   }
+  cizim.yapim = null;
+  cokBitisZamani = performance.now();
   aracSec("imlec");
 }
 
-dinle(kap, "pointermove", (e) => {
-  if (!durum.mumlar || durum.secim) return;
-  const { x, y } = fareKonumu(e);
-  const n = noktaBul(x, y);
+// Son köşeyi geri alır. Tek köşe varken çizimi atar; araç seçili kalır (baştan başlanabilsin).
+function koseGeriAl() {
+  const c = cizim.yapim.c;
+  if (c.n.length <= 2) { cizim.yapim = null; yenidenCiz(); return; }
+  c.n.splice(c.n.length - 2, 1);
+  delete c.kapali;
+  cizim.yapim.ciftAdayi = false;
+  onizlemeyiGuncelle();
+  yenidenCiz();
+}
 
-  if (cizim.yapim?.cok && n) {
-    // Fare (en az üç köşe varken) ilk köşenin üstündeyse önizleme ona yapışır ve şekil kapalı,
-    // dolgulu görünür: tıklamanın şekli kapatacağını önceden gösterir.
-    const c = cizim.yapim.c, sayi = c.n.length - 1;
-    const kapanir = sayi >= 3 && ilkKoseyeYakin(c, x, y);
-    c.n[sayi] = kapanir ? { ...c.n[0] } : n;
-    if (kapanir) c.kapali = true; else delete c.kapali;
-    yenidenCiz();
-    return;
-  }
+// Önizleme noktasını (c.n'in sonu) farenin son yerine koyar. Fare (en az üç köşe varken) ilk köşenin
+// üstündeyse önizleme ona yapışır ve şekil kapalı, dolgulu görünür: tıklamanın şekli kapatacağını
+// önceden gösterir.
+function onizlemeyiGuncelle() {
+  if (!sonFare) return;
+  const n = noktaBul(sonFare.x, sonFare.y);
+  if (!n) return;
+  const c = cizim.yapim.c, sayi = c.n.length - 1;
+  const kapanir = sayi >= 3 && ilkKoseyeYakin(c, sonFare.x, sonFare.y);
+  c.n[sayi] = kapanir ? { ...c.n[0] } : n;
+  if (kapanir) c.kapali = true; else delete c.kapali;
+}
+
+// ─── Fare hareketi ───────────────────────────────────────────────────────────
+// Hareket olayı yalnızca konumu yazar; iş (önizleme, sürükleme, isabet taraması, yeniden çizim) bir
+// sonraki karede, kare başına en çok bir kez yapılır. Hızlı farede bir kareye birkaç olay düşer; hepsi
+// için ayrı ayrı tarayıp çizmek boşunadır. Sıraya bağlı her şey (basış, bırakış, tuş, çift tık) önce
+// bekleyen hareketi işler (hareketiIsle), yani hiçbir konum kaybolmaz.
+let sonFare = null;          // farenin grafikteki son yeri { x, y, basili }; grafiğin dışındaysa null
+let hareketBekliyor = false;
+let uzerindekiIsabet = null; // imleçteyken farenin altındaki çizim ve yer (isabetBul'un sonucu)
+let koseSilindi = false;     // az önce Delete ile bir köşe silindi; fare kıpırdayana kadar Delete bir şey silmez
+
+function hareketiIsle() {
+  if (!hareketBekliyor) return;
+  hareketBekliyor = false;
+  koseSilindi = false;
+  if (!sonFare || !durum.mumlar || durum.secim) return;
+  const { x, y, basili } = sonFare;
+
+  if (cizim.yapim?.cok) { onizlemeyiGuncelle(); yenidenCiz(); return; }
+  const n = noktaBul(x, y);
   if (cizim.yapim && n) { cizim.yapim.c.n[1] = n; yenidenCiz(); return; }
 
   if (cizim.surukle && n) {
@@ -211,57 +320,129 @@ dinle(kap, "pointermove", (e) => {
     return;
   }
 
-  if (cizim.arac === "imlec") {
-    const hit = isabetBul(x, y);
+  // İmleç: farenin altındaki çizim. Düğme basılıyken (grafik kaydırılıyor) taranmaz.
+  if (cizim.arac === "imlec" && !basili && !cizim.surukle) {
+    const hit = cizimler().length ? isabetBul(x, y) : null;
+    uzerindekiIsabet = hit;
     kap.style.cursor = imlecSekli(hit);
     const uzerinde = hit?.c.id ?? null;
     if (uzerinde !== cizim.uzerinde) { cizim.uzerinde = uzerinde; yenidenCiz(); }
   }
+}
+const hareketiPlanla = kareBirlestir("fare", hareketiIsle);
+
+dinle(kap, "pointermove", (e) => {
+  const { x, y } = fareKonumu(e);
+  sonFare = { x, y, basili: e.buttons !== 0 };
+  hareketBekliyor = true;
+  hareketiPlanla();
 }, "fare");
 
 dinle(kap, "pointerleave", () => {
+  hareketiIsle();
+  sonFare = null;
+  uzerindekiIsabet = null;
   if (cizim.uzerinde && !cizim.surukle) { cizim.uzerinde = null; yenidenCiz(); }
 }, "fare");
 
+// Köşe köşe çizerken grafik fare kıpırdamadan da kayabilir (tekerlek): önizleme noktası farenin altında kalsın.
+grafik.timeScale().subscribeVisibleLogicalRangeChange(guvenli("fare", () => {
+  if (cizim.yapim?.cok && sonFare) { hareketBekliyor = true; hareketiPlanla(); }
+}));
+
+// Verilen yeri mumların çizildiği alana sıkıştırır (fare grafiğin dışında bırakıldıysa).
+const alanaSikistir = (x, y) => ({
+  x: Math.max(0, Math.min(grafik.timeScale().width(), x)),
+  y: Math.max(0, Math.min(alanYuksekligi(), y)),
+});
+
 dinle(kap, "pointerup", (e) => {
-  if (cizim.yapim) {
-    if (cizim.yapim.cok) return; // köşe köşe çizimde fareyi bırakmak bir şey bitirmez
-    // Sürükle-bırak ile çizildiyse burada bitir; tıklandıysa (fare kıpırdamadıysa) ikinci tıklamayı bekle.
-    const { x, y } = fareKonumu(e);
-    if (uzaklik(x, y, cizim.yapim.basX, cizim.yapim.basY) > 5) {
-      const n = noktaBul(x, y);
-      if (n) yapimiBitir(n);
-    }
+  hareketiIsle();
+  if (cokBasis) {
+    // Köşe köşe çizim: kıpırdamadan bırakıldıysa tıklamadır (köşe); sürüklendiyse grafik kaydırıldı.
+    const b = cokBasis, { x, y } = fareKonumu(e);
+    cokBasis = null;
+    if (e.button !== 0 || !cokTuru(cizim.arac) || !durum.mumlar || durum.secim) return;
+    if (uzaklik(x, y, b.x, b.y) > TIK_PAYI) return;
+    const n = noktaBul(x, y);
+    if (!n) return;
+    koseEkle(n, x, y);
+    if (cizim.yapim) yenidenCiz();
     return;
   }
-  if (cizim.surukle) {
-    const c = cizim.surukle.c;
-    cizim.surukle = null;
-    turCagir(c, "birakinca");
-    cizimKaydet();
-    grafikEtkilesimi(cizim.arac === "imlec");
-    yenidenCiz();
+  if (cizim.yapim) {
+    if (cizim.yapim.cok) return;
+    // Sürükle-bırak ile çizildiyse burada bitir; tıklandıysa (fare kıpırdamadıysa) ikinci tıklamayı bekle.
+    const { x, y } = fareKonumu(e);
+    if (cizim.yapim.isaretci === e.pointerId && uzaklik(x, y, cizim.yapim.basX, cizim.yapim.basY) > TIK_PAYI) {
+      const s = alanaSikistir(x, y), n = noktaBul(s.x, s.y);
+      if (n) yapimiBitir(n);
+    }
+    if (cizim.yapim) cizim.yapim.isaretci = null; // basış bitti; bundan sonraki bırakışlar çizimi bitirmez
+    return;
   }
+  surukleBitir();
 }, "fare");
 
+// Sürüklemeyi bitirir: çizim bırakıldığı yerde kalır ve kaydedilir.
+function surukleBitir() {
+  const s = cizim.surukle;
+  if (!s) return;
+  cizim.surukle = null;
+  try { kap.releasePointerCapture(s.isaretci); } catch { /* yakalama zaten bırakılmış */ }
+  turCagir(s.c, "birakinca");
+  cizimKaydet();
+  etkilesimiAyarla();
+  yenidenCiz();
+}
+
+// Bırakış hiç gelmeyebilir: pencere odağı kaybeder (Alt+Tab, başka pencere), tarayıcı işaretçiyi iptal
+// eder ya da yakalamayı düşürür. O zaman sürükleme sahipsiz kalır (düğme basılı değilken çizim fareyi
+// izlemeye devam eder, grafik kaydırılamaz). Bu üç durumda sürükleme bırakılmış sayılır.
+function basisiBirak() {
+  hareketiIsle();
+  cokBasis = null;
+  if (cizim.yapim && !cizim.yapim.cok) cizim.yapim.isaretci = null; // iki noktalı: ikinci tıklama beklenir
+  surukleBitir();
+}
+dinle(kap, "pointercancel", basisiBirak, "fare");
+dinle(kap, "lostpointercapture", () => { if (cizim.surukle) basisiBirak(); }, "fare");
+dinle(window, "blur", basisiBirak, "fare");
+// Grafiğin dışında bırakılan basış köşe sayılmaz (kap'taki dinleyiciden sonra çalışır).
+dinle(window, "pointerup", () => { cokBasis = null; }, "fare");
+
 // ─── Klavye ──────────────────────────────────────────────────────────────────
-// Köşe köşe çizilirken: Esc en az 2 köşe varsa bitirir, yoksa iptal eder; Enter bitirir.
+// Köşe köşe çizilirken: Enter bitirir, Backspace ve Ctrl+Z son köşeyi geri alır, Esc çizimi atar.
 // Yazı kutusundayken ve açık bir bileşen (açılır kutu, pencere) varken çalışmaz: tuş oraya aittir.
 dinle(document, "keydown", (e) => {
   if (e.target.closest?.("input, select, textarea") || bilesenAcik()) return;
+  hareketiIsle();
   const cok = !!cizim.yapim?.cok;
+  const geriAl = e.key === "Backspace" || ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key?.toLowerCase() === "z");
   if (e.key === "Escape") {
-    if (cok) return cokluBitir(false);
     cizim.secili = null;
     aracSec("imlec");
-  } else if (e.key === "Enter" && cok) {
+  } else if (cok && e.key === "Enter") {
     e.preventDefault();
     cokluBitir(false);
+  } else if (cok && geriAl) {
+    e.preventDefault();
+    koseGeriAl();
   } else if ((e.key === "Delete" || e.key === "Backspace") && cizim.secili) {
     e.preventDefault();
-    // Köşe köşe çizilirken önceki seçili çizim hâlâ seçili kalır; "son köşeyi geri al" sanılıp
-    // basılan Backspace onu sessizce silmesin.
-    if (!cok) cizimSil(seciliCizim());
+    // Köşe köşe çizilirken önceki seçili çizim hâlâ seçili kalır; Delete onu sessizce silmesin.
+    // Az önce bir köşe silindiyse fare kıpırdayana kadar ikinci basış çizimin tamamını silmesin.
+    if (cok || koseSilindi) return;
+    const c = seciliCizim(), ust = uzerindekiIsabet;
+    // Fare seçili çizimin bir tutamağının üstünde: tür o köşeyi silebiliyorsa yalnızca köşe silinir.
+    if (c && !c.kilitli && ust?.c === c && ust.tutamak !== "govde" && turCagir(c, "tutamakSil", false, ust.tutamak) === true) {
+      koseSilindi = true;
+      uzerindekiIsabet = null;
+      cizimKaydet();
+      yenidenCiz();
+      return;
+    }
+    cizimSil(c);
   }
 }, "fare");
 
@@ -274,24 +455,47 @@ function cizimSil(c) {
   if (soru && !confirm(soru)) return;
   cizim.depo[durum.parite] = cizimler().filter((x) => x.id !== c.id);
   if (cizim.secili === c.id) cizim.secili = null;
+  if (uzerindekiIsabet?.c === c) uzerindekiIsabet = null;
   cizimKaydet();
   turCagir(c, "silinince");
   yenidenCiz();
 }
 
-// Çift tık: köşe köşe çizim sürüyorsa onu bitirir (ikinci basış köşe eklemedi, bkz. koseEkle);
-// değilse türün ayarı varsa (Fibonacci) ayar penceresi açılır.
+// Çift tık. Köşe köşe çizim sürüyorsa bitirir (çoğu zaman ikinci tık son köşenin üstüne düşüp zaten
+// bitirmiştir; düşmediyse, yani komşu muma yapışıp fazladan köşe olduysa, o köşe geri alınır).
+// Değilse: tür çift tıkı kendisi işler (ciftTik: polyline kenarına köşe ekler) ya da türün ayarı varsa
+// (Fibonacci) ayar penceresi açılır.
 dinle(kap, "dblclick", (e) => {
-  if (cizim.yapim?.cok && !durum.secim) return cokluBitir(false);
+  hareketiIsle();
+  if (durum.secim) return;
+  if (cizim.yapim?.cok) {
+    const c = cizim.yapim.c;
+    if (cizim.yapim.ciftAdayi && c.n.length > 2) c.n.splice(c.n.length - 2, 1);
+    if (c.n.length - 1 >= 2) cokluBitir(false);
+    else { cizim.yapim.ciftAdayi = false; yenidenCiz(); }
+    return;
+  }
+  if (performance.now() - cokBitisZamani < 700) return; // bu çift tık az önce bir çizimi bitirdi
   const { x, y } = fareKonumu(e);
-  const hit = durum.mumlar && !durum.secim && isabetBul(x, y);
-  if (hit) turCagir(hit.c, "ayarlar");
+  const hit = durum.mumlar && isabetBul(x, y);
+  if (!hit) return;
+  if (!hit.c.kilitli && turCagir(hit.c, "ciftTik", false, x, y, hit.tutamak) === true) {
+    cizim.secili = hit.c.id;
+    cizimKaydet();
+    yenidenCiz();
+    return;
+  }
+  turCagir(hit.c, "ayarlar");
 }, "fare");
 
-// Sağ tık: altındaki çizimi siler. Çizim yoksa tarayıcının menüsü açılmasın, o kadar.
+// Sağ tık: köşe köşe çizim sürüyorsa bitirir (2 köşeden azsa iptal); değilse altındaki çizimi siler.
+// Çizim yoksa tarayıcının menüsü açılmasın, o kadar.
 dinle(kap, "contextmenu", (e) => {
   e.preventDefault();
-  if (!durum.mumlar || cizim.yapim || cizim.surukle || durum.secim) return;
+  hareketiIsle();
+  if (!durum.mumlar || durum.secim) return;
+  if (cizim.yapim?.cok) return cokluBitir(false);
+  if (cizim.yapim || cizim.surukle) return;
   const { x, y } = fareKonumu(e);
   const hit = isabetBul(x, y);
   if (hit) cizimSil(hit.c);
@@ -314,7 +518,9 @@ function etkilesimiToparla() {
       try { kap.releasePointerCapture(s.isaretci); } catch { /* yakalama zaten bırakılmış */ }
     }
     cizim.surukle = null;
-    cizim.yapim = null;
+    yapimiBirak();
+    cokBasis = null;
+    hareketBekliyor = false;
     cizim.arac = "imlec";
     grafikEtkilesimi(true);
     kap.style.cursor = "";
@@ -329,8 +535,15 @@ function etkilesimiToparla() {
 }
 olay.dinle("hata", etkilesimiToparla, "fare");
 
-// Veri baştan kurulunca seçim ve yarım çizim bırakılır.
-olay.dinle("kurulum", () => { cizim.secili = null; cizim.yapim = null; yenidenCiz(); }, "fare");
+// Veri baştan kurulunca seçim ve yarım çizim bırakılır. Köşe köşe çizim, parite aynıysa (zaman dilimi
+// değişti) korunur: köşeleri zamana ve fiyata bağlıdır, yeni zaman diliminde aynı yerde durur.
+olay.dinle("kurulum", () => {
+  cizim.secili = null;
+  uzerindekiIsabet = null;
+  cokBasis = null;
+  if (!(cizim.yapim?.cok && cizim.yapim.parite === durum.parite && cizim.arac === cizim.yapim.c.tur)) yapimiBirak();
+  yenidenCiz();
+}, "fare");
 // Replay başlangıcı seçilirken çizim aracı imlece döner (yarım çizim ilk tıklamayı yutmasın).
 olay.dinle("baslangicSecimi", () => aracSec("imlec"), "fare");
 
