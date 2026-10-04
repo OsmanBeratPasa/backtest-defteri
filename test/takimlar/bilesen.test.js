@@ -18,6 +18,7 @@ module.exports = async (t) => {
   const sizanSifirla = () => s.calistir(() => { deneme.sizan.length = 0; });
   const ekran = () => s.calistir(() => ({ w: document.documentElement.clientWidth, h: document.documentElement.clientHeight }));
   const otur = () => s.bekle(160);                  // açılış geçişi (≤ 120 ms) bitsin: ölçülen yer son yeri olsun
+  const goruntu = async (dosya) => { await otur(); await s.ekranGoruntusu(dosya); };
   // Odaktaki kutunun yazısını siler (End + n kez Backspace: gerçek tuşlar).
   const sil = async (n) => { await s.tus("End"); for (let k = 0; k < n; k++) await s.tus("Backspace"); };
   // Yazısı `yazi` ile başlayan öğeye tıklar.
@@ -119,7 +120,7 @@ module.exports = async (t) => {
     await s.yaz("40");
     t.esit(await son("renk"), ["#089981", 0.4], `${tema}: yüzde kutusuna yazılan saydamlık uygulanır`);
     t.esit(await ozellik(".bl-renk-saydam-kaydirici", "value"), "40", `${tema}: kaydırıcı yüzde kutusunu izler`);
-    await s.ekranGoruntusu(t.cikti(`bilesen-${tema}-renk.png`));
+    await goruntu(t.cikti(`bilesen-${tema}-renk.png`));
 
     // Esc: yalnızca kutuyu kapatır, sayfaya gitmez, odak düğmeye döner
     const kapanis = (await son("renkKapandi")) || 0;
@@ -320,7 +321,7 @@ module.exports = async (t) => {
     await s.tus(" ");
     t.esit(await son("k-ikon"), once + 3, `${tema}: ikon düğme fare, Enter ve Boşluk ile çalışır`);
     t.esit(await sizan(), [], `${tema}: ikon düğmedeki Enter/Boşluk sayfaya gitmez`);
-    await s.ekranGoruntusu(t.cikti(`bilesen-${tema}-kontroller.png`));
+    await goruntu(t.cikti(`bilesen-${tema}-kontroller.png`));
   }
 
   // ─── Pencere ───────────────────────────────────────────────────────────────
@@ -351,7 +352,7 @@ module.exports = async (t) => {
     await yaziyaTikla(".bl-sekme", "Stil");
     t.esit(await s.calistir(() => [deneme.p.sekme, [...document.querySelectorAll(".bl-sekme-icerik")].map((x) => x.classList.contains("bl-gizli"))]),
       ["Stil", [true, false]], `${tema}: sekme fareyle değişir, öbür içerik gizlenir`);
-    await s.ekranGoruntusu(t.cikti(`bilesen-${tema}-stil.png`));
+    await goruntu(t.cikti(`bilesen-${tema}-stil.png`));
     await s.tus("ArrowLeft");
     t.esit(await s.calistir(() => deneme.p.sekme), "Seviyeler", `${tema}: sekme ← ile değişir`);
     t.esit(await s.calistir(() => [deneme.p.sekmeSec("Stil"), deneme.p.sekme, deneme.p.sekmeSec("yok"), deneme.p.sekme]), [true, "Stil", false, "Stil"], `${tema}: sekmeSec(ad)`);
@@ -400,7 +401,7 @@ module.exports = async (t) => {
     t.dogru(ustte, `${tema}: açılır kutu pencerenin üstünde`);
     await s.ogeyeTikla('.bl-renk-palet [data-renk="#9c27b0"]');
     t.esit(await son("pencere"), ["renk0", "#9c27b0"], `${tema}: penceredeki kontrol geri çağırır`);
-    await s.ekranGoruntusu(t.cikti(`bilesen-${tema}.png`));
+    await goruntu(t.cikti(`bilesen-${tema}.png`));
     await sizanSifirla();
     await s.tus("Escape");
     t.esit([await say(".bl-acilir"), await say(".bl-pencere")], [0, 1], `${tema}: Esc önce açılır kutuyu kapatır, pencere kalır`);
@@ -460,7 +461,7 @@ module.exports = async (t) => {
     await otur();
     p = await s.kutu(".bl-pencere");
     t.dogru(p.w >= 400 - 16 - 0.5 && icinde(p, { w: 400, h: 700 }), `${tema}: dar ekranda pencere tam genişliğe yakın ve içeride (${JSON.stringify(p)})`);
-    await s.ekranGoruntusu(t.cikti(`bilesen-${tema}-dar.png`));
+    await goruntu(t.cikti(`bilesen-${tema}-dar.png`));
     await s.tus("Escape");
     await s.boyut(e.w, e.h);
     await s.calistir(() => window.scrollTo(0, 0));
@@ -505,7 +506,7 @@ module.exports = async (t) => {
     let once = await cagriSayisi("sablon");
     await s.tus("Enter");
     t.esit([await say(".bl-menu-soru"), await cagriSayisi("sablon")], [1, once], `${tema}: aynı ad varsa (harf büyüklüğüne bakmadan) üstüne yazmayı sorar`);
-    await s.ekranGoruntusu(t.cikti(`bilesen-${tema}-sablon-soru.png`));
+    await goruntu(t.cikti(`bilesen-${tema}-sablon-soru.png`));
     await s.ogeyeTikla(".bl-menu-soru .bl-vazgec");
     t.esit([await ozellik(".bl-menu-ad", "value"), await cagriSayisi("sablon"), await odak()], ["altın ORAN", once, "bl-girdi bl-menu-ad"], `${tema}: Vazgeç ad kutusuna döner, yazılan durur`);
     await s.tus("Enter");
@@ -522,7 +523,7 @@ module.exports = async (t) => {
     await s.yaz("Kısa vade");
     await s.ogeyeTikla(".bl-menu-kaydet");
     t.esit([await adlar(), await satirlar()], [["Altın oran", "Kısa vade"], ["Altın oran", "Kısa vade"]], `${tema}: Kaydet düğmesi de kaydeder`);
-    await s.ekranGoruntusu(t.cikti(`bilesen-${tema}-sablon.png`));
+    await goruntu(t.cikti(`bilesen-${tema}-sablon.png`));
 
     // Sil: satır içinde sorar
     once = await cagriSayisi("sablon");

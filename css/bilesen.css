@@ -6,12 +6,15 @@
    olan sayfada da, olmayan deneme sayfasında da aynı görünsün. */
 
 :root {
-  --bl-kenar: color-mix(in srgb, var(--yazi2) 55%, var(--panel));      /* --cizgi'den belirgin kenar: onay kutusu, üzerine gelinen kutu */
+  /* Kutuların kenarı (yazı kutusu, seçim listesi, kenarlı düğme) --cizgi'den biraz belirgin: koyu temada --cizgi
+     panelin üstünde neredeyse görünmüyor. Açılır kutu, pencere ve ayraçlar --cizgi ile kalır. */
+  --bl-kutu-kenar: color-mix(in srgb, var(--yazi2) 38%, var(--panel));
+  --bl-kenar: color-mix(in srgb, var(--yazi2) 62%, var(--panel));      /* üzerine gelinen kutu, onay kutusu */
   --bl-hata: var(--color-error, #f23645);
   --bl-secili-zemin: color-mix(in srgb, var(--vurgu) 12%, transparent);
   --bl-dama-koyu: color-mix(in srgb, var(--yazi2) 30%, var(--panel));
   --bl-dama: repeating-conic-gradient(var(--bl-dama-koyu) 0% 25%, var(--panel) 0% 50%) 0 0 / 8px 8px;   /* saydam rengin altındaki damalı zemin */
-  --bl-perde: rgba(19, 23, 34, .14);
+  --bl-perde: rgba(19, 23, 34, .1);
   --bl-golge-buyuk: 0 12px 36px rgba(19, 23, 34, .16), 0 2px 8px rgba(19, 23, 34, .10);
   --bl-gecis: 100ms;
   /* Katman sırası: sayfanın yüzen panellerinin (z 10–20) üstünde, bildirimlerin (50) ve ipucunun (1000) altında. */
@@ -19,7 +22,7 @@
   --bl-z-acilir: 45;
 }
 :root[data-theme="dark"] {
-  --bl-perde: rgba(0, 0, 0, .3);
+  --bl-perde: rgba(0, 0, 0, .28);
   --bl-golge-buyuk: 0 12px 36px rgba(0, 0, 0, .5), 0 2px 8px rgba(0, 0, 0, .35);
 }
 
@@ -43,7 +46,7 @@
 /* Yazı kutusu */
 .bl-girdi {
   appearance: none; -webkit-appearance: none; margin: 0; height: 28px; min-width: 0; padding: 0 8px;
-  border: 1px solid var(--cizgi); border-radius: 4px; background: var(--panel); color: var(--yazi); outline: none;
+  border: 1px solid var(--bl-kutu-kenar); border-radius: 4px; background: var(--panel); color: var(--yazi); outline: none;
   font-family: inherit; font-size: 13px; font-weight: 400; line-height: 1.4; font-variant-numeric: tabular-nums;
   transition: border-color var(--bl-gecis), box-shadow var(--bl-gecis);
 }
@@ -57,7 +60,7 @@
 /* ─── Düğmeler ──────────────────────────────────────────────────────────── */
 .bl-dugme {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none; height: 28px; padding: 0 12px;
-  border: 1px solid var(--cizgi); border-radius: 4px; font-weight: 500; white-space: nowrap; user-select: none;
+  border: 1px solid var(--bl-kutu-kenar); border-radius: 4px; font-weight: 500; white-space: nowrap; user-select: none;
 }
 .bl-dugme:hover { background: var(--hover); }
 .bl-dugme[aria-expanded="true"] { background: var(--hover); }
@@ -74,7 +77,7 @@
 .bl-ikon-dugme > svg { width: 18px; height: 18px; }
 .bl-ikon-dugme:hover { background: var(--hover); }
 .bl-ikon-dugme.bl-aktif { background: var(--bl-secili-zemin); color: var(--vurgu); }
-.bl-ikon-dugme.bl-kenarli { border: 1px solid var(--cizgi); }
+.bl-ikon-dugme.bl-kenarli { border: 1px solid var(--bl-kutu-kenar); }
 .bl-ikon-dugme.bl-kenarli:hover { border-color: var(--bl-kenar); }
 
 /* ─── Renk düğmesi ──────────────────────────────────────────────────────── */
@@ -89,7 +92,7 @@
 /* ─── Seçim listesi (kalınlık, çizgi tipi) ──────────────────────────────── */
 .bl-secim {
   display: inline-flex; align-items: center; gap: 2px; flex: none; height: 28px; padding: 0 2px 0 8px;
-  border: 1px solid var(--cizgi); border-radius: 4px; white-space: nowrap; user-select: none;
+  border: 1px solid var(--bl-kutu-kenar); border-radius: 4px; white-space: nowrap; user-select: none;
 }
 .bl-secim:hover { border-color: var(--bl-kenar); background: var(--hover); }
 .bl-secim[aria-expanded="true"] { border-color: var(--vurgu); }
@@ -141,7 +144,7 @@
 /* ─── Kaydırıcı ─────────────────────────────────────────────────────────── */
 .bl-kaydirici {
   appearance: none; -webkit-appearance: none; flex: none; width: 140px; height: 28px; margin: 0; padding: 0;
-  background: none; cursor: pointer; --bl-oran: 0%;
+  border: 0; background: none; cursor: pointer; --bl-oran: 0%;      /* border: DaisyUI her input'a 1 px kenar verir */
 }
 .bl-kaydirici::-webkit-slider-runnable-track {
   height: 4px; border-radius: 2px;
@@ -193,7 +196,7 @@
   background: linear-gradient(var(--bl-boya, #000), var(--bl-boya, #000)), var(--bl-dama);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--yazi) 18%, transparent);
 }
-.bl-renk-hex { flex: 1; width: 0; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12.5px; }
+.bl-renk-hex { flex: 1; width: 0; }
 .bl-renk-arti { position: relative; display: inline-flex; flex: none; }
 /* Tarayıcının renk kutusu görünmez; yalnızca yerli seçicinin açılacağı yeri belirler */
 .bl-renk-yerli { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
@@ -201,7 +204,7 @@
 .bl-renk-saydam-satir { display: flex; align-items: center; gap: 8px; }
 .bl-renk-yuzde { color: var(--yazi2); margin-left: -4px; }
 .bl-renk-saydam-kaydirici {
-  appearance: none; -webkit-appearance: none; flex: 1; min-width: 0; height: 28px; margin: 0; padding: 0; background: none; cursor: pointer;
+  appearance: none; -webkit-appearance: none; flex: 1; min-width: 0; height: 28px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer;
 }
 .bl-renk-saydam-kaydirici::-webkit-slider-runnable-track {
   height: 12px; border-radius: 6px;
