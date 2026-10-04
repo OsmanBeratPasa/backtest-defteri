@@ -48,7 +48,7 @@ Testler artık projenin içinde (`test/`); önceki turların testleri geçici kl
 | E2c | Long/Short: serbest sürükleme, modern görünüm, işlem kartı | `araclar/pozisyon.js`, `css/pozisyon.css` | aşağıdaki karara göre; R hesabı testte kuruşu kuruşuna | |
 | E2d | Hacim profili: görünen aralık göstergesi + sabit aralık çizim aracı; POC/VAH/VAL çizgileri ve eksen etiketleri | `js/gosterge/hacim-profili.js`, `araclar/hacim-araligi.js`, `css/hacim.css` | replay'de gelecek sızmıyor (test); değerler E1h ile aynı | |
 | E3 | Fibonacci: çizim başına stil, şablonlar, modern ayar penceresi | `araclar/fib.js`, `css/fib.css` | şablon kaydet/uygula/sil, varsayılan yap; eski ayar korunuyor | |
-| E4 | Birleştirme: bütün takımlar, hız ölçümü ve iyileştirme, görünüm tutarlılığı, fiyat/hacim satırı (grafiğin sol üstü), yardım metni | hepsi (tek başına) | önce/sonra süreleri `ILERLEME.md`'de; 0 hata | |
+| E4 | Birleştirme: bütün takımlar, hız ölçümü ve iyileştirme, görünüm tutarlılığı, fiyat/hacim satırı (grafiğin sol üstü), yardım metni | hepsi (tek başına) | önce/sonra süreleri `ILERLEME.md`'de; 0 hata | ⏳ sürüyor. Biten: bildirim fareyi geçiriyor (`b5bc8ca`), `diziX` kesirli indeks düzeltmesi. Kalan sırayla: fiyat/hacim satırı, görünüm tutarlılığı, hız ölçümü, yardım metni; sonra E5 |
 | E5 | README, GELISTIRME, ILERLEME, vault notları | belgeler | | |
 
 Sıra: E0 → (E1 ‖ E1h ‖ E1b) → (E2a ‖ E2b ‖ E2c ‖ E2d ‖ E3) → E4 → E5. `‖` = aynı anda, ayrı ajanlar,

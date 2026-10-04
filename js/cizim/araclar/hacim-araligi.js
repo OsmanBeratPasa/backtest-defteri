@@ -55,12 +55,8 @@ function haAralik(c) {
 // kendisi); zamandanDizi mumun açılışını indeksin kendisine koyar. Yarım indeks sola kaydırınca mumun açılışı sol
 // kenarına, kapanışı sağ kenarına düşer: aralık seçilen mumları tam kaplar.
 const haDizi = (t) => zamandanDizi(t) - 0.5;
-// Kütüphane yalnızca tam indeksi piksele çevirir (kesirli indekste 0 döner); kesirli indeks iki komşu mumun
-// arasında doğrusal bulunur.
-function haX(t) {
-  const j = haDizi(t), a = Math.floor(j), xa = diziX(a), xb = diziX(a + 1);
-  return xa == null || xb == null ? null : xa + (xb - xa) * (j - a);
-}
+// Kesirli indeksi diziX çevirir (iki komşu mumun ortası arasında doğrusal; js/grafik.js).
+const haX = (t) => diziX(haDizi(t));
 
 // ─── Profil (önbellekli) ─────────────────────────────────────────────────────
 // Yalnızca bir şey değiştiyse hesaplanır: aralık, satır sayısı, değer alanı, parite, zaman dilimi, veri sürümü

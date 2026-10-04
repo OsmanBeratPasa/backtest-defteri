@@ -98,8 +98,19 @@ function diziyiGoster(from, to) {
   requestAnimationFrame(pencereBekleyenBitti);
 }
 const pencereBekleyenBitti = guvenli("grafik", () => { pencereDurumu.bekleyen = false; pencereyiDenetle(); });
-// Dizi indeksi (kesirli olabilir) → grafikteki x (piksel), ve tersi.
-const diziX = (j) => grafik.timeScale().logicalToCoordinate(dizidenMantiksal(j));
+// Dizi indeksi (kesirli olabilir) → grafikteki x (piksel). Tam indeks o mumun ORTASIDIR. Kütüphane yalnızca tam
+// indeksi çevirir (kesirli indekste 0 döndürür); kesirli indeks iki komşu mumun ortası arasında doğrusal bulunur.
+// İnce dilimde çizilip kaba dilimde bakılan çizimin noktası mumun içine düşer (ör. 15m'de çizilen kutu 4h'te):
+// zamanın düştüğü mumun ortasından sonraki mumun ortasına doğru, mum içindeki oran kadar ilerler.
+function diziX(j) {
+  const olcek = grafik.timeScale(), l = dizidenMantiksal(j);
+  if (Number.isInteger(l)) return olcek.logicalToCoordinate(l);
+  if (!Number.isFinite(l)) return null;
+  const a = Math.floor(l), xa = olcek.logicalToCoordinate(a), xb = olcek.logicalToCoordinate(a + 1);
+  return xa == null || xb == null ? null : xa + (xb - xa) * (l - a);
+}
+// x (piksel) → dizi indeksi. Hep TAM indeks döner: x'in üstünde durduğu mum (mumun sol kenarından sağ kenarına
+// kadar aynı indeks). Tıklamalar bu yüzden muma yapışır; diziX(xtenDizi(x)) o mumun ortasıdır.
 function xtenDizi(x) {
   const l = grafik.timeScale().coordinateToLogical(x);
   return l == null ? null : mantiksaldanDiziye(l);
