@@ -856,9 +856,13 @@ engeller.push(() => {
 
 olay.dinle("kurulum", () => { pozGovdeYeri.clear(); emirPaneli(); }, "pozisyon");
 // Araç seçimi ve çizimler değişti: Long/Short düğmelerinin basılı hâli (ucuz: yalnızca öznitelikler, değişince).
+// Fare gezerken her karede gelir: yalnızca seçili araç değiştiyse ya da bir ipucu duruyorsa iş yapılır.
+let emirSonArac = null;
 olay.dinle("cizim", () => {
-  if (emirIpucuDurumu.metin && emirIpucuDurumu.imza !== emirImza()) emirPaneli();
-  else emirYonYaz();
+  if (emirIpucuDurumu.metin && emirIpucuDurumu.imza !== emirImza()) return emirPaneli();
+  if (cizim.arac === emirSonArac) return;
+  emirSonArac = cizim.arac;
+  emirYonYaz();
 }, "pozisyon");
 // Araç sütunu yeniden üretilince (sonra yüklenen bir araç kaydoldu) Long/Short'un soluk hâli yeniden yazılır.
 olay.dinle("turler", () => emirYonYaz(), "pozisyon");

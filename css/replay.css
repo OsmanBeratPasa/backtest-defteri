@@ -121,6 +121,8 @@ kbd {
   grid-area: satir; display: flex; align-items: center; min-width: 0; padding: 0 8px; overflow: hidden;
   background: var(--m-zemin); border-bottom: 1px solid var(--m-cizgi); font-size: 12px; white-space: nowrap;
 }
+/* Fare gezdikçe değerler değişir: yerleşim ve boyama satırın içinde kalsın (sayfanın geri kalanı yeniden hesaplanmaz). */
+.satir { contain: strict; }
 .satir.secili { background: color-mix(in srgb, var(--m-vurgu) 6%, var(--m-zemin)); }
 .bilgi { display: flex; align-items: baseline; gap: 14px; min-width: 0; overflow: hidden; color: var(--m-yazi2); }
 .bilgi > * { flex: none; }
@@ -211,6 +213,7 @@ kbd {
 
 /* ─── Alt oynatma şeridi ──────────────────────────────────────────────────── */
 .serit {
+  contain: strict;
   grid-area: serit; display: flex; align-items: center; gap: 2px; min-width: 0; padding: 0 8px;
   background: var(--m-panel); border-top: 1px solid var(--m-cizgi);
 }

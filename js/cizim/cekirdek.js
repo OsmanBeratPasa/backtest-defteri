@@ -248,11 +248,16 @@ function ayarBolumu(ad) {
 
 // Türün varsayılan stilinde renk "var(--m-…)" yazılabilir (Masa: çizimin varsayılan rengi temaya göre); o anki
 // temadaki "#rrggbb" değerine çevrilir (js/grafik.js temaRengi). Kullanıcının kaydettiği renkler hep "#rrggbb"dir.
+// Çözülmüş hâli tür ve tema başına bir kez kurulur (cizimStili fare gezerken her çizim için defalarca çağrılır).
+const turStilBellek = new Map(); // "tur|tema" → { kaynak, stil }
 function turVarsayilanStili(tur) {
   const v = cizim.turler[tur]?.varsayilanStil;
   if (!v) return {};
+  const anahtar = `${tur}|${etkinTema()}`, b = turStilBellek.get(anahtar);
+  if (b && b.kaynak === v) return b.stil;
   const s = {};
   for (const [k, d] of Object.entries(v)) s[k] = temaRengi(d);
+  turStilBellek.set(anahtar, { kaynak: v, stil: s });
   return s;
 }
 function cizimStili(c) {
