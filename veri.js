@@ -47,42 +47,40 @@ function veriCoz(p) {
   const H = VERI_ON_KUVVETLERI[p.hacimOndalik];
   let j = 0; // b içinde okuma konumu
 
-  // Bir varint oku. Çoğu sayı tek bayt olduğu için o yol kısa tutuldu. Büyük sayılar için
-  // bit kaydırma yerine çarpma: JS'te bit işlemleri 32 bittir, hacim tam sayısı ise 2^32'yi aşabilir.
-  const oku = () => {
-    let x = b[j++];
-    if (x < 128) return x;
-    x &= 127;
-    let c, carpan = 128;
-    do {
-      c = b[j++];
-      x += (c & 127) * carpan;
-      carpan *= 128;
-    } while (c >= 128);
-    return x;
-  };
-  // Zigzag'ı geri aç: çift → pozitif, tek → negatif. (x & 1, 2^53'e kadar doğru: son bit korunur.)
-  const zz = () => {
-    const x = oku();
-    return x & 1 ? -(x + 1) / 2 : x / 2;
-  };
-
+  // Hız (Tur 6): 15m dosyası ~320 bin mum; çözme açılışta ana iş parçacığını tutar. Dizi baştan tam boyunda
+  // ayrılır (push ile büyütmek yerine) ve beş varint döngünün içinde açık yazılır (her sayı için işlev çağrısı
+  // yerine). İkisi birlikte çözmeyi ~%40 kısalttı; sonuç bit bit aynı (test/takimlar/veri.test.js eski
+  // çözücüyle karşılaştırır).
+  //
+  // Varint okuma: çoğu sayı tek bayttır (x < 128), o yol kısa. Büyük sayılar için bit kaydırma yerine
+  // çarpma: JS'te bit işlemleri 32 bittir, hacim tam sayısı ise 2^32'yi aşabilir.
+  // Zigzag'ı geri açma: çift → pozitif, tek → negatif. (x & 1, 2^53'e kadar doğru: son bit korunur.)
   const n = p.adet, adim = p.adim, bosluklar = p.bosluklar;
   let bi = 0, sonrakiBosluk = bosluklar.length ? bosluklar[0][0] : -1;
   let zaman = p.ilk, oncekiK = 0;
-  const mumlar = [];
+  const mumlar = new Array(n);
+  let x, c, carpan, v0, v1, v2, v3;
   for (let i = 0; i < n; i++) {
     if (i === sonrakiBosluk) {
       zaman = bosluklar[bi][1];
       bi++;
       sonrakiBosluk = bi < bosluklar.length ? bosluklar[bi][0] : -1;
     }
-    const k = oncekiK + zz();
-    const a = oncekiK + zz();
-    const y = (a > k ? a : k) + zz();
-    const d = (a < k ? a : k) - zz();
-    const h = oku();
-    mumlar.push([zaman, a / F, y / F, d / F, k / F, h / H]);
+    // Sırayla: kapanış farkı, açılış farkı, üst fitil, alt fitil (dördü zigzag), hacim.
+    x = b[j++]; if (x >= 128) { x &= 127; carpan = 128; do { c = b[j++]; x += (c & 127) * carpan; carpan *= 128; } while (c >= 128); }
+    v0 = x & 1 ? -(x + 1) / 2 : x / 2;
+    x = b[j++]; if (x >= 128) { x &= 127; carpan = 128; do { c = b[j++]; x += (c & 127) * carpan; carpan *= 128; } while (c >= 128); }
+    v1 = x & 1 ? -(x + 1) / 2 : x / 2;
+    x = b[j++]; if (x >= 128) { x &= 127; carpan = 128; do { c = b[j++]; x += (c & 127) * carpan; carpan *= 128; } while (c >= 128); }
+    v2 = x & 1 ? -(x + 1) / 2 : x / 2;
+    x = b[j++]; if (x >= 128) { x &= 127; carpan = 128; do { c = b[j++]; x += (c & 127) * carpan; carpan *= 128; } while (c >= 128); }
+    v3 = x & 1 ? -(x + 1) / 2 : x / 2;
+    x = b[j++]; if (x >= 128) { x &= 127; carpan = 128; do { c = b[j++]; x += (c & 127) * carpan; carpan *= 128; } while (c >= 128); }
+    const k = oncekiK + v0;
+    const a = oncekiK + v1;
+    const y = (a > k ? a : k) + v2;
+    const d = (a < k ? a : k) - v3;
+    mumlar[i] = [zaman, a / F, y / F, d / F, k / F, x / H];
     zaman += adim;
     oncekiK = k;
   }

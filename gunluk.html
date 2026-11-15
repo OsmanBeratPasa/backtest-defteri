@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Günlük · Backtest Defteri</title>
+  <script>
+    (function () {
+      var m = window.matchMedia('(prefers-color-scheme: dark)');
+      function uygula() { document.documentElement.setAttribute('data-theme', m.matches ? 'dark' : 'light'); }
+      uygula();
+      m.addEventListener('change', uygula);
+    })();
+  </script>
+  <link rel="stylesheet" href="css/masa.css">
+  <link rel="stylesheet" href="css/gunluk.css">
+</head>
+<body>
+<div class="gn-sayfa">
+
+  <!-- Sayfalar arası ince gezinme çubuğu (Defter, Replay, Günlük). Sağda kısa durum satırı (bildirimler
+       içeriğin üstüne binmesin diye burada yazılır) ve yedek/ayar paneli. -->
+  <nav class="gn-nav" aria-label="Sayfalar">
+    <span class="gn-marka">Backtest Defteri</span>
+    <a class="gn-nav-bag" href="index.html">Defter</a>
+    <a class="gn-nav-bag" href="replay.html">Replay</a>
+    <a class="gn-nav-bag" href="gunluk.html" aria-current="page">Günlük</a>
+    <div id="toast" class="gn-durum" role="status" aria-live="polite"></div>
+    <button type="button" class="gn-dugme gn-dugme-sade" data-is="panel-ayar">Yedek ve ayarlar</button>
+  </nav>
+
+  <!-- Araç çubuğu: görünüm, süzgeç, yeni işlem -->
+  <header class="gn-arac">
+    <div class="gn-sekmeler" role="tablist" aria-label="Görünüm">
+      <button type="button" role="tab" data-is="gorunum" data-gorunum="akis">Akış</button>
+      <button type="button" role="tab" data-is="gorunum" data-gorunum="takvim">Takvim</button>
+      <button type="button" role="tab" data-is="gorunum" data-gorunum="ozet">Özet</button>
+    </div>
+    <div class="gn-suzgec" role="group" aria-label="Süzgeç">
+      <select data-suzgec="hesap" aria-label="Hesap türü"></select>
+      <select data-suzgec="strateji" aria-label="Strateji"></select>
+      <select data-suzgec="parite" aria-label="Parite"></select>
+      <select data-suzgec="yon" aria-label="Yön"></select>
+      <span class="gn-tarih-araligi">
+        <input type="date" data-suzgec="bas" aria-label="Başlangıç tarihi">
+        <span class="gn-soluk">–</span>
+        <input type="date" data-suzgec="bit" aria-label="Bitiş tarihi">
+      </span>
+      <button type="button" class="gn-dugme gn-dugme-sade gn-dugme-kucuk" data-is="suzgec-temizle" hidden>Temizle</button>
+    </div>
+    <button type="button" class="gn-dugme gn-dugme-ana" data-is="yeni-islem">Yeni işlem</button>
+  </header>
+
+  <div class="gn-govde">
+    <main id="gn-ana" class="gn-ana" tabindex="-1"><div id="gn-gorunum"></div></main>
+    <aside id="gn-panel" class="gn-panel" aria-label="Kayıt paneli"></aside>
+  </div>
+</div>
+<input type="file" id="gn-ice-dosya" accept=".json,application/json" hidden>
+
+<!-- Dosyalar sırayla yüklenir ve ortak kapsamı paylaşır (derleme yok; GELISTIRME.md). ortak.js Defter'le ortak:
+     strateji listesi (yalnızca okunur), sayı okuma, R biçimi, bildirim. Çekirdek modüller olmadan sayfa açılmaz;
+     öbürü eksikse yalnızca o parça yoktur. -->
+<script src="ortak.js"></script>
+<script src="js/cekirdek.js" data-modul="cekirdek" data-cekirdek></script>
+<script src="js/gunluk/hesap.js" data-modul="gunluk-hesap" data-cekirdek></script>
+<script src="js/gunluk/depo.js" data-modul="gunluk-depo" data-cekirdek></script>
+<script src="js/gunluk/bicim.js" data-modul="gunluk-bicim" data-cekirdek></script>
+<script src="js/gunluk/resim.js" data-modul="gunluk-resim"></script>
+<script src="js/gunluk/yedek.js" data-modul="gunluk-yedek"></script>
+<script src="js/gunluk/akis.js" data-modul="gunluk-akis"></script>
+<script src="js/gunluk/takvim.js" data-modul="gunluk-takvim"></script>
+<script src="js/gunluk/ozet.js" data-modul="gunluk-ozet"></script>
+<script src="js/gunluk/panel.js" data-modul="gunluk-panel"></script>
+<script src="js/gunluk/form.js" data-modul="gunluk-form"></script>
+<script src="js/gunluk/uygulama.js" data-modul="gunluk" data-cekirdek></script>
+<script>
+  (function () {
+    function dur(html) {
+      var a = document.getElementById("gn-ana");
+      a.innerHTML = '<div class="gn-hata-kutusu">' + html + '</div>';
+    }
+    var ipucu = "<br>Proje klasöründeki dosyaların yerinde olduğunu denetle; ayrıntı tarayıcının konsolunda (F12).";
+    if (typeof depoOku !== "function" || typeof eksikModuller !== "function") {
+      return dur("Sayfa açılamadı: <code>ortak.js</code> ya da <code>js/cekirdek.js</code> yüklenemedi." + ipucu);
+    }
+    var eksik = eksikModuller();
+    var cekirdek = eksik.filter(function (e) { return e.cekirdek; });
+    if (cekirdek.length) {
+      return dur("Sayfa açılamadı: şu temel dosyalar yüklenemedi: " +
+        cekirdek.map(function (e) { return "<code>" + kacis(e.dosya || e.ad) + "</code>"; }).join(", ") + "." + ipucu);
+    }
+    if (eksik.length) {
+      console.warn("Yüklenemeyen modüller:", eksik);
+      bildir("Yüklenemeyen parçalar: " + eksik.map(function (e) { return e.ad; }).join(", ") + ". Sayfanın geri kalanı çalışıyor.", "warning");
+    }
+    guvenli("gunluk", gnBaslat)();
+  })();
+</script>
+</body>
+</html>

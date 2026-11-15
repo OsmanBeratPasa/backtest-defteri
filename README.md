@@ -40,7 +40,7 @@ Görünüş TradingView'e benzer: grafik kenardan kenara, bölgeler arasında ya
 - **Sol araç çubuğu**: imleç, çizim araçları, Long/Short; en altta çöp. Bir düğmenin üstüne
   gelince adı ve kısayol tuşu hemen görünür.
 - **Yüzen replay çubuğu**: replay açıkken grafiğin altında, zaman ekseninin hemen üstünde:
-  **Başlangıç seç**, Oynat/Durdur, Sonraki mum, hız (Yavaş/Orta/Hızlı), replay saati,
+  **Başlangıç seç**, Oynat/Durdur, Sonraki mum, hız (0,5× 1× 2× 4× 8×; 1× = mum başına 0,4 sn), replay saati,
   **oturum özeti** ve **Bitir**. Replay kapalıyken görünmez.
 - Sağ alt köşedeki **UTC**: grafikteki bütün saatler UTC'dir (Türkiye saatinin 3 saat gerisi).
 
@@ -49,8 +49,10 @@ Görünüş TradingView'e benzer: grafik kenardan kenara, bölgeler arasında ya
 2. **Replay**'e (ya da `R`'ye) bas ve başlamak istediğin mumu grafikte tıkla. O mumun sağı
    gizlenir. Sürüklemek grafiği kaydırır, yalnızca kıpırdamadan tıklamak seçer; `Esc` vazgeçer.
    Replay açıkken üstteki Replay düğmesi mavi durur.
-3. `→` (sağ ok) ya da çubuktaki Sonraki mum bir mum açar; `Boşluk` ya da Oynat düğmesi
-   oynatır/durdurur. **Başlangıç seç** (ya da üstteki Replay, ya da `R`) replay içinde geriye
+3. `→` (sağ ok) ya da çubuktaki Sonraki mum bir mum açar; `←` son açılan mumu geri alır (açık işlem
+   ya da bekleyen emir varken alınmaz: dolum, stop ve hedef geriye sarılamaz; oturum özeti değişmez).
+   `Boşluk` ya da Oynat düğmesi oynatır/durdurur; `+` / `−` hızı bir kademe değiştirir. Sekme arkadayken
+   oynatma bekler, sekmeye dönünce kaldığı yerden sürer. **Başlangıç seç** (ya da üstteki Replay, ya da `R`) replay içinde geriye
    başka bir mum seçtirir (ileri gizli olduğu için yalnızca geri). **Bitir** bütün veriye döner;
    replay'den yalnızca bu düğmeyle çıkılır, üstteki Replay'e yanlışlıkla basmak replay'i kapatmaz.
 4. İstersen üst çubuğun sağındaki seçiciden strateji seç. Seçmezsen işlem defterde
@@ -126,12 +128,15 @@ bir ayar penceresi, renk seçici ya da açılır liste açıkken harfler kısayo
 | `Esc` | İmlece dön / vazgeç (açık menüyü kapatır, yarım çizimi atar) |
 | `R` | Replay: başlangıç seç (seçim sürüyorsa bırakır) |
 | `→` | Sonraki mum |
+| `←` | Bir mum geri (açık işlem ya da bekleyen emir yokken) |
 | `Boşluk` | Oynat / durdur |
+| `+`, `−` | Oynatma hızı bir kademe (0,5× 1× 2× 4× 8×) |
 | `Enter` | Polyline'ı bitir |
 | `Backspace`, `Ctrl+Z` | Polyline çizerken son köşeyi geri al |
 | `Delete`, `Backspace` | Seçili çizimi sil (açık işlemde: iptal); fare bir polyline köşesinin üstündeyse o köşeyi sil |
 
-Aynı liste sayfada **?** düğmesinin altında da durur; orası araç kaydından üretilir.
+Aynı liste sayfada **?** düğmesinin altında da durur; orası araç kaydından üretilir (`←`, `+`, `−` orada
+henüz yok, yardım metninin Replay paragrafında yazılı).
 
 ### Çizim araçları
 
@@ -241,7 +246,17 @@ node test/kos.js pozisyon fib # yalnızca adı geçen takımlar
 
 Koşucu sayfayı penceresiz bir tarayıcıda açar, fareyi ve klavyeyi gerçek kullanıcı gibi kullanır.
 Sonda `Toplam: … takım, … kontrol, 0 hata` yazmalı. Takımlar `test/takimlar/` altında; hız ölçümü
-ve ekran görüntüsü betikleri `test/olcum/` altında (elle çalıştırılır, çıktıları `test/cikti/`).
+ve ekran görüntüsü betikleri `test/olcum/` altında (elle çalıştırılır, çıktıları `test/cikti/`): `hiz.js`,
+`acilis.js` (açılış süresi), `oynatma.js` (oynatma döngüsü), `gorunus.js` + `karsilastir.js` (bayt bayt görünüş).
+
+Replay sayfası Tailwind'i tarayıcıda derlemez; sınıfların stili hazır dosyada (`css/tw-replay.css`).
+`replay.html`'e ya da onun JS'ine yeni bir Tailwind sınıfı eklenince dosya yeniden üretilir:
+
+```powershell
+node test/kos.js test/araclar/tw-uret.js
+```
+
+Unutulursa `tw-statik` takımı "güncel değil" diye düşer.
 
 ## Dosyalar
 
@@ -253,12 +268,13 @@ parça hata verirse yalnızca o parça durur. Yapının ayrıntısı ve yeni par
 | `index.html`, `app.js` | Defter sayfası |
 | `replay.html` | Replay sayfasının iskeleti ve dosya listesi |
 | `css/replay.css` | Replay'in görünümü (TradingView renkleri, açık/koyu tema) |
+| `css/tw-replay.css` | Replay'in Tailwind sınıflarının hazır stili (üretilir: `test/araclar/tw-uret.js`) |
 | `css/bilesen.css`, `css/stil.css`, `css/fib.css`, `css/pozisyon.css`, `css/hacim.css` | Parçaların kendi stilleri |
 | `ortak.js` | İki sayfanın ortak kodu: depo, R ve maliyet hesabı |
 | `veri.js` | Sıkıştırılmış veri dosyalarının çözücüsü |
 | `js/cekirdek.js` | Hata yalıtımı, parçalar arası olay yolu, tarayıcı deposu, ayarlar, modül kaydı |
 | `js/grafik.js` | Grafik, tema, grafiğe yalnızca görünen bölgenin verilmesi (pencere) |
-| `js/replay.js` | Replay tuşu ve başlangıç seçimi, mum ilerletme, yüzen replay çubuğu, oturum özeti, üst çubuk, `R` kısayolu |
+| `js/replay.js` | Replay tuşu ve başlangıç seçimi, mum ilerletme ve geri alma, oynatma döngüsü ve hız, yüzen replay çubuğu, oturum özeti, üst çubuk, `R` `←` `+` `−` kısayolları |
 | `js/arayuz.js` | İpuçları, kısayolların ne zaman çalışmayacağı, açılır menülerde Esc |
 | `js/bilgi-satiri.js` | Grafiğin sol üstündeki bilgi satırı (mumun fiyatları, değişimi, hacmi) |
 | `js/bilesen/` | Hazır arayüz parçaları: renk seçici, pencere, şablon menüsü, küçük kontroller |
@@ -275,5 +291,5 @@ parça hata verirse yalnızca o parça durur. Yapının ayrıntısı ve yeni par
 | `GELISTIRME.md`, `ILERLEME.md` | Yapı ve kurallar; yapılanların ve sıradakilerin kaydı |
 | `veri_hazirla.py`, `veri/` | Binance'ten mum verisi (indirme, sıkıştırma, artımlı güncelleme) |
 | `vendor/lightweight-charts.js` | TradingView Lightweight Charts 5.2 (Apache 2.0, yerel kopya) |
-| `vendor/tailwind.js` | Tailwind CSS 4.3 tarayıcı sürümü (yerel kopya) |
+| `vendor/tailwind.js` | Tailwind CSS 4.3 tarayıcı sürümü (yerel kopya; replay sayfası yüklemez, `css/tw-replay.css` onunla üretilir) |
 | `vendor/daisyui.css` | DaisyUI 5.7 bileşenleri (yerel kopya) |

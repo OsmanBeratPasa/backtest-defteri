@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <title>Tailwind derleyici · css/tw-replay.css üretimi</title>
+  <!-- Yalnızca Tailwind'in tarayıcı derleyicisi (vendor/tailwind.js). test/araclar/tw-uret.js ve
+       test/takimlar/tw-statik.test.js aday sınıfları window.derle(adaylar) ile buraya verir ve Tailwind'in
+       ürettiği stil metnini geri alır. replay.html artık bu derleyiciyi yüklemez; ürettiği stil css/tw-replay.css'te. -->
+  <script src="../../vendor/tailwind.js"></script>
+</head>
+<body>
+<div id="adaylar" hidden></div>
+<script>
+  // Tailwind kendi <style> öğesini (özniteliksiz) <head>'e ekler ve her sınıf değişiminde yeniden derler.
+  // derle(): aday sınıfları birer öğeye koyar, derleme bitip stil metni durulana kadar bekler, metni döndürür.
+  function twStili() {
+    var s = [].slice.call(document.head.querySelectorAll("style")).filter(function (e) { return !e.attributes.length; });
+    return s.length ? s[s.length - 1].textContent : "";
+  }
+  window.derle = async function (adaylar) {
+    var kap = document.getElementById("adaylar");
+    kap.textContent = "";
+    for (var i = 0; i < adaylar.length; i += 200) {
+      var d = document.createElement("div");
+      d.setAttribute("class", adaylar.slice(i, i + 200).join(" "));
+      kap.appendChild(d);
+    }
+    // Derleme eşzamansız: metin art arda birkaç turda aynı kalana kadar beklenir.
+    var once = null, ayni = 0;
+    for (var k = 0; k < 400 && ayni < 10; k++) {
+      await new Promise(function (r) { setTimeout(r, 20); });
+      var simdi = twStili();
+      ayni = simdi && simdi === once ? ayni + 1 : 0;
+      once = simdi;
+    }
+    return once;
+  };
+</script>
+</body>
+</html>

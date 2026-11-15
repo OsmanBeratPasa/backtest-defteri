@@ -82,6 +82,24 @@ module.exports = async (t) => {
     return d;
   });
 
+  // ─── 2b. Bir mum geri (15m; Tur 6'dan beri, sayfada geri() yoksa atlanır) ──
+  // Geri alma veriyi "kurulum" olayıyla baştan kurar (göstergeler yeniden hesaplar): ileri adımdan pahalıdır.
+  await bosKare();
+  const geriKare = await s.calistir(async () => {
+    if (typeof geri !== "function") return null;
+    const d = [];
+    for (let k = 0; k < 40; k++) {
+      let tA = 0, tC = 0;
+      requestAnimationFrame(() => { tA = performance.now(); });
+      const t0 = performance.now();
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+      const js = performance.now() - t0;
+      await new Promise((r) => requestAnimationFrame(() => { tC = performance.now(); r(); }));
+      d.push([js, js + (tC - tA)]);
+    }
+    return d;
+  });
+
   // ─── 3. 20 çizimle fare hareketi (4h, çizimler ekranda) ────────────────────
   await bosKare();
   await gecis("4h");
@@ -113,6 +131,7 @@ module.exports = async (t) => {
   t.bilgi(`15m'e geçiş, ilk (veri dosyası okunur): ${yaz(ilk)} ms`);
   t.bilgi(`15m'e geçiş (veri bellekte): JS ${yaz(g15.js)} ms + çizim karesi ${yaz(g15.kare)} ms = ${yaz(g15.js + g15.kare)} ms`);
   t.bilgi(`replay'de mum başına (15m): JS ${yaz(mumJs)} ms; mum + çizildiği kare ${yaz(ortanca(mumKare))} ms`);
+  if (geriKare) t.bilgi(`replay'de bir mum geri (15m, ←): JS ${yaz(ortanca(geriKare.map((x) => x[0])))} ms; geri + çizildiği kare ${yaz(ortanca(geriKare.map((x) => x[1])))} ms`);
   t.bilgi(`20 çizimle fare hareketi başına: dinleyiciler ${yaz(ortanca(fare.js))} ms + yeniden çizim karesi ${yaz(ortanca(fare.kare))} ms = ${yaz(ortanca(fare.js) + ortanca(fare.kare))} ms`);
   t.esit(s.hatalar, [], "sayfada hata yok");
 };

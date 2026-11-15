@@ -3,10 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Backtest Defteri</title>
+  <title>Defter · Backtest Defteri</title>
   <script>
-    // Tema, bilgisayarın açık/koyu ayarını izler. DaisyUI'nin yerel dosyası bunu kendisi
-    // yapmadığı için data-theme özniteliğini buradan veriyoruz.
     (function () {
       var m = window.matchMedia('(prefers-color-scheme: dark)');
       function uygula() { document.documentElement.setAttribute('data-theme', m.matches ? 'dark' : 'light'); }
@@ -14,180 +12,67 @@
       m.addEventListener('change', uygula);
     })();
   </script>
-  <link rel="stylesheet" href="vendor/daisyui.css">
-  <script src="vendor/tailwind.js"></script>
-  <style>
-    input.btn.yon-long:checked  { background: var(--color-success); color: var(--color-success-content); border-color: var(--color-success); }
-    input.btn.yon-short:checked { background: var(--color-error);   color: var(--color-error-content);   border-color: var(--color-error); }
-    input::placeholder, textarea::placeholder { color: color-mix(in oklab, var(--color-base-content) 32%, transparent); }
-    .kutu { background: var(--color-base-100); border: 1px solid var(--color-base-300); border-radius: var(--radius-box); }
-  </style>
+  <link rel="stylesheet" href="css/masa.css">
+  <link rel="stylesheet" href="css/defter.css">
 </head>
-<body class="min-h-screen bg-base-200 text-base-content antialiased">
-<div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+<body>
+<div class="df-kabuk">
 
-  <!-- Başlık -->
-  <header class="mb-6 flex flex-wrap items-end justify-between gap-3">
-    <div>
-      <h1 class="text-2xl font-semibold tracking-tight">Backtest Defteri</h1>
-      <p class="mt-1 text-sm text-base-content/60">Elle backtest kayıtları · her işlemden %1 gidiş-dönüş maliyet düşülür</p>
-    </div>
-    <div class="flex gap-1">
-      <a href="replay.html" class="btn btn-sm btn-primary">Replay →</a>
-      <button id="disa-aktar" class="btn btn-sm btn-ghost">Dışa aktar</button>
-      <label class="btn btn-sm btn-ghost">İçe aktar<input id="ice-aktar" type="file" accept="application/json,.json" class="hidden"></label>
+  <!-- Üst çubuk: sayfalar arası gezinme, durum satırı (bildirimler), yedek ve yeni işlem -->
+  <header class="df-ust">
+    <nav class="df-gezinme" aria-label="Sayfalar">
+      <a href="index.html" aria-current="page">Defter</a>
+      <a href="replay.html">Replay</a>
+      <a href="gunluk.html">Günlük</a>
+    </nav>
+    <div id="toast" class="df-durum" role="status" aria-live="polite"></div>
+    <div class="df-ust-sag">
+      <button type="button" id="disa-aktar" class="dg" title="Bütün defteri JSON yedeği olarak indirir">Dışa aktar</button>
+      <label class="dg" title="JSON yedeğini yükler; önce özet gösterir">İçe aktar<input id="ice-aktar" type="file" accept="application/json,.json" hidden></label>
+      <button type="button" id="islem-ekle" class="dg dg-birincil">Yeni işlem</button>
     </div>
   </header>
 
-  <!-- Filtre çubuğu -->
-  <section class="kutu mb-4 flex flex-wrap items-center gap-3 p-3">
-    <select id="filtre-strateji" class="select select-sm w-60"></select>
-    <button id="strateji-duzenle" class="btn btn-sm btn-ghost hidden">Düzenle</button>
-    <button id="strateji-ekle" class="btn btn-sm btn-outline">+ Strateji</button>
-    <div class="hidden h-6 w-px bg-base-300 sm:block"></div>
-    <div id="parite-sekmeleri" role="tablist" class="tabs tabs-box tabs-sm"></div>
-  </section>
+  <!-- Sakin uyarı satırları: okunamayan kayıt, salt okunur depo, yedek hatırlatması -->
+  <div id="uyarilar" class="df-uyarilar"></div>
 
-  <!-- İstatistik şeridi -->
-  <section id="istatistik" class="mb-4 grid grid-cols-2 gap-3 md:grid-cols-5"></section>
+  <div id="govde" class="df-govde">
 
-  <div class="grid gap-4 lg:grid-cols-3">
+    <!-- Sol: süzgeç sütunu (sabit) -->
+    <aside id="suzgec" class="df-suzgec" aria-label="Süzgeç"></aside>
 
-    <!-- İşlem formu -->
-    <section class="kutu lg:col-span-1 self-start">
-      <form id="islem-formu" class="flex flex-col gap-3 p-5" autocomplete="off" novalidate>
-        <div class="flex items-center justify-between">
-          <h2 id="form-baslik" class="font-semibold">Yeni işlem</h2>
-          <button type="button" id="form-vazgec" class="btn btn-xs btn-ghost hidden">Vazgeç</button>
-        </div>
+    <!-- Orta: özet şeridi + sekmeler -->
+    <main class="df-orta">
+      <section id="ozet" class="df-ozet" aria-label="Özet"></section>
+      <div class="df-sekmeler" role="tablist" aria-label="Görünüm">
+        <button type="button" role="tab" id="sekme-islemler" data-sekme="islemler" aria-controls="bolum-islemler">İşlemler <span class="df-sekme-sayi" data-sayi="islemler"></span></button>
+        <button type="button" role="tab" id="sekme-stratejiler" data-sekme="stratejiler" aria-controls="bolum-stratejiler">Stratejiler <span class="df-sekme-sayi" data-sayi="stratejiler"></span></button>
+        <button type="button" role="tab" id="sekme-cozumleme" data-sekme="cozumleme" aria-controls="bolum-cozumleme">Çözümleme</button>
+        <span class="df-sekme-ek" id="sekme-ek"></span>
+      </div>
+      <section id="bolum-islemler" class="df-bolum" role="tabpanel" aria-labelledby="sekme-islemler"></section>
+      <section id="bolum-stratejiler" class="df-bolum" role="tabpanel" aria-labelledby="sekme-stratejiler" hidden></section>
+      <section id="bolum-cozumleme" class="df-bolum df-cozumleme" role="tabpanel" aria-labelledby="sekme-cozumleme" hidden></section>
+    </main>
 
-        <div>
-          <div class="mb-1 text-xs font-medium text-base-content/60">Strateji</div>
-          <select name="strateji" class="select select-sm w-full"></select>
-        </div>
+    <!-- Boş defter: işlem yokken orta ve sol sütunun yerine -->
+    <section id="bos-durum" class="df-bos" hidden></section>
 
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <div class="mb-1 text-xs font-medium text-base-content/60">Parite</div>
-            <input name="parite" list="parite-listesi" placeholder="BTCUSDT" class="input input-sm w-full uppercase">
-            <datalist id="parite-listesi"></datalist>
-          </div>
-          <div>
-            <div class="mb-1 text-xs font-medium text-base-content/60">İşlem tarihi (replay)</div>
-            <input name="tarih" type="date" class="input input-sm w-full">
-          </div>
-        </div>
-
-        <div>
-          <div class="mb-1 text-xs font-medium text-base-content/60">Zaman dilimi</div>
-          <div id="zd-secici" class="join w-full"></div>
-        </div>
-
-        <div>
-          <div class="mb-1 text-xs font-medium text-base-content/60">Yön</div>
-          <div class="join w-full">
-            <input class="join-item btn btn-sm flex-1 yon-long" type="radio" name="yon" value="long" aria-label="Long" checked>
-            <input class="join-item btn btn-sm flex-1 yon-short" type="radio" name="yon" value="short" aria-label="Short">
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <div class="mb-1 text-xs font-medium text-base-content/60">Giriş</div>
-            <input name="giris" inputmode="decimal" placeholder="67250" class="input input-sm w-full tabular-nums">
-          </div>
-          <div>
-            <div class="mb-1 text-xs font-medium text-base-content/60">Stop</div>
-            <input name="stop" inputmode="decimal" placeholder="66100" class="input input-sm w-full tabular-nums">
-          </div>
-          <div>
-            <div class="mb-1 text-xs font-medium text-base-content/60">Hedef <span class="text-base-content/40">(isteğe bağlı)</span></div>
-            <input name="hedef" inputmode="decimal" placeholder="69550" class="input input-sm w-full tabular-nums">
-          </div>
-          <div>
-            <div class="mb-1 text-xs font-medium text-base-content/60">Çıkış</div>
-            <input name="cikis" inputmode="decimal" placeholder="69550" class="input input-sm w-full tabular-nums">
-          </div>
-        </div>
-
-        <div id="onizleme" class="rounded-box bg-base-200 px-3 py-2.5 text-sm tabular-nums text-base-content/60">
-          Giriş, stop ve çıkışı girince R burada hesaplanır.
-        </div>
-
-        <div>
-          <div class="mb-1 text-xs font-medium text-base-content/60">TradingView linki</div>
-          <input name="link" type="url" placeholder="https://www.tradingview.com/x/…" class="input input-sm w-full">
-        </div>
-
-        <div>
-          <div class="mb-1 text-xs font-medium text-base-content/60">Not</div>
-          <textarea name="not" rows="2" placeholder="Faz B kısaydı, hacim zayıf…" class="textarea textarea-sm w-full"></textarea>
-        </div>
-
-        <p id="form-hata" class="hidden text-sm text-error"></p>
-        <button id="form-gonder" type="submit" class="btn btn-primary btn-sm">Kaydet</button>
-      </form>
-    </section>
-
-    <!-- Grafik ve parite karşılaştırması -->
-    <div class="flex flex-col gap-4 lg:col-span-2">
-      <section class="kutu p-5">
-        <div class="mb-3 flex items-baseline justify-between gap-3">
-          <h2 class="font-semibold">Birikimli net R</h2>
-          <span id="grafik-ozet" class="text-sm text-base-content/60 tabular-nums"></span>
-        </div>
-        <div id="grafik"></div>
-      </section>
-
-      <section class="kutu p-5">
-        <div class="mb-3 flex items-baseline justify-between gap-3">
-          <h2 class="font-semibold">Parite karşılaştırması</h2>
-          <span id="parite-baslik" class="text-sm text-base-content/60"></span>
-        </div>
-        <div id="parite-tablosu" class="overflow-x-auto"></div>
-      </section>
-    </div>
+    <!-- Sağ: ayrıntı paneli (sabit; açılınca orta sütun daralır, hiçbir şeyin üstüne binmez) -->
+    <aside id="panel" class="df-panel" aria-label="Ayrıntı" hidden></aside>
   </div>
-
-  <!-- İşlem listesi -->
-  <section class="kutu mt-4 p-5">
-    <div class="mb-3 flex items-baseline justify-between gap-3">
-      <h2 class="font-semibold">İşlemler</h2>
-      <span id="liste-ozet" class="text-sm text-base-content/60"></span>
-    </div>
-    <div id="islem-listesi" class="overflow-x-auto"></div>
-  </section>
 </div>
 
-<!-- Strateji penceresi -->
-<dialog id="strateji-modal" class="modal">
-  <form id="strateji-formu" class="modal-box flex max-w-md flex-col gap-3" autocomplete="off" novalidate>
-    <h3 id="strateji-modal-baslik" class="text-lg font-semibold">Yeni strateji</h3>
-    <div>
-      <div class="mb-1 text-xs font-medium text-base-content/60">Ad</div>
-      <input name="ad" placeholder="Wyckoff Spring" class="input input-sm w-full">
-    </div>
-    <div>
-      <div class="mb-1 text-xs font-medium text-base-content/60">Hipotez kartı <span class="text-base-content/40">(isteğe bağlı)</span></div>
-      <input name="kart" placeholder="H-004" class="input input-sm w-full uppercase">
-    </div>
-    <div>
-      <div class="mb-1 text-xs font-medium text-base-content/60">Kısa açıklama <span class="text-base-content/40">(isteğe bağlı)</span></div>
-      <input name="aciklama" placeholder="Düşüş sonrası range dibinin altına iğne + içeri kapanış" class="input input-sm w-full">
-    </div>
-    <p id="strateji-hata" class="hidden text-sm text-error"></p>
-    <div class="modal-action mt-2 items-center">
-      <button type="button" id="strateji-sil" class="btn btn-sm btn-ghost mr-auto hidden text-error">Sil</button>
-      <button type="button" id="strateji-iptal" class="btn btn-sm btn-ghost">İptal</button>
-      <button type="submit" class="btn btn-sm btn-primary">Kaydet</button>
-    </div>
-  </form>
-  <form method="dialog" class="modal-backdrop"><button>kapat</button></form>
-</dialog>
-
-<div id="toast" class="toast toast-end toast-bottom z-50"></div>
-
 <script src="ortak.js"></script>
-<script src="app.js"></script>
+<script src="js/defter/veri.js"></script>
+<script src="js/defter/hesap.js"></script>
+<script src="js/defter/aktar.js"></script>
+<script src="js/defter/sayfa.js"></script>
+<script src="js/defter/suzgec.js"></script>
+<script src="js/defter/tablo.js"></script>
+<script src="js/defter/grafik.js"></script>
+<script src="js/defter/stratejiler.js"></script>
+<script src="js/defter/panel.js"></script>
+<script>dfBaslat();</script>
 </body>
 </html>

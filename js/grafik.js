@@ -135,6 +135,22 @@ function yeniMumuGoster() {
   hacimSerisi.update(hacimNoktasi(m));
 }
 
+// yeniMumuGoster'in tersi (replay'de bir mum geri, js/replay.js geri()): açılmış son mum (durum.i) kapanır. Pencere
+// son açık mumda bitiyorsa mum grafikten de çıkar; pencere başka yerdeyse (çok geriye kaydırılmış) grafiğe dokunulmaz,
+// bitis zaten yeni i'den küçük ya da eşittir.
+function sonMumuGeriAl() {
+  const sonda = durum.bitis === durum.i;
+  durum.i--;
+  if (!sonda) return;
+  durum.bitis = durum.i;
+  if (durum.bitis > durum.ofset) {
+    mumSerisi.pop(1);
+    hacimSerisi.pop(1);
+  } else {
+    pencereKur(durum.i - 1, durum.i); // pencere tek muma inmesin (pencere binlerce mumdur; olmamalı)
+  }
+}
+
 // ─── Pencere: ne kadar, ne zaman ─────────────────────────────────────────────
 // Neden: grafik kütüphanesi bir serinin verisi her değiştiğinde (yeni tek mum dahil) o serinin BÜTÜN
 // noktalarını yeniden işler. 15m'de 318 bin mum × 4 seri (mum, hacim, VWAP, RVWAP) replay'de her yeni

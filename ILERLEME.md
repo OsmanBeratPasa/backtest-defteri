@@ -21,8 +21,81 @@ kalan aşama oradadır: ya tamamlanır ya `git checkout -- .` ile son sağlam h�
 | A8 | Long/Short pozisyon = işlem | ✅ |
 | A9 | Deftere yazma + README + vault notu | ✅ |
 
-**Sıradaki:** Tur 5 bitti (2026-10-04). Osman'ın denemesi bekleniyor: bulduğu sorunlar ve aşağıdaki "Kararlar"daki
+**Sıradaki:** Tur 6 (hız) bitti (2026-11-15); replay.html Masa tasarımına taşınacak. Tur 5 bitti (2026-10-04). Osman'ın denemesi bekleniyor: bulduğu sorunlar ve aşağıdaki "Kararlar"daki
 onay bekleyen iki ayrıntı. İleride: rastgele başlangıç tarihi.
+
+## Tur 6 — hız (2026-11-15)
+
+İş: replay ekranının açılış ve akış hızı (görünüm değişmez; görsel yeniden tasarım ayrı iş). Kural: önce ölç, sonra
+değiştir, sonra yine ölç. Ölçümler penceresiz Edge'de, `test/olcum/` betikleriyle; "soğuk" = yeni tarayıcı sürecinde
+sayfanın ilk açılışı, "sıcak" = aynı süreçte 6 yenilemenin ortancası; her biri 3 koşu (aralık yazılı).
+
+**Not:** son ölçüm turunda bilgisayar ağır yük altındaydı (bir oyun açıktı, işlemci %99); o turun sayıları (2–10 kat
+yavaş) atıldı. Aşağıdaki açılış sayıları yük yokken alındı: "önce" Tur 5'in son hâli, "sonra" Tailwind kalktıktan sonra
+(veriCoz hızlandırması ve oynatma değişikliği bundan sonra geldi; ikisi açılışı yalnızca 15m dosyası okunurken etkiler).
+
+| Ölçüm (ms) | Önce | Sonra |
+| --- | --- | --- |
+| A ilk açılış (boş depo, 4h): ilk boyama, soğuk / sıcak | 120–160 / 100–104 | 128–148 / 68–76 |
+| A: DOMContentLoaded, soğuk / sıcak | 166–205 / 135–141 | 96–112 / 71–83 |
+| A: grafiğin ilk çizimi = etkileşime hazır, soğuk / sıcak | 244–266 / 176–190 | 167–208 / 103–130 |
+| A: stil hesabı (tarayıcı sayacı, sıcak) | 29–30 | 15–19 |
+| A: Tailwind derleyicisi: betik (okuma + çalışma) / derleme | 58–74 / 50 derleme, 37–41 (sıcak 25–27) | yok |
+| B kaldığı yer 15m replay: ilk boyama / DOMContentLoaded / ilk çizim (sıcak) | 96–116 / 135–147 / 231–260 | 64–72 / 65–72 / 149–156 |
+| `hiz.js`: 15m'e geçiş, veri dosyası okunurken | 138 / 140 | 103 / 118 |
+| `hiz.js`: 15m'e geçiş, veri bellekte (JS + kare) | 25,8 / 35,5 | 22,2 / 24,5 |
+| `hiz.js`: replay'de mum başına JS / mum + çizildiği kare | 0,84–1,21 / 7,6–9,3 | 0,50–0,51 / 6,7–6,8 |
+| `hiz.js`: 20 çizimle fare hareketi | 1,1–1,3 | 0,6–0,7 |
+| `hiz.js`: bir mum geri (15m, ←): JS / + kare | — | 6,7–7,4 / 7,2–7,5 |
+| veriCoz, 15m (318 600 mum), Node'da aynı dosya, yalnızca çözme | 21,2 | 12,6 |
+
+(`hiz.js` iki koşu, önce Tur 5'in kopyasında, sonra burada, aynı saatte arka arkaya.)
+
+Bulgular ve yapılanlar:
+
+1. **Açılış, zaman nereye gidiyor** (`test/olcum/acilis.js`, yeni). Önce: `vendor/tailwind.js` (282 KB) `<head>`'de
+   eşzamanlı yükleniyordu: ilk boyamadan önce 58–74 ms ayrıştırma + çalışma, sonra 50 eşzamansız derleme (ilk açılışta
+   37–41 ms) ve her sınıf/DOM değişiminde (replay'de her mumda: işlem kartı, bildirim, durum yazısı) bir derleme daha.
+   DaisyUI'nin 1,1 MB'lık CSS'i ~12 ms ayrıştırma ekliyor (boş bir sayfada 20 ms'ye karşı 8 ms); dokunulmadı (aşağıda).
+   Kendi betiklerimiz toplam ~30 ms (en büyüğü `js/grafik.js` ~8–10 ms: grafik kütüphanesinin kurulumu). 4h veri
+   dosyası ~21–35 ms (veriCoz 2–3 ms). Uzun görev (> 50 ms) yalnızca 15m dosyası okunurken var.
+2. **Tailwind tarayıcıdan kalktı.** `css/tw-replay.css` (16 KB) hazır dosya; `replay.html` derleyicinin kendi
+   `<style>`'ını eklediği yerde (daisyui.css'in hemen arkası) onu yükler: katman ve kural sırası aynı. Üretim:
+   `node test/kos.js test/araclar/tw-uret.js` (aynı derleyici `test/sayfalar/tw-uret.html`'de; adaylar replay.html'in
+   ve yüklediği bütün betiklerin yorumsuz sözcükleri, `test/araclar/tw-aday.js`). Canlı sayfanın ürettiğinin üst
+   kümesi: fazladan kurallar (`.blur`, `.resize`, `.contents`…) sayfada o sınıfı taşıyan öğe olmadığı için hiçbir
+   şeye uymaz. `tw-statik` takımı: derleyici yüklenmiyor, dosya güncel, ve sayfa 25 sahnede gezdirilip toplanan 272
+   canlı sınıfın derleyicide ürettiği 189 kuralın hepsi hazır dosyada (bir kural silinince yakaladığı denendi).
+   Görünüş: `gorunus.js` 28/28 ve `bakis.js` 36/36 görüntü bayt bayt aynı (Tur 5'in kopyasıyla). `vendor/tailwind.js`
+   yerinde (index.html ve derleyici sayfası kullanıyor). `test/sayfalar/bilesen.html` zaten Tailwind kullanmıyordu.
+3. **Veri yükleme.** Yalnızca seçili parite/zaman diliminin dosyası yüklenir; 15m dosyası (5,1 MB, 318 600 mum)
+   yalnızca 15m seçiliyse ya da hacim profili açıksa gelir, profilde de ilk çizimden SONRA (C sahnesi: 4h ilk çizim
+   112–123 ms, 15m arkadan). 15m dosyası ana iş parçacığını ~70–100 ms tek uzun görevle tutar: ~45 ms JS ayrıştırma
+   (5 MB'lık dizgi), 21–32 ms veriCoz, 1,2 ms base64 (tarayıcının yerleşik `Uint8Array.fromBase64`'ü var). Biçim
+   değişikliği gerekmedi ve yapılmadı (file:// altında ikili dosya okunamaz; base64 zaten ucuz). veriCoz hızlandı:
+   dizi baştan tam boyda, beş varint döngüde açık yazılı; çözme %40 kısa, sonuç bit bit aynı (`veri` takımı: 12 dosya
+   eski çözücüyle Object.is karşılaştırması, elle örnek, bozuk dosya). Tembel yükleme gerekmedi.
+4. **Oynatma** (`test/olcum/oynatma.js`, yeni). Önce (setInterval 1000/400/120 ms): penceresiz Edge'de kayma
+   birikmiyordu (mum başına −0,4…0 ms), en büyük sapma 1,6–4,4 ms, kare düşmesi 0; ölçüm için eklenen 50 ve 16 ms'lik
+   aralıkta da 0. Asıl sorun arka planda: sekme arkadayken 5 sn'de 5 mum açıldı (tarayıcı zamanlayıcıyı saniyede bire
+   kısıyor), yani replay ekranda görülmeden ve yanlış hızda ilerliyordu. Şimdi döngü requestAnimationFrame'de: sonraki
+   mumun anı önceki hedefe aralık eklenerek bulunur (sapma birikmez), bir karede en çok bir mum açılır, geride
+   kalınca birikmiş adımlar art arda açılmaz. Hızlar 0,5× 1× 2× 4× 8× (1× = 400 ms/mum), `+` / `−` bir kademe.
+   Sonra: 0,5×–8× ortalama aralık hedefle aynı (kayma ≤ 0,24 ms/mum), kare düşmesi 0; en büyük sapma 4×'te 16, 8×'te
+   39 ms (kare sınırı; bu koşu yük altında); arka planda 0 mum, öne dönünce ilk 0,5 sn'de 1 mum ve oynatma sürer.
+5. **Bir mum geri** (`←`, `geri()`): son açılan mumu geri alır; grafikten o mum çıkar (`sonMumuGeriAl`, js/grafik.js),
+   göstergeler "kurulum" olayıyla yeniden hesaplar. Açık işlem ya da bekleyen emir varken (hazır piyasa emri dahil)
+   geri alınmaz, bildirim söyler (pozisyon aracının engeline bakar); oturum özetine dokunmaz; 20 mumluk geçmişin
+   altına inmez. Düğme eklenmedi (yeniden tasarım ekleyecek). Bilinen yan etki: "kurulum" seçili çizimi bırakır.
+6. Başka ölçümle kanıtlı darboğaz: DaisyUI CSS'i (~12 ms ayrıştırma + stil hesabının bir kısmı). Küçültülmüş bir
+   kopya mümkün ama kazanç küçük, görünüş riski var ve dosya defterle ortak: yapılmadı.
+
+Testler: yeni takımlar `tw-statik` 9, `veri` 18, `oynatma` 55 kontrol; `replay` takımında hız değeri güncellendi.
+`test/kos.js`: `about:blank` sayfası ve `s.cdp` (ölçüm betikleri için). `node test/kos.js`: 27 takım, 2735 kontrol,
+0 hata (bu klasördeki defter/günlük ajanlarının 5 takımı dahil; replay'inkiler 22 takım).
+Görünüş, oynatma değişikliğinden sonra (Tur 5'in görüntüleriyle): 28 sahnenin 27'si farklı, ama fark yalnızca yüzen
+replay çubuğunda (y 810–871: hız seçicisinin yazısı "Orta" → "1×", çubuk daralıp ortalandığı için kayıyor) ve yardım
+penceresinde (yeni metin); replay kapalı sahne aynı. Bu bilinçli değişiklik; Tailwind adımı tek başına 28/28 aynıydı.
 
 ## Tur 5 — özelleştirme, hacim profili, modüler ve dayanıklı yapı (2026-10-04)
 

@@ -1,6 +1,6 @@
 "use strict";
 
-// Replay: replay durumu (başlatma, bitirme, oynatma), veriyi yükleyip konumlama, oturum özeti, konumu
+// Replay: replay durumu (başlatma, bitirme, oynatma, bir mum geri), veriyi yükleyip konumlama, oturum özeti, konumu
 // hatırlama ve üst çubuk. js/grafik.js'ten sonra yüklenir: durum, grafik, pencere işlevleri oradan gelir.
 // Replay, "Replay" düğmesine basıp grafikte bir mum tıklanarak başlar (TradingView'deki gibi).
 //
@@ -13,9 +13,12 @@ const GECMIS_MUM = 300; // veri başına yakın başlanırsa solda bırakılacak
 
 // Parite/zaman dilimi/başlangıç değişikliğini engelleyen koşullar (ör. açık işlem). Mesaj döndüren engeller.
 // Hata veren bir engel yok sayılır (engellemez).
+// Bir mum geri almak (geri()) da engellere bakar: engel olan koşul (açık işlem, bekleyen emir) zamanı geri sarmayı da
+// yasaklar; orada kendi mesajı çıkar.
 const engeller = [];
+const engelMesaji = () => engeller.map((f) => guvenli("engel", f, null)()).find(Boolean) || null;
 function engelVar() {
-  const mesaj = engeller.map((f) => guvenli("engel", f, null)()).find(Boolean);
+  const mesaj = engelMesaji();
   if (mesaj) { bildir(mesaj, "warning"); durumYaz(); }
   return !!mesaj;
 }
@@ -129,10 +132,13 @@ function secimIptal() {
   secimKatmani.guncelle();
 }
 
+// Replay'de solda kalması gereken en az geçmiş (göstergeler için): başlangıç da geri alma da bunun altına inmez.
+const REPLAY_EN_AZ_GECMIS = 20;
+
 function replayBaslat(l) {
   const son = durum.mumlar.length - 1;
   // En az birkaç mum geçmiş (göstergeler için) ve en az bir mum gelecek (ilerlemek için) kalmalı.
-  const i = Math.max(Math.min(20, son), Math.min(son - 1, Math.round(l)));
+  const i = Math.max(Math.min(REPLAY_EN_AZ_GECMIS, son), Math.min(son - 1, Math.round(l)));
   secimIptal();
   durum.replay = true;
   durum.i = i;
@@ -265,6 +271,39 @@ function ilerle() {
   durumYaz();
 }
 
+// ─── Bir mum geri ────────────────────────────────────────────────────────────
+// Replay'de açılmış son mumu geri alır (← tuşu). Açık işlem ya da bekleyen emir varken geri alınmaz: dolum, stop ve
+// hedef mum mum karara bağlandı, geriye sarılamaz (pozisyon aracı o durumda bir engel koyar). Oturum özetine dokunmaz:
+// kapanmış işlemler kapanmış kalır. Grafikten yalnızca o mum çıkar; göstergeler ve çizimler için veri o mumdan baştan
+// kurulmuş sayılır ("kurulum" olayı: göstergeler yeniden hesaplar, seçili çizim bırakılır).
+function geri() {
+  if (!durum.replay) return bildir("Önce Replay'e bas ve başlangıç mumunu seç.", "info");
+  durdur();
+  if (engelMesaji()) {
+    return bildir("Bir mum geri alınamaz: açık işlem ya da bekleyen emir var; dolum, stop ve hedef geriye sarılamaz. " +
+      "Önce işlemi kapat ya da emri iptal et.", "warning");
+  }
+  if (durum.i <= Math.min(REPLAY_EN_AZ_GECMIS, durum.mumlar.length - 1)) {
+    return bildir(`Daha geriye gidilemez: replay en az ${REPLAY_EN_AZ_GECMIS} mumluk geçmişle sürer.`, "info");
+  }
+  kilitli(() => {
+    sonMumuGeriAl(); // js/grafik.js
+    olay.yay("kurulum");
+  });
+  pencereyiDenetle();
+  durumYaz();
+}
+
+// ─── Oynatma ─────────────────────────────────────────────────────────────────
+// Hız #hiz seçicisinden: değeri 1× = HIZ_BIR_KAT milisaniyelik mum aralığının katıdır (0,5× 2× 4× 8×).
+// Döngü requestAnimationFrame'dedir (setInterval değil): mum bir karenin başında açılır ve o karede çizilir; bir
+// sonraki mumun anı bir öncekinin hedef anına aralık eklenerek bulunur, yani gecikme birikmez (sapma yalnızca kare
+// sınırına yuvarlamadır, ortalama tam aralıktır). Geride kalınca (sekme arkadaydı, uzun bir iş) birikmiş adımlar art
+// arda açılmaz: tek mum açılır, saat yeniden kurulur. Sekme arkadayken tarayıcı kare üretmez; oynatma o sürece bekler
+// (eskiden setInterval arkada saniyede bir mum açıp ekranda görülmeden ilerliyordu) ve öne dönünce kaldığı yerden sürer.
+const HIZ_BIR_KAT = 400; // ms / mum (1×)
+const hizAraligi = () => HIZ_BIR_KAT / (Number($("#hiz").value) || 1);
+
 // Oynat düğmesi oynatma sürerken durdur simgesini gösterir: CSS data-oynuyor'a bakar. Öznitelik yalnızca
 // değişince yazılır (durdur her → basışında da çağrılıyor).
 function oynatmaSimgesi(oynuyor) {
@@ -272,20 +311,41 @@ function oynatmaSimgesi(oynuyor) {
   if (b.dataset.oynuyor !== d) b.dataset.oynuyor = d;
 }
 
+// durum.zamanlayici oynatma sürerken { kare, hedef } (son istenen karenin kimliği, sonraki mumun anı), yoksa null.
 function oynat() {
   if (!durum.replay) return bildir("Önce Replay'e bas ve başlangıç mumunu seç.", "info");
   durdur();
-  durum.zamanlayici = setInterval(guvenli("replay", ilerle), Number($("#hiz").value));
+  const o = { kare: 0, hedef: performance.now() + hizAraligi() };
+  const adim = guvenli("replay", (simdi) => {
+    if (durum.zamanlayici !== o) return;
+    // Sonraki kare önce istenir: ilerle hata verse de oynatma sürer (setInterval'daki gibi); durdurursa (verinin
+    // sonu) bu istek iptal edilir.
+    o.kare = requestAnimationFrame(adim);
+    if (simdi < o.hedef) return;
+    const aralik = hizAraligi();
+    o.hedef = simdi - o.hedef >= aralik ? simdi + aralik : o.hedef + aralik;
+    ilerle();
+  });
+  durum.zamanlayici = o;
+  o.kare = requestAnimationFrame(adim);
   oynatmaSimgesi(true);
 }
 
 function durdur() {
-  clearInterval(durum.zamanlayici);
+  if (durum.zamanlayici) cancelAnimationFrame(durum.zamanlayici.kare);
   durum.zamanlayici = null;
   oynatmaSimgesi(false);
 }
 
 const oynatDurdur = () => (durum.zamanlayici ? durdur() : oynat());
+
+// + / − tuşları: hızı bir kademe değiştirir (seçicinin sırasıyla; uçlarda kalır). Oynuyorsa yeni hızla sürer.
+function hizKademe(yon) {
+  const h = $("#hiz"), k = Math.max(0, Math.min(h.options.length - 1, h.selectedIndex + yon));
+  if (k === h.selectedIndex) return;
+  h.selectedIndex = k;
+  if (durum.zamanlayici) oynat();
+}
 
 // ─── Üst çubuk ───────────────────────────────────────────────────────────────
 function zamanYaz(sn) {
@@ -294,8 +354,9 @@ function zamanYaz(sn) {
   return durum.zd === "1D" ? tarih : `${tarih} ${g.slice(11, 16)}`;
 }
 
-// Metni yalnızca değişince yazar. durumYaz her mumda çağrılır; aynı metni yeniden yazmak da DOM'u
-// değiştirir (Tailwind'in tarayıcı derleyicisi DOM değişimlerini izliyor, bkz. pozisyon aracındaki islemKarti).
+// Metni yalnızca değişince yazar. durumYaz her mumda çağrılır; aynı metni yeniden yazmak da DOM'u değiştirir
+// (gereksiz stil ve yerleşim hesabı; Tur 6'ya kadar sayfada çalışan Tailwind derleyicisi de her DOM değişiminde
+// yeniden derliyordu).
 function metinYaz(el, metin) {
   if (el.textContent !== metin) el.textContent = metin;
 }
@@ -373,13 +434,16 @@ dinle("#oynat", "click", oynatDurdur, "replay");
 dinle("#sonraki", "click", () => { durdur(); ilerle(); }, "replay");
 dinle("#hiz", "change", () => { if (durum.zamanlayici) oynat(); }, "replay");
 
-// Klavye: → sonraki mum, Boşluk oynat/durdur, R Replay, Esc başlangıç seçimini bırakır. Yazı kutusundayken ve
-// açık bir bileşen (açılır kutu, pencere) varken çalışmaz: tuş oraya aittir.
+// Klavye: → sonraki mum, ← bir mum geri, Boşluk oynat/durdur, + / − hız, R Replay, Esc başlangıç seçimini bırakır.
+// Yazı kutusundayken ve açık bir bileşen (açılır kutu, pencere) varken çalışmaz: tuş oraya aittir.
 dinle(document, "keydown", (e) => {
   if (e.target.closest?.("input, select, textarea") || bilesenAcik()) return;
   if (e.key === "Escape" && durum.secim) secimIptal();
   else if (e.key === "ArrowRight") { e.preventDefault(); durdur(); ilerle(); }
+  else if (e.key === "ArrowLeft") { e.preventDefault(); geri(); }
   else if (e.key === " ") { e.preventDefault(); oynatDurdur(); }
+  // + / −: Ctrl ile tarayıcının yakınlaştırmasıdır, ona dokunulmaz (kisayolaKapali). Sayısal tuş takımındakiler de aynı.
+  else if ((e.key === "+" || e.key === "-") && !kisayolaKapali(e)) { e.preventDefault(); hizKademe(e.key === "+" ? 1 : -1); }
   // R: Replay düğmesiyle aynı: kapalıyken başlangıç seçimini başlatır, açıkken geriye yeni başlangıç seçtirir,
   // seçim sürüyorsa bırakır.
   else if (e.key?.toLowerCase() === "r" && !kisayolaKapali(e)) { e.preventDefault(); replayDugmesi(); }

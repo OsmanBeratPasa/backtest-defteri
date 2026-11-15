@@ -13,7 +13,10 @@
     })();
   </script>
   <link rel="stylesheet" href="vendor/daisyui.css">
-  <script src="vendor/tailwind.js"></script>
+  <!-- Tailwind sınıflarının hazır stili (test/araclar/tw-uret.js üretir). Eskiden burada Tailwind'in tarayıcı derleyicisi
+       (vendor/tailwind.js) yükleniyor, stili her açılışta ve her DOM değişiminde yeniden üretiyordu; derleyici kendi
+       <style>'ını tam bu noktaya koyduğu için hazır dosya da burada: katman ve kural sırası aynı kalır. -->
+  <link rel="stylesheet" href="css/tw-replay.css">
   <script src="vendor/lightweight-charts.js"></script>
   <link rel="stylesheet" href="css/replay.css">
   <link rel="stylesheet" href="css/bilesen.css">
@@ -105,10 +108,13 @@
         <button id="sonraki" type="button" class="tb kare" data-ipucu="Sonraki mum" data-tus="→" aria-keyshortcuts="ArrowRight" aria-label="Sonraki mum">
           <svg viewBox="0 0 20 20"><path d="M4.5 4.5l8 5.5-8 5.5z" fill="currentColor"/><path d="M15 4.5v11" stroke="currentColor" stroke-width="2"/></svg>
         </button>
-        <select id="hiz" class="secici" data-ipucu="Oynatma hızı" aria-label="Oynatma hızı">
-          <option value="1000">Yavaş</option>
-          <option value="400" selected>Orta</option>
-          <option value="120">Hızlı</option>
+        <!-- Değer 1× = 400 ms/mumun katı (js/replay.js HIZ_BIR_KAT); + / − tuşları bir kademe değiştirir -->
+        <select id="hiz" class="secici" data-ipucu="Oynatma hızı" data-tus="+ / −" aria-label="Oynatma hızı">
+          <option value="0.5">0,5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+          <option value="4">4×</option>
+          <option value="8">8×</option>
         </select>
         <div class="ayirici"></div>
         <!-- Replay saati: açılmış son mumun açılış anı (UTC) -->
@@ -154,9 +160,11 @@
 <div id="yardim" popover class="dropdown dropdown-end panel mt-1 max-h-[calc(100vh-4rem)] w-96 max-w-[calc(100vw-1rem)] space-y-2.5 overflow-y-auto p-4 leading-relaxed" style="position-anchor:--yardim; position-try-fallbacks:flip-inline">
   <h3 class="font-semibold">Nasıl kullanılır</h3>
   <p><b>Replay.</b> <b>Replay</b>'e bas ve başlamak istediğin mumu grafikte tıkla; sonraki mumlar gizlenir.
-    <kbd class="kbd kbd-xs">→</kbd> bir mum açar, <kbd class="kbd kbd-xs">Boşluk</kbd> oynatır ya da durdurur,
-    <b>Bitir</b> bütün veriye döner; bu düğmeler replay açıkken grafiğin altındaki çubukta. Uzak bir tarihe takvim
-    düğmesiyle gidilir.</p>
+    <kbd class="kbd kbd-xs">→</kbd> bir mum açar, <kbd class="kbd kbd-xs">←</kbd> son açılan mumu geri alır (açık işlem
+    ya da bekleyen emir yokken), <kbd class="kbd kbd-xs">Boşluk</kbd> oynatır ya da durdurur, <b>Bitir</b> bütün veriye
+    döner; bu düğmeler replay açıkken grafiğin altındaki çubukta. Oynatma hızı 0,5×–8× (1× = mum başına 0,4 sn);
+    <kbd class="kbd kbd-xs">+</kbd> ve <kbd class="kbd kbd-xs">−</kbd> bir kademe değiştirir. Sekme arkadayken oynatma
+    bekler, dönünce sürer. Uzak bir tarihe takvim düğmesiyle gidilir.</p>
   <p><b>Oturum özeti.</b> Çubuğun sağında: bu replay oturumunda kapanan işlem sayısı, kazanma oranı (net R'si
     sıfırdan büyük olanlar) ve toplam net R (maliyet düşülmüş). Açık işlem katılmaz. Yeni başlangıç seçince ya da
     <b>Bitir</b>'e basınca sıfırlanır; sayfayı yenilemek silmez.</p>

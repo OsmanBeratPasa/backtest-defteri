@@ -140,7 +140,7 @@ module.exports = async (t) => {
   await pencereTutarli("iki mum sonra");
 
   // ─── Oynat / durdur ────────────────────────────────────────────────────────
-  await sec(s, "#hiz", "120");
+  await sec(s, "#hiz", "8");
   await s.tus(" ");
   t.esit(await s.calistir(() => document.querySelector("#oynat").dataset.oynuyor), "1", "Boşluk oynatır (düğme durdur simgesine döner)");
   await s.bekleKosul((j) => durum.i >= j + 5, { ad: "oynatma ilerliyor" }, j0);

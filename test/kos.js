@@ -222,6 +222,10 @@ async function sayfaAc(tarayici, baglam, url, { genislik = 1400, yukseklik = 900
   return {
     hatalar, diyaloglar, diyalogCevabi: (kabul) => { diyalogKabul = !!kabul; },
     calistir, bekle, bekleKosul, kare, git,
+    // Tarayıcının hata ayıklama kapısına doğrudan komut (ölçüm betikleri için: ör. Page.addScriptToEvaluateOnNewDocument).
+    cdp: g,
+    // Proje köküne göre yolun adresi (s.git ile başka bir sayfaya geçmek için).
+    adres: (yol) => pathToFileURL(path.join(KOK, yol)).href,
     fare, tikla, ciftTikla, sagTikla, surukle, tekerlek, tus, yaz, kutu, ogeyeTikla, ekranGoruntusu,
     yenile: () => git(url),
     boyut: (w, h) => g("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: false }),
@@ -262,11 +266,13 @@ async function takimKos(dosya, tarayiciGetir) {
       fs.mkdirSync(CIKTI_KLASORU, { recursive: true });
       return path.join(CIKTI_KLASORU, dosyaAdi);
     },
-    // yol: proje köküne göre ("replay.html", "index.html", "test/sayfalar/x.html")
+    // yol: proje köküne göre ("replay.html", "index.html", "test/sayfalar/x.html"); "about:blank" boş sayfa açar
+    // (ölçüm betikleri sayfa yüklenmeden önce kanca kurup sonra s.git(s.adres("replay.html")) der).
     async sayfa(yol = "replay.html", secenek) {
       const tarayici = await tarayiciGetir();
       baglam ||= (await tarayici.gonder("Target.createBrowserContext")).browserContextId;
-      const s = await sayfaAc(tarayici, baglam, pathToFileURL(path.join(KOK, yol)).href, secenek);
+      const url = yol.startsWith("about:") ? yol : pathToFileURL(path.join(KOK, yol)).href;
+      const s = await sayfaAc(tarayici, baglam, url, secenek);
       sayfalar.push(s);
       return s;
     },

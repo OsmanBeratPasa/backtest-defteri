@@ -1,0 +1,43 @@
+/* Masa tasarımının ortak renk ve ölçü değişkenleri. Bütün sayfalar (replay, defter, günlük) buradan okur.
+   Sayfa sistemin açık/koyu temasını izler: <html data-theme="dark|light">. Koyu tema asıl tasarımdır.
+   Kural: hiçbir panel grafiğin ya da içeriğin üstüne binmez; paneller sabit yerinde durur (dock). */
+:root, :root[data-theme="dark"] {
+  --m-zemin: #0e1a2b;        /* ana çalışma alanı (grafik, tablo) */
+  --m-panel: #0b1524;        /* sabit paneller: sol araçlar, sağ sütun, alt şerit, üst çubuk */
+  --m-kutu: #12233a;         /* panel içindeki kutu, girdi, istatistik karosu */
+  --m-cizgi: #1d2e47;        /* ayırıcı çizgi, kenarlık */
+  --m-yazi: #e8eef6;         /* ana yazı */
+  --m-yazi2: #6f8bb0;        /* ikincil yazı, etiket */
+  --m-vurgu: #7cc4ff;        /* tek vurgu rengi: etkin düğme, oynatma, seçili sekme */
+  --m-vurgu-yazi: #06213a;   /* vurgu zemininin üstündeki yazı */
+  --m-kazanc: #3fbf8f;       /* yalnızca kâr, hedef, Long */
+  --m-kazanc-yazi: #06281c;
+  --m-zarar: #ef6461;        /* yalnızca zarar, stop, Short */
+  --m-zarar-yazi: #2e0808;
+  --m-uyari: #e8b04a;
+  --m-mum-yukari: #e8eef6;   /* yükselen mum: beyaz */
+  --m-mum-asagi: #5f86b3;    /* düşen mum: çelik mavisi (renk körlüğüne dayanıklı) */
+  --m-hover: #16294a;
+  --m-kose: 4px;             /* düğme, girdi */
+  --m-kose-kutu: 6px;        /* kutu, karo */
+  --m-yazi-tipi: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+}
+:root[data-theme="light"] {
+  --m-zemin: #f7f9fc;
+  --m-panel: #edf1f7;
+  --m-kutu: #ffffff;
+  --m-cizgi: #d3dbe8;
+  --m-yazi: #0e1a2b;
+  --m-yazi2: #5a6f8f;
+  --m-vurgu: #1f6fc4;
+  --m-vurgu-yazi: #ffffff;
+  --m-kazanc: #1f8f66;
+  --m-kazanc-yazi: #ffffff;
+  --m-zarar: #cf3f3c;
+  --m-zarar-yazi: #ffffff;
+  --m-uyari: #a86a00;
+  --m-mum-yukari: #0e1a2b;
+  --m-mum-asagi: #7fa0c8;
+  --m-hover: #e1e8f2;
+}
+.m-sayi { font-variant-numeric: tabular-nums; }
