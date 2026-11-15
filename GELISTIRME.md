@@ -53,7 +53,7 @@ test/olcum/                 elle çalıştırılır: hiz.js, polyline-hiz.js, ac
                             (bayt bayt görünüş), bakis.js (Masa sahneleri, açık/koyu, taslağın ölçülerinde)
 taslak/masa.html, cikti/    onaylanan Masa taslağı ve görüntüleri (ölçü, yerleşim, metin için kaynak)
 index.html, js/defter/, css/defter.css    Defter sayfası
-gunluk.html, js/gunluk/, css/gunluk.css   Günlük sayfası
+gunluk.html, js/gunluk/, css/gunluk.css   Günlük sayfası (eski tek dosyalık app.js Tur 6'da silindi)
 ```
 
 Sıra: `ortak` → `defter/veri` → `veri` → `cekirdek` → `grafik` → `replay` → `arayuz` → `olaylar` → `bilgi-satiri` → `bilesen/*` (kontroller, renk-secici, pencere,
@@ -403,7 +403,10 @@ Kurallar:
 - `eski-depo` takımı önceki sürümlerin tarayıcı deposuyla sayfanın aynen açıldığını sınar; geçmeye devam etmelidir.
 
 Görünüşü ya da hızı değiştirmemesi gereken bir işten önce ve sonra: `test/olcum/gorunus.js` + `karsilastir.js`
-(28 sahnenin ekran görüntüsü, bayt bayt) ve `test/olcum/hiz.js`, `polyline-hiz.js`; kullanımları dosyaların başında.
+(28 sahnenin ekran görüntüsü, bayt bayt) ve `test/olcum/hiz.js` (1400×900 pencerede; önce/sonra hep aynı pencerede
+ölçülür), `acilis.js`, `oynatma.js`, `polyline-hiz.js`; kullanımları dosyaların başında. Önce ölçümü için eski commit
+`git archive <commit> | tar -x -C <klasör>` ile ayrı klasöre açılır, `veri/` oraya bağlanır (junction), iki klasör art
+arda ölçülür.
 Görünüşü değiştiren bir işten sonra `test/olcum/bakis.js` (Masa sahneleri, 1366×768 / 1920×1080 / 960, açık ve koyu)
 çalıştırılır ve görüntülere taslağın görüntüleriyle (`taslak/cikti/`) yan yana bakılır. Penceresiz tarayıcı bilgisayarın temasını izler; takım tema bekliyorsa başta `s.tema(false)` der.
 

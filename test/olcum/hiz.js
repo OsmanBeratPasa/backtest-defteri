@@ -26,6 +26,10 @@ module.exports = async (t) => {
   for (let k = 0; k < 3; k++) cizimler.push({ id: `a${k}`, tur: "avwap", n: [{ t: T(130 - 45 * k), p: 43000 }] });
 
   const s = await ac(t, { [DEPO.konum]: replayKonumu(), [DEPO.cizim]: { BTCUSDT: cizimler } });
+  // Ölçüm penceresi Tur 6'daki gibi 1400×900 (takımlar Tur 7'den beri 1680×980 açar): önce/sonra aynı koşulda ölçülsün.
+  // Karenin süresi sayfanın boyanan alanıyla büyür; pencere farkı ölçülen farkın kendisi olurdu.
+  await s.boyut(1400, 900);
+  await s.kare(4);
   t.esit(await s.calistir(() => cizim.depo.BTCUSDT.length), 20, "20 çizim yüklendi");
   const ortanca = (d) => [...d].sort((a, b) => a - b)[Math.floor(d.length / 2)];
   const yaz = (x) => x.toFixed(2).replace(".", ",");

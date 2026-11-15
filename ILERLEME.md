@@ -37,9 +37,74 @@ araçları, kısayollar, geleceğin gizlenmesi) değişmedi; istenen küçük d�
 | # | Aşama | Bitti sayılması için | Durum |
 | --- | --- | --- | --- |
 | M0 | Önce ölçüm (hız, açılış, oynatma) | sayılar aşağıda | ✅ (`e16b5f7`'nin kopyasında) |
-| M1 | Masa yerleşimi, düz CSS, bildirim hedefi, Emir/Oturum/Olaylar, alt şerit, sağ sütun, yuvalı ayar paneli, renkler, Türkçe sayılar, arşiv/bozuk defter/yeni alanlar, takımlar | `node test/kos.js` 0 hata | ✅ M1 commit (kimliği M2 commit'inde yazıldı) |
-| M2 | Görsel doğrulama: bakis.js ile koyu/açık, 1366×768, 1920×1080, 960; taslakla yan yana, en az üç tur bak-düzelt | farklar giderildi ya da gerekçeli | @@M2@@ |
-| M3 | Sonra ölçüm, belgeler (README, GELISTIRME, ILERLEME), `taslak/readme-ekleri.md` silindi | 0 hata, kötüleşme yok | @@M3@@ |
+| M1 | Masa yerleşimi, düz CSS, bildirim hedefi, Emir/Oturum/Olaylar, alt şerit, sağ sütun, yuvalı ayar paneli, renkler, Türkçe sayılar, arşiv/bozuk defter/yeni alanlar, takımlar | `node test/kos.js` 0 hata | ✅ `8a1d3e9` |
+| M2 | Görsel doğrulama: bakis.js ile koyu/açık, 1366×768, 1920×1080, 960; taslakla yan yana, en az üç tur bak-düzelt | farklar giderildi ya da gerekçeli | ✅ `1999ad4` (tur 1'in düzeltmeleri M1'de) |
+| M3 | Sonra ölçüm, belgeler (README, GELISTIRME, ILERLEME), `taslak/readme-ekleri.md` silindi | 0 hata, kötüleşme yok | ✅ (bu aşamanın commit'i, M2'den sonraki) |
+
+**Hız: önce (`e16b5f7`, `git archive` kopyası) / sonra.** Aynı makinede, aynı saatte art arda. İlk "önce" koşusu ağır yük
+altındaydı (bir oyun açık, işlemci %100: 15m geçiş 98 ms, mum + kare 5,8 ms gibi); o koşu atıldı, aşağıdakiler
+makine boştayken (işlemci ~%1) iki ya da üç tur. `hiz.js` Tur 7'den beri 1400×900 pencerede ölçer (takımlar 1680×980
+açar; karenin süresi boyanan alanla büyüdüğü için önce/sonra aynı pencerede ölçülmeli). Aynı pencerede yeni düzende
+grafik sağ sütun yüzünden daha dardır.
+
+| Ölçüm (ms) | Önce | Sonra |
+| --- | --- | --- |
+| A ilk açılış (boş depo, 4h): ilk boyama, sıcak | 100–108 | 72–80 |
+| A: DOMContentLoaded, sıcak | 113–122 | 77–83 |
+| A: grafiğin ilk çizimi = etkileşime hazır, sıcak / soğuk | 177–178 / 370–409 | 125–133 / 251–381 |
+| A: stil hesabı (tarayıcı sayacı, sıcak) | 23,6–24,2 | 5,3–5,4 |
+| B kaldığı yer 15m replay, sıcak: ilk boyama / ilk çizim; stil hesabı | 88–92 / 206 ; 22 | 64–76 / 134–182 ; 4,6–5,8 |
+| C 4h replay + hacim profili, sıcak: ilk çizim; stil hesabı | 144–157 ; 23,6–24,8 | 125–130 ; 5,4–6,4 |
+| `hiz.js`: 15m'e geçiş, veri dosyası okunurken | 95–123 | 104–112 |
+| `hiz.js`: 15m'e geçiş, veri bellekte (JS + kare) | 25,0–27,2 | 26,4–29,8 |
+| `hiz.js`: replay'de mum başına JS / mum + çizildiği kare | 0,66–0,81 / 8,0–9,4 | 0,71–0,92 / 8,7–9,5 |
+| `hiz.js`: bir mum geri (←): JS / + kare | 9,0–9,3 / 9,0–9,4 | 7,7–8,0 / 7,8–8,2 |
+| `hiz.js`: 20 çizimle fare hareketi (dinleyici + kare) | 0,5 | 0,4–0,5 |
+| `oynatma.js`: 0,5×–8× ortalama aralık; kare düşmesi; arka plan | hedefte; 0; 0 mum | hedefte (kayma ≤ 0,15 ms/mum); 0; 0 mum |
+
+DaisyUI'nin 1,1 MB'lık CSS'i kalkınca stil hesabı ~%78 kısaldı, ilk çizim sıcak açılışta ~50 ms erken. Akış (mum, geri,
+fare, oynatma) değişmedi (ölçümden ölçüme ±%15). Ölçerken bulunan iki küçük iş: `cizimStili` türün varsayılan stilini
+tema başına bir kez çözer (fare gezerken her çizim için defalarca çağrılıyor), Emir'in "cizim" dinleyicisi yalnızca
+seçili araç değişince yazar; ikinci satır ve şerit `contain: strict` (yazı değişimi sayfanın geri kalanını yeniden
+yerleştirmesin).
+
+**Testler:** `node test/kos.js` 27 takım, 2857 kontrol, 0 hata (`tw-statik` kalktı; yeni `masa` takımı 104
+kontrol). Takımlar yeni DOM'a uyarlandı; denetimler aynı davranışı yeni yerinde sınar: işlem kartı → `#emir`, çizim
+çubuğu → `#cizim-ayar` (ikinci satır), `#toast` → `[data-bildirim]` (Olaylar, şerit, Emir ipucu), hız seçicisi →
+kaydırıcı. Fabrika renklerini ve sayı biçimini sabit yazan beklentiler yeni değerlere (Masa paleti, Türkçe sayı)
+çevrildi; kullanıcının eski kayıtlı renkleri (eski-depo, fib "eski ayar") aynen beklenir.
+
+**Görüntüler:** `node test/kos.js test/olcum/bakis.js` → `test/cikti/bakis-<ölçü>-<tema>-<sahne>.png` (taslağın
+`taslak/cikti/masa-<ölçü>-<tema>-<durum>.png` görüntüleriyle aynı ölçü ve sahne). Üç tur bakıldı.
+Tur 1'de düzeltilenler: kutu etiketi mumların üstünde okunmuyordu (zemin rengi arkalık); koyu temada vurgu zeminli
+düğmelerde (Tamam, Git) beyaz yazı okunmuyordu (`--m-vurgu-yazi`); bileşenlerdeki BÜYÜK HARF başlıklar kalktı; hazır ve
+açık emirde Emir'in açıklama metni 768 px'te Olaylar'ı sıkıştırıyordu (taslaktaki gibi yalnızca ipucu ve bekleyen
+emirde); tuval yazıları Masa yazı tipinde. Tur 2: Fibonacci paneli 280 px sütuna sığmıyordu (değer kutusu ve boşluklar
+daraldı, fiyat sütunu sığıyor); sütun kapalıyken şeritteki özet, mesaj çıkınca kayboluyordu. Tur 3: yeni sorun yok.
+
+**Taslaktan bilinçli sapmalar:**
+- Gezinme: taslakta üst çubuğun sağında "Defter / Günlük" vardı; üç sayfada aynı olsun diye (istek) solda
+  `Defter · Replay · Günlük` sekmeleri (css/masa.css `.m-gezinme`). Günlük'ün "Backtest Defteri" yazısı aynı nedenle kalktı.
+- Hazır (piyasa) emirde düğme taslaktaki "Emri iptal et" değil "Şimdi kapat (fiyat)": gerçek davranış bu (dolmadan
+  kapatılan piyasa emri o kapanıştan deftere yazılır; E2c'den beri testli). İptal: Delete ya da satırdaki "İptal et".
+- Fiyat ekseni köşesindeki "UTC" yazısı kaldı (taslakta yok): eksendeki saatlerin dilimi; mumların üstünde değil.
+- Pozisyon kutusunun etiketleri taslaktaki düz yazı yerine mevcut hap etiketler (fiyat, yüzde, R), göstergeler (VWAP,
+  RVWAP) gerçek sayfada açık.
+- Ayar pencereleri: sağ sütunda, sütunun yerinde panel (yuvalı açılış; `pencere.js` aynı arayüz). Sütun açıkken grafik
+  yeniden boyutlanmaz; deneme sayfasında pencere eskisi gibi yüzer. Gerekçe: grafiği örtmüyor, maliyeti küçük oldu
+  (bileşen tek yerde değişti, Fibonacci ve hacim profili kodu dokunulmadı).
+- İşlem kartının "tek satıra küçült" düğmesi kalktı; yerini sağ sütunu daraltmak ve şeritteki özet aldı
+  (`ayar.kartKucuk` dokunulmadan duruyor).
+- Fibonacci'nin fabrika seviye renkleri Masa paletine çevrildi (kırmızı/yeşil yalnızca kâr/zarar); kayıtlı stil ve
+  şablonlar aynı.
+
+**Bilinen sınırlar / açık kalanlar:**
+- Olaylar listesi yalnızca bu sayfanın belleğinde (yenilemede boşalır); Oturum depoda kalıcı.
+- Bozuk defterde bekleyen işlem de bellekte: sayfa yenilenirse kayıt kaybolur (kapanmış pozisyon çizimi bütün
+  alanlarıyla depoda kalır). Hata metni sayfayı kapatmadan onarmayı söyler.
+- Fibonacci panelindeki seviye kutuları değeri noktalı gösterir (girişte virgül de olur); etiketler Türkçe.
+- Eski oturum kaydında `baslangic` yok: konum çubuğundaki oturum bölgesi ve "Başlangıç" yazısı yeni başlangıçtan sonra çıkar.
+- 960 px'te üst çubukta yazılar gizlenir (yalnız simge); 900 px'in altı denenmedi.
 
 
 ## Tur 6 — hız (2026-11-15)
