@@ -1,8 +1,9 @@
 "use strict";
 
-// Bilgi satırı (grafiğin sol üstü): farenin üstündeki mumun değerleri, fare grafikte değilken son açık mum;
-// replay'de açılmamış mum hiçbir yoldan görünmez; DOM'a yalnızca metin değişince yazılır; işlem kartı ve çizim
-// çubuğuyla çakışmaz; açık ve koyu tema.
+// Bilgi satırı (Masa: grafiğin üstündeki ikinci satır): farenin üstündeki mumun değerleri, fare grafikte değilken
+// son açık mum; replay'de açılmamış mum hiçbir yoldan görünmez; DOM'a yalnızca metin değişince yazılır; sayılar
+// Türkçe biçimde; satır grafiğin dışında (üstüne binmez), çizim seçilince yerini çizimin ayarları alır; açık ve
+// koyu tema.
 const { DEPO, replayKonumu, ac, veriBekle, sec } = require("./_yardimci");
 
 module.exports = async (t) => {
@@ -13,16 +14,17 @@ module.exports = async (t) => {
   const i0 = await s.calistir(() => durum.i);
   const satir = () => s.calistir(() => {
     const el = document.querySelector("#bilgi-satiri"), al = (ad) => el.querySelector(`[data-bs="${ad}"]`).textContent;
-    return { gizli: getComputedStyle(el).display === "none", metin: el.textContent, ad: al("ad"), a: al("a"), y: al("y"), d: al("d"), k: al("k"),
-             degisim: al("degisim"), hacim: al("hacim"), mum: el.dataset.mum, degisimYon: el.dataset.degisim };
+    return { gizli: getComputedStyle(el).display === "none", metin: el.textContent, ad: al("ad"), zd: al("zd"), a: al("a"), y: al("y"), d: al("d"), k: al("k"),
+             degisim: al("degisim"), hacim: al("hacim"), degisimYon: el.dataset.degisim };
   });
-  // Bağımsız beklenen: mumun kendisinden, eksenlerin biçimleyicisiyle.
+  // Bağımsız beklenen: mumun kendisinden, Türkçe biçimle (46.615,99; −%0,78; 4,44 B).
   const beklenen = (j) => s.calistir((j) => {
-    const m = durum.mumlar[j], onceki = j > 0 ? durum.mumlar[j - 1][4] : m[1], f = (v) => mumSerisi.priceFormatter().format(v);
-    const yuzde = ((m[4] - onceki) / onceki) * 100;
-    return { ad: `${durum.parite} · ${durum.zd}`, a: f(m[1]), y: f(m[2]), d: f(m[3]), k: f(m[4]),
-             degisim: (yuzde > 0 ? "+" : yuzde < 0 ? "−" : "") + Math.abs(yuzde).toFixed(2) + "%",
-             hacim: hacimSerisi.priceFormatter().format(m[5]), mum: m[4] >= m[1] ? "yukari" : "asagi", degisimYon: yuzde >= 0 ? "yukari" : "asagi" };
+    const m = durum.mumlar[j], onceki = j > 0 ? durum.mumlar[j - 1][4] : m[1];
+    const f = (v) => v.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const yuzde = ((m[4] - onceki) / onceki) * 100, h = m[5], k2 = (v) => v.toLocaleString("tr-TR", { maximumFractionDigits: 2 });
+    return { ad: durum.parite, zd: durum.zd, a: f(m[1]), y: f(m[2]), d: f(m[3]), k: f(m[4]),
+             degisim: (yuzde > 0 ? "+" : yuzde < 0 ? "−" : "") + "%" + f(Math.abs(yuzde)),
+             hacim: h >= 1e6 ? k2(h / 1e6) + " Mn" : h >= 1e3 ? k2(h / 1e3) + " B" : k2(h), degisimYon: yuzde >= 0 ? "yukari" : "asagi" };
   }, j);
   const ayni = async (j, aciklama) => {
     const v = await satir(), b = await beklenen(j);
@@ -36,8 +38,9 @@ module.exports = async (t) => {
   await disari();
   await ayni(i0, "fare grafikte değilken son açık mum");
   let v = await satir();
-  t.dogru(/^BTCUSDT · 4hA.+Y.+D.+K.+%Hacim.+$/.test(v.metin), `satırın düzeni: ad, A, Y, D, K, değişim, hacim (${v.metin})`);
-  t.dogru(/^[+−]?\d+\.\d\d%$/.test(v.degisim), `değişim yüzde olarak (${v.degisim})`);
+  t.dogru(/^BTCUSDT4hAçılış.+Yüksek.+Düşük.+Kapanış.+Değişim.*%.+Hacim.+$/.test(v.metin), `satırın düzeni: ad, Açılış, Yüksek, Düşük, Kapanış, Değişim, Hacim (${v.metin})`);
+  t.dogru(/^[+−]?%\d+,\d\d$/.test(v.degisim), `değişim Türkçe yüzde biçiminde (${v.degisim})`);
+  t.dogru(/^\d{1,3}(\.\d{3})*,\d\d$/.test(v.k), `fiyat Türkçe biçimde, binlik ayraçlı (${v.k})`);
 
   // ─── Farenin üstündeki mum ─────────────────────────────────────────────────
   for (const fark of [40, 41, 97, 3]) {
@@ -53,11 +56,16 @@ module.exports = async (t) => {
     }
     return { yukari, asagi };
   }, i0);
-  const kapanisRengi = () => s.calistir(() => [document.querySelector("#bilgi-satiri").dataset.mum, getComputedStyle(document.querySelector('#bilgi-satiri [data-bs="k"]')).color]);
-  await uzerine(yonler.yukari);
-  t.esit(await kapanisRengi(), ["yukari", "rgb(8, 153, 129)"], "yükselen mum: fiyatlar yeşil");
-  await uzerine(yonler.asagi);
-  t.esit(await kapanisRengi(), ["asagi", "rgb(242, 54, 69)"], "düşen mum: fiyatlar kırmızı");
+  // Renk yalnızca değişimde (kâr/zarar dili): yükselişte --m-kazanc, düşüşte --m-zarar; fiyatlar ana yazı renginde.
+  const masa = (ad) => s.calistir((ad) => { const e = document.createElement("i"); e.style.color = `var(--m-${ad})`; document.body.append(e); const r = getComputedStyle(e).color; e.remove(); return r; }, ad);
+  const renkler = () => s.calistir(() => [document.querySelector("#bilgi-satiri").dataset.degisim, getComputedStyle(document.querySelector('#bilgi-satiri [data-bs="degisim"]')).color,
+    getComputedStyle(document.querySelector('#bilgi-satiri [data-bs="k"]')).color]);
+  const yuzdeYonu = async (j) => s.calistir((j) => durum.mumlar[j][4] >= durum.mumlar[j - 1][4] ? "yukari" : "asagi", j);
+  for (const j of [yonler.yukari, yonler.asagi]) {
+    await uzerine(j);
+    const yon = await yuzdeYonu(j);
+    t.esit(await renkler(), [yon, await masa(yon === "yukari" ? "kazanc" : "zarar"), await masa("yazi")], `değişim ${yon === "yukari" ? "artıda kazanç" : "eksi zarar"} renginde, fiyat ana yazı renginde`);
+  }
 
   // ─── DOM'a yalnızca metin değişince yazılır ────────────────────────────────
   await uzerine(i0 - 30);
@@ -98,7 +106,7 @@ module.exports = async (t) => {
   await s.kare();
   v = await satir();
   t.esit(v.metin, onceMetin, "gelecekteki mumlar değişse de satır aynı (hesaba girmiyorlar)");
-  t.dogru(!/111111|222222|99999\.|123456|987\.65M/.test(v.metin), "satırda açılmamış mumun hiçbir değeri yok");
+  t.dogru(!/111\.111|222\.222|99\.999,00|123\.456|987,65 Mn/.test(v.metin), "satırda açılmamış mumun hiçbir değeri yok");
   await s.calistir((i0) => { window.__bsYedek.forEach((m, k) => { m.forEach((d, a) => { durum.mumlar[i0 + 1 + k][a] = d; }); }); }, i0);
   // Yeni mum açılınca (fare dışarıda) satır yeni muma geçer.
   await disari();
@@ -120,7 +128,7 @@ module.exports = async (t) => {
   await veriBekle(s, "BTCUSDT", "1h");
   await disari();
   await ayni(await s.calistir(() => durum.i), "1h'e geçince son açık 1h mumu");
-  t.esit((await satir()).ad, "BTCUSDT · 1h", "satırda parite ve zaman dilimi");
+  t.esit([(await satir()).ad, (await satir()).zd], ["BTCUSDT", "1h"], "satırda parite ve zaman dilimi");
   await sec(s, "#parite", "ETHUSDT");
   await veriBekle(s, "ETHUSDT", "1h");
   await disari();
@@ -130,39 +138,36 @@ module.exports = async (t) => {
   await s.ogeyeTikla('#zd-secici input[value="4h"]');
   await veriBekle(s, "BTCUSDT", "4h");
 
-  // ─── İşlem kartı ve çizim çubuğuyla çakışmaz; fareyi geçirir ───────────────
-  const kesisiyor = (a, b) => s.calistir((a, b) => {
-    const A = document.querySelector(a).getBoundingClientRect(), B = document.querySelector(b).getBoundingClientRect();
-    return A.width > 0 && B.width > 0 && A.left < B.right && B.left < A.right && A.top < B.bottom && B.top < A.bottom;
-  }, a, b);
-  const acikMi = (secici) => s.calistir((sc) => document.querySelector(sc).getBoundingClientRect().width > 0, secici);
+  // ─── Grafiğin dışında; çizim seçilince yerini ayarlar alır ────────────────
+  const kutuOf = (sc) => s.calistir((sc) => { const r = document.querySelector(sc).getBoundingClientRect(); return { x: r.left, y: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; }, sc);
+  const kesisir = (A, B) => A.w > 0 && B.w > 0 && A.x < B.r && B.x < A.r && A.y < B.b && B.y < A.b;
+  for (const [w, h] of [[1400, 900], [900, 700], [420, 700]]) {
+    await s.boyut(w, h);
+    await s.kare(4);
+    const sat = await kutuOf("#satir"), gr = await kutuOf("#grafik"), bs = await kutuOf("#bilgi-satiri");
+    t.dogru(!kesisir(sat, gr) && sat.b <= gr.y + 0.5, `${w}×${h}: satır grafiğin üstünde, grafikle kesişmiyor`);
+    t.dogru(bs.r <= sat.r + 0.5 && bs.h <= sat.h, `${w}×${h}: değerler satırın içinde kalır (taşan sondan kesilir)`);
+  }
+  await s.boyut(1400, 900);
+  await s.kare(4);
   await s.calistir(() => document.activeElement.blur()); // odak parite seçicisinde kalmasın (kısayol orada çalışmaz)
   await s.tus("l");
   await s.tikla(await mumX(await s.calistir(() => durum.i)), g.y + g.h * 0.75);
   await s.kare(3);
-  t.esit([await acikMi("#islem-karti"), await acikMi("#cizim-cubugu")], [true, true], "Long kondu: işlem kartı ve çizim çubuğu görünür");
-  t.esit([await kesisiyor("#bilgi-satiri", "#islem-karti"), await kesisiyor("#bilgi-satiri", "#cizim-cubugu")], [false, false],
-    "bilgi satırı işlem kartıyla ve çizim çubuğuyla çakışmıyor (ikisi de satırın altında)");
-  t.esit(await s.calistir(() => getComputedStyle(document.querySelector('#bilgi-satiri [data-bs="ad"]')).color), "rgb(19, 23, 34)", "açık temada yazı koyu renk");
+  const gorunurMu = (sc) => s.calistir((sc) => { const e = document.querySelector(sc); return !!e && getComputedStyle(e).display !== "none" && e.getBoundingClientRect().width > 0; }, sc);
+  t.esit([await gorunurMu("#cizim-ayar"), await gorunurMu("#bilgi-satiri")], [true, false], "Long kondu (seçili): satırda çizimin ayarları, bilgi satırı gizli");
+  t.dogru(!kesisir(await kutuOf("#cizim-ayar"), await kutuOf("#grafik")), "çizimin ayarları da grafiğin dışında");
+  await s.tus("Escape");
+  await s.kare(2);
+  t.esit([await gorunurMu("#cizim-ayar"), await gorunurMu("#bilgi-satiri")], [false, true], "seçim bırakılınca bilgi satırı geri gelir");
+  t.esit(await s.calistir(() => getComputedStyle(document.querySelector('#bilgi-satiri [data-bs="ad"]')).color), await masa("yazi"), "açık temada yazı Masa'nın ana yazı rengi (koyu)");
+  t.esit(await masa("yazi"), "rgb(14, 26, 43)", "açık temada ana yazı koyu lacivert");
   await s.ekranGoruntusu(t.cikti("bilgi-satiri-acik.png"));
-  await s.boyut(900, 700);
-  await s.kare(4);
-  t.esit([await acikMi("#islem-karti"), await acikMi("#cizim-cubugu")], [true, true], "dar ekranda da kart ve çubuk görünür");
-  t.esit([await kesisiyor("#bilgi-satiri", "#islem-karti"), await kesisiyor("#bilgi-satiri", "#cizim-cubugu"), await kesisiyor("#islem-karti", "#cizim-cubugu")], [false, false, false],
-    "dar ekranda (900 px) satır, kart ve çubuk birbirine değmiyor");
-  await s.boyut(420, 700);
-  await s.kare(4);
-  t.dogru(await s.calistir(() => document.querySelector("#bilgi-satiri").getBoundingClientRect().right <= document.querySelector("#grafik").getBoundingClientRect().right - 56),
-    "çok dar ekranda satır fiyat eksenine taşmıyor (sondan kesilir)");
-  await s.boyut(1400, 900);
-  await s.kare(4);
-  const b = await s.kutu("#bilgi-satiri");
-  t.esit(await s.calistir((x, y) => document.elementFromPoint(x, y)?.closest("#bilgi-satiri, #grafik")?.id, b.ox, b.oy), "grafik", "satır fareyi geçirir (altındaki grafik tutulur)");
 
   // ─── Koyu tema ─────────────────────────────────────────────────────────────
   await s.tema(true);
   await s.kare(4);
-  t.esit(await s.calistir(() => getComputedStyle(document.querySelector('#bilgi-satiri [data-bs="ad"]')).color), "rgb(209, 212, 220)", "koyu temada yazı açık renk");
+  t.esit(await s.calistir(() => getComputedStyle(document.querySelector('#bilgi-satiri [data-bs="ad"]')).color), "rgb(232, 238, 246)", "koyu temada yazı açık renk");
   await s.ekranGoruntusu(t.cikti("bilgi-satiri-koyu.png"));
   await s.tema(false);
 

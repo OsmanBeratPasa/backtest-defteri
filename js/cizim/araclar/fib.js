@@ -20,23 +20,25 @@
 //   trend, trendRenk                    iki nokta arasındaki kesikli çizgi
 //   solaUzat                            (uzat = sağa uzat)
 
-// Fabrika ayarı: TradingView'in düzeltme seviyeleri ve renkleri, açık. Uzatma seviyeleri (hedef için) hazır
-// ama kapalı gelir.
+// Fabrika ayarı: TradingView'in düzeltme seviyeleri, açık; uzatma seviyeleri (hedef için) hazır ama kapalı gelir.
+// Renkler Masa'ya göre (Tur 7): kırmızı ve yeşil yalnızca kâr/zarar için olduğundan seviyeler mavi–mor–kehribar
+// aralığında; altın oran (0,618) belirgin. Hepsi orta tonda: açık ve koyu temada da okunur. Kullanıcının kaydettiği
+// stil ve şablonlar (ayar.stil.fib, c.stil) olduğu gibi kalır; yalnızca varsayılan değişti.
+const FIB_GRI = "#7b8aa3";
 const FIB_VARSAYILAN = {
   seviyeler: [
-    { d: -0.618, renk: "#9c27b0", acik: false }, { d: -0.272, renk: "#e91e63", acik: false },
-    { d: 0, renk: "#787b86", acik: true }, { d: 0.236, renk: "#f23645", acik: true },
-    { d: 0.382, renk: "#ff9800", acik: true }, { d: 0.5, renk: "#4caf50", acik: true },
-    { d: 0.618, renk: "#089981", acik: true }, { d: 0.786, renk: "#2962ff", acik: true },
-    { d: 1, renk: "#787b86", acik: true },
-    { d: 1.272, renk: "#e91e63", acik: false }, { d: 1.618, renk: "#9c27b0", acik: false },
+    { d: -0.618, renk: "#9479cc", acik: false }, { d: -0.272, renk: "#b77fae", acik: false },
+    { d: 0, renk: FIB_GRI, acik: true }, { d: 0.236, renk: "#6f93c6", acik: true },
+    { d: 0.382, renk: "#4f9fbf", acik: true }, { d: 0.5, renk: "#a98fd8", acik: true },
+    { d: 0.618, renk: "#d99a2b", acik: true }, { d: 0.786, renk: "#5f7fd6", acik: true },
+    { d: 1, renk: FIB_GRI, acik: true },
+    { d: 1.272, renk: "#b77fae", acik: false }, { d: 1.618, renk: "#9479cc", acik: false },
   ],
   fiyat: true, dolgu: true, uzat: false, ters: false,
   seviyeYazi: true, yuzde: false, etiketYan: "sol", etiketDikey: "ust", yaziBoyutu: "orta",
-  kalinlik: 1, cizgi: "duz", tekRenk: false, renk: "#787b86",
-  dolguSaydamlik: 0.08, trend: true, trendRenk: "#787b86", solaUzat: false,
+  kalinlik: 1, cizgi: "duz", tekRenk: false, renk: FIB_GRI,
+  dolguSaydamlik: 0.08, trend: true, trendRenk: FIB_GRI, solaUzat: false,
 };
-const FIB_GRI = "#787b86";
 const FIB_YAZI_BOYUTU = { kucuk: 10, orta: 11, buyuk: 13 };
 
 // Hazır şablonlar (silinmez; ayar penceresindeki "Hazır" menüsü). Her biri stilin tamamını taşır: fabrika
@@ -45,11 +47,11 @@ const fibHazirStil = (seviyeler, ek) => ({ ...FIB_VARSAYILAN, seviyeler: seviyel
 const FIB_HAZIR = [
   { ad: "Klasik", aciklama: "0–1 arası düzeltme seviyeleri", stil: fibHazirStil(FIB_VARSAYILAN.seviyeler.map((s) => [s.d, s.renk, s.acik])) },
   { ad: "Altın bölge", aciklama: "0,5 · 0,618 · 0,705 · 0,786 vurgulu",
-    stil: fibHazirStil([[0, FIB_GRI], [0.236, FIB_GRI, false], [0.382, FIB_GRI, false], [0.5, "#b0b3bc"], [0.618, "#f5a623"], [0.705, "#f5a623"],
-      [0.786, "#f5a623"], [1, FIB_GRI]], { dolguSaydamlik: 0.14 }) },
+    stil: fibHazirStil([[0, FIB_GRI], [0.236, FIB_GRI, false], [0.382, FIB_GRI, false], [0.5, "#98a6bb"], [0.618, "#d99a2b"], [0.705, "#d99a2b"],
+      [0.786, "#d99a2b"], [1, FIB_GRI]], { dolguSaydamlik: 0.14 }) },
   { ad: "Uzatmalar", aciklama: "1,272 · 1,618 · 2 · 2,618 hedefleri açık",
-    stil: fibHazirStil([[0, FIB_GRI], [0.236, "#f23645", false], [0.382, "#ff9800"], [0.5, "#4caf50"], [0.618, "#089981"], [0.786, "#2962ff", false],
-      [1, FIB_GRI], [1.272, "#e91e63"], [1.618, "#9c27b0"], [2, "#00bcd4"], [2.618, "#3f51b5"]]) },
+    stil: fibHazirStil([[0, FIB_GRI], [0.236, "#6f93c6", false], [0.382, "#4f9fbf"], [0.5, "#a98fd8"], [0.618, "#d99a2b"], [0.786, "#5f7fd6", false],
+      [1, FIB_GRI], [1.272, "#b77fae"], [1.618, "#9479cc"], [2, "#3fa7b5"], [2.618, "#6d6fd0"]]) },
 ];
 
 // Eski sürüm ortak Fibonacci ayarını ayar.fib'te tutuyordu; açılışta yeni yerine (ayar.stil.fib) taşınır.
@@ -77,7 +79,9 @@ function fibFiyati(c, seviye, a = cizimStili(c)) {
 
 // Etiket yazısı: "0.618 (43250.00)", yalnızca biri ya da boş.
 function fibEtiket(seviye, fiyat, a) {
-  const s = a.seviyeYazi === false ? "" : a.yuzde ? `${Number((seviye * 100).toFixed(2))}%` : `${seviye}`;
+  // Türkçe sayı: 0,618 ve %61,8 (fiyat da Türkçe: fiyatYaz).
+  const tr = (v) => Number(v.toFixed(4)).toLocaleString("tr-TR", { maximumFractionDigits: 4 });
+  const s = a.seviyeYazi === false ? "" : a.yuzde ? `%${tr(seviye * 100)}` : tr(seviye);
   const f = a.fiyat ? fiyatYaz(fiyat) : "";
   return s && f ? `${s} (${f})` : s || f;
 }
@@ -132,7 +136,7 @@ cizim.turEkle("fib", {
     const yaziPx = FIB_YAZI_BOYUTU[a.yaziBoyutu] || FIB_YAZI_BOYUTU.orta;
     const sagda = a.etiketYan === "sag", ortada = a.etiketDikey === "orta";
     const BOSLUK = 6;
-    ctx.font = `${yaziPx}px -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif`;
+    ctx.font = `${yaziPx}px ${YAZI_TIPI}`;
     let sonEtiketY = null;
     for (const s of seviyeler) {
       let yazi = fibEtiket(s.d, s.fiyat, a);
@@ -207,7 +211,7 @@ function fibStilleriSabitle() {
 
 // Yeni seviye için değer: listede olmayan ilk yaygın seviye.
 const FIB_EK_SEVIYELER = [0.705, 0.886, 1.272, 1.414, 1.618, 2, 2.618, 3.618, 4.236, -0.272, -0.618, 0.236, 0.382, 0.5, 0.618, 0.786];
-const FIB_EK_RENKLER = ["#00bcd4", "#3f51b5", "#e91e63", "#9c27b0", "#ff9800", "#4caf50", "#2962ff", "#f23645"];
+const FIB_EK_RENKLER = ["#3fa7b5", "#6d6fd0", "#b77fae", "#9479cc", "#d99a2b", "#4f9fbf", "#5f7fd6", "#a98fd8"];
 
 function fibAyarAc(istenen) {
   if (typeof pencere !== "object" || typeof onayKutusu !== "function") { bildir("Ayar penceresi açılamadı: bileşenler yüklenmemiş.", "warning"); return; }

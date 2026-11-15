@@ -4,13 +4,14 @@
 //
 //   node test/kos.js test/olcum/oynatma.js
 //
-// #hiz seçicisinin her seçeneğinde replay birkaç saniye oynatılır (4h, sabit tarih). Sayfanın kendi saatiyle:
+// Her hız kademesinde replay birkaç saniye oynatılır (4h, sabit tarih). Sayfanın kendi saatiyle:
 //   aralık      art arda iki mumun açıldığı anlar arasındaki süre: ortalama, en büyük sapma (hedef aralığa göre)
 //   kayma       ilk ve son mum arasındaki gerçek süre − (mum sayısı − 1) × hedef aralık; mum başına
 //   kare düşmesi iki karenin arasında birden çok mum açıldıysa, aradakiler hiç çizilmeden geçmiştir
 // Sonra arka plan: 1× hızda oynarken sekme arkaya alınır (başka sekme öne gelir), 5 sn beklenir, geri getirilir:
 // arkadayken kaç mum açıldı, öne dönünce ilk yarım saniyede kaç mum birden açıldı (birikmiş adımlar).
-// Hız seçenekleri sayfadan okunur: değer 10'dan büyükse milisaniye (Tur 6'dan önceki biçim), değilse 1× = 400 ms'nin katı.
+// Hız seçenekleri sayfadan okunur: Tur 7'den beri alt şeritteki kaydırıcı (#hiz, değeri HIZ_KADEMELERI'nin sırası);
+// önceki sürümlerde <select id="hiz"> (değer 10'dan büyükse milisaniye, değilse 1× = 400 ms'nin katı).
 const { replayKonumu, ac } = require("../takimlar/_yardimci");
 
 module.exports = async (t) => {
@@ -21,7 +22,10 @@ module.exports = async (t) => {
     await s.calistir((ek) => { for (const v of ek) document.querySelector("#hiz").insertAdjacentHTML("beforeend", `<option value="${v}">ek ${v}</option>`); },
       process.env.OYNATMA_EK.split(","));
   }
-  const secenekler = await s.calistir(() => [...document.querySelectorAll("#hiz option")].map((o) => [o.value, o.textContent.trim()]));
+  const kaydirici = await s.calistir(() => document.querySelector("#hiz").type === "range");
+  const secenekler = await s.calistir(() => (document.querySelector("#hiz").type === "range"
+    ? HIZ_KADEMELERI.map((k) => [String(k), k.toLocaleString("tr-TR") + "×"])
+    : [...document.querySelectorAll("#hiz option")].map((o) => [o.value, o.textContent.trim()])));
   t.bilgi(`hız seçenekleri: ${secenekler.map(([v, a]) => `${a} (${v})`).join(" · ")}`);
 
   // Ölçüm kancası: her "mum" olayında an ve indeks; her karede an ve indeks.
@@ -31,13 +35,13 @@ module.exports = async (t) => {
     const dongu = (ts) => { if (window.__oy.acik) window.__oy.kare.push([performance.now(), durum.i]); requestAnimationFrame(dongu); };
     requestAnimationFrame(dongu);
   });
-  const oynat = (deger) => s.calistir((d) => {
+  const oynat = (deger) => s.calistir((d, kay) => {
     const h = document.querySelector("#hiz");
-    h.value = d;
-    h.dispatchEvent(new Event("change", { bubbles: true }));
+    h.value = kay ? String(HIZ_KADEMELERI.indexOf(Number(d))) : d;
+    h.dispatchEvent(new Event(kay ? "input" : "change", { bubbles: true }));
     window.__oy.mum = []; window.__oy.kare = []; window.__oy.acik = true;
     if (document.querySelector("#oynat").dataset.oynuyor !== "1") document.querySelector("#oynat").click();
-  }, deger);
+  }, deger, kaydirici);
   const durdurVeOku = () => s.calistir(() => {
     if (document.querySelector("#oynat").dataset.oynuyor === "1") document.querySelector("#oynat").click();
     window.__oy.acik = false;

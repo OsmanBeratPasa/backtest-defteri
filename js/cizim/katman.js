@@ -9,7 +9,6 @@
 // Yalıtım: her çizim ayrı korunur (cekirdek.js turCagir). Çizilirken hata veren çizim o karede atlanır,
 // öbürleri çizilir; art arda hata verirse o oturumda kapatılır ve bir kez bildirilir.
 
-const CIZIM_TUTAMAK_RENK = "#2962ff";
 const CIZIM_TUTAMAK_YARICAP = 4.5; // çizilen daire; tutulabildiği yarıçap daha büyük (TUTAMAK_YAKINLIK)
 
 // ─── Keskin çizgi ────────────────────────────────────────────────────────────
@@ -26,12 +25,7 @@ const cizimKeskinX = (x, kalinlik = 1) => cizimKeskin(x, kalinlik, cizimPikselOr
 const cizimKeskinY = (y, kalinlik = 1) => cizimKeskin(y, kalinlik, cizimPikselOrani.y);
 
 // Zemin rengi açıksa koyu, koyuysa beyaz yazı (fiyat eksenindeki etiketler: sarı çizginin etiketi okunmalı).
-function cizimYaziRengi(zemin) {
-  const h = /^#?([0-9a-f]{6})$/i.exec(String(zemin).trim())?.[1];
-  if (!h) return "#ffffff";
-  const s = parseInt(h, 16), parlaklik = (0.299 * (s >> 16) + 0.587 * ((s >> 8) & 255) + 0.114 * (s & 255)) / 255;
-  return parlaklik > 0.68 ? "#131722" : "#ffffff";
-}
+const cizimYaziRengi = (zemin) => zemineYazi(zemin); // js/grafik.js
 
 // ─── Grafik katmanı ──────────────────────────────────────────────────────────
 // Lightweight Charts "primitive": grafik her yeniden çizildiğinde bizim çizimlerimizi de çizer.
@@ -112,14 +106,14 @@ function tutamakKonumlari(c) {
   return (turCagir(c, "tutamaklar", []) || []).map((h) => ({ ...h, x: xHesapla(h.t), y: yHesapla(h.p) }));
 }
 
-// Tutamak: TradingView'deki gibi küçük, içi grafiğin zemin renginde (açık temada beyaz), ince mavi kenarlı daire.
+// Tutamak: küçük, içi grafiğin zemin renginde, ince vurgu renginde (--m-vurgu) kenarlı daire.
 // Seçili çizimde tam, yalnızca üstünde durulan çizimde soluk.
 function tutamaklariCiz(ctx, c, secili) {
   const zemin = renkler().zemin;
   ctx.save();
   ctx.setLineDash([]);
   ctx.lineWidth = 1.5;
-  ctx.strokeStyle = CIZIM_TUTAMAK_RENK;
+  ctx.strokeStyle = masaRengi("vurgu");
   ctx.fillStyle = zemin;
   ctx.globalAlpha = secili ? 1 : 0.6;
   for (const { x, y } of tutamakKonumlari(c)) {

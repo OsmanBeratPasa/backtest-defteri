@@ -58,10 +58,10 @@ module.exports = async (t) => {
     // Fibonacci ayarı.
     t.esit(await s.calistir(() => JSON.parse(JSON.stringify(fibAyar()))), FIB, `${ad}: Fibonacci ayarı aynen`);
     t.esit(await s.calistir(() => fibSeviyeleri()), [[0, "#787b86"], [0.618, "#112233"], [0.705, "#00bcd4"], [1, "#787b86"]], `${ad}: Fibonacci'nin açık seviyeleri`);
-    // Strateji, açık işlem, kart (küçük), oturum.
+    // Strateji, açık işlem (Emir bölümünde), oturum. Eski "kartKucuk" ayarı artık kullanılmıyor, dokunulmadan duruyor.
     t.esit(await s.calistir(() => [document.querySelector("#strateji").value, document.querySelector("#strateji").disabled]), ["s1", true], `${ad}: strateji seçili ve (açık işlem var) kilitli`);
-    t.esit([await gorunur(s, "#islem-karti"), await s.calistir(() => !!document.querySelector('#islem-karti [data-kart="buyut"]'))], [true, true], `${ad}: açık işlem kartı görünür ve küçük`);
-    t.esit(await s.calistir(() => ["sayi", "oran", "net"].map((a) => document.querySelector(`[data-oturum="${a}"]`).textContent)), ["1 işlem", "%100", "+1,27R"], `${ad}: oturum özeti`);
+    t.esit([await gorunur(s, "#emir .dolu-icerik"), await s.calistir(() => document.querySelector("#emir").dataset.durum)], [true, "acik"], `${ad}: açık işlem Emir bölümünde`);
+    t.esit(await s.calistir(() => ["sayi", "oran", "net"].map((a) => document.querySelector(`[data-oturum="${a}"]`).textContent)), ["1", "%100", "+1,27R"], `${ad}: oturum özeti`);
   };
   await kontrol("açılış");
 
@@ -85,10 +85,10 @@ module.exports = async (t) => {
   const i0 = await s.calistir(() => durum.i);
   let p = await nokta(s, i0 - 92, 44000);
   await s.tikla(p.x, p.y);
-  t.esit(await s.calistir(() => [cizim.secili, document.querySelector("#cizim-cubugu span").textContent.trim()]), ["k1", "Dikdörtgen"], "eski kutu tıklanıp seçilir");
+  t.esit(await s.calistir(() => [cizim.secili, document.querySelector("#cizim-ayar span").textContent.trim()]), ["k1", "Dikdörtgen"], "eski kutu tıklanıp seçilir");
   p = await nokta(s, i0 - 20, 44000);
   await s.tikla(p.x, p.y);
-  t.esit(await s.calistir(() => [cizim.secili, document.querySelector("#cizim-cubugu span").textContent.trim()]), ["l1", "Long · kapandı"], "eski kapanmış pozisyon seçilir");
+  t.esit(await s.calistir(() => [cizim.secili, document.querySelector("#cizim-ayar span").textContent.trim()]), ["l1", "Long · kapandı"], "eski kapanmış pozisyon seçilir");
   await s.surukle(p.x, p.y, p.x + 40, p.y + 40);
   t.esit((await cizimListesi(s)).find((c) => c.id === "l1"), CIZIMLER.BTCUSDT[6], "kapanmış pozisyon sürüklenmez");
   await s.tus("Escape");
@@ -97,16 +97,17 @@ module.exports = async (t) => {
   await yenile(s);
   await kontrol("yenileme");
 
-  // Kullanmaya devam: ayar kaydı tetiklenir (kart açılır), mum ilerler, açık işlem elle kapanır.
-  await s.ogeyeTikla('#islem-karti [data-kart="buyut"]');
+  // Kullanmaya devam: ayar kaydı tetiklenir (sağ sütun kapatılıp açılır), mum ilerler, açık işlem elle kapanır.
+  await s.ogeyeTikla("#sag-dugme");
+  await s.ogeyeTikla("#sag-dugme");
   // Eski açık işlem (alanlar: durum "acik", kilit true; ilkStop, emir yok) yeni kurallarla açık işlem sayılır:
   // giriş taşınmaz, stop ve hedef taşınır, 1R o anki (kayıttaki) stoptan ölçülür ve deftere o yazılır.
   const s2 = async () => (await cizimListesi(s)).find((c) => c.id === "s2");
-  const kartta = (secici) => s.calistir((sc) => { const el = document.querySelector(`#islem-karti ${sc}`); return el ? [el.value ?? el.textContent, !!el.disabled] : null; }, secici);
-  t.esit([await metin(s, '#islem-karti [data-deger="durum"]'), await s.calistir(() => document.querySelector("#islem-karti").dataset.durum)], ["Açık", "acik"], "eski açık işlem açık işlem olarak sürüyor (rozet: Açık)");
-  t.dogru((await metin(s, '#islem-karti [data-deger="aciklama"]')).includes("Giriş kilitli"), "eski açık işlemde giriş kilitli");
-  t.esit([await kartta('[data-seviye="giris"]'), await kartta('[data-seviye="stop"]'), await kartta('[data-seviye="hedef"]'), await metin(s, '#islem-karti [data-deger="risk"]')],
-    [["46100.00", true], ["52000.00", false], ["40000.00", false], "5900.00"], "kart: giriş kutusu kapalı, stop ve hedef açık, 1R kayıttaki stoptan");
+  const kartta = (secici) => s.calistir((sc) => { const el = document.querySelector(`#emir ${sc}`); return el ? [el.value ?? el.textContent, !!el.disabled] : null; }, secici);
+  t.esit([await metin(s, '#emir [data-deger="durum"]'), await s.calistir(() => document.querySelector("#emir").dataset.durum)], ["Açık", "acik"], "eski açık işlem açık işlem olarak sürüyor (rozet: Açık)");
+  t.esit((await kartta('[data-seviye="giris"]'))[1], true, "eski açık işlemde giriş kilitli");
+  t.esit([await kartta('[data-seviye="giris"]'), await kartta('[data-seviye="stop"]'), await kartta('[data-seviye="hedef"]'), await metin(s, '#emir [data-deger="risk"]')],
+    [["46.100,00", true], ["52.000,00", false], ["40.000,00", false], "5.900,00"], "Emir bölümü: giriş kutusu kapalı, stop ve hedef açık, 1R kayıttaki stoptan");
   t.esit(await s2(), CIZIMLER.BTCUSDT[7], "kart açılınca eski kayıt değişmedi");
   t.esit(await s.calistir(() => document.querySelector("#islem-not").value), "eski not", "işlem notu yerinde");
   // Kutunun içindeki bir yer (sayfa pikseli): x sol kenardan sağa `oran`, y = p fiyatı.
@@ -119,7 +120,6 @@ module.exports = async (t) => {
     }, c.n[0].t, c.n[1].t, oran, p);
   };
   const surukle = async (x, y, dy) => {
-    await s.bekleKosul((x, y) => !document.elementFromPoint(x, y)?.closest("#toast"), { ad: "bildirim kalktı", sure: 9000 }, x, y);
     const dp = (await fiyat(s, y + dy)) - (await fiyat(s, y));
     await s.surukle(x, y, x, y + dy);
     await s.kare(3);
@@ -135,9 +135,9 @@ module.exports = async (t) => {
   let c = await s2();
   t.dogru(dp < 0 && Math.abs(c.n[2].p - (52000 + dp)) <= 1e-9 * 52000 && c.ilkStop === 52000 && c.n[0].p === 46100 && c.n[1].p === 40000 && c.kilit === true && c.durum === "acik" && !c.bekliyor,
     `eski açık işlemde stop taşınır; ilk stop kayıttaki stop olur (${JSON.stringify(c)})`);
-  t.esit([await metin(s, '#islem-karti [data-deger="risk"]'), await s.calistir(() => document.querySelector('#islem-karti [data-satir="stopta"]').hidden)], ["5900.00", false], "stop taşınınca 1R değişmez; \"Stopta çıkış\" satırı görünür");
+  t.esit([await metin(s, '#emir [data-deger="risk"]'), await s.calistir(() => document.querySelector('#emir [data-satir="stopta"]').hidden)], ["5.900,00", false], "stop taşınınca 1R değişmez; \"Stopta çıkış\" satırı görünür");
   // Hedef karttan taşınır.
-  await s.ogeyeTikla('#islem-karti [data-seviye="hedef"]');
+  await s.ogeyeTikla('#emir [data-seviye="hedef"]');
   await s.calistir(() => document.activeElement.select());
   await s.yaz("41000");
   await s.tus("Enter");
@@ -148,7 +148,7 @@ module.exports = async (t) => {
   await s.tus("ArrowRight");
   c = await s2();
   t.esit([await s.calistir(() => durum.i), c.durum, c.kilit, c.ilkStop, c.n[2].p, c.n[1].p, c.n[0].p, c.girisMumu], [i0 + 1, "acik", true, 52000, sonStop, 41000, 46100, T(1)], "mum ilerledi, eski açık işlem (seviyeler uzak) açık kaldı; giriş ve ilk stop yerinde");
-  await s.ogeyeTikla('#islem-karti [data-kart="kapat"]');
+  await s.ogeyeTikla('#emir [data-kart="kapat"]');
   const d = await depoOku(s, DEPO.defter);
   t.esit([d.islemler.length, d.islemler[0], d.stratejiler], [2, DEFTER.islemler[0], DEFTER.stratejiler], "kapanan işlem deftere eklendi; eski kayıtlar ve stratejiler aynen");
   t.esit([d.islemler[1].yon, d.islemler[1].giris, d.islemler[1].stop, d.islemler[1].hedef, d.islemler[1].stratejiId, d.islemler[1].not], ["short", 46100, 52000, 41000, "s1", "Replay · elle kapatıldı · stop taşındı · eski not"], "eski açık işlemin kaydı: stop = ilk (kayıttaki) stop, tarih alanları yerinde");
@@ -163,7 +163,7 @@ module.exports = async (t) => {
   t.esit(await s.calistir(() => JSON.parse(JSON.stringify(fibAyar()))), FIB, "ayar yeniden kaydedildikten sonra Fibonacci ayarı aynı");
   t.esit(await s.calistir(() => document.querySelector("#strateji").value), "s1", "strateji seçimi aynı");
   const kayitliAyar = await depoOku(s, DEPO.ayar);
-  t.esit([kayitliAyar.capa, kayitliAyar.rvwapPencere, kayitliAyar.stratejiId, kayitliAyar.kartKucuk], [AYAR.capa, "7", "s1", false], "ayar deposunda dönem, pencere, strateji, kart tercihi");
+  t.esit([kayitliAyar.capa, kayitliAyar.rvwapPencere, kayitliAyar.stratejiId, kayitliAyar.kartKucuk], [AYAR.capa, "7", "s1", AYAR.kartKucuk], "ayar deposunda dönem, pencere, strateji; artık kullanılmayan kart tercihi dokunulmadan duruyor");
   // 1h'e geçince 1h için saklanan dönem (ay) gelir.
   await s.ogeyeTikla('#zd-secici input[value="1h"]');
   await s.bekleKosul(() => durum.zd === "1h" && !!durum.mumlar, { ad: "1h" });

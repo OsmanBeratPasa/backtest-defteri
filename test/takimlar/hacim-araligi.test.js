@@ -14,6 +14,11 @@ const P = ".ha-pencere";
 
 module.exports = async (t) => {
   const s = await ac(t, { [DEPO.konum]: replayKonumu() });
+  // Renkler Masa'dan (Tur 7): alış --m-gosterge-1, satış --m-gosterge-2, POC --m-uyari. Açık temada okunur.
+  await s.tema(false);
+  await s.kare(3);
+  const HR = await s.calistir(() => ({ alis: masaRengi("gosterge-1"), satis: masaRengi("gosterge-2"), poc: masaRengi("uyari") }));
+  t.esit(HR, { alis: "#2f62c9", satis: "#7a4cc4", poc: "#a86a00" }, "açık temada hacim profili renkleri Masa değişkenlerinden");
   const i0 = await s.calistir(() => durum.i);
   let saat = SAAT;      // replay saati: testte bağımsız tutulur (her "sonraki mum"da bir mum süresi artar)
   t.esit(await s.calistir(() => [replaySaati(), durum.replay, durum.zd]), [saat, true, "4h"], "sahne: 4h, replay açık, saat 10.01.2024 00:00");
@@ -98,9 +103,9 @@ module.exports = async (t) => {
   const eksen = () => s.calistir(() => cizimKatmani.priceAxisViews().map((e) => [e.text(), e.backColor()]));
   const olcek = () => s.calistir(() => [mumSerisi.coordinateToPrice(100), mumSerisi.coordinateToPrice(600)]);
   const cubuk = () => s.calistir(() => {
-    const el = document.querySelector("#cizim-cubugu");
-    if (el.classList.contains("hidden")) return null;
-    return [el.querySelector(".cubuk-ad").textContent, [...el.querySelectorAll("[data-stil-alan]")].map((x) => `${x.dataset.stilAlan}:${x.dataset.stilTip}`), [...el.querySelectorAll("[data-cubuk]")].map((x) => x.dataset.cubuk)];
+    const el = document.querySelector("#cizim-ayar");
+    if (!document.querySelector("#satir").classList.contains("secili")) return null;
+    return [el.querySelector(".cubuk-ad").textContent, [...el.querySelectorAll("[data-stil-alan]")].map((x) => `${x.dataset.stilAlan}:${x.dataset.stilTip}`), [...el.querySelectorAll("[data-cubuk]:not([data-cubuk=birak])")].map((x) => x.dataset.cubuk)];
   });
   const pencere = () => s.calistir((P) => {
     const el = document.querySelector(P);
@@ -144,7 +149,7 @@ module.exports = async (t) => {
     t.dogru(Math.abs(k.ust - g.y - await fiyatY(d.profil.ust)) <= 1 && Math.abs(k.alt - g.y - await fiyatY(d.profil.alt)) <= 1, "kutunun yüksekliği profilin fiyat aralığı");
     const c = await cizdir(A1.id), w = c.kutu.sag - c.kutu.sol, p = d.profil;
     const cubuklar = c.dolgular.slice(1);
-    t.esit([c.dolgular[0].renk, c.dolgular[0].x, c.dolgular[0].w], [rgba("#1592e6", 0.05), c.kutu.sol, w], "aralığın soluk zemini");
+    t.esit([c.dolgular[0].renk, c.dolgular[0].x, c.dolgular[0].w], [rgba(HR.alis, 0.05), c.kutu.sol, w], "aralığın soluk zemini");
     const dolu = p.toplam.filter((v) => v > 0).length;
     t.esit(cubuklar.length, 2 * dolu, "hacmi olan her satır için alış ve satış çubuğu");
     t.dogru(cubuklar.every((x) => x.x >= c.kutu.sol && x.x + x.w <= c.kutu.sol + w * 0.7 + 1e-6 && x.y >= c.kutu.ust - 1 && x.y + x.h <= c.kutu.alt + 1), "çubuklar kutunun içinde, en uzunu genişliğin %70'i");
@@ -152,26 +157,26 @@ module.exports = async (t) => {
     const pocCubuk = cubuklar.filter((x) => x.y <= yy.poc && x.y + x.h >= yy.poc);
     t.yakin(pocCubuk.reduce((n, x) => n + x.w, 0), w * 0.7, 1e-6, "POC satırının çubuğu en uzun: aralığın %70'i");
     t.yakin(pocCubuk[0].w / (w * 0.7), p.alis[p.pocSatir] / p.toplam[p.pocSatir], 1e-9, "çubuğun sol parçası alış hacmiyle orantılı");
-    t.esit([pocCubuk[0].x, pocCubuk[0].renk, pocCubuk[1].renk], [c.kutu.sol, rgba("#1592e6", 0.4), rgba("#fbc123", 0.4)], "değer alanının içi belirgin: alış mavi, satış sarı; sol kenardan başlar");
+    t.esit([pocCubuk[0].x, pocCubuk[0].renk, pocCubuk[1].renk], [c.kutu.sol, rgba(HR.alis, 0.4), rgba(HR.satis, 0.4)], "değer alanının içi belirgin: alış gösterge-1, satış gösterge-2; sol kenardan başlar");
     const renkler = new Set(cubuklar.map((x) => x.renk));
-    t.dogru(renkler.has(rgba("#1592e6", 0.4 * 0.36)) && renkler.has(rgba("#fbc123", 0.4 * 0.36)), "değer alanının dışındaki satırlar soluk");
+    t.dogru(renkler.has(rgba(HR.alis, 0.4 * 0.36)) && renkler.has(rgba(HR.satis, 0.4 * 0.36)), "değer alanının dışındaki satırlar soluk");
     const cizgi = (ad) => c.yatay.find((x) => Math.abs(x.y1 - yy[ad]) <= 1);
     t.esit(c.yatay.length, 3, "üç yatay çizgi");
-    t.esit([cizgi("poc").renk, cizgi("poc").desen, cizgi("poc").kalinlik, cizgi("poc").x1, cizgi("poc").x2], ["#e0294a", "", 1.5, c.kutu.sol, c.kutu.sag], "POC: düz, kırmızı, aralık boyunca");
-    t.esit([cizgi("vah").renk, cizgi("vah").desen, cizgi("val").desen, cizgi("val").x1, cizgi("val").x2], ["#1592e6", "6 4", "6 4", c.kutu.sol, c.kutu.sag], "VAH ve VAL: kesikli, aralık boyunca");
+    t.esit([cizgi("poc").renk, cizgi("poc").desen, cizgi("poc").kalinlik, cizgi("poc").x1, cizgi("poc").x2], [HR.poc, "", 1.5, c.kutu.sol, c.kutu.sag], "POC: düz, uyarı renginde, aralık boyunca");
+    t.esit([cizgi("vah").renk, cizgi("vah").desen, cizgi("val").desen, cizgi("val").x1, cizgi("val").x2], [HR.alis, "6 4", "6 4", c.kutu.sol, c.kutu.sag], "VAH ve VAL: kesikli, aralık boyunca");
     const pocYazi = c.yazilar.find((x) => x.yazi.startsWith("POC"));
-    t.esit([pocYazi.yazi, pocYazi.renk, pocYazi.hiza, pocYazi.x], [`POC ${await fiyatYazi(p.poc)}`, "#e0294a", "left", c.kutu.sag + 5], "POC etiketi çizginin sağ ucunda, kendi renginde");
+    t.esit([pocYazi.yazi, pocYazi.renk, pocYazi.hiza, pocYazi.x], [`POC ${await fiyatYazi(p.poc)}`, HR.poc, "left", c.kutu.sag + 5], "POC etiketi çizginin sağ ucunda, kendi renginde");
     const beklenenYazilar = [`POC ${await fiyatYazi(p.poc)}`, `VAH ${await fiyatYazi(p.vah)}`, `VAL ${await fiyatYazi(p.val)}`];
     t.dogru(c.yazilar.length >= 2 && c.yazilar.every((x) => beklenenYazilar.includes(x.yazi)), `etiketler: ${c.yazilar.map((x) => x.yazi).join(" | ")}`);
     const ys = c.yazilar.map((x) => x.y).sort((m, n) => m - n);
     t.dogru(ys.every((y, n) => n === 0 || y - ys[n - 1] >= 13), "etiketler üst üste binmez");
     // Seçiliyken iki kenar ve kalın POC.
     const cs = await cizdir(A1.id, true);
-    t.esit([cs.cizgiler.filter((x) => x.x1 === x.x2).length, cs.yatay.find((x) => x.renk === "#e0294a").kalinlik, cs.dolgular[0].renk], [2, 2, rgba("#1592e6", 0.09)], "seçiliyken iki kenar çizgisi, POC 2 px, zemin belirgin");
+    t.esit([cs.cizgiler.filter((x) => x.x1 === x.x2).length, cs.yatay.find((x) => x.renk === HR.poc).kalinlik, cs.dolgular[0].renk], [2, 2, rgba(HR.alis, 0.09)], "seçiliyken iki kenar çizgisi, POC 2 px, zemin belirgin");
   }
   // Fiyat ekseni: yalnızca seçiliyken.
   const ekseniSeciliyken = await eksen();
-  t.esit([ekseniSeciliyken.filter((e) => e[1] === "#e0294a").map((e) => e[0]), ekseniSeciliyken.filter((e) => e[1] === "#1592e6").map((e) => e[0])],
+  t.esit([ekseniSeciliyken.filter((e) => e[1] === HR.poc).map((e) => e[0]), ekseniSeciliyken.filter((e) => e[1] === HR.alis).map((e) => e[0])],
     [[await fiyatYazi(d.profil.poc)], [await fiyatYazi(d.profil.vah), await fiyatYazi(d.profil.val)]], "seçiliyken fiyat ekseninde etiketler: POC kırmızı, VAH ve VAL mavi");
   await s.tus("Escape");
   await s.kare(2);
@@ -367,7 +372,7 @@ module.exports = async (t) => {
   await s.tikla(k1.ox, k1.oy);
   await s.kare(2);
   t.esit((await hal()).secili, A1.id, "kutunun içine tıklanınca seçilir");
-  await s.ogeyeTikla('#cizim-cubugu [data-stil-alan="uzat"]');
+  await s.ogeyeTikla('#cizim-ayar [data-stil-alan="uzat"]');
   await s.kare(2);
   {
     const c = await cizdir(A1.id, true);
@@ -380,7 +385,7 @@ module.exports = async (t) => {
     const c = await cizdir(A1.id);
     t.esit([c.dolgular[0].renk, c.dolgular.some((x) => x.renk === rgba("#00aa00", 0.5)), c.dolgular.some((x) => x.renk === rgba("#00aa00", 0.5 * 0.36)), c.yatay.some((x) => x.renk === "#112233" && x.desen === "")],
       [rgba("#00aa00", 0.05), true, true, true], "çubuk rengi, opaklığı ve POC rengi stilden");
-    t.esit(await s.calistir(() => { const d = document.querySelector('#cizim-cubugu [data-stil-alan="renk"]').degerAl(); return [d.renk, d.saydamlik, document.querySelector('#cizim-cubugu [data-stil-alan="poc"]').degerAl().renk]; }),
+    t.esit(await s.calistir(() => { const d = document.querySelector('#cizim-ayar [data-stil-alan="renk"]').degerAl(); return [d.renk, d.saydamlik, document.querySelector('#cizim-ayar [data-stil-alan="poc"]').degerAl().renk]; }),
       ["#00aa00", 0.5, "#112233"], "çubuktaki renk düğmeleri stili gösterir");
   }
   // Ayar penceresi: çift tık.
@@ -423,7 +428,7 @@ module.exports = async (t) => {
   await tik("tamam");
   t.esit([await pencere(), (await hal()).secili], [null, A1.id], "Tamam kapatır; çizim seçili kalır");
   // Çubuktaki dişli de açar; Esc kapatır.
-  await s.ogeyeTikla('#cizim-cubugu [data-cubuk="ayar"]');
+  await s.ogeyeTikla('#cizim-ayar [data-cubuk="ayar"]');
   await s.kare(2);
   t.esit((await pencere())?.hedef, "cizim", "çubuktaki ayar düğmesi pencereyi açar");
   await kapat();
@@ -490,7 +495,7 @@ module.exports = async (t) => {
   k1 = await kutu(A3.id);
   await s.tikla(k1.ox, k1.oy);
   await s.kare(2);
-  await s.ogeyeTikla('#cizim-cubugu [data-cubuk="sil"]');
+  await s.ogeyeTikla('#cizim-ayar [data-cubuk="sil"]');
   await s.kare(2);
   t.esit([(await liste()).map((x) => x.id), (await depoOku(s, DEPO.cizim)).BTCUSDT.map((x) => x.id)], [[A4.id], [A4.id]], "çubuktaki Sil siler; depodan da kalkar");
   s.diyalogCevabi(true);

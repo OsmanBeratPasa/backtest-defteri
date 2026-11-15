@@ -1,6 +1,6 @@
 "use strict";
 
-// Long/Short pozisyon aracı (iki tür: long, short), işlem kartı ve üst çubuktaki strateji seçimi.
+// Long/Short pozisyon aracı (iki tür: long, short), sağ sütundaki Emir bölümü (strateji seçimi dahil) ve olayları.
 // Long/Short pozisyon kutusu = backtest işlemi. Görünüm TradingView'in pozisyon aracı gibi, ama burada kutu
 // gerçek bir emir verir: emir dolar, stop ya da hedefe değince kapanır ve deftere yazılır.
 //
@@ -29,8 +29,8 @@
 //   zd, stratejiId, not
 
 // Renkler türün varsayilanStil'inde: kar (hedef bölgesi ve çizgisi), zarar (stop bölgesi ve çizgisi), giris
-// (giriş çizgisi), dolguSaydamlik (bölgelerin dolgusu).
-const POZ_VARSAYILAN_STIL = { kar: "#089981", zarar: "#f23645", giris: "#787b86", dolguSaydamlik: 0.18 };
+// (giriş çizgisi), dolguSaydamlik (bölgelerin dolgusu). Masa değişkenleri: temaya göre (js/grafik.js temaRengi).
+const POZ_VARSAYILAN_STIL = { kar: "var(--m-kazanc)", zarar: "var(--m-zarar)", giris: "var(--m-yazi2)", dolguSaydamlik: 0.16 };
 // Kutu ekrandaki görünüşe göre başlar: genişliği görünen mumların beşte biri, stop mesafesi
 // grafik yüksekliğinin %8'i (hedef 2R ile kutu ekranın ~dörtte biri). Sabit mum sayısı ya da ATR
 // 15m'de birkaç piksellik kutu çıkarıyordu.
@@ -41,9 +41,8 @@ const POZ_MIKNATIS = 6;
 // Sürükleme, fare bu kadar piksel oynamadan başlamaz: kutuyu seçmek için bölgeye tıklarken eli titreyen
 // kullanıcı stopu bir piksel kaydırmış olmasın.
 const POZ_OLU_BOLGE = 3;
-const POZ_YAZI = '500 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, sans-serif';
-const POZ_KUCUK_YAZI = '10px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, sans-serif';
-const POZ_VURGU = "#2962ff";
+const POZ_YAZI = `500 11px ${YAZI_TIPI}`;
+const POZ_KUCUK_YAZI = `10px ${YAZI_TIPI}`;
 
 const pozMu = (c) => c.tur === "long" || c.tur === "short";
 // Açık işlem ya da bekleyen emir (ikisi de durum: "acik").
@@ -117,9 +116,10 @@ function pozGovdeKutusu(c) {
 const pozArada = (y, a, b) => y > Math.min(a, b) && y < Math.max(a, b);
 
 // ─── Çizim türü ──────────────────────────────────────────────────────────────
+// Ok simgeleri; renkleri araç düğmesinin rengi (css/replay.css: Long --m-kazanc, Short --m-zarar).
 const POZ_IKON = {
-  long: '<path d="M3 10h14" stroke="currentColor" stroke-width="1.5"/><rect x="3" y="3" width="14" height="7" fill="#089981" opacity=".55"/><rect x="3" y="10" width="14" height="5" fill="#f23645" opacity=".55"/>',
-  short: '<path d="M3 10h14" stroke="currentColor" stroke-width="1.5"/><rect x="3" y="10" width="14" height="7" fill="#089981" opacity=".55"/><rect x="3" y="5" width="14" height="5" fill="#f23645" opacity=".55"/>',
+  long: '<path d="M10 16V4.5M5.5 9L10 4.5 14.5 9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
+  short: '<path d="M10 4v11.5M5.5 11L10 15.5 14.5 11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
 };
 
 function pozisyonTuru(tur) {
@@ -134,11 +134,12 @@ function pozisyonTuru(tur) {
     varsayilanStil: POZ_VARSAYILAN_STIL,
     // Çizimi araç kendisi başlatır: kutu tıklanan yere değil son kapanışa yerleşir.
     baslat: (n) => pozisyonAc(tur, n),
+    // Yönlendirme ipucu Emir bölümünün durum metnine yazılır (araç seçili kaldıkça durur); uyarılar Olaylar'a.
     secilince() {
       const acik = durum.mumlar ? acikPozisyon() : null;
       if (!durum.replay) bildir("İşlem yalnızca replay'de açılır: önce Replay'e bas ve başlangıç mumunu seç.", "warning");
       else if (acik) bildir(pozVarMesaji(acik), "warning");
-      else bildir(`${ad}: grafikte stopu koymak istediğin fiyata tıkla. Giriş son kapanış, hedef 2R; sonra girişi, stopu ve hedefi sürükleyebilirsin.`, "info");
+      else emirIpucu(`${ad}: grafikte stopu koymak istediğin fiyata tıkla. Giriş son kapanış, hedef 2R; sonra girişi, stopu ve hedefi sürükleyebilirsin.`);
     },
     // Depodan okunan pozisyon: üç nokta (giriş, hedef, stop); kapanmışsa çıkışı sonlu olmalı.
     dogrula: (c) => c.n.length >= 3 && (c.durum !== "kapali" || (Number.isFinite(c.cikis) && Number.isFinite(c.cikisT))),
@@ -213,7 +214,7 @@ function pozisyonTuru(tur) {
         }
       }
       pozSinirla(c);
-      islemKarti();
+      emirPaneli();
     },
 
     // Silmek = iptal: deftere hiçbir şey yazılmaz. Bekleyen emir ve henüz açılmamış piyasa emri sormadan
@@ -221,8 +222,10 @@ function pozisyonTuru(tur) {
     silmeOnayi: (c) => (c.durum === "acik" && c.kilit && !c.bekliyor ? "Açık işlem iptal edilsin mi? Deftere yazılmaz." : null),
     silinince(c) {
       pozGovdeYeri.delete(c.id);
-      if (c.durum === "acik") bildir(c.bekliyor ? "Emir iptal edildi; deftere yazılmadı." : "İşlem iptal edildi; deftere yazılmadı.", "info");
-      islemKarti();
+      if (c.durum === "acik") {
+        olayEkle({ baslik: c.bekliyor ? "Emir iptal edildi" : "İşlem iptal edildi", ayrinti: `${pozYonAdi(c)}; deftere yazılmadı` });
+      }
+      emirPaneli();
     },
 
     olcek: (c) => (c.durum === "acik" ? [c.n[1].p, c.n[2].p, c.n[0].p] : null),
@@ -272,7 +275,7 @@ function pozHap(ctx, { x, y, yon, yazilar, renk, genislik, engeller = [], bos = 
   ctx.beginPath(); ctx.roundRect(sol, yy, w, h, h / 2);
   ctx.fillStyle = bos ? r.zemin : renk; ctx.fill();
   if (bos) { ctx.lineWidth = 1; ctx.strokeStyle = renk; ctx.setLineDash([]); ctx.stroke(); }
-  const yaziRengi = bos ? r.yazi : "#ffffff";
+  const yaziRengi = bos ? r.anaYazi : zemineYazi(renk);
   if (tutma) {
     // Altı nokta: "buradan tut, hepsini taşı".
     ctx.fillStyle = yaziRengi; ctx.globalAlpha = 0.75;
@@ -397,11 +400,12 @@ function pozCiz(ctx, c, boyut, secili, stil) {
   if (surukleniyor && serbest && ["govde", "giris"].includes(cizim.surukle.tutamak?.yer)) {
     const yK = yHesapla(pozSonKapanis()), oturdu = giris === pozSonKapanis();
     if (yK != null) {
-      pozYatay(ctx, 0, boyut.width, yK, oturdu ? POZ_VURGU : cizimRgba(stil.giris, 0.7), [2, 4]);
-      ctx.font = POZ_KUCUK_YAZI; ctx.fillStyle = oturdu ? POZ_VURGU : stil.giris; ctx.textAlign = "end"; ctx.textBaseline = "alphabetic";
-      ctx.fillText(oturdu ? "son kapanış · piyasa emri" : "son kapanış", x0 - 6, yK - 4);
+      const vurgu = masaRengi("vurgu");
+      pozYatay(ctx, 0, boyut.width, yK, oturdu ? vurgu : cizimRgba(stil.giris, 0.7), [2, 4]);
+      ctx.font = POZ_KUCUK_YAZI; ctx.fillStyle = oturdu ? vurgu : stil.giris; ctx.textAlign = "end"; ctx.textBaseline = "alphabetic";
+      ctx.fillText(oturdu ? "son kapanış, piyasa emri" : "son kapanış", x0 - 6, yK - 4);
       ctx.textAlign = "start";
-      if (oturdu) { ctx.beginPath(); ctx.arc(x0, yK, 5.5, 0, Math.PI * 2); ctx.strokeStyle = POZ_VURGU; ctx.lineWidth = 1.5; ctx.stroke(); }
+      if (oturdu) { ctx.beginPath(); ctx.arc(x0, yK, 5.5, 0, Math.PI * 2); ctx.strokeStyle = vurgu; ctx.lineWidth = 1.5; ctx.stroke(); }
     }
   }
 
@@ -419,8 +423,10 @@ function pozCiz(ctx, c, boyut, secili, stil) {
 cizim.turEkle("long", pozisyonTuru("long"));
 cizim.turEkle("short", pozisyonTuru("short"));
 
+
 // ─── Açma ────────────────────────────────────────────────────────────────────
 const pozVarMesaji = (c) => (c.bekliyor ? "Zaten bekleyen bir emir var. Önce onu iptal et." : "Zaten açık bir işlem var. Önce onu kapat.");
+const pozYonAdi = (c) => (c.tur === "long" ? "Long" : "Short");
 
 // Giriş son kapanış. Tıklanan fiyat girişin stop tarafındaysa stop oraya konur (long'da girişin altı,
 // short'ta üstü); hedef 2R. Başka yere tıklanırsa ekrana göre başlar.
@@ -449,8 +455,9 @@ function pozisyonAc(tur, tiklanan) {
   cizimKaydet();
   aracSec("imlec");
   kutuyuGoster(c);
-  islemKarti();
-  bildir(`${tur === "long" ? "Long" : "Short"} hazır: giriş ${fiyatYaz(giris)} (son kapanış). Girişi, stopu ve hedefi sürükle; girişi taşırsan emir bekler.`, "info");
+  const ad = tur === "long" ? "Long" : "Short";
+  olayEkle({ baslik: "Emir hazır", ayrinti: `${ad}, giriş ${fiyatYaz(giris)}; sonraki mumda dolar` });
+  emirIpucu(`${ad} hazır: giriş ${fiyatYaz(giris)} (son kapanış). Girişi, stopu ve hedefi sürükle; girişi taşırsan emir bekler.`);
 }
 // Kutunun sağ kenarı ekranın dışındaysa grafiği sola kaydır: kenar ve tutamağı görünsün.
 function kutuyuGoster(c) {
@@ -461,7 +468,8 @@ function kutuyuGoster(c) {
 
 // ─── Her yeni mumda ──────────────────────────────────────────────────────────
 // Emir yeni mumla değerlendirilir (emirDegerlendir): bekleyen emir doldu mu, açık işlem stopa ya da hedefe
-// değdi mi. Belirsiz durumlarda kötü senaryo (kurallar js/hesap/emir.js'in başında).
+// değdi mi. Belirsiz durumlarda kötü senaryo (kurallar js/hesap/emir.js'in başında). Olaylar (emir doldu, işlem
+// kapandı) sağ sütundaki Olaylar listesine yazılır.
 function yeniMumdaKontrol() {
   const c = acikPozisyon();
   if (!c) return;
@@ -470,16 +478,18 @@ function yeniMumdaKontrol() {
   const once = pozEmir(c);
   // Piyasa emri ilk mumunu görüyor: işleme bir önceki mumun kapanışında girilmişti. (Bekleyen emir sonradan
   // son kapanışa geri çekildiyse o mum, emrin ilk verildiği mum değildir.)
-  if (once.durum === "acik" && !once.kilit && durum.i > 0) {
+  const piyasaIlkMum = once.durum === "acik" && !once.kilit;
+  if (piyasaIlkMum && durum.i > 0) {
     c.girisMumu = durum.mumlar[durum.i - 1][0];
     c.n[0].t = Math.max(c.n[0].t, c.girisMumu + sure);
   }
   const s = emirDegerlendir(once, m);
   pozEmirYaz(c, s.emir);
+  if (piyasaIlkMum && c.kilit) olayEkle({ baslik: "Emir doldu", ayrinti: `${pozYonAdi(c)}, giriş ${fiyatYaz(c.n[0].p)} (piyasa emri)` });
   for (const o of s.olaylar) {
     if (o.tip === "dolum") {
       c.girisMumu = c.dolumT = m[0];
-      bildir(`Emir doldu: ${c.tur === "long" ? "Long" : "Short"} giriş ${fiyatYaz(o.fiyat)}${o.bosluk ? " (boşlukla, açılıştan)" : ""}.`, "info");
+      olayEkle({ baslik: "Emir doldu", ayrinti: `${pozYonAdi(c)}, giriş ${fiyatYaz(o.fiyat)}${o.bosluk ? " (boşlukla, açılıştan)" : ""}` });
     } else if (o.tip === "kapanis") {
       return pozisyonKapat(c, s.emir, m[0] + sure);
     }
@@ -487,13 +497,15 @@ function yeniMumdaKontrol() {
   // Fiyat kutunun sağ kenarına yaklaştıysa kutuyu uzat
   if (c.n[1].t < m[0] + 3 * sure) c.n[1].t = c.n[2].t = m[0] + 10 * sure;
   cizimKaydet();
-  islemKarti();
+  emirPaneli();
 }
 olay.dinle("mum", yeniMumdaKontrol, "pozisyon");
 
 // ─── Kapatma ve deftere yazma ────────────────────────────────────────────────
 // emir: kapanmış emir (emirDegerlendir ya da emirElleKapat'ın döndürdüğü). Deftere emirKaydi(emir) yazılır:
-// giris = dolum fiyatı, stop = ilkStop.
+// giris = dolum fiyatı, stop = ilkStop. Ayrıca (Defter doğrudan kullanır; js/defter/hesap.js): neden ("stop" |
+// "hedef" | "elle"), girisT (giriş mumunun açılışı, saniye), cikisT (çıkış mumunun kapanışı, saniye).
+const POZ_NEDEN_YERI = { stop: "stopta", hedef: "hedefte", elle: "elle" };
 function pozisyonKapat(c, emir, cikisT) {
   const neden = emir.neden;
   c.durum = "kapali";
@@ -506,12 +518,12 @@ function pozisyonKapat(c, emir, cikisT) {
   if (emir.ayniMumda) c.ayniMumda = true;
   c.n[1].t = c.n[2].t = Math.max(c.n[1].t, cikisT);
 
-  // Deftere yaz. Depo taze okunur: defter sayfası açıksa arada bir şey eklemiş olabilir.
   const islem = {
     id: yeniId(), olusturma: Date.now(),
     stratejiId: c.stratejiId, parite: durum.parite, zd: c.zd,
     tarih: new Date(c.girisMumu * 1000).toISOString().slice(0, 10),
     ...emirKaydi(emir),
+    neden, girisT: c.girisMumu, cikisT,
     link: "",
     not: [
       `Replay · ${neden === "hedef" ? "hedef" : neden === "stop" ? "stop" : "elle kapatıldı"}`,
@@ -521,17 +533,64 @@ function pozisyonKapat(c, emir, cikisT) {
       (c.not || "").trim(),
     ].filter(Boolean).join(" · "),
   };
-  const d = depoOku();
-  d.islemler.push(islem);
-  const yazildi = depoYaz(d);
+  const yazildi = pozDeftereYaz(islem, c);
   c.islemId = yazildi ? islem.id : null;
   cizimKaydet();
-  oturumaEkle(islem); // yüzen replay çubuğundaki oturum özeti (js/replay.js)
+  oturumaEkle(islem); // sağ sütundaki Oturum (js/replay.js)
 
   const { net, brut } = hesapla(islem);
-  if (yazildi) uzunBildir(`İşlem kapandı (${neden}) · net ${fmtR(net)} (brüt ${fmtR(brut)}) · deftere yazıldı`, net > 0 ? "success" : "error");
-  islemKarti();
+  olayEkle({
+    baslik: "İşlem kapandı", uzun: true, isaret: net > 0.004 ? "arti" : net < -0.004 ? "eksi" : "",
+    ayrinti: `${pozYonAdi(c)}, ${POZ_NEDEN_YERI[neden] || neden}; net ${fmtR(net)} (brüt ${fmtR(brut)})${yazildi ? "; deftere yazıldı" : "; deftere yazılamadı, bekliyor"}`,
+  });
+  emirPaneli();
   yenidenCiz();
+}
+
+// ─── Defter deposu okunamıyorsa ──────────────────────────────────────────────
+// Defter sayfasıyla aynı doğrulama (js/defter/veri.js dfDepoOku): depodaki defter JSON olarak okunamıyorsa
+// replay üstüne YAZMAZ (eskiden boş bir defterle üstüne yazıp bütün işlemleri siliyordu). Kapanan işlem kaybolmaz:
+// bu sayfanın belleğinde bekler (pozBekleyenler), Olaylar'da açık bir hata ve "Yeniden dene" çıkar. Defter
+// onarılınca (başka sekmede Defter sayfası: yedekten içe aktar) depo olayıyla kendiliğinden, ya da düğmeyle yazılır.
+// Tek tek okunamayan kayıtlar ve tanımadığımız alanlar ham nesnede yerinde kalır, aynen geri yazılır.
+const pozBekleyenler = []; // [{ islem, cizimId }]
+function pozBozukBildir() {
+  olayEkle({
+    baslik: "Deftere yazılamadı", tur: "hata", uzun: true,
+    ayrinti: `Defter deposu okunamıyor (bozuk kayıt); üstüne yazılmadı. ${pozBekleyenler.length} işlem bu sayfada bekliyor: ` +
+      "sayfayı kapatmadan Defter sayfasını aç, yedekten onar (İçe aktar), sonra Yeniden dene.",
+    dugme: { yazi: "Yeniden dene", tikla: () => pozBekleyenleriYaz(true) },
+  });
+  seritMesaji("Defter deposu okunamıyor: işlem deftere yazılmadı, bu sayfada bekliyor (Olaylar).", "error");
+}
+function pozDeftereYaz(islem, c) {
+  const d = dfDepoOku();
+  if (d.durum === "bozuk") {
+    pozBekleyenler.push({ islem, cizimId: c?.id ?? null });
+    pozBozukBildir();
+    return false;
+  }
+  if (pozBekleyenler.length) return pozBekleyenler.push({ islem, cizimId: c?.id ?? null }) && pozBekleyenleriYaz();
+  d.ham.islemler.push(islem);
+  return depoYaz(d.ham); // depo dolu ya da kapalıysa depoYaz bildirir
+}
+// Bekleyen işlemleri deftere yazmayı dener. Yazılırsa kapanmış pozisyon çizimleri işlem kimliğine bağlanır.
+function pozBekleyenleriYaz(elle = false) {
+  if (!pozBekleyenler.length) return true;
+  const d = dfDepoOku();
+  if (d.durum === "bozuk") { if (elle) pozBozukBildir(); return false; }
+  d.ham.islemler.push(...pozBekleyenler.map((b) => b.islem));
+  if (!depoYaz(d.ham)) return false;
+  const kimlik = new Map(pozBekleyenler.map((b) => [b.cizimId, b.islem.id]));
+  for (const liste of Object.values(cizim.depo)) {
+    if (!Array.isArray(liste)) continue;
+    for (const x of liste) if (x && kimlik.has(x.id) && pozMu(x) && x.durum === "kapali") x.islemId = kimlik.get(x.id);
+  }
+  cizimKaydet();
+  const n = pozBekleyenler.length;
+  pozBekleyenler.length = 0;
+  olayEkle({ baslik: "Deftere yazıldı", ayrinti: `Bekleyen ${n} işlem deftere eklendi` });
+  return true;
 }
 
 // "Şimdi kapat": açık işlemi son kapanıştan kapatır. Bekleyen emirde düğme "Emri iptal et"tir: emir silinir,
@@ -548,117 +607,156 @@ function pozElleKapat() {
   pozisyonKapat(c, s.emir, m[0] + ZD[durum.zd]);
 }
 
-// Kapanış sonucu, eski sağ paneldeki "Son işlem" satırının yerini tutar; okunacak kadar kalsın diye
-// ortak.js'teki bildir()'in 3 saniyesi yerine 5 saniye ekranda durur. Görünüşü bildir() ile aynı.
-function uzunBildir(mesaj, tur, ms = 5000) {
-  const el = document.createElement("div");
-  el.className = `alert alert-${tur} alert-soft text-sm shadow-sm`;
-  el.textContent = mesaj;
-  $("#toast").appendChild(el);
-  setTimeout(guvenli("pozisyon", () => el.remove()), ms);
-}
-
-// ─── Strateji (üst çubuk) ────────────────────────────────────────────────────
+// ─── Strateji (Emir bölümünde) ───────────────────────────────────────────────
+// Liste defterden gelir (aynı doğrulamayla: bozuk depoda yalnızca "Stratejisiz"). Arşivlenmiş stratejiler (arsiv:
+// true) listede yoktur; açık işlemin stratejisi arşivdeyse o yine görünür ("arşivde" ekiyle). Seçim ayar.stratejiId'de
+// hatırlanır; açık işlem varken seçici kilitlidir ve o işlemin stratejisini gösterir.
 function stratejileriDoldur() {
-  const s = depoOku().stratejiler;
+  const s = dfDepoOku().ham.stratejiler.filter((x) => x && x.id != null && typeof x.ad === "string");
   const secim = $("#strateji");
-  const onceki = secim.value || ayar.stratejiId;
-  // Strateji isteğe bağlı: seçilmezse işlem defterde "stratejisiz" olarak durur.
-  secim.innerHTML = `<option value="">— Stratejisiz —</option>` +
-    s.map((x) => `<option value="${x.id}">${kacis(x.ad)}${x.kart ? " · " + kacis(x.kart) : ""}</option>`).join("");
-  secim.value = s.some((x) => x.id === onceki) ? onceki : "";
-}
-dinle("#strateji", "change", (e) => { ayar.stratejiId = e.target.value; ayarKaydet(); }, "pozisyon");
-// Defter sayfasında strateji eklenince buradaki liste de yenilenir.
-dinle(window, "storage", (e) => { if (e.key === DEPO_ANAHTARI) stratejileriDoldur(); }, "pozisyon");
-
-// ─── İşlem kartı ─────────────────────────────────────────────────────────────
-// Grafiğin sol üstünde yüzen kart, yalnızca emir/işlem varken görünür. Grafik kutusunun içinde değil
-// kardeşi olduğu için üstündeki tıklama, sürükleme ve tekerlek grafiğe hiç ulaşmaz.
-// Kart her mumda ve her sürükleme adımında güncellenir. Her seferinde baştan yazılsaydı, içindeki bir kutuya
-// yazarken (ör. oynatma sürerken nota) odak ve imleç her mumda kaybolurdu; ayrıca Tailwind'in tarayıcı
-// derleyicisi DOM değişimlerini izliyor. Bu yüzden iskelet yalnızca işlem ya da kartın boyu değişince yazılır;
-// yazılar, sınıflar ve öznitelikler yalnızca değişince, yerinde güncellenir. Stil css/pozisyon.css'te (pz-…).
-let kartBicimi = "";
-
-function kartIskeleti(c, kucuk) {
-  const yon = `<span class="pz-yon" data-yon="${c.tur}">${c.tur === "long" ? "Long" : "Short"}</span><span class="pz-zd">${kacis(c.zd || "")}</span>`;
-  const dugme = (eylem, isaret, baslik) =>
-    `<button type="button" data-kart="${eylem}" class="pz-simge" title="${baslik}" aria-label="${baslik}">${isaret}</button>`;
-  if (kucuk) {
-    return `<div class="pz-bas">${yon}<span class="pz-rozet" data-deger="durum"></span>
-      <span data-deger="net" class="pz-kucuk-net"></span>${dugme("buyut", "+", "Kartı aç")}</div>`;
-  }
-  const satir = (ad, anahtar, ek = "") =>
-    `<div class="pz-satir" ${ek}><span>${ad}</span><span data-deger="${anahtar}"></span></div>`;
-  const kutu = (anahtar, ad) =>
-    `<label class="pz-kutu" data-kutu="${anahtar}"><span>${ad}</span><input data-seviye="${anahtar}" inputmode="decimal" autocomplete="off" spellcheck="false"></label>`;
-  return `
-    <div class="pz-bas">${yon}<span class="pz-rozet" data-deger="durum"></span><span class="pz-bosluk"></span>${dugme("kucult", "−", "Tek satıra küçült")}</div>
-    <p class="pz-aciklama" data-deger="aciklama"></p>
-    <div class="pz-kutular">${kutu("giris", "Giriş")}${kutu("stop", "Stop")}${kutu("hedef", "Hedef")}${kutu("rr", "R:R")}</div>
-    <div class="pz-satirlar">
-      ${satir("1R", "risk")}${satir("Planlanan", "plan")}${satir("Maliyet (%1)", "maliyet")}${satir("Stopta çıkış", "stopta", 'data-satir="stopta" hidden')}
-    </div>
-    <div class="pz-net"><span>Anlık net</span><span data-deger="net"></span></div>
-    <p data-deger="uyari" class="pz-uyari" hidden>Maliyet 1R'nin yarısını aşıyor: stop fiyata göre çok dar.</p>
-    <input id="islem-not" class="pz-not" placeholder="Not (isteğe bağlı)" value="${kacis(c.not || "")}">
-    <button type="button" data-kart="kapat" data-deger="kapat" class="pz-kapat"></button>`;
-}
-
-// kutulariYaz: sayı kutularını odaktaki kutu dahil yeniden yaz (bir değer uygulandıktan sonra).
-function islemKarti(kutulariYaz = false) {
-  const kart = $("#islem-karti");
   const c = durum.mumlar ? acikPozisyon() : null;
-  if ($("#strateji").disabled !== !!c) $("#strateji").disabled = !!c;
-  kart.classList.toggle("hidden", !c);
+  // Açık işlem varsa onun stratejisi; yoksa kullanıcının seçimi (ayar), o da yoksa seçicideki.
+  const onceki = c ? c.stratejiId || "" : ayar.stratejiId ?? secim.value;
+  const gorunen = s.filter((x) => !x.arsiv || (c && String(x.id) === String(c.stratejiId)));
+  // Strateji isteğe bağlı: seçilmezse işlem defterde "stratejisiz" olarak durur.
+  secim.innerHTML = `<option value="">Stratejisiz</option>` +
+    gorunen.map((x) => `<option value="${kacis(x.id)}">Strateji: ${kacis(x.ad)}${x.kart ? ` (${kacis(x.kart)})` : ""}${x.arsiv ? " (arşivde)" : ""}</option>`).join("");
+  secim.value = gorunen.some((x) => String(x.id) === String(onceki)) ? String(onceki) : "";
+  secim.title = secim.selectedOptions[0]?.textContent || "Strateji";
+}
+
+// ─── Emir bölümü (sağ sütun) ─────────────────────────────────────────────────
+// Yerleşim taslaktaki gibi: başlık ve durum rozeti; Long/Short; strateji; durum metni (yönlendirme ipucu da
+// burada çıkar); giriş/stop/hedef/R:R kutuları; 1R, planlanan, maliyet; net; not; Şimdi kapat / Emri iptal et.
+// Durumlar (#emir data-durum): kapali (replay kapalı) | bos (emir yok) | hazir (piyasa emri) | bekliyor | acik.
+// İskelet bir kez kurulur; yazılar, sınıflar ve öznitelikler yalnızca değişince yerinde güncellenir (oynatma
+// sürerken not yazılırken odak kaybolmasın; her mumda DOM'u gereksiz değiştirmesin). Stil css/pozisyon.css.
+const emirEl = $("#emir");
+emirEl.innerHTML = `
+  <div class="bolum-bas">
+    <h2 id="emir-bas">Emir</h2>
+    <span class="rozet sag-uc" data-deger="durum"></span>
+  </div>
+  <div class="yon" role="group" aria-label="Yön">
+    <button type="button" data-yon="long" aria-pressed="false" data-ipucu="Long pozisyon" data-tus="L">Long</button>
+    <button type="button" data-yon="short" aria-pressed="false" data-ipucu="Short pozisyon" data-tus="S">Short</button>
+  </div>
+  <select id="strateji" class="secim" aria-label="Strateji"></select>
+  <p class="emir-ipucu" data-deger="aciklama"></p>
+  <p class="emir-uyari" data-deger="uyari" hidden>Maliyet 1R'nin yarısını aşıyor: stop fiyata göre çok dar.</p>
+  <button type="button" id="emir-baslat" class="d dolu emir-baslat" data-ipucu="Başlangıç seç" data-tus="R">
+    <svg viewBox="0 0 20 20"><path d="M4.5 4v12" stroke="currentColor" stroke-width="1.7"/><path d="M16 4.5v11L7.5 10z" fill="currentColor"/></svg>
+    Başlangıç seç
+  </button>
+  <div class="dolu-icerik">
+    <div class="alanlar">
+      ${[["giris", "Giriş"], ["stop", "Stop"], ["hedef", "Hedef"], ["rr", "R:R"]].map(([a, ad]) =>
+        `<label class="alan" data-kutu="${a}"><span>${ad}</span><input data-seviye="${a}" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="${ad}"></label>`).join("")}
+    </div>
+    <div class="olcu">
+      <div><small>1R</small><b data-deger="risk"></b></div>
+      <div><small>Planlanan</small><b data-deger="plan"></b></div>
+      <div><small>Maliyet (%1)</small><b data-deger="maliyet"></b></div>
+    </div>
+    <div class="net"><span data-deger="net-ad"></span><span data-deger="net"></span></div>
+    <div class="net-ek" data-satir="stopta" hidden><span>Stopta çıkış</span><span data-deger="stopta"></span></div>
+    <input id="islem-not" class="not" type="text" placeholder="Not (isteğe bağlı)" aria-label="İşlem notu" autocomplete="off">
+    <button type="button" data-kart="kapat" data-deger="kapat" class="emir-dugme"></button>
+  </div>`;
+
+const EMIR_ROZET = { kapali: "Replay kapalı", bos: "Emir yok", hazir: "Hazır", bekliyor: "Bekliyor", acik: "Açık" };
+const EMIR_METIN = {
+  kapali: "İşlem replay açıkken açılır. Başlangıç mumunu seç, sonra Long ya da Short.",
+  bos: "Long ya da Short'u seç, grafikte stopu koymak istediğin fiyata tıkla. Kutu son kapanışa yerleşir, hedef 2R'de başlar.",
+  // Hazır ve açık işlemde durum rozeti ve kutular yeter (taslaktaki gibi): metin yalnızca yönlendirme ipucunda çıkar.
+  // Yer, 768 piksel yükseklikte Olaylar'a kalsın.
+  hazir: "",
+  acik: "",
+};
+const emirBul = (ad) => emirEl.querySelector(`[data-deger="${ad}"]`);
+// Metni ve renk işaretini (data-isaret: "arti" | "eksi" | "") yalnızca değişince yazar.
+function emirYaz(ad, metin, isaret) {
+  const el = emirBul(ad);
+  if (!el) return;
+  if (el.textContent !== metin) el.textContent = metin;
+  if (isaret !== undefined && (el.dataset.isaret || "") !== isaret) el.dataset.isaret = isaret;
+}
+const emirIsaret = (r) => (r > 0.004 ? "arti" : r < -0.004 ? "eksi" : "");
+const emirOzellik = (el, ad, deger) => { if (el.getAttribute(ad) !== deger) el.setAttribute(ad, deger); };
+
+// Yönlendirme ipucu: durum metninin yerine geçer; durum ya da seçili araç değişince (imza) kalkar. Sağ sütun
+// kapalıysa şeritte de kısaca görünür.
+const emirIpucuDurumu = { metin: "", imza: null };
+function emirImza() {
+  const c = durum.mumlar ? acikPozisyon() : null;
+  return `${durum.replay}|${cizim.arac}|${c?.id || ""}|${c ? (c.bekliyor ? "b" : c.kilit ? "a" : "h") : ""}`;
+}
+function emirIpucu(metin) {
+  emirIpucuDurumu.metin = metin;
+  emirIpucuDurumu.imza = emirImza();
+  if ($("#masa")?.classList.contains("sag-kapali")) seritMesaji(metin, "info", 6000);
+  emirPaneli();
+}
+
+let emirSonCizim = null;  // kutulara son yazılan pozisyonun kimliği (not kutusu yalnızca işlem değişince yazılır)
+let emirCipMetni = null;
+// kutulariYaz: sayı kutularını odaktaki kutu dahil yeniden yaz (bir değer uygulandıktan sonra).
+function emirPaneli(kutulariYaz = false) {
+  const c = durum.mumlar ? acikPozisyon() : null;
+  const hal = !c ? (durum.replay ? "bos" : "kapali") : c.bekliyor ? "bekliyor" : c.kilit ? "acik" : "hazir";
+  if (emirEl.dataset.durum !== hal) emirEl.dataset.durum = hal;
+  emirYaz("durum", EMIR_ROZET[hal]);
+  const rozet = emirBul("durum");
+  if ((rozet.dataset.tur || "") !== hal) rozet.dataset.tur = hal;
+
+  const sec = $("#strateji");
+  if (sec.disabled !== !!c) {
+    sec.disabled = !!c;
+    stratejileriDoldur(); // açık işlemin (belki arşivdeki) stratejisi görünsün; kapanınca seçim geri gelsin
+  }
+  emirYonYaz(c);
+
+  // Durum metni: yönlendirme ipucu (geçerliyse) ya da durumun açıklaması.
+  if (emirIpucuDurumu.metin && emirIpucuDurumu.imza !== emirImza()) emirIpucuDurumu.metin = "";
+  const giris = c ? c.n[0].p : null;
+  const aciklama = emirIpucuDurumu.metin || (hal === "bekliyor"
+    ? (c.emir === "kirilim" ? `Kırılım emri: fiyat ${fiyatYaz(giris)} seviyesini geçince açılır.` : `Limit emir: fiyat ${fiyatYaz(giris)} seviyesine gelince açılır.`)
+    : EMIR_METIN[hal]);
+  emirYaz("aciklama", aciklama);
+  const ipucuEl = emirBul("aciklama");
+  if (emirIpucuDurumu.metin) { if (ipucuEl.dataset.bildirim !== aciklama) ipucuEl.dataset.bildirim = aciklama; }
+  else if (ipucuEl.dataset.bildirim != null) delete ipucuEl.dataset.bildirim;
+
+  emirCipYaz(c);
   if (!c) {
-    if (kartBicimi) { kart.innerHTML = ""; kartBicimi = ""; }
+    if (emirSonCizim) { emirSonCizim = null; $("#islem-not").value = ""; }
+    const u = emirBul("uyari");
+    if (!u.hidden) u.hidden = true;
     return;
   }
-  const kucuk = !!ayar.kartKucuk;
-  const bicim = `${c.id}|${kucuk}`;
-  if (bicim !== kartBicimi) {
-    kart.innerHTML = kartIskeleti(c, kucuk);
-    kart.classList.toggle("pz-kucuk", kucuk); // tek satırlık kart daha ince
-    kartBicimi = bicim;
-  }
+  if (emirSonCizim !== c.id) { emirSonCizim = c.id; $("#islem-not").value = c.not || ""; kutulariYaz = true; }
 
-  const bekliyor = !!c.bekliyor, hal = bekliyor ? "bekliyor" : c.kilit ? "acik" : "hazir";
-  if (kart.dataset.durum !== hal) kart.dataset.durum = hal;
-  const kapanis = pozSonKapanis(), giris = c.n[0].p;
+  const kapanis = pozSonKapanis();
   const h = hesapla(pozKayit(c, kapanis));
-  const bul = (ad) => kart.querySelector(`[data-deger="${ad}"]`);
-  // isaret: "arti" | "eksi" | "" (renk CSS'te data-isaret'e göre). Yalnızca değişince yazılır.
-  const yaz = (ad, metin, isaret) => {
-    const el = bul(ad);
-    if (!el) return;
-    if (el.textContent !== metin) el.textContent = metin;
-    if (isaret !== undefined && (el.dataset.isaret || "") !== isaret) el.dataset.isaret = isaret;
-  };
-  const isaret = (r) => (r > 0.004 ? "arti" : r < -0.004 ? "eksi" : "");
   const gizle = (el, gizli) => { if (el && el.hidden !== gizli) el.hidden = gizli; };
-
-  yaz("durum", bekliyor ? "Bekliyor" : c.kilit ? "Açık" : "Hazır");
-  yaz("aciklama", bekliyor
-    ? (c.emir === "kirilim" ? `Kırılım emri: fiyat ${fiyatYaz(giris)} seviyesini geçince açılır.` : `Limit emir: fiyat ${fiyatYaz(giris)} seviyesine gelince açılır.`)
-    : c.kilit ? "Giriş kilitli. Stop ve hedef taşınabilir; 1R ilk stoptan ölçülür."
-      : "Sonraki mumda bu fiyattan açılır. Girişi taşırsan emir bekler.");
-  yaz("risk", fiyatYaz(h.risk));
-  yaz("plan", fmtR(h.planRR));
-  yaz("maliyet", fmtR(-h.maliyet), "eksi");
-  // Bekleyen emir henüz işlem değil: anlık sonucu yok.
-  yaz("net", bekliyor ? (kucuk ? "bekliyor" : "—") : (kucuk ? "net " : "") + fmtR(h.net), bekliyor ? "" : isaret(h.net));
-  yaz("kapat", bekliyor ? "Emri iptal et" : `Şimdi kapat (${fiyatYaz(kapanis)})`);
+  emirYaz("risk", fiyatYaz(h.risk));
+  emirYaz("plan", fmtR(h.planRR), "arti");
+  emirYaz("maliyet", fmtR(-h.maliyet), "eksi");
+  // Açık işlemde anlık net (son kapanıştan çıkılsa); emir dolmadan hedefte net (hedefte çıkılsa).
+  if (hal === "acik") { emirYaz("net-ad", "Anlık net"); emirYaz("net", fmtR(h.net), emirIsaret(h.net)); }
+  else { const hn = h.planRR - h.maliyet; emirYaz("net-ad", "Hedefte net"); emirYaz("net", fmtR(hn), emirIsaret(hn)); }
+  emirYaz("kapat", c.bekliyor ? "Emri iptal et" : `Şimdi kapat (${fiyatYaz(kapanis)})`);
+  const kapatEl = emirBul("kapat");
+  emirOzellik(kapatEl, "title", c.bekliyor ? "Emri siler; deftere yazılmaz" : "Son kapanıştan elle kapatır");
   // Stop taşındıysa: o stopta çıkılırsa net kaç R.
   const tasindi = pozStopTasindi(c);
-  gizle(kart.querySelector('[data-satir="stopta"]'), !tasindi);
-  if (tasindi) { const r = hesapla(pozKayit(c, c.n[2].p)).net; yaz("stopta", fmtR(r), isaret(r)); }
-  gizle(bul("uyari"), !(h.maliyet > 0.5));
+  gizle(emirEl.querySelector('[data-satir="stopta"]'), !tasindi);
+  if (tasindi) { const r = hesapla(pozKayit(c, c.n[2].p)).net; emirYaz("stopta", fmtR(r), emirIsaret(r)); }
+  gizle(emirBul("uyari"), !(h.maliyet > 0.5));
 
   // Sayı kutuları. Yazılmakta olan kutunun değerine dokunulmaz; yoksa her mumda yazılan silinirdi.
-  const deger = { giris: fiyatYaz(giris), stop: fiyatYaz(c.n[2].p), hedef: fiyatYaz(c.n[1].p), rr: h.planRR.toFixed(2) };
-  kart.querySelectorAll("[data-seviye]").forEach((el) => {
+  const deger = { giris: fiyatYaz(giris), stop: fiyatYaz(c.n[2].p), hedef: fiyatYaz(c.n[1].p), rr: R_BICIMI.format(h.planRR) };
+  emirEl.querySelectorAll("[data-seviye]").forEach((el) => {
     const alan = el.dataset.seviye;
     if ((kutulariYaz || el !== document.activeElement) && el.value !== deger[alan]) el.value = deger[alan];
     // Açılmış işlemde giriş taşınmaz.
@@ -666,18 +764,47 @@ function islemKarti(kutulariYaz = false) {
   });
 }
 
-dinle("#islem-karti", "input", (e) => {
-  if (e.target.id !== "islem-not") return;
+// Long/Short düğmeleri: işlem varken onun yönü, yokken seçili araç basılı görünür. Replay kapalıyken ya da işlem
+// varken pasif. Sol sütundaki Long/Short araçları da aynı durumda soluk (tıklanınca nedenini söyler).
+function emirYonYaz(c = durum.mumlar ? acikPozisyon() : null) {
+  const kapali = !durum.replay || !!c;
+  for (const b of emirEl.querySelectorAll("[data-yon]")) {
+    emirOzellik(b, "aria-pressed", String(c ? c.tur === b.dataset.yon : cizim.arac === b.dataset.yon));
+    if (b.disabled !== kapali) b.disabled = kapali;
+  }
+  for (const b of document.querySelectorAll('#araclar [data-arac="long"], #araclar [data-arac="short"]')) {
+    emirOzellik(b, "aria-disabled", String(kapali));
+  }
+}
+
+// Sağ sütun kapalıyken açık işlemin ya da emrin kısa özeti alt şeritte (css: yalnızca .sag-kapali iken görünür).
+function emirCipYaz(c) {
+  const cip = $("#ozet-cip");
+  if (!cip) return;
+  let metin = "";
+  if (c) {
+    const yon = `<span class="yon-y ${c.tur === "long" ? "arti" : "eksi"}">${pozYonAdi(c)}</span>`;
+    if (c.bekliyor) metin = `${yon} bekliyor <b>${fiyatYaz(c.n[0].p)}</b>`;
+    else if (!c.kilit) metin = `${yon} hazır`;
+    else { const n = hesapla(pozKayit(c, pozSonKapanis())).net; metin = `${yon} açık <b class="${emirIsaret(n)}">${fmtR(n)}</b>`; }
+  }
+  if (metin === emirCipMetni) return;
+  emirCipMetni = metin;
+  cip.innerHTML = metin;
+  cip.hidden = !metin;
+}
+
+dinle("#islem-not", "input", (e) => {
   const c = acikPozisyon();
   if (c) { c.not = e.target.value; cizimKaydet(); }
 }, "pozisyon");
 // Giriş / Stop / Hedef / R:R kutularına yazılan değer: Enter'a basınca ya da kutudan çıkınca uygulanır.
-dinle("#islem-karti", "change", (e) => {
+dinle(emirEl, "change", (e) => {
   const alan = e.target.dataset?.seviye;
   const c = acikPozisyon();
   if (!alan || !c) return;
   const v = sayiOku(e.target.value);
-  if (!isFinite(v) || v <= 0 || (alan === "giris" && c.kilit)) return islemKarti(true);
+  if (!isFinite(v) || v <= 0 || (alan === "giris" && c.kilit)) return emirPaneli(true);
   // Eski kayıtta ilkStop yok: stop değişmeden önceki hâli 1R'nin ölçüsüdür.
   if (c.kilit && c.ilkStop == null) c.ilkStop = c.n[2].p;
   const g = c.n[0].p, k = yonKatsayi(c);
@@ -691,19 +818,30 @@ dinle("#islem-karti", "change", (e) => {
   else c.n[1].p = g + k * v * Math.abs(g - pozIlkStop(c));
   pozSinirla(c);
   cizimKaydet();
-  islemKarti(true);
+  emirPaneli(true);
   yenidenCiz();
 }, "pozisyon");
-dinle("#islem-karti", "keydown", (e) => { if (e.key === "Enter" && e.target.dataset?.seviye) e.target.blur(); }, "pozisyon");
-
-dinle("#islem-karti", "click", (e) => {
-  const eylem = e.target.closest("[data-kart]")?.dataset.kart;
-  if (!eylem) return;
-  if (eylem === "kapat") return pozElleKapat();
-  // Küçültme tercihi saklanır: sonraki işlem de aynı boyda açılır.
-  ayar.kartKucuk = eylem === "kucult";
+dinle(emirEl, "keydown", (e) => {
+  if (e.key === "Enter" && e.target.dataset?.seviye) e.target.blur();
+}, "pozisyon");
+dinle(emirEl, "click", (e) => {
+  if (e.target.closest('[data-kart="kapat"]')) return pozElleKapat();
+  const yon = e.target.closest("[data-yon]")?.dataset.yon;
+  // Long/Short: soldaki araç düğmesine basılmış gibi (aynı ipucu, aynı uyarılar).
+  if (yon) return $(`#araclar [data-arac="${yon}"]`)?.click();
+  if (e.target.closest("#emir-baslat")) return replayDugmesi();
+}, "pozisyon");
+dinle("#strateji", "change", (e) => {
+  ayar.stratejiId = e.target.value;
   ayarKaydet();
-  islemKarti();
+  e.target.title = e.target.selectedOptions[0]?.textContent || "Strateji";
+}, "pozisyon");
+// Defter sayfasında strateji eklenince (ya da arşivlenince) buradaki liste de yenilenir; defter onarıldıysa
+// bekleyen işlemler yazılır.
+dinle(window, "storage", (e) => {
+  if (e.key !== DEPO_ANAHTARI) return;
+  stratejileriDoldur();
+  pozBekleyenleriYaz();
 }, "pozisyon");
 
 // Emir ya da açık işlem varken parite, zaman dilimi ve başlangıç değişmez: yeni dilimin ilk mumu girişten
@@ -716,8 +854,15 @@ engeller.push(() => {
     : "Açık işlem varken parite, zaman dilimi ya da replay başlangıcı değiştirilemez. Önce işlemi kapat ya da iptal et.";
 });
 
-olay.dinle("kurulum", () => { pozGovdeYeri.clear(); islemKarti(); }, "pozisyon");
+olay.dinle("kurulum", () => { pozGovdeYeri.clear(); emirPaneli(); }, "pozisyon");
+// Araç seçimi ve çizimler değişti: Long/Short düğmelerinin basılı hâli (ucuz: yalnızca öznitelikler, değişince).
+olay.dinle("cizim", () => {
+  if (emirIpucuDurumu.metin && emirIpucuDurumu.imza !== emirImza()) emirPaneli();
+  else emirYonYaz();
+}, "pozisyon");
+// Araç sütunu yeniden üretilince (sonra yüklenen bir araç kaydoldu) Long/Short'un soluk hâli yeniden yazılır.
+olay.dinle("turler", () => emirYonYaz(), "pozisyon");
 stratejileriDoldur();
-islemKarti(); // veri bu dosyadan önce hazır olduysa ilk kurulum kaçmış olabilir
+emirPaneli(); // veri bu dosyadan önce hazır olduysa ilk kurulum kaçmış olabilir
 
 modulHazir("pozisyon");

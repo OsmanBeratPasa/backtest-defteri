@@ -6,6 +6,9 @@
 // mumda hedef sayılmaz, iptal, açık işlemde stop/hedef taşıma (1R ilk stoptan), stop/hedefte kapanma ve çıkış
 // fiyatı, Şimdi kapat, deftere yazılan kayıt ve R, oturum özeti, engeller, yenileme.
 // Beklenen sayılar burada, sayfadaki hesaptan (js/hesap/emir.js) bağımsız hesaplanır.
+// Emir bölümü (sağ sütun, Masa) eski işlem kartının yerinde: aynı alanlar (data-deger, data-seviye, data-kart="kapat").
+const EMIR_GORUNUR = "#emir .dolu-icerik";
+const NEDEN_YERI = { stop: "stopta", hedef: "hedefte", elle: "elle" };
 const { DEPO, replayKonumu, ac, yenile, depoOku, nokta, fiyat, zamanIndeksi, sec, bildirimler, gorunur, metin, cizimListesi, rYaz, rHesapla } = require("./_yardimci");
 
 // Motorun bağımsız eşi. emir: { yon, tur: "piyasa" | "limit" | "kirilim", giris, stop, hedef }; mumlar: emirden
@@ -50,20 +53,20 @@ module.exports = async (t) => {
   const sonKapanis = async () => (await mum(await simdi()))[4];
   const defter = () => depoOku(s, DEPO.defter);
   const fiyatYaz = (p) => s.calistir((p) => mumSerisi.priceFormatter().format(p), p);
-  const kart = (ad) => metin(s, `#islem-karti [data-deger="${ad}"]`);
-  const kutuDegeri = (alan) => s.calistir((a) => document.querySelector(`#islem-karti [data-seviye="${a}"]`)?.value ?? null, alan);
-  const kutuKapali = (alan) => s.calistir((a) => document.querySelector(`#islem-karti [data-seviye="${a}"]`)?.disabled ?? null, alan);
-  const kartDurumu = () => s.calistir(() => document.querySelector("#islem-karti").dataset.durum || null);
-  const satirGizli = (ad) => s.calistir((a) => document.querySelector(`#islem-karti [data-satir="${a}"]`)?.hidden ?? null, ad);
+  const kart = (ad) => metin(s, `#emir [data-deger="${ad}"]`);
+  const kutuDegeri = (alan) => s.calistir((a) => document.querySelector(`#emir [data-seviye="${a}"]`)?.value ?? null, alan);
+  const kutuKapali = (alan) => s.calistir((a) => document.querySelector(`#emir [data-seviye="${a}"]`)?.disabled ?? null, alan);
+  const kartDurumu = () => s.calistir(() => document.querySelector("#emir").dataset.durum || null);
+  const satirGizli = (ad) => s.calistir((a) => document.querySelector(`#emir [data-satir="${a}"]`)?.hidden ?? null, ad);
   const oturumYazisi = () => s.calistir(() => ["sayi", "oran", "net"].map((a) => document.querySelector(`[data-oturum="${a}"]`).textContent));
   const cubuk = () => s.calistir(() => {
-    const el = document.querySelector("#cizim-cubugu");
-    return el.classList.contains("hidden") ? null : [el.querySelector("span").textContent.trim(), [...el.querySelectorAll("button")].map((b) => b.textContent.trim())];
+    const el = document.querySelector("#cizim-ayar");
+    return !document.querySelector("#satir").classList.contains("secili") ? null : [el.querySelector("span").textContent.trim(), [...el.querySelectorAll('button:not([data-cubuk="birak"])')].map((b) => b.textContent.trim())];
   });
   const sonBildirim = async (parca) => (await bildirimler(s)).some((b) => b.includes(parca));
   // İşlem kartındaki kutuya yazar: tıkla, hepsini seç, yaz, Enter.
   const kutuyaYaz = async (alan, deger) => {
-    await s.ogeyeTikla(`#islem-karti [data-seviye="${alan}"]`);
+    await s.ogeyeTikla(`#emir [data-seviye="${alan}"]`);
     await s.calistir(() => document.activeElement.select());
     await s.yaz(String(deger));
     await s.tus("Enter");
@@ -146,8 +149,9 @@ module.exports = async (t) => {
     const r = rHesapla({ yon: b.yon, giris: b.giris, stop: b.stop, cikis: b.cikis }), sayfa = await s.calistir((k) => hesapla(k), kayit);
     t.yakin(sayfa.brut, r.brut, 1e-9, `${ad}: brüt R (1R ilk stoptan)`);
     t.yakin(sayfa.net, r.net, 1e-9, `${ad}: net R = brüt − %1 maliyet`);
-    t.dogru(await sonBildirim(`İşlem kapandı (${b.neden}) · net ${rYaz(r.net)} (brüt ${rYaz(r.brut)}) · deftere yazıldı`), `${ad}: sonuç bildirimi`);
-    t.esit([await acik(), await gorunur(s, "#islem-karti"), await s.calistir(() => document.querySelector("#strateji").disabled)], [null, false, false], `${ad}: açık işlem kalmadı, kart gizlendi, strateji seçici açıldı`);
+    t.dogru(await sonBildirim(`İşlem kapandı: ${b.yon === "long" ? "Long" : "Short"}, ${NEDEN_YERI[b.neden]}; net ${rYaz(r.net)} (brüt ${rYaz(r.brut)}); deftere yazıldı`), `${ad}: sonuç Olaylar'da`);
+    t.esit([kayit.neden, kayit.girisT, kayit.cikisT], [b.neden, b.girisMumu, b.cikisT], `${ad}: kayıtta neden, giriş ve çıkış zamanı`);
+    t.esit([await acik(), await gorunur(s, EMIR_GORUNUR), await s.calistir(() => document.querySelector("#strateji").disabled)], [null, false, false], `${ad}: açık işlem kalmadı, Emir bölümü boş, strateji seçici açıldı`);
     netler.push(r.net);
     t.esit([(await defter()).islemler.length, await oturumYazisi()], [netler.length, ozet()], `${ad}: defterde ${netler.length} işlem, oturum özeti güncel`);
     return kayit;
@@ -155,7 +159,7 @@ module.exports = async (t) => {
   // İşlem kartına yapılan DOM yazımları: izlemeyi başlatır; okununca yazılan yerlerin adları döner ("kok" =
   // kartın iskeleti baştan yazıldı; öbürleri değeri değişen alanın data-deger adı).
   const kartIzle = () => s.calistir(() => {
-    const kart = document.querySelector("#islem-karti");
+    const kart = document.querySelector("#emir");
     window.__kartYazim = [];
     window.__kartGozcu?.disconnect();
     window.__kartGozcu = new MutationObserver((l) => {
@@ -165,12 +169,12 @@ module.exports = async (t) => {
   });
   const kartYazimlari = async () => { await s.kare(2); return s.calistir(() => { window.__kartGozcu.disconnect(); return [...new Set(window.__kartYazim)].sort(); }); };
   const netler = [];
-  const ozet = () => [`${netler.length} işlem`, "%" + Math.round((netler.filter((x) => x > 0).length / netler.length) * 100), rYaz(netler.reduce((x, y) => x + y, 0))];
+  const ozet = () => [`${netler.length}`, "%" + Math.round((netler.filter((x) => x > 0).length / netler.length) * 100), rYaz(netler.reduce((x, y) => x + y, 0))];
 
   // ─── Strateji seçici ───────────────────────────────────────────────────────
-  t.esit(await s.calistir(() => [...document.querySelectorAll("#strateji option")].map((o) => [o.value, o.textContent])), [["", "— Stratejisiz —"], ["s1", "Deneme · H1"]], "strateji listesi defterden gelir");
+  t.esit(await s.calistir(() => [...document.querySelectorAll("#strateji option")].map((o) => [o.value, o.textContent])), [["", "Stratejisiz"], ["s1", "Strateji: Deneme (H1)"]], "strateji listesi defterden gelir");
   await sec(s, "#strateji", "s1");
-  t.esit(await oturumYazisi(), ["0 işlem", "—", "—"], "oturum boş başlar");
+  t.esit(await oturumYazisi(), ["0", "yok", "0,00R"], "oturum boş başlar");
 
   // ─── Long açma: giriş son kapanış (piyasa emri), tıklanan fiyata stop, hedef 2R ─
   await s.tus("l");
@@ -188,13 +192,13 @@ module.exports = async (t) => {
   t.esit([c.n[1].t, c.n[2].t], [c.n[0].t + genislik * SURE, c.n[0].t + genislik * SURE], "kutunun genişliği görünen mumların beşte biri");
   t.esit(await s.calistir(() => [cizim.arac, cizim.secili]), ["imlec", c.id], "açınca imlece dönülür, kutu seçili");
   t.dogru(await sonBildirim(`Long hazır: giriş ${await fiyatYaz(K0)} (son kapanış)`), "açılış bildirimi");
-  t.esit([await gorunur(s, "#islem-karti"), await s.calistir(() => document.querySelector("#strateji").disabled)], [true, true], "işlem kartı görünür, strateji seçici kilitli");
+  t.esit([await gorunur(s, EMIR_GORUNUR), await s.calistir(() => document.querySelector("#strateji").disabled)], [true, true], "Emir bölümünde emir görünür, strateji seçici kilitli");
   t.esit(await cubuk(), ["Long · piyasa emri", ["İptal et"]], "seçili çizim çubuğu: piyasa emri");
   t.dogru(await s.calistir((sag) => gorunenDizi().to >= sag, (await zamanIndeksi(s, c.n[1].t)) + 2), "kutunun sağ kenarı ekrana sığacak kadar kaydırıldı");
   t.esit([await kutuDegeri("giris"), await kutuDegeri("stop"), await kutuDegeri("hedef"), await kutuDegeri("rr"), await kart("plan")],
-    [await fiyatYaz(K0), await fiyatYaz(c.n[2].p), await fiyatYaz(c.n[1].p), "2.00", "+2,00R"], "kart: giriş, stop, hedef, R:R kutuları ve planlanan R");
+    [await fiyatYaz(K0), await fiyatYaz(c.n[2].p), await fiyatYaz(c.n[1].p), "2,00", "+2,00R"], "kart: giriş, stop, hedef, R:R kutuları ve planlanan R");
   t.esit([await kart("durum"), await kartDurumu(), await kutuKapali("giris")], ["Hazır", "hazir", false], "kart: durum rozeti Hazır, giriş kutusu açık");
-  t.dogru((await kart("aciklama")).includes("Sonraki mumda bu fiyattan açılır"), "kart: piyasa emri açıklaması");
+  t.dogru((await kart("aciklama")).includes("girişi taşırsan emir bekler"), "Emir: piyasa emri yönlendirmesi (girişi taşırsan emir bekler)");
   const id1 = c.id;
 
   // ─── Sürükleme (kilitsiz): hedef tutamağı, stop çizgisi, bölgelerin içi, sınır, genişlik ─
@@ -257,7 +261,9 @@ module.exports = async (t) => {
   const limitGiris = K0 + dp;
   t.dogru(dp < 0 && yakin(c2.n[0].p, limitGiris) && c2.n[2].p === S1 && c2.n[1].p === H1, `giriş aşağı sürüklenir; stop ve hedef yerinde (${c2.n[0].p} ≈ ${limitGiris})`);
   t.esit([c2.bekliyor, c2.emir, c2.kilit, c2.durum, c2.girisMumu, c2.n[0].t, c2.ilkStop ?? null], [true, "limit", false, "acik", c.girisMumu, c.n[0].t, null], "giriş son kapanışın altında: bekleyen limit emir");
-  t.esit([await kart("durum"), await kartDurumu(), await kart("net"), await kart("kapat"), await kutuDegeri("giris")], ["Bekliyor", "bekliyor", "—", "Emri iptal et", await fiyatYaz(c2.n[0].p)], "kart: Bekliyor rozeti, anlık net yok, Emri iptal et, giriş kutusu");
+  const bekleyenR = rHesapla({ yon: "long", giris: c2.n[0].p, stop: S1, cikis: c2.n[0].p });
+  t.esit([await kart("durum"), await kartDurumu(), await kart("net-ad"), await kart("net"), await kart("kapat"), await kutuDegeri("giris")],
+    ["Bekliyor", "bekliyor", "Hedefte net", rYaz((H1 - c2.n[0].p) / (c2.n[0].p - S1) - bekleyenR.maliyet), "Emri iptal et", await fiyatYaz(c2.n[0].p)], "Emir: Bekliyor rozeti, anlık yerine hedefte net, Emri iptal et, giriş kutusu");
   t.esit(await kart("aciklama"), `Limit emir: fiyat ${await fiyatYaz(c2.n[0].p)} seviyesine gelince açılır.`, "kart: limit emir açıklaması");
   t.esit(await cubuk(), ["Long · bekleyen limit emir", ["Emri iptal et"]], "seçili çizim çubuğu: bekleyen limit emir");
   let r = rHesapla({ yon: "long", giris: c2.n[0].p, stop: S1, cikis: c2.n[0].p });
@@ -293,8 +299,8 @@ module.exports = async (t) => {
   await kutuyaYaz("stop", S1);
   await kutuyaYaz("hedef", H1);
   r = rHesapla({ yon: "long", giris: K0, stop: S1, cikis: K0 });
-  t.esit([await kart("risk"), await kart("plan"), await kart("maliyet"), await kart("net")],
-    [await fiyatYaz(K0 - S1), rYaz((H1 - K0) / (K0 - S1)), rYaz(-r.maliyet), rYaz(r.net)], "kart: 1R, planlanan, maliyet, anlık net");
+  t.esit([await kart("risk"), await kart("plan"), await kart("maliyet"), await kart("net-ad"), await kart("net")],
+    [await fiyatYaz(K0 - S1), rYaz((H1 - K0) / (K0 - S1)), rYaz(-r.maliyet), "Hedefte net", rYaz((H1 - K0) / (K0 - S1) - r.maliyet)], "Emir: 1R, planlanan, maliyet, hedefte net (emir dolmadan)");
   t.esit(await kart("kapat"), `Şimdi kapat (${await fiyatYaz(K0)})`, "kart: Şimdi kapat düğmesi son kapanışı gösterir");
   await kutuyaYaz("rr", "3");
   c = await acik();
@@ -322,16 +328,17 @@ module.exports = async (t) => {
   await kutuyaYaz("stop", S1);
   await kutuyaYaz("hedef", H1);
 
-  // ─── Küçültme, yenileme (bekleyen emir aynen sürer), not ───────────────────
-  await s.ogeyeTikla('#islem-karti [data-kart="kucult"]');
-  t.esit(await s.calistir(() => [document.querySelectorAll("#islem-karti [data-seviye]").length, document.querySelector('#islem-karti [data-deger="net"]').textContent]), [0, "bekliyor"], "kart tek satıra küçülür; bekleyen emirde anlık net yerine \"bekliyor\"");
+  // ─── Sağ sütun kapalı (özet şeritte), yenileme (bekleyen emir aynen sürer), not ─
+  await s.ogeyeTikla("#sag-dugme");
+  t.esit(await s.calistir(() => [document.querySelector("#masa").classList.contains("sag-kapali"), getComputedStyle(document.querySelector("#ozet-cip")).display !== "none",
+    document.querySelector("#ozet-cip").textContent.replace(/\s+/g, " ").trim()]), [true, true, `Long bekliyor ${await fiyatYaz((await acik()).n[0].p)}`], "sütun kapalıyken bekleyen emir şeritte özet olarak görünür");
   c = await acik();
   await yenile(s);
-  t.esit(await s.calistir(() => [!!document.querySelector('#islem-karti [data-kart="buyut"]'), document.querySelectorAll("#islem-karti [data-seviye]").length]), [true, 0], "küçültme tercihi yenilemede korunur");
+  t.esit(await s.calistir(() => document.querySelector("#masa").classList.contains("sag-kapali")), true, "sütunun kapalı tercihi yenilemede korunur");
   t.esit(await acik(), c, "yenilemede bekleyen emir aynen sürüyor (giriş, stop, hedef, tür)");
-  t.esit([await kartDurumu(), await kart("durum"), await s.calistir(() => document.querySelector("#strateji").disabled), await s.calistir(() => document.querySelector("#strateji").value)], ["bekliyor", "Bekliyor", true, "s1"], "yenilemede kart Bekliyor, strateji yerinde ve kilitli");
-  await s.ogeyeTikla('#islem-karti [data-kart="buyut"]');
-  t.esit(await s.calistir(() => [...document.querySelectorAll("#islem-karti [data-seviye]")].map((el) => el.dataset.seviye)), ["giris", "stop", "hedef", "rr"], "kart yeniden açılır: dört sayı kutusu");
+  t.esit([await kartDurumu(), await kart("durum"), await s.calistir(() => document.querySelector("#strateji").disabled), await s.calistir(() => document.querySelector("#strateji").value)], ["bekliyor", "Bekliyor", true, "s1"], "yenilemede Emir: Bekliyor, strateji yerinde ve kilitli");
+  await s.ogeyeTikla("#sag-dugme");
+  t.esit(await s.calistir(() => [...document.querySelectorAll("#emir [data-seviye]")].map((el) => el.dataset.seviye)), ["giris", "stop", "hedef", "rr"], "sütun açılınca Emir: dört sayı kutusu");
   await s.ogeyeTikla("#islem-not");
   await s.yaz("deneme notu");
   t.esit((await acik()).not, "deneme notu", "not işleme kaydedilir");
@@ -382,7 +389,7 @@ module.exports = async (t) => {
     "sonraki mum açılınca işlem açılır: giriş kilitli, ilk stop o andaki stop, giriş mumu emrin verildiği mum");
   t.esit([await kart("durum"), await kartDurumu(), await kutuKapali("giris"), await kutuKapali("stop"), await kutuKapali("hedef"), await kutuDegeri("giris")], ["Açık", "acik", true, false, false, await fiyatYaz(K0)],
     "kart: Açık rozeti; giriş kutusu kapalı, stop ve hedef kutuları açık");
-  t.dogru((await kart("aciklama")).includes("Giriş kilitli"), "kart: giriş kilitli açıklaması");
+  t.esit(await kart("net-ad"), "Anlık net", "Emir: açık işlemde anlık net");
   t.esit(await s.calistir(() => { cizim.secili = acikPozisyon().id; yenidenCiz(); return null; }), null, "kutu seçildi");
   await s.kare(2);
   t.esit(await cubuk(), ["Long · açık işlem", ["İptal et"]], "seçili çizim çubuğu: açık işlem");
@@ -396,7 +403,7 @@ module.exports = async (t) => {
   await s.kare(3);
   t.esit([(await acik()).n, await s.calistir(() => !!cizim.surukle)], [kilitli, false], "açılmış işlemde giriş (çizgi, tutamak, durum etiketi) sürüklenmez; stop ve hedef de yerinde kalır");
   // Kapalı giriş kutusuna tıklamak odağı almaz: karttan da değiştirilemez.
-  await s.ogeyeTikla('#islem-karti [data-seviye="giris"]');
+  await s.ogeyeTikla('#emir [data-seviye="giris"]');
   t.esit(await s.calistir(() => document.activeElement?.dataset?.seviye ?? null), null, "açılmış işlemde giriş kutusuna yazılamaz");
   r = rHesapla({ yon: "long", giris: K0, stop: S2, cikis: K1 });
   t.esit([await kart("net"), await kart("kapat"), await kart("risk"), await satirGizli("stopta")], [rYaz(r.net), `Şimdi kapat (${await fiyatYaz(K1)})`, await fiyatYaz(K0 - S2), true], "kart: anlık net yeni kapanışa göre; 1R ilk stoptan; stop taşınmadı");
@@ -433,7 +440,7 @@ module.exports = async (t) => {
   t.esit([c.n[2].p, c.n[1].p, c.ilkStop, await satirGizli("stopta")], [S2, H2, S2, true], "stop ilk yerine yazılınca \"Stopta çıkış\" satırı kalkar");
 
   // ─── Şimdi kapat (elle) ────────────────────────────────────────────────────
-  await s.ogeyeTikla('#islem-karti [data-kart="kapat"]');
+  await s.ogeyeTikla('#emir [data-kart="kapat"]');
   let kayit = await kapanisKontrol("elle", id1, { yon: "long", neden: "elle", cikis: K1, cikisT: (await mum(i0 + 1))[0] + SURE, giris: K0, stop: S2, hedef: H2, girisMumu: (await mum(i0))[0] });
   t.esit(kayit?.not, "Replay · elle kapatıldı · deneme notu", "kayıt notu: nasıl kapandığı + işlem notu");
   // Kapanmış kutu kilitli: seçilir, sürüklenmez, silinince defter kaydı kalır.
@@ -518,13 +525,13 @@ module.exports = async (t) => {
   t.esit(await kartYazimlari(), [], "emir beklerken yeni mumda karta hiçbir şey yazılmaz (yalnızca değişen alan yazılır)");
   c = await acik();
   t.esit([c?.id, c?.bekliyor, c?.kilit, c?.n[0].p, c?.girisMumu, c?.dolumT ?? null, (await defter()).islemler.length], [p.id, true, false, p.giris, (await mum(p.i))[0], null, netler.length], "girişe değmeyen mumda emir bekler (hedefe değse de)");
-  t.esit([await kart("durum"), await kart("net")], ["Bekliyor", "—"], "kart: hâlâ Bekliyor");
+  t.esit([await kart("durum"), await kart("net-ad")], ["Bekliyor", "Hedefte net"], "Emir: hâlâ Bekliyor");
   // Dolum mumu: girişe iner (stopa inmez), hedefin de üstüne çıkar → dolar, açık kalır.
   let dolumZ = await mumIlerle(p.K * 0.996, p.K * 1.02, p.K * 0.985, p.K * 0.992);
   c = await acik();
   t.esit([c?.id, c?.bekliyor ?? null, c?.kilit, c?.durum, c?.n[0].p, c?.ilkStop, c?.n[2].p, c?.n[1].p, c?.girisMumu, c?.dolumT, c?.emirFiyati ?? null], [p.id, null, true, "acik", p.giris, p.stop, p.stop, p.hedef, dolumZ, dolumZ, null],
     "limit emir kendi fiyatından doldu; dolduğu mumda hedefe değmesi sayılmadı; giriş mumu = dolum mumu");
-  t.dogru(await sonBildirim(`Emir doldu: Long giriş ${await fiyatYaz(p.giris)}.`), "dolum bildirimi");
+  t.dogru(await sonBildirim(`Emir doldu: Long, giriş ${await fiyatYaz(p.giris)}`), "dolum bildirimi");
   r = rHesapla({ yon: "long", giris: p.giris, stop: p.stop, cikis: p.K * 0.992 });
   t.esit([await kart("durum"), await kutuKapali("giris"), await kart("net"), await kart("kapat")], ["Açık", true, rYaz(r.net), `Şimdi kapat (${await fiyatYaz(p.K * 0.992)})`], "kart: dolunca Açık, giriş kutusu kapalı, anlık net");
   zaman = await mumIlerle(p.K * 0.992, p.K * 1.012, p.K * 0.991, p.K * 1.011);
@@ -538,7 +545,7 @@ module.exports = async (t) => {
   kayit = await kapanisKontrol("long limit, dolduğu mumda stop", p.id, { ...p, neden: "stop", cikis: p.stop, cikisT: dolumZ + SURE, girisMumu: dolumZ });
   t.esit([kayit?.not, (await bul(p.id)).ayniMumda], ["Replay · stop · limit emir · dolduğu mumda", true], "kayıt notu: dolduğu mumda");
   t.yakin(rHesapla(kayit).brut, -1, 1e-9, "dolduğu mumda stop: −1R (dolum iyimser fiyattan değil, emrin fiyatından)");
-  t.dogru(await sonBildirim("Emir doldu: Long giriş"), "aynı mumda dolum bildirimi de çıkar");
+  t.dogru(await sonBildirim("Emir doldu: Long, giriş"), "aynı mumda dolum bildirimi de çıkar");
   // Mum hem girişin hem stopun ötesinde açılırsa: dolum emrin fiyatından, çıkış açılıştan (1R'den büyük zarar).
   p = await emirKur("long", 0.99, 0.98, 1.01);
   dolumZ = await mumIlerle(p.K * 0.97, p.K * 0.972, p.K * 0.96, p.K * 0.965);
@@ -553,7 +560,7 @@ module.exports = async (t) => {
   c = await acik();
   t.esit([c?.bekliyor ?? null, c?.kilit, c?.n[0].p, c?.emirFiyati, c?.ilkStop, c?.n[1].p, c?.girisMumu, c?.dolumT], [null, true, dolumF, p.giris, p.stop, p.hedef, dolumZ, dolumZ],
     "kırılım emri boşlukla açılıştan (daha kötü fiyattan) doldu; stop aynı seviyede, emrin fiyatı ayrıca saklı");
-  t.dogru(await sonBildirim(`Emir doldu: Long giriş ${await fiyatYaz(dolumF)} (boşlukla, açılıştan).`), "boşluklu dolum bildirimi");
+  t.dogru(await sonBildirim(`Emir doldu: Long, giriş ${await fiyatYaz(dolumF)} (boşlukla, açılıştan)`), "boşluklu dolum bildirimi");
   t.esit([await kutuDegeri("giris"), await kart("risk")], [await fiyatYaz(dolumF), await fiyatYaz(dolumF - p.stop)], "kart: giriş dolum fiyatı, 1R dolum fiyatından ilk stopa");
   // Stopu başa başa (dolum fiyatına) taşı.
   await kutuyaYaz("stop", dolumF);
@@ -624,7 +631,7 @@ module.exports = async (t) => {
   dolumZ = await mumIlerle(p.K * 0.987, p.K * 0.9885, p.K * 0.984, p.K * 0.986);
   c = await acik();
   t.esit([c?.kilit, c?.n[0].p, c?.emirFiyati, c?.ilkStop, c?.girisMumu], [true, p.K * 0.987, p.giris, p.stop, dolumZ], "short kırılım boşlukla açılıştan (daha kötü fiyattan) doldu");
-  await s.ogeyeTikla('#islem-karti [data-kart="kapat"]');
+  await s.ogeyeTikla('#emir [data-kart="kapat"]');
   kayit = await kapanisKontrol("short kırılım, elle", p.id, { ...p, giris: p.K * 0.987, neden: "elle", cikis: p.K * 0.986, cikisT: dolumZ + SURE, girisMumu: dolumZ });
   t.esit(kayit?.not, "Replay · elle kapatıldı · kırılım emri", "kayıt notu: elle, kırılım emri");
   t.yakin(rHesapla(kayit).brut, (p.K * 0.987 - p.K * 0.986) / (p.K - p.K * 0.987), 1e-9, "boşluklu dolumda 1R dolum fiyatından ilk stopa (risk büyür)");
@@ -639,7 +646,7 @@ module.exports = async (t) => {
   zaman = await mumIlerle(araMum[4], p.K * 1.003, p.K * 1.001, p.K * 1.0025);
   c = await acik();
   t.esit([c?.kilit, c?.n[0].p, c?.n[0].t, c?.girisMumu, c?.ilkStop, c?.dolumT ?? null], [true, araMum[4], araMum[0] + SURE, araMum[0], p.stop, null], "sonraki mumda o kapanıştan açılır: giriş mumu, girişin çekildiği mum");
-  await s.ogeyeTikla('#islem-karti [data-kart="kapat"]');
+  await s.ogeyeTikla('#emir [data-kart="kapat"]');
   await kapanisKontrol("geri çekilen emir, elle", p.id, { ...p, giris: araMum[4], neden: "elle", cikis: p.K * 1.0025, cikisT: zaman + SURE, girisMumu: araMum[0] });
 
   // ─── Dolmadan iptal: deftere yazılmaz ──────────────────────────────────────
@@ -647,11 +654,11 @@ module.exports = async (t) => {
   await mumIlerle(p.K, p.K * 1.005, p.K * 0.975, p.K * 0.99);
   c = await acik();
   t.esit([c?.id, c?.bekliyor, c?.kilit], [p.id, true, false], "girişe değmeyen mumda short limit bekler (hedefin ötesine inse de)");
-  await s.ogeyeTikla('#islem-karti [data-kart="kapat"]');
+  await s.ogeyeTikla('#emir [data-kart="kapat"]');
   await s.kare(2);
-  t.esit([await acik(), (await pozisyonlar()).some((x) => x.id === p.id), (await defter()).islemler.length, s.diyaloglar.length, await gorunur(s, "#islem-karti")], [null, false, netler.length, 0, false],
+  t.esit([await acik(), (await pozisyonlar()).some((x) => x.id === p.id), (await defter()).islemler.length, s.diyaloglar.length, await gorunur(s, EMIR_GORUNUR)], [null, false, netler.length, 0, false],
     "karttaki \"Emri iptal et\": emir sormadan silinir, deftere yazılmaz, kart gizlenir");
-  t.dogru(await sonBildirim("Emir iptal edildi; deftere yazılmadı."), "emir iptal bildirimi");
+  t.dogru(await sonBildirim("Emir iptal edildi: Short; deftere yazılmadı"), "emir iptal bildirimi");
   t.esit([await oturumYazisi(), await s.calistir(() => document.querySelector("#strateji").disabled)], [ozet(), false], "iptal edilen emir oturuma katılmaz; strateji seçici açılır");
   // Delete tuşuyla ve çubuktaki düğmeyle.
   p = await emirKur("long", 0.99, 0.98, 1.01);
@@ -659,7 +666,7 @@ module.exports = async (t) => {
   t.esit([await acik(), (await defter()).islemler.length, s.diyaloglar.length], [null, netler.length, 0], "bekleyen emir Delete ile sormadan iptal edilir");
   p = await emirKur("long", 1.01, 1, 1.03);
   t.esit(await cubuk(), ["Long · bekleyen kırılım emir", ["Emri iptal et"]], "çubuk: bekleyen kırılım emir");
-  await s.ogeyeTikla('#cizim-cubugu [data-cubuk="sil"]');
+  await s.ogeyeTikla('#cizim-ayar [data-cubuk="sil"]');
   t.esit([await acik(), (await defter()).islemler.length, s.diyaloglar.length], [null, netler.length, 0], "bekleyen emir çubuktaki düğmeyle sormadan iptal edilir");
 
   // ─── Oturum özeti ve defter ────────────────────────────────────────────────
@@ -673,8 +680,8 @@ module.exports = async (t) => {
   await pozisyonAc("long", 50);
   await s.tus("Delete");
   t.esit([await acik(), (await defter()).islemler.length, s.diyaloglar.length], [null, netler.length, 0], "açılmamış piyasa emri sormadan iptal edilir, deftere yazılmaz");
-  t.dogru(await sonBildirim("İşlem iptal edildi; deftere yazılmadı."), "iptal bildirimi");
-  t.esit(await gorunur(s, "#islem-karti"), false, "iptalden sonra kart gizlenir");
+  t.dogru(await sonBildirim("İşlem iptal edildi: Long; deftere yazılmadı"), "iptal bildirimi");
+  t.esit(await gorunur(s, EMIR_GORUNUR), false, "iptalden sonra Emir bölümü boş");
   // Açılmış işlemde önce sorulur.
   p = await emirKur("long", 1, 0.7, 1.5);
   await mumIlerle(p.K, p.K * 1.001, p.K * 0.999, p.K);
@@ -683,7 +690,7 @@ module.exports = async (t) => {
   await s.tus("Delete");
   t.esit([s.diyaloglar.at(-1), (await acik())?.id], [{ tur: "confirm", mesaj: "Açık işlem iptal edilsin mi? Deftere yazılmaz." }, p.id], "açık işlemi silerken sorulur; vazgeçilirse işlem kalır");
   s.diyalogCevabi(true);
-  await s.ogeyeTikla('#cizim-cubugu [data-cubuk="sil"]');
+  await s.ogeyeTikla('#cizim-ayar [data-cubuk="sil"]');
   t.esit([await acik(), (await defter()).islemler.length], [null, netler.length], "onaylanınca iptal edilir, deftere yazılmaz");
   t.esit(await oturumYazisi(), ozet(), "iptal edilen işlem oturuma katılmaz");
 
@@ -698,7 +705,7 @@ module.exports = async (t) => {
   await s.ogeyeTikla("#replay-bitir");
   await s.bekleKosul(() => !durum.replay, { ad: "Bitir" });
   await s.kare(3);
-  t.esit(await oturumYazisi(), ["0 işlem", "—", "—"], "Bitir oturumu sıfırlar");
+  t.esit(await oturumYazisi(), ["0", "yok", "0,00R"], "Bitir oturumu sıfırlar");
   await s.tus("l");
   t.dogru(await sonBildirim("İşlem yalnızca replay'de açılır"), "replay kapalıyken Long seçilince uyarı");
   await s.tikla(Math.round(g.x + g.w * 0.5), Math.round(g.y + g.h * 0.4));

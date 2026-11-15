@@ -18,16 +18,17 @@
 <body>
 <div class="gn-sayfa">
 
-  <!-- Sayfalar arası ince gezinme çubuğu (Defter, Replay, Günlük). Sağda kısa durum satırı (bildirimler
-       içeriğin üstüne binmesin diye burada yazılır) ve yedek/ayar paneli. -->
-  <nav class="gn-nav" aria-label="Sayfalar">
-    <span class="gn-marka">Backtest Defteri</span>
-    <a class="gn-nav-bag" href="index.html">Defter</a>
-    <a class="gn-nav-bag" href="replay.html">Replay</a>
-    <a class="gn-nav-bag" href="gunluk.html" aria-current="page">Günlük</a>
+  <!-- Üst çubuk: sayfalar arası gezinme (css/masa.css .m-gezinme, üç sayfada aynı). Sağda kısa durum satırı
+       (bildirimler içeriğin üstüne binmesin diye burada yazılır) ve yedek/ayar paneli. -->
+  <header class="gn-nav">
+    <nav class="m-gezinme" aria-label="Sayfalar">
+      <a href="index.html">Defter</a>
+      <a href="replay.html">Replay</a>
+      <a href="gunluk.html" aria-current="page">Günlük</a>
+    </nav>
     <div id="toast" class="gn-durum" role="status" aria-live="polite"></div>
     <button type="button" class="gn-dugme gn-dugme-sade" data-is="panel-ayar">Yedek ve ayarlar</button>
-  </nav>
+  </header>
 
   <!-- Araç çubuğu: görünüm, süzgeç, yeni işlem -->
   <header class="gn-arac">

@@ -1,6 +1,7 @@
 "use strict";
 // Görünüş karşılaştırması. Takım değildir; elle çalıştırılır. 28 belirli sahnenin (çizimler, seçili çizim çubuğu,
-// menüler, Fibonacci ayar penceresi (varsayılan stil ve çizimin kendi ayarı), yapım önizlemeleri, işlem kartı, koyu tema, dar ekran, zaman dilimleri) ekran görüntüsünü
+// menüler, Fibonacci ayar paneli (varsayılan stil ve çizimin kendi ayarı), yapım önizlemeleri, Emir bölümü, sağ sütun
+// kapalı, koyu tema, dar ekran, zaman dilimleri) ekran görüntüsünü
 // GORUNUS_KLASOR klasörüne yazar. Görünüşü değiştirmemesi gereken bir işten (ör. dosyalara bölme) ÖNCE ve SONRA
 // çalıştırılır; iki klasör karsilastir.js ile karşılaştırılır. Aynı kodda iki koşu bayt bayt aynı görüntü verir.
 //
@@ -8,7 +9,7 @@
 //   GORUNUS_KLASOR=test/cikti/sonra node test/kos.js test/olcum/gorunus.js
 //   node test/olcum/karsilastir.js test/cikti/once test/cikti/sonra
 const path = require("node:path");
-const { DEPO, SAAT, ac, yenile, depoYaz, nokta } = require("../takimlar/_yardimci");
+const { PENCERE, DEPO, SAAT, ac, yenile, depoYaz, nokta } = require("../takimlar/_yardimci");
 
 module.exports = async (t) => {
   const klasor = process.env.GORUNUS_KLASOR && path.resolve(process.env.GORUNUS_KLASOR);
@@ -41,7 +42,8 @@ module.exports = async (t) => {
   const g = await s.kutu("#grafik");
   const i0 = await s.calistir(() => durum.i);
   const bos = async () => { await s.fare("mouseMoved", 5, 5); };
-  const bildirimBitsin = async () => { await s.bekleKosul(() => !document.querySelector("#toast").children.length, { ad: "bildirim bitsin", sure: 9000 }); };
+  // Kısa mesajlar alt şeritte (Masa); görüntü kararlı olsun diye kalkması beklenir.
+  const bildirimBitsin = async () => { await s.bekleKosul(() => document.querySelector("#serit-mesaj").hidden, { ad: "mesaj bitsin", sure: 9000 }); };
   let sira = 0;
   const cek = async (ad, bekle = 250) => {
     await bildirimBitsin();
@@ -113,10 +115,10 @@ module.exports = async (t) => {
   await cek("polyline-kapanis-onizleme");
   await s.tus("Escape");
   await s.tus("Delete");
-  // Kart küçük
-  await s.ogeyeTikla('#islem-karti [data-kart="kucult"]'); await bos();
-  await cek("kart-kucuk");
-  await s.ogeyeTikla('#islem-karti [data-kart="buyut"]');
+  // Sağ sütun kapalı: emir şeritte kısa özet
+  await s.ogeyeTikla("#sag-dugme"); await bos();
+  await cek("sag-kapali");
+  await s.ogeyeTikla("#sag-dugme");
   // İlerle: kilit
   await s.tus("ArrowRight"); await bos();
   await cek("kilitli-islem");
@@ -134,7 +136,7 @@ module.exports = async (t) => {
   // Dar ekran
   await s.boyut(820, 700); await s.bekle(200); await bos();
   await cek("dar");
-  await s.boyut(1400, 900); await s.bekle(200);
+  await s.boyut(PENCERE.genislik, PENCERE.yukseklik); await s.bekle(200);
   // Açık işlem engeli (bildirim bitince) ve zaman dilimleri
   await depoYaz(s, { [DEPO.cizim]: { BTCUSDT: CIZIMLER.BTCUSDT.filter((c) => c.id !== "s2") } });
   await yenile(s);

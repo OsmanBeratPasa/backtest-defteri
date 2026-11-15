@@ -20,18 +20,19 @@
 const HA_TUR = "hacim-araligi";
 const HA_SATIRLAR = [24, 48, 96, 150];
 const HA_SINIR = { degerAlani: [10, 100], genislik: [10, 100] };
-// Renkler göstergeyle aynı (alış mavi, satış sarı, POC kırmızı). genislik: en uzun çubuğun (POC) aralığın
+// Renkler göstergeyle aynı (Masa: alış --m-gosterge-1, satış --m-gosterge-2, POC --m-uyari; temaya göre).
+// genislik: en uzun çubuğun (POC) aralığın
 // genişliğine oranı (%). dolguSaydamlik: değer alanının içindeki çubukların opaklığı; dışı bunun HA_DIS_ORANI katı.
 const HA_VARSAYILAN = {
-  renk: "#1592e6", dolguSaydamlik: 0.4, poc: "#e0294a", deger: "#1592e6", satis: "#fbc123",
+  renk: "var(--m-gosterge-1)", dolguSaydamlik: 0.4, poc: "var(--m-uyari)", deger: "var(--m-gosterge-1)", satis: "var(--m-gosterge-2)",
   satir: 24, degerAlani: 70, genislik: 70, ayrim: true, uzat: false, etiket: true,
 };
 const HA_DIS_ORANI = 0.36;
-const HA_YAZI = '11px -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif';
+const HA_YAZI = `11px ${YAZI_TIPI}`;
 const HA_IKON_UZAT = '<path d="M3.5 6h6M3.5 14h6" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.5 2"/><path d="M3.5 10h13m-2.8-2.8L16.5 10l-2.8 2.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>';
 
 // "#rrggbb" değilse yedek renk (depodaki bozuk stil çizimi düşürmesin).
-const haRenk = (renk, yedek) => (/^#[0-9a-f]{6}$/i.test(String(renk ?? "").trim()) ? String(renk).trim() : yedek);
+const haRenk = (renk, yedek) => (/^#[0-9a-f]{6}$/i.test(String(renk ?? "").trim()) ? String(renk).trim() : temaRengi(yedek));
 
 // Stildeki ayarın geçerli hâli (depodaki bozuk değer varsayılana döner).
 function haAyar(stil) {
@@ -237,7 +238,7 @@ function haAyarAc(istenen) {
   if (typeof pencere !== "object" || typeof onayKutusu !== "function") { bildir("Ayar penceresi açılamadı: bileşenler yüklenmemiş.", "warning"); return; }
   const secili = seciliCizim();
   const c = istenen?.tur === HA_TUR ? istenen : secili?.tur === HA_TUR ? secili : null;
-  const oku = () => (c ? cizimStili(c) : { ...HA_VARSAYILAN, ...stilNesnesi(stilNesnesi(ayar.stil)?.[HA_TUR]) });
+  const oku = () => (c ? cizimStili(c) : { ...turVarsayilanStili(HA_TUR), ...stilNesnesi(stilNesnesi(ayar.stil)?.[HA_TUR]) });
   const yaz = (d) => { if (c) stilYaz(c, d); else varsayilanStilYaz(HA_TUR, { ...oku(), ...d }); bilgiYaz(); };
   const stil = oku(), a = haAyar(stil);
   const isaretle = (el, ad) => { el.dataset.ha = ad; return el; };

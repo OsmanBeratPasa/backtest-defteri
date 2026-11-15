@@ -29,7 +29,7 @@ module.exports = async (t) => {
   let s = await ac();
   t.esit(await s.calistir(() => [!!document.querySelector('script[src*="tailwind"]'), !!document.querySelector('link[href*="daisyui"]'), !!document.querySelector('link[href="css/masa.css"]'), !!document.querySelector('link[href="css/defter.css"]')]),
     [false, false, true, true], "Tailwind ve DaisyUI yok; masa.css ve defter.css yüklü");
-  t.esit(await s.calistir(() => [...document.querySelectorAll(".df-gezinme a")].map((a) => [a.textContent, a.getAttribute("href"), a.getAttribute("aria-current")])),
+  t.esit(await s.calistir(() => [...document.querySelectorAll(".m-gezinme a")].map((a) => [a.textContent, a.getAttribute("href"), a.getAttribute("aria-current")])),
     [["Defter", "index.html", "page"], ["Replay", "replay.html", null], ["Günlük", "gunluk.html", null]], "gezinme çubuğu: Defter etkin, Replay, Günlük");
   t.esit(await s.calistir(() => document.documentElement.dataset.theme), "dark", "tema: sistem koyu → koyu");
 

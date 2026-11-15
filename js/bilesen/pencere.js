@@ -10,6 +10,11 @@
 //
 // Başlığından sürüklenir, ekran dışına çıkmaz. Arkası yalnızca hafifçe kararır: grafik görünür kalır,
 // kullanıcı ayarı değiştirirken sonucu grafikte görür. Esc ve dışarı tık kapatır. Aynı anda tek pencere.
+//
+// Yuvalı açılış (Masa, Tur 7): sayfada [data-pencere-yuva] öğesi varsa (replay: sağ sütundaki #sag-panel) pencere
+// yüzmez, o yuvanın içinde panel olarak açılır: perde yok, sürüklenmez, grafiğin üstüne binmez. Genişliği yuvanınki
+// (replay: sağ sütun, 280 px; sütun kapalıysa panel için açılır). Esc, dışarı tık (tık yalnızca
+// kapatır, altındaki öğeye geçmez), ✕ ve odak tuzağı aynıdır. Yuva yoksa (deneme sayfası) eskisi gibi yüzer.
 // Arayüz: js/bilesen/OKU.md. Yardımcılar kontroller.js'te.
 
 const BL_PENCERE_MODUL = "pencere";
@@ -78,6 +83,9 @@ const pencere = {
       pen.append(blOge("div", "bl-pencere-alt", null,
         [blOge("div", "bl-pencere-alt-sol", null, altSol), blOge("div", "bl-pencere-alt-sag", null, altSag)]));
     }
+
+    const yuva = document.querySelector("[data-pencere-yuva]");
+    if (yuva) return pencereYuvada({ pen, bas, govde, yuva, sekmeSec, kapaninca, oncekiOdak, aktifSekme: () => aktif, ad });
 
     // Perde: pencerenin arkasını hafifçe karartır, dışarı tıkı yakalar (tık grafiğe gitmez).
     const perde = blOge("div", "bl-perde", { "data-kisayol-kapali": true }, [pen]);
@@ -161,5 +169,63 @@ const pencere = {
     return p;
   },
 };
+
+// Yuvalı açılış (yukarıda): pencere sayfanın yuvasında panel olarak durur. ac()'ın kurduğu öğeleri alır.
+function pencereYuvada({ pen, bas, govde, yuva, sekmeSec, kapaninca, oncekiOdak, aktifSekme, ad }) {
+  pen.classList.add("bl-yuvada");
+  pen.setAttribute("data-kisayol-kapali", "");
+  pen.removeAttribute("aria-modal");
+  // Genişlik: sayfanın yuvası belirler (replay: sağ sütunun genişliği; sütun açıkken grafik yeniden boyutlanmaz).
+  yuva.append(pen);
+  blSizmasin(pen);
+  blOdakTuzagi(pen);
+
+  // Dışarı tık: paneli kapatır ve o tık başka bir şeye geçmez (eskiden perde yutuyordu). Açık bir açılır kutu
+  // (renk seçici, şablon menüsü) varsa tık önce onu kapatır; panel bir sonraki tıkta kapanır.
+  let yutulacakTik = false;
+  const disari = (e) => !pen.contains(e.target) && !e.target.closest?.(".bl-acilir");
+  const birak = [
+    dinle(window, "pointerdown", (e) => {
+      if (pencere._a !== p || acilirKutu.acik || acilirKutu.kapatanOlay === e || !disari(e)) return;
+      e.preventDefault(); e.stopPropagation();
+      yutulacakTik = true;
+      p.kapat();
+    }, BL_PENCERE_MODUL, true),
+    dinle(window, "mousedown", (e) => { if (yutulacakTik) { e.preventDefault(); e.stopPropagation(); } }, BL_PENCERE_MODUL, true),
+    dinle(window, "click", (e) => { if (yutulacakTik) { yutulacakTik = false; e.preventDefault(); e.stopPropagation(); } }, BL_PENCERE_MODUL, true),
+    dinle(window, "keydown", (e) => {
+      if (pencere._a !== p || e.key !== "Escape" || e.isComposing || acilirKutu.acik) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      p.kapat();
+    }, BL_PENCERE_MODUL, true),
+  ];
+
+  function kapat() {
+    if (pencere._a !== p) return;
+    pencere._a = null;
+    const capa = acilirKutu.capa;
+    if (capa instanceof Element && pen.contains(capa)) acilirKutu.kapat({ odak: false });
+    // Tıkın yutulması bir sonraki karede bırakılır (tık hiç gelmezse sonraki gerçek tık yutulmasın).
+    requestAnimationFrame(() => setTimeout(() => {
+      yutulacakTik = false;
+      for (const b of birak) b();
+    }));
+    const odakBurada = pen.contains(document.activeElement) || document.activeElement === document.body;
+    pen.remove();
+    if (odakBurada && oncekiOdak && oncekiOdak.isConnected) oncekiOdak.focus({ preventScroll: true });
+    if (kapaninca) guvenli(BL_PENCERE_MODUL, kapaninca)();
+  }
+
+  const p = {
+    el: pen, govde, sekmeSec, kapat, yuvada: true,
+    get acik() { return pencere._a === p; },
+    get sekme() { const a = aktifSekme(); return a ? a.ad : null; },
+    baslikYaz(yazi) { ad.textContent = yazi; },
+  };
+  pencere._a = p;
+  pen.focus({ preventScroll: true });
+  return p;
+}
 
 modulHazir("pencere");

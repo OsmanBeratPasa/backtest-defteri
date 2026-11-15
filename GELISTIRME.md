@@ -21,17 +21,20 @@ uyulacak kuralları anlatır. Kod değişince bu dosya da aynı commit'te günce
 ## Dosyalar ve yükleme sırası
 
 ```
-replay.html                 iskelet (üst çubuk, sol araç çubuğu kabı, grafik kabı) + <script> listesi + modül denetimi
-css/replay.css              sayfanın stili (TradingView paleti, CSS değişkenleri)
-css/<modül>.css             modülün kendi stili (bilesen, stil, fib, pozisyon, hacim)
-vendor/                     Tailwind, DaisyUI, Lightweight Charts (yerel kopya)
-ortak.js                    defterle ortak: depo, R hesabı, biçim, bildir()
+replay.html                 Masa iskeleti (üst çubuk, araç sütunu, ikinci satır, grafik, sağ sütun, alt şerit) + <script> listesi + modül denetimi
+css/masa.css                üç sayfanın ortak renk/ölçü değişkenleri (--m-…) ve ortak gezinme çubuğu (.m-gezinme)
+css/replay.css              sayfanın düzeni ve görünümü (düz CSS; bileşenlerin eski değişken adları --m-…'e bağlanır)
+css/<modül>.css             modülün kendi stili (bilesen, stil, fib, pozisyon = Emir bölümü, hacim)
+vendor/                     Lightweight Charts (yerel kopya). Tailwind ve DaisyUI Tur 7'de kalktı.
+ortak.js                    sayfaların ortak kodu: depo, R hesabı, biçim, bildir() (replay'de hedefi js/olaylar.js)
+js/defter/veri.js           defterle ortak depo okuyucusu (dfDepoOku: bozuk defteri ayırt eder); replay de yükler
 veri.js                     veri dosyalarının çözücüsü
 js/cekirdek.js              hata yalıtımı, olay yolu, tarayıcı deposu (kayit), ayar, modül kaydı
-js/grafik.js                durum, grafik, tema, pencere (dizi indeksi ↔ grafik indeksi), mumları gösterme
-js/replay.js                replay (başlat, bitir, oynat), veri yükleme, oturum özeti, konumu hatırlama, üst çubuk, baslat()
+js/grafik.js                durum, grafik, tema ve Masa renkleri (masaRengi, temaRengi), Türkçe fiyat biçimi, pencere
+js/replay.js                replay (başlat, bitir, oynat, geri), veri yükleme, Oturum bölümü, alt şerit, sağ sütun, konum, üst çubuk, baslat()
 js/arayuz.js                kısayol kapısı (kisayolaKapali, bilesenAcik), açılır menülerde Esc, ipucu
-js/bilgi-satiri.js          grafiğin sol üstündeki bilgi satırı (farenin üstündeki mumun fiyatları, değişimi, hacmi)
+js/olaylar.js               Olaylar listesi, alt şeritteki kısa mesaj, bildirimHedefi (bildir() bu sayfada buraya gelir)
+js/bilgi-satiri.js          ikinci satırdaki bilgi satırı (farenin üstündeki mumun fiyatları, değişimi, hacmi)
 js/bilesen/…                kontroller, renk seçici, pencere, şablon menüsü (arayüzü js/bilesen/OKU.md)
 js/hesap/hacim-profili.js   saf hesap (DOM'a ve grafiğe dokunmaz): hacmi fiyat satırlarına dağıtma, POC, VAH, VAL
 js/hesap/emir.js            saf hesap: Long/Short emrinin mum mum değerlendirilmesi (dolum, stop, hedef, sınırlar)
@@ -40,17 +43,20 @@ js/gosterge/vwap.js  rvwap.js  hacim-profili.js (görünen aralık profili + sab
 js/cizim/cekirdek.js        çizim deposu + doğrulama, tür kaydı, tür çağrılarının yalıtımı, koordinat çevirileri, stil ve şablon modeli
 js/cizim/katman.js          çizimleri grafiğe çizen katman, tutamaklar, eksen etiketleri, ölçek; yenidenCiz()
 js/cizim/fare.js            fare ve klavye: araç seçme, yeni çizim oluşturma (tek tık, iki nokta, köşe köşe), seçme, sürükleme, silme, toparlama
-js/cizim/cubuk.js           sol araç çubuğu, araç kısayolları, yardımdaki kısayol listesi, seçili çizimin çubuğu
-js/cizim/stil.js            stil düzenleme arayüzü (çubuktaki kontroller), şablon menüsü
-js/cizim/araclar/           yatay.js  polyline.js  kutu.js  fib.js (+ ayar penceresi)  avwap.js
-                            pozisyon.js (Long/Short, bekleyen emir, işlem kartı, deftere yazma)  hacim-araligi.js (+ ayar penceresi)
+js/cizim/cubuk.js           sol araç sütunu, araç kısayolları, yardımdaki kısayol listesi, seçili çizimin ayarları (ikinci satır)
+js/cizim/stil.js            stil düzenleme arayüzü (ikinci satırdaki kontroller), şablon menüsü
+js/cizim/araclar/           yatay.js  polyline.js  kutu.js  fib.js (+ ayar paneli)  avwap.js
+                            pozisyon.js (Long/Short, bekleyen emir, Emir bölümü, strateji seçici, deftere yazma)  hacim-araligi.js (+ ayar paneli)
 test/kos.js                 test koşucusu
-test/takimlar/*.test.js     test takımları
-test/olcum/                 elle çalıştırılır: hiz.js, polyline-hiz.js (hız), gorunus.js + karsilastir.js (bayt bayt görünüş),
-                            bakis.js (Tur 5 sahnelerinin açık/koyu ekran görüntüleri, gözle bakmak için)
+test/takimlar/*.test.js     test takımları (Defter ve Günlük'ünkiler dahil)
+test/olcum/                 elle çalıştırılır: hiz.js, polyline-hiz.js, acilis.js, oynatma.js (hız), gorunus.js + karsilastir.js
+                            (bayt bayt görünüş), bakis.js (Masa sahneleri, açık/koyu, taslağın ölçülerinde)
+taslak/masa.html, cikti/    onaylanan Masa taslağı ve görüntüleri (ölçü, yerleşim, metin için kaynak)
+index.html, js/defter/, css/defter.css    Defter sayfası
+gunluk.html, js/gunluk/, css/gunluk.css   Günlük sayfası
 ```
 
-Sıra: `ortak` → `veri` → `cekirdek` → `grafik` → `replay` → `arayuz` → `bilgi-satiri` → `bilesen/*` (kontroller, renk-secici, pencere,
+Sıra: `ortak` → `defter/veri` → `veri` → `cekirdek` → `grafik` → `replay` → `arayuz` → `olaylar` → `bilgi-satiri` → `bilesen/*` (kontroller, renk-secici, pencere,
 sablon-menu) → `hesap/*` → `gosterge/cekirdek` → göstergeler → `cizim/cekirdek` → `katman` → `fare` → `cubuk` → `stil`
 → araçlar. Sayfanın sonundaki küçük betik eksik modülleri denetler ve `baslat()` ile ilk veriyi yükler: bütün
 dosyalar ilk `kurulum` olayından önce dinlemeye başlamış olur.
@@ -59,8 +65,8 @@ Her `<script>` etiketi `data-modul="ad"` taşır; sayfa onsuz çalışamıyorsa 
 `grafik`, `replay`, `arayuz`). Her dosyanın son satırı `modulHazir("ad");` olur ve ad `data-modul` ile aynıdır
 (`dayaniklilik` takımı denetler). Dosyası bulunamayan ya da yüklenirken patlayan modül hazır olamaz: çekirdek
 modülse grafiğin yerinde açık bir mesaj çıkar ve sayfa başlatılmaz, değilse tek bir bildirim çıkar ve yalnızca o
-özellik yoktur. `ortak.js` ve `veri.js` çekirdekten önce yüklendikleri (ve defter sayfasıyla ortak oldukları) için
-`data-modul` taşımaz; sayfa sonundaki betik onları adlarından (`depoOku`, `veriCoz`) denetler.
+özellik yoktur. `ortak.js`, `js/defter/veri.js` ve `veri.js` çekirdekten önce yüklendikleri (ve defter sayfasıyla ortak
+oldukları) için `data-modul` taşımaz; sayfa sonundaki betik onları adlarından (`depoOku`, `dfDepoOku`, `veriCoz`) denetler.
 
 ## Ortak arayüz
 
@@ -84,28 +90,38 @@ Olaylar:
 
 | Olay | Ne zaman | Kim dinler |
 | --- | --- | --- |
-| `kurulum` | Parite/zaman dilimi değişti, replay başladı ya da bitti: veri ve pencere baştan kuruldu | göstergeler, çizimler (ilkinde depo doğrulaması; seçim bırakılır), işlem kartı |
+| `kurulum` | Parite/zaman dilimi değişti, replay başladı ya da bitti: veri ve pencere baştan kuruldu | göstergeler, çizimler (ilkinde depo doğrulaması; seçim bırakılır), Emir bölümü, bilgi satırı |
 | `pencere` | Grafiğe verilen mum dilimi kaydı (kaydırma) | göstergeler |
 | `mum` | Replay'de yeni bir mum açıldı | göstergeler, pozisyon (stop/hedef kontrolü) |
 | `tema` | Açık/koyu tema değişti `(renkler)` | göstergeler (`tema(r)`) |
-| `cizim` | Çizimlerde ya da seçimde bir şey değişti; `yenidenCiz()` her çağrıldığında (sürüklerken her fare hareketinde) | seçili çizim çubuğu (kendi karşılaştırmasını yapar; dinleyen ucuz olmalı) |
-| `cubuk` | Seçili çizim çubuğu yeniden yazıldı `(c, kap)`; `kap` çubuğun içindeki `[data-cubuk-ek]` | stil arayüzü (kontrollerini `kap`'a koyar) |
-| `turler` | Bir çizim türü kaydedildi `(ad)` | araç çubuğu, kısayol listesi, katman |
+| `cizim` | Çizimlerde ya da seçimde bir şey değişti; `yenidenCiz()` her çağrıldığında (sürüklerken her fare hareketinde) | seçili çizimin ayarları (ikinci satır; kendi karşılaştırmasını yapar), Emir'in Long/Short düğmeleri (dinleyen ucuz olmalı) |
+| `cubuk` | Seçili çizimin ayarları (ikinci satır, `#cizim-ayar`; adı eskisinden kaldı) yeniden yazıldı `(c, kap)`; `kap` içindeki `[data-cubuk-ek]` | stil arayüzü (kontrollerini `kap`'a koyar) |
+| `turler` | Bir çizim türü kaydedildi `(ad)` | araç sütunu, kısayol listesi, katman, pozisyon (Long/Short soluk hâli) |
 | `baslangicSecimi` | Replay başlangıç mumu seçimi başladı | fare (araç imlece döner) |
 | `hata` | Bir parça hata verdi `(modul, hata)` | fare: yarım sürüklemeyi ve kapalı kalan kaydırmayı toparlar |
 
 ### Grafik ve replay
 
-`js/grafik.js`: `durum` (parite, zd, mumlar, i, ofset, bitis, replay, secim), `ZD`, `grafik`, `mumSerisi`, `hacimSerisi`,
-`renkler()`, `diziX(j)`, `xtenDizi(x)`, `gorunenDizi()`, `gorunumuKur(a, b)`, `kilitli(f)`, `temaUygula()`.
+`js/grafik.js`: `durum` (parite, zd, mumlar, i, ofset, bitis, replay, secim, zamanlayici), `ZD`, `grafik`, `mumSerisi`,
+`hacimSerisi`, `renkler()` (Masa renkleri, tema başına bir kez okunur: zemin, yazi (eksen), anaYazi, izgara, cizgi, vurgu,
+kazanc, zarar, uyari, yukari/asagi (mumlar), hacimY/hacimA), `masaRengi(ad)` (`"cizim"` ya da `"var(--m-cizim)"` →
+o anki temadaki `#rrggbb`), `temaRengi(v)` (`"var(--m-…)"` ise çözer, değilse aynen), `masaRgba(hex, a)`,
+`zemineYazi(zemin)` (renkli zeminde okunur yazı rengi), `YAZI_TIPI`, `fiyatBicimle(p)` (Türkçe, 46.615,99; eksen ve
+`mumSerisi.priceFormatter()` da bunu kullanır), `diziX(j)`, `xtenDizi(x)`, `gorunenDizi()`, `gorunumuKur(a, b)`,
+`kilitli(f)`, `sonMumuGeriAl()`, `temaUygula()`.
 
 `diziX(j)`: dizi indeksi → ekrandaki x (piksel). Tam indeks o mumun ortasıdır. Kesirli indeks iki komşu mumun ortası
 arasında doğrusal bulunur (kütüphane kesirli indekste 0 döndürür; ara değeri `diziX` hesaplar). Böylece ince zaman
 diliminde çizilen bir nokta kaba dilimde mumunun içinde, orantılı yerde durur. Sonlu olmayan indekste `null` döner.
 `xtenDizi(x)`: x'in üstünde durduğu mumun **tam** indeksi (tıklamalar bu yüzden muma yapışır).
-`js/replay.js`: `replaySaati()`, `veriYukle(parite, zd)`, `engeller`, `ilerle()`, `durdur()`, `oturumaEkle(islem)`,
-`secimIptal()`, `metinYaz(el, metin)`, `baslat()`.
+`js/replay.js`: `replaySaati()`, `veriYukle(parite, zd)`, `engeller`, `ilerle()`, `geri()`, `oynat()`, `durdur()`,
+`HIZ_BIR_KAT` (1× = 400 ms/mum), `HIZ_KADEMELERI` ([0.5, 1, 2, 4, 8]; `#hiz` kaydırıcısının değeri bu dizinin sırası),
+`hizAraligi()`, `hizKademe(±1)`, `oturumaEkle(islem)`, `oturumYaz()`, `replayDugmesi()`, `replayBaslat(j)`, `secimIptal()`,
+`sagSutun(acik, kaydet)`, `metinYaz(el, metin)`, `baslat()`. `durum.zamanlayici` oynatma sürerken `{ kare, hedef }`, yoksa `null`.
 `js/arayuz.js`: `kisayolaKapali(e)`, `bilesenAcik()`.
+`js/olaylar.js`: `olayEkle({ baslik, ayrinti?, tur?: "olay"|"uyari"|"hata", isaret?: "arti"|"eksi", uzun?, dugme?: { yazi, tikla } })`,
+`seritMesaji(metin, tur, sure, anahtar)`, `seritMesajiKaldir(anahtar)`, `bildirimHedefi(mesaj, tur)`.
+`js/cizim/araclar/pozisyon.js`: `emirPaneli()`, `emirIpucu(metin)`, `stratejileriDoldur()`, `pozBekleyenler`.
 
 **Kural (Tur 3'ten):** dizi indeksi ↔ grafik indeksi çevirisi yalnızca `js/grafik.js`'tedir.
 Öbür dosyalar hep dizi indeksiyle (`durum.mumlar`'daki sıra) çalışır.
@@ -247,13 +263,39 @@ Hacim profili göstergesi (`js/gosterge/hacim-profili.js`) iki ortak parça da v
 yerdedir) ve `hpSatirlariCiz(ctx, profil, o)`. Göstergenin ayarı `ayar.hacimProfili`'nde (`satir`, `degerAlani`,
 `genislik`, `ayrim`).
 
+### Masa düzeni (Tur 7)
+
+Taslak: `taslak/masa.html` ve `taslak/cikti/` (ölçü, yerleşim, metin ve durumlar için kaynak). `#masa` dört satır
+(üst çubuk `--m-ust-h`, ikinci satır `--m-satir-h`, grafik, alt şerit `--m-serit-h`) ve üç sütundur (araçlar 44 px, grafik,
+sağ sütun `--m-sag-g`). Kurallar:
+
+- **Hiçbir şey mumların üstüne binmez.** Yeni bir parça grafiğin içine (`#grafik-alan`) konmaz; yeri üst çubuk, ikinci
+  satır, sağ sütun ya da alt şerittir. Açılır menüler (Göstergeler, Tarihe git, yardım, renk seçici) geçicidir. `masa`
+  takımı grafiğin içindeki noktalarda en üstteki öğenin grafik olduğunu ve panellerin grafikle kesişmediğini sınar.
+- **Bildirim:** `bildir(mesaj, tur)` bu sayfada `bildirimHedefi`'ne gider: `warning`/`error` Olaylar listesine ve kısa
+  süre şeride; `info`/`success` yalnızca şeride. Olay niteliğindekiler (emir hazır, emir doldu, işlem kapandı, emir
+  iptal) doğrudan `olayEkle` ile; yönlendirme ipuçları ("Long: grafikte stopu tıkla…") `emirIpucu` ile Emir bölümünün
+  durum metnine (sağ sütun kapalıysa şeride de). Defter ve Günlük'te `bildir` eskisi gibi `#toast`'a yazar.
+- **Sağ sütun** `sagSutun(acik, kaydet)`; tercih `ayar.sagSutun`; tercih yoksa 1000 px'ten dar ekranda kapalı. Grafik
+  kütüphanenin `autoSize`'ıyla kendini boyutlar; çizimler katmanın içinde olduğu için yeniden boyutlanmayla birlikte
+  doğru yere çizilir (`masa` takımı tuvaldeki pikseli sınar).
+- **Ayar pencereleri** (`pencere.ac`): sayfada `[data-pencere-yuva]` varsa (replay: `#sag-panel`) pencere yüzmez, sağ
+  sütunun yerinde panel olarak açılır (perde yok, sürüklenmez; Esc, dışarı tık, ✕ ve odak tuzağı aynı). Sütun açıksa
+  grafik yeniden boyutlanmaz; kapalıysa panel için açılır.
+- **Renkler** yalnızca `css/masa.css` değişkenleri. Kırmızı/yeşil (`--m-zarar`/`--m-kazanc`) yalnızca kâr/zarar,
+  stop/hedef, Long/Short. Mumlar `--m-mum-yukari`/`--m-mum-asagi`; göstergeler `--m-gosterge-1/2/3`; çizimlerin
+  varsayılanı `--m-cizim` (yatay çizgi `--m-uyari`). Çizim türünün `varsayilanStil`'inde renk `"var(--m-…)"` yazılır;
+  `cizimStili` o anki temada `#rrggbb`'ye çevirir. Kullanıcının kaydettiği renkler (`c.stil`, `ayar.stil`, şablonlar)
+  hep `#rrggbb`'dir ve değişmez.
+- **Metin:** cümle düzeni, büyük harf etiket yok; sayılar `tabular-nums`, Türkçe biçim (fiyat 46.615,99; yüzde
+  −%0,78; Fibonacci seviyesi 0,618). Sayı **girişi** `sayiOku`'yla (virgül de nokta da) değişmedi.
+
 ### Bilgi satırı (`js/bilgi-satiri.js`)
 
-Grafiğin sol üstündeki satır (`#bilgi-satiri`). Kütüphanenin artı imleci olayını (`grafik.subscribeCrosshairMove`)
+İkinci satırdaki `#bilgi-satiri`. Kütüphanenin artı imleci olayını (`grafik.subscribeCrosshairMove`)
 dinler; farenin x'inden `xtenDizi` ile mumu bulur, indeksi `durum.i`'de keser (açılmamış mum gösterilmez). Mum
 değişmediyse hiçbir şey yapmaz; değiştiyse yalnızca metni değişen alanı yazar. `kurulum` ve `mum` olaylarında da
-yazar. İşlem kartı ve seçili çizim çubuğu bu satırın altından başlar (`top-8`); fiyat ölçeğinin üst payı (%11) ikisine
-yer bırakır.
+yazar. Bir çizim seçilince satırı `#cizim-ayar` kaplar (`#satir.secili`); bilgi satırı o sırada gizlidir.
 
 ### Bileşenler (`js/bilesen/`)
 
@@ -346,7 +388,10 @@ node test/kos.js              bütün takımlar
 node test/kos.js cizim fib    yalnızca adı geçenler
 ```
 
-Koşucu sayfayı penceresiz Edge'de açar; fare ve klavye gerçek kullanıcı girdisi gibi gönderilir.
+Koşucu sayfayı penceresiz Edge'de açar; fare ve klavye gerçek kullanıcı girdisi gibi gönderilir. Replay takımları sayfayı
+1680×980 açar (`_yardimci.js` `PENCERE`): Masa düzeninde grafiğin alanı Tur 6'daki 1400×900 penceredekiyle aynı kalır,
+piksel konumlarıyla kurulan sahneler değişmez. `bildirimler(s)` Defter/Günlük'te `#toast`'u, replay'de `[data-bildirim]`
+taşıyan öğeleri (Olaylar, şerit mesajı, Emir'in yönlendirme ipucu) okur.
 Her takım boş bir tarayıcı deposuyla başlar. Saf hesap `t.betik(...)` ile tarayıcısız sınanır.
 Kullanımı `test/kos.js`'in başında, örnek `test/takimlar/duman.test.js`.
 
@@ -359,8 +404,8 @@ Kurallar:
 
 Görünüşü ya da hızı değiştirmemesi gereken bir işten önce ve sonra: `test/olcum/gorunus.js` + `karsilastir.js`
 (28 sahnenin ekran görüntüsü, bayt bayt) ve `test/olcum/hiz.js`, `polyline-hiz.js`; kullanımları dosyaların başında.
-Görünüşü değiştiren bir işten sonra `test/olcum/bakis.js` (açık ve koyu temada sahneler) çalıştırılır ve görüntülere
-bakılır. Penceresiz tarayıcı bilgisayarın temasını izler; takım tema bekliyorsa başta `s.tema(false)` der.
+Görünüşü değiştiren bir işten sonra `test/olcum/bakis.js` (Masa sahneleri, 1366×768 / 1920×1080 / 960, açık ve koyu)
+çalıştırılır ve görüntülere taslağın görüntüleriyle (`taslak/cikti/`) yan yana bakılır. Penceresiz tarayıcı bilgisayarın temasını izler; takım tema bekliyorsa başta `s.tema(false)` der.
 
 ## Tarayıcı deposundaki anahtarlar
 
@@ -369,12 +414,14 @@ eski kayıt açılışta yeni biçime çevrilir (`ayar.fib` → `ayar.stil.fib`,
 
 | Anahtar | İçerik |
 | --- | --- |
-| `backtest-defteri-v1` | stratejiler ve işlemler (defterle ortak) |
+| `backtest-defteri-v1` | stratejiler ve işlemler (defterle ortak). İşlemde isteğe bağlı `neden` ("stop" \| "hedef" \| "elle"), `girisT` (giriş mumunun açılışı), `cikisT` (çıkış mumunun kapanışı), saniye; replay Tur 7'den beri yazar. Stratejide isteğe bağlı `kural`, `arsiv` (arşivdeki strateji replay'in seçicisinde görünmez). Replay bu kaydı `dfDepoOku` ile okur: JSON bozuksa **yazmaz**, kapanan işlem bellekte bekler |
 | `backtest-replay-cizimler` | çizimler, parite başına |
-| `backtest-replay-ayar` | `gosterge` (açık/kapalı), `capa`, `rvwapPencere`, `hacimProfili`, `stil` (tür başına varsayılan; `stil.fib` Fibonacci varsayılanı), `sablon` (tür başına), `stratejiId`, `kartKucuk` |
+| `backtest-replay-ayar` | `gosterge` (açık/kapalı), `capa`, `rvwapPencere`, `hacimProfili`, `stil` (tür başına varsayılan; `stil.fib` Fibonacci varsayılanı), `sablon` (tür başına), `stratejiId`, `sagSutun` (Tur 7), `kartKucuk` (Tur 7'den beri kullanılmıyor, dokunulmaz) |
 | `backtest-replay-konum` | parite, zaman dilimi, replay saati |
-| `backtest-replay-oturum` | oturum özeti |
+| `backtest-replay-oturum` | oturum: `{ islemler: [{ id, yon, giris, stop, hedef, cikis, t?, neden? }], baslangic? }` (`t`, `neden`, `baslangic` Tur 7'de eklendi) |
 | `backtest-replay-cizimler-bozuk` | yalnızca gerekirse: depodan ayıklanan geçersiz çizimler (silinmesin diye) |
+| `backtest-defter-ayar` | Defter sayfasının kendi ayarı: `{ sekme, siralama, sonYedek }` |
+| `gunluk.veri`, `gunluk.ayar`, `gunluk.bozuk` | Günlük sayfası; resimler IndexedDB `gunluk.resimler` |
 
 ## Birlikte çalışma (aynı klasörde birden çok ajan)
 

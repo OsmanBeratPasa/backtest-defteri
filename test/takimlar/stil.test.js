@@ -46,15 +46,24 @@ module.exports = async (t) => {
   const cizimi = (id) => s.calistir((id) => JSON.parse(JSON.stringify(cizim.depo.BTCUSDT.find((x) => x.id === id))), id);
   const kayitli = async (id) => (await depoOku(s, DEPO.cizim)).BTCUSDT.find((x) => x.id === id);
 
-  // ─── Varsayılan stiller: bugünkü sabit renkler ─────────────────────────────
+  // ─── Varsayılan stiller: Masa değişkenleri (Tur 7; temaya göre çözülür) ────
   t.esit(await s.calistir(() => Object.fromEntries(["yatay", "polyline", "kutu", "avwap", "long", "short"].map((ad) => [ad, cizim.turler[ad].varsayilanStil]))), {
-    yatay: { renk: "#2962ff", kalinlik: 1, cizgi: "duz" },
-    polyline: { renk: "#2962ff", kalinlik: 1.5, cizgi: "duz", dolgu: "#2962ff", dolguSaydamlik: 0.1 },
-    kutu: { renk: "#9c27b0", kalinlik: 1, cizgi: "duz", dolgu: "#9c27b0", dolguSaydamlik: 0.12 },
-    avwap: { renk: "#ff9800", kalinlik: 2, cizgi: "duz" },
-    long: { kar: "#089981", zarar: "#f23645", giris: "#787b86", dolguSaydamlik: 0.18 },
-    short: { kar: "#089981", zarar: "#f23645", giris: "#787b86", dolguSaydamlik: 0.18 },
+    yatay: { renk: "var(--m-uyari)", kalinlik: 1, cizgi: "duz" },
+    polyline: { renk: "var(--m-cizim)", kalinlik: 1.5, cizgi: "duz", dolgu: "var(--m-cizim)", dolguSaydamlik: 0.1 },
+    kutu: { renk: "var(--m-cizim)", kalinlik: 1, cizgi: "duz", dolgu: "var(--m-cizim)", dolguSaydamlik: 0.1 },
+    avwap: { renk: "var(--m-gosterge-3)", kalinlik: 2, cizgi: "duz" },
+    long: { kar: "var(--m-kazanc)", zarar: "var(--m-zarar)", giris: "var(--m-yazi2)", dolguSaydamlik: 0.16 },
+    short: { kar: "var(--m-kazanc)", zarar: "var(--m-zarar)", giris: "var(--m-yazi2)", dolguSaydamlik: 0.16 },
   }, "türlerin varsayılan stili");
+  // Çizimin stili o anki temada "#rrggbb"ye çözülür; tema değişince varsayılan renk de değişir.
+  const M = { koyu: { cizim: "#9fb3cc", uyari: "#e8b04a", g3: "#f0a35e" }, acik: { cizim: "#5a6f8f", uyari: "#a86a00", g3: "#b5600f" } };
+  for (const koyu of [false, true]) {
+    await s.tema(koyu); await s.bekle(50); await s.kare(2);
+    const m = M[koyu ? "koyu" : "acik"];
+    t.esit(await s.calistir(() => [cizimStili({ tur: "kutu" }).renk, cizimStili({ tur: "yatay" }).renk, cizimStili({ tur: "avwap" }).renk]), [m.cizim, m.uyari, m.g3],
+      `${koyu ? "koyu" : "açık"} tema: varsayılan renkler o temanın Masa değerleri`);
+  }
+  const R = M.koyu, rgb = (h, a) => `rgba(${parseInt(h.slice(1, 3), 16)},${parseInt(h.slice(3, 5), 16)},${parseInt(h.slice(5, 7), 16)},${a})`;
   t.esit(await s.calistir(() => Object.fromEntries(["yatay", "polyline", "kutu", "avwap"].map((ad) => [ad, cizim.turler[ad].stilAlanlari.map((a) => `${a.alan}:${a.tip}${a.saydamlik ? ":" + a.saydamlik : ""}`)]))), {
     yatay: ["renk:renk", "kalinlik:kalinlik", "cizgi:cizgi"],
     polyline: ["renk:renk", "dolgu:dolgu:dolguSaydamlik", "kalinlik:kalinlik", "cizgi:cizgi"],
@@ -64,11 +73,11 @@ module.exports = async (t) => {
   t.esit(await s.calistir(() => cizim.turler.fib.varsayilanStil === FIB_VARSAYILAN && FIB_VARSAYILAN.seviyeler.length), 11, "Fibonacci'nin varsayılan stili FIB_VARSAYILAN");
 
   // ciz stili oradan okur; görünüş eskisiyle aynı değerler.
-  t.esit([await cizdir("y1"), await cizdir("y1", true)], [{ cizgi: ["#2962ff", 1, ""], dolgu: null, cizgiSayisi: 1 }, { cizgi: ["#2962ff", 2, ""], dolgu: null, cizgiSayisi: 1 }], "yatay çizgi: mavi, 1 px (seçiliyken 2)");
-  t.esit(await cizdir("k1"), { cizgi: ["#9c27b0", 1, ""], dolgu: "rgba(156,39,176,0.12)", cizgiSayisi: 1 }, "kutu: mor kenar, %12 dolgu");
-  t.esit([await cizdir("p1"), (await cizdir("p1", true)).cizgi], [{ cizgi: ["#2962ff", 1.5, ""], dolgu: "rgba(41,98,255,0.1)", cizgiSayisi: 1 }, ["#2962ff", 2.5, ""]], "polyline: mavi 1,5 px (seçiliyken 2,5), kapalıysa %10 dolgu");
-  t.esit([(await cizdir("a1")).cizgi, (await cizdir("a1", true)).cizgi], [["#ff9800", 2, ""], ["#ff9800", 2.5, ""]], "çapalı VWAP: turuncu 2 px (seçiliyken 2,5)");
-  t.esit(await s.calistir(() => cizim.turler.yatay.eksen(cizim.depo.BTCUSDT[0])), { p: 45250, renk: "#2962ff" }, "eksen etiketi de stilin rengiyle");
+  t.esit([await cizdir("y1"), await cizdir("y1", true)], [{ cizgi: [R.uyari, 1, ""], dolgu: null, cizgiSayisi: 1 }, { cizgi: [R.uyari, 2, ""], dolgu: null, cizgiSayisi: 1 }], "yatay çizgi: uyarı rengi, 1 px (seçiliyken 2)");
+  t.esit(await cizdir("k1"), { cizgi: [R.cizim, 1, ""], dolgu: rgb(R.cizim, 0.1), cizgiSayisi: 1 }, "kutu: çizim rengi kenar, %10 dolgu");
+  t.esit([await cizdir("p1"), (await cizdir("p1", true)).cizgi], [{ cizgi: [R.cizim, 1.5, ""], dolgu: rgb(R.cizim, 0.1), cizgiSayisi: 1 }, [R.cizim, 2.5, ""]], "polyline: çizim rengi 1,5 px (seçiliyken 2,5), kapalıysa %10 dolgu");
+  t.esit([(await cizdir("a1")).cizgi, (await cizdir("a1", true)).cizgi], [[R.g3, 2, ""], [R.g3, 2.5, ""]], "çapalı VWAP: gösterge-3 2 px (seçiliyken 2,5)");
+  t.esit(await s.calistir(() => cizim.turler.yatay.eksen(cizim.depo.BTCUSDT[0])), { p: 45250, renk: R.uyari }, "eksen etiketi de stilin rengiyle");
 
   // ─── stilYaz: çizim başına stil ────────────────────────────────────────────
   await s.calistir(() => stilYaz(cizim.depo.BTCUSDT.find((c) => c.id === "k1"), { renk: "#ff0000", dolgu: "#00ff00", dolguSaydamlik: 0.5 }));
@@ -77,7 +86,7 @@ module.exports = async (t) => {
   await s.calistir(() => stilYaz(cizim.depo.BTCUSDT.find((c) => c.id === "k1"), { kalinlik: 3, cizgi: "kesik" }));
   t.esit(await stil("k1"), { renk: "#ff0000", kalinlik: 3, cizgi: "kesik", dolgu: "#00ff00", dolguSaydamlik: 0.5 }, "ikinci değişiklik öncekilerin üstüne eklenir; eksik alanlar varsayılandan");
   t.esit(await cizdir("k1"), { cizgi: ["#ff0000", 3, "6 4"], dolgu: "rgba(0,255,0,0.5)", cizgiSayisi: 1 }, "kutu yeni stille çizilir (kesik çizgi)");
-  t.esit([await stil("k2"), (await cizimi("k2")).stil ?? null], [{ renk: "#9c27b0", kalinlik: 1, cizgi: "duz", dolgu: "#9c27b0", dolguSaydamlik: 0.12 }, null], "öbür kutu etkilenmez");
+  t.esit([await stil("k2"), (await cizimi("k2")).stil ?? null], [{ renk: R.cizim, kalinlik: 1, cizgi: "duz", dolgu: R.cizim, dolguSaydamlik: 0.1 }, null], "öbür kutu etkilenmez");
   await s.calistir(() => stilYaz(cizim.depo.BTCUSDT[0], { renk: "#123456", cizgi: "nokta", kalinlik: 2 }));
   t.esit([await cizdir("y1"), await s.calistir(() => cizim.turler.yatay.eksen(cizim.depo.BTCUSDT[0]).renk)], [{ cizgi: ["#123456", 2, "1.5 4"], dolgu: null, cizgiSayisi: 1 }, "#123456"], "yatay çizgi: noktalı, yeni renk; eksen etiketi de");
 
@@ -90,7 +99,7 @@ module.exports = async (t) => {
   // ─── Varsayılan stil: "bundan sonra böyle başlasın" ────────────────────────
   await s.calistir(() => varsayilanStilYaz("kutu", { renk: "#0000ff", dolgu: "#0000ff" }));
   t.esit((await depoOku(s, DEPO.ayar)).stil.kutu, { renk: "#0000ff", dolgu: "#0000ff" }, "varsayilanStilYaz ayar.stil[tur]'a yazar ve kaydeder");
-  t.esit(await stil("k2"), { renk: "#0000ff", kalinlik: 1, cizgi: "duz", dolgu: "#0000ff", dolguSaydamlik: 0.12 }, "kendi stili olmayan kutu kullanıcı varsayılanını izler");
+  t.esit(await stil("k2"), { renk: "#0000ff", kalinlik: 1, cizgi: "duz", dolgu: "#0000ff", dolguSaydamlik: 0.1 }, "kendi stili olmayan kutu kullanıcı varsayılanını izler");
   t.esit((await stil("k1")).renk, "#ff0000", "kendi stili olan kutu kendi stilinde kalır");
   // Yeni çizilen kutu da onunla başlar.
   const g = await s.kutu("#grafik");
@@ -99,7 +108,7 @@ module.exports = async (t) => {
   const yeniKutu = await s.calistir(() => cizim.depo.BTCUSDT.at(-1));
   t.esit([yeniKutu.tur, yeniKutu.stil ?? null, (await stil(yeniKutu.id)).renk], ["kutu", null, "#0000ff"], "yeni kutu kullanıcı varsayılanıyla çizilir (kendi stili yok)");
   await s.calistir(() => varsayilanStilSifirla("kutu"));
-  t.esit([(await stil("k2")).renk, (await depoOku(s, DEPO.ayar)).stil.kutu ?? null], ["#9c27b0", null], "varsayilanStilSifirla türün varsayılanına döndürür");
+  t.esit([(await stil("k2")).renk, (await depoOku(s, DEPO.ayar)).stil.kutu ?? null], [R.cizim, null], "varsayilanStilSifirla türün varsayılanına döndürür");
 
   // ─── Şablonlar ─────────────────────────────────────────────────────────────
   t.esit(await s.calistir(() => sablonlar("kutu")), [], "başta şablon yok");

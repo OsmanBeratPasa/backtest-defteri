@@ -65,18 +65,12 @@ input[type="checkbox"] { width: 14px; height: 14px; min-height: 0; margin: 0; ac
 .df-sayi-kutu { font-variant-numeric: tabular-nums; }
 
 /* ─── İskelet ─────────────────────────────────────────────────────────────── */
-.df-kabuk { display: grid; grid-template-rows: 40px auto minmax(0, 1fr); height: 100vh; }
+.df-kabuk { display: grid; grid-template-rows: var(--m-ust-h) auto minmax(0, 1fr); height: 100vh; }
 .df-ust {
   display: flex; align-items: center; gap: 16px; padding: 0 12px 0 4px; min-width: 0;
   background: var(--m-panel); border-bottom: 1px solid var(--m-cizgi);
 }
-.df-gezinme { display: flex; height: 100%; }
-.df-gezinme a {
-  display: inline-flex; align-items: center; height: 100%; padding: 0 12px; color: var(--m-yazi2);
-  text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 500;
-}
-.df-gezinme a:hover { color: var(--m-yazi); }
-.df-gezinme a[aria-current="page"] { color: var(--m-yazi); border-bottom-color: var(--m-vurgu); }
+/* Sayfalar arası gezinme: css/masa.css .m-gezinme (üç sayfada aynı). */
 .df-ust-sag { display: flex; gap: 6px; flex: none; }
 
 /* Durum satırı (ortak.js bildir() buraya yazar): üst çubuğun ortasında tek satır, son mesaj görünür. */

@@ -12,11 +12,8 @@
       m.addEventListener('change', uygula);
     })();
   </script>
-  <link rel="stylesheet" href="vendor/daisyui.css">
-  <!-- Tailwind sınıflarının hazır stili (test/araclar/tw-uret.js üretir). Eskiden burada Tailwind'in tarayıcı derleyicisi
-       (vendor/tailwind.js) yükleniyor, stili her açılışta ve her DOM değişiminde yeniden üretiyordu; derleyici kendi
-       <style>'ını tam bu noktaya koyduğu için hazır dosya da burada: katman ve kural sırası aynı kalır. -->
-  <link rel="stylesheet" href="css/tw-replay.css">
+  <!-- Masa tasarımı: renkler ve ölçüler css/masa.css'te (üç sayfada ortak); Tailwind ve DaisyUI yok (Tur 7). -->
+  <link rel="stylesheet" href="css/masa.css">
   <script src="vendor/lightweight-charts.js"></script>
   <link rel="stylesheet" href="css/replay.css">
   <link rel="stylesheet" href="css/bilesen.css">
@@ -25,157 +22,179 @@
   <link rel="stylesheet" href="css/pozisyon.css">
   <link rel="stylesheet" href="css/hacim.css">
 </head>
-<body class="h-screen overflow-hidden antialiased">
-<div class="flex h-full flex-col">
+<body>
+<!-- Masa: dört satır (üst çubuk, ikinci satır, grafik, alt şerit), üç sütun (araçlar, grafik, sağ sütun).
+     Hiçbir panel grafiğin üstüne binmez: her şeyin sabit bir yeri var. -->
+<div id="masa" class="masa">
 
-  <!-- Üst çubuk (TradingView düzeni): solda parite, zaman dilimi, göstergeler, tarihe git, Replay;
-       sağda strateji, yardım, Defter. Ekran daraldıkça önce yazılar gizlenir, simgeler kalır. -->
-  <header class="flex h-11 flex-none items-center gap-0.5 border-b border-[var(--cizgi)] px-1.5">
-    <!-- Parite: TradingView'deki sembol düğmesi gibi (büyüteç + kalın ad) -->
-    <label class="relative flex flex-none items-center" data-ipucu="Parite">
-      <svg viewBox="0 0 20 20" class="yazi2 pointer-events-none absolute left-2 size-4"><circle cx="8.5" cy="8.5" r="5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12.3 12.3L16.5 16.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-      <select id="parite" class="secici sembol"></select>
+  <!-- Üst çubuk: sayfalar arası gezinme (üç sayfada aynı), parite, zaman dilimi, göstergeler, tarihe git, Replay;
+       sağda yardım ve sağ sütunu aç/kapa. Ekran daraldıkça önce yazılar gizlenir, simgeler kalır. -->
+  <header class="ust">
+    <nav class="m-gezinme" aria-label="Sayfalar">
+      <a href="index.html" data-ipucu="Defter" data-ek="İşlemler ve istatistik">Defter</a>
+      <a href="replay.html" aria-current="page">Replay</a>
+      <a href="gunluk.html" data-ipucu="Günlük" data-ek="Gerçek ve demo işlemlerin günlüğü">Günlük</a>
+    </nav>
+    <div class="ayrac"></div>
+    <label class="parite-kap" data-ipucu="Parite">
+      <select id="parite" class="parite-sec" aria-label="Parite"></select>
+      <svg viewBox="0 0 20 20" class="ok" aria-hidden="true"><path d="M6 8l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
     </label>
-    <div class="ayirici"></div>
-    <div id="zd-secici" class="flex flex-none items-center"></div>
-    <div class="ayirici"></div>
-
+    <div class="ayrac"></div>
+    <div id="zd-secici" class="zd-grup" role="radiogroup" aria-label="Zaman dilimi"></div>
+    <div class="ayrac"></div>
     <!-- Göstergeler menüsü: tarayıcının popover'ı; dışarı tıklayınca ve Esc ile kendiliğinden kapanır -->
-    <button id="gostergeler" type="button" class="tb" popovertarget="gosterge-menu"
-            style="anchor-name:--gosterge-menu" data-ipucu="Göstergeler" aria-label="Göstergeler">
-      <span class="font-serif text-[17px] italic leading-none">ƒx</span>
-      <span class="max-[900px]:hidden">Göstergeler</span>
+    <button id="gostergeler" type="button" class="d" popovertarget="gosterge-menu" style="anchor-name:--gosterge-menu"
+            data-ipucu="Göstergeler" aria-label="Göstergeler">
+      <svg viewBox="0 0 20 20"><path d="M2.5 14.5l4-5 3 3 4-6.5 4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg>
+      <span class="yazi-orta">Göstergeler</span>
     </button>
-
-    <!-- Tarihe git: takvim düğmesi; tarih kutusu açılır kutuda -->
-    <button id="tarih-ac" type="button" class="tb kare" popovertarget="tarih-menu"
-            style="anchor-name:--tarih-menu" data-ipucu="Tarihe git" aria-label="Tarihe git">
-      <svg viewBox="0 0 20 20"><rect x="3" y="4.5" width="14" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 8.5h14M7 2.8v3.4M13 2.8v3.4" stroke="currentColor" stroke-width="1.5"/><path d="M8.5 12.5h4m-1.5-1.5l1.5 1.5-1.5 1.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <button id="tarih-ac" type="button" class="d" popovertarget="tarih-menu" style="anchor-name:--tarih-menu"
+            data-ipucu="Tarihe git" aria-label="Tarihe git">
+      <svg viewBox="0 0 20 20"><rect x="3" y="4.5" width="14" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 8.5h14M7 2.8v3.4M13 2.8v3.4" stroke="currentColor" stroke-width="1.5"/></svg>
+      <span class="yazi-orta">Tarihe git</span>
     </button>
-    <div class="ayirici"></div>
-
-    <!-- Replay: kapalıyken basınca grafikte başlangıç mumu seçilir; açıkken mavi durur ve basmak geriye yeni
-         bir başlangıç seçtirir. Oynatma düğmeleri replay açıkken grafiğin altındaki yüzen çubukta. Çıkmak
-         orada ayrı düğmede (Bitir): yukarıdaki düğmeye yanlışlıkla basılınca replay kapanmasın. -->
-    <button id="replay-sec" type="button" class="tb" data-ipucu="Replay" data-tus="R" aria-keyshortcuts="R" data-ek="Grafikte başlangıç mumunu seç">
+    <div class="ayrac"></div>
+    <!-- Replay: kapalıyken basınca grafikte başlangıç mumu seçilir; açıkken vurgulu durur ve basmak geriye yeni bir
+         başlangıç seçtirir. Çıkmak alt şeritteki Bitir'le: yukarıdaki düğmeye yanlışlıkla basınca replay kapanmasın. -->
+    <button id="replay-sec" type="button" class="d" data-ipucu="Replay" data-tus="R" aria-keyshortcuts="R" data-ek="Grafikte başlangıç mumunu seç">
       <svg viewBox="0 0 20 20"><path d="M4.5 4v12" stroke="currentColor" stroke-width="1.7"/><path d="M16 4.5v11L7.5 10z" fill="currentColor"/></svg>
       <span>Replay</span>
     </button>
-
-    <div class="ml-auto flex flex-none items-center gap-0.5">
-      <!-- Açılacak işlemin stratejisi; açık işlem varken kilitli (pozisyon aracı) -->
-      <select id="strateji" class="secici w-40 max-[700px]:w-28" title="Strateji"></select>
-      <button type="button" class="tb kare" popovertarget="yardim" style="anchor-name:--yardim; font-size:15px; font-weight:600"
-              data-ipucu="Nasıl kullanılır" aria-label="Nasıl kullanılır">?</button>
-      <div class="ayirici"></div>
-      <a href="index.html" class="tb" data-ipucu="Defter" data-ek="İşlemler ve istatistik">
-        <svg viewBox="0 0 20 20"><path d="M10 5.5C8.5 4.3 6.3 4 3.5 4.3v11c2.8-.3 5 0 6.5 1.2 1.5-1.2 3.7-1.5 6.5-1.2v-11C13.7 4 11.5 4.3 10 5.5zM10 5.5v11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-        <span class="max-[700px]:hidden">Defter</span>
-      </a>
-    </div>
+    <div class="bosluk"></div>
+    <button type="button" class="d kare yardim-dugme" popovertarget="yardim" style="anchor-name:--yardim"
+            data-ipucu="Nasıl kullanılır" aria-label="Nasıl kullanılır">?</button>
+    <button id="sag-dugme" type="button" class="d kare" aria-controls="sag" aria-pressed="true"
+            data-ipucu="Sağ sütunu kapat" aria-label="Sağ sütunu kapat">
+      <svg viewBox="0 0 20 20"><rect x="2.5" y="4" width="15" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12.5 4v12" stroke="currentColor" stroke-width="1.5"/><path class="sag-dolgu" d="M12.5 4.75h4.25v10.5H12.5z" fill="currentColor" opacity=".55"/></svg>
+    </button>
   </header>
 
-  <div class="flex min-h-0 flex-1">
-    <!-- Sol araç çubuğu: düğmeler çizim türü kaydından üretilir (js/cizim/cubuk.js) -->
-    <nav id="araclar" class="flex w-12 flex-none flex-col items-center gap-0.5 border-r border-[var(--cizgi)] py-1.5"></nav>
+  <!-- Sol araç sütunu: düğmeler çizim türü kaydından üretilir (js/cizim/cubuk.js) -->
+  <nav id="araclar" class="araclar" aria-label="Çizim araçları"></nav>
 
-    <!-- Grafik: kenardan kenara. Kart ve çubuklar grafiğin kardeşi, içi değil: üstlerindeki fare olayları
-         grafiğe hiç ulaşmaz (içlerinden çizim yapılmaz, grafik kaymaz). -->
-    <main class="relative min-w-0 flex-1 overflow-hidden">
-      <div id="grafik" class="absolute inset-0"></div>
-      <!-- Bilgi satırı: farenin üstündeki mumun açılış/yüksek/düşük/kapanış fiyatı, değişimi ve hacmi; fare grafikte
-           değilken son açık mum (js/bilgi-satiri.js). Fareyi geçirir. İşlem kartı ve çizim çubuğu bunun altından başlar. -->
-      <div id="bilgi-satiri" class="sayi hidden"></div>
-      <!-- Açık işlem kartı: yalnızca işlem açıkken görünür (pozisyon aracı). Sol üstte, çünkü son mum ve
-           pozisyon kutusu sağda durur; sol üst en eski mumların yeri, fiyat ekseni ve çizim çubuğu uzakta.
-           Bilgi satırının altından başlar; dar ekranda (lg altı) üst ortadaki çizim çubuğuna yetişeceği için onun da altından. -->
-      <div id="islem-karti" class="panel absolute left-2 top-8 z-20 hidden max-h-[calc(100%-7.5rem)] w-64 overflow-y-auto p-3 max-lg:top-[4.75rem] max-lg:max-h-[calc(100%-10.25rem)]"></div>
-      <!-- Seçili çizimin çubuğu: adı, ayarları, sil. Bilgi satırının altında. -->
-      <div id="cizim-cubugu" class="panel absolute left-1/2 top-8 z-10 hidden -translate-x-1/2 items-center gap-1 py-1 pl-3 pr-1"></div>
-      <!-- Yüzen replay çubuğu: yalnızca replay açıkken. TradingView'deki yerinde: grafiğin altında, zaman ekseninin
-           hemen üstünde, ortada (fiyat ekseni hesaba katılarak ~2 rem sola). Grafiğin kardeşi: üstündeki tıklamalar
-           grafiğe ulaşmaz. Dar ekranda (800 px altı) düğme yazıları gizlenir, simgeler ve ipuçları kalır. -->
-      <div id="replay-kontrol" class="panel absolute bottom-10 left-[calc(50%-2rem)] z-20 hidden max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-0.5 p-1">
-        <button id="baslangic-sec" type="button" class="tb" data-ipucu="Başlangıç seç" data-tus="R" aria-keyshortcuts="R" data-ek="Geriye yeni bir başlangıç mumu seç">
-          <svg viewBox="0 0 20 20"><path d="M14 3.5v13" stroke="currentColor" stroke-width="1.7"/><path d="M10.5 10H3.5m3-3l-3 3 3 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <span class="max-[800px]:hidden">Başlangıç seç</span>
-        </button>
-        <div class="ayirici"></div>
-        <button id="oynat" type="button" class="tb kare" data-oynuyor="0" data-ipucu="Oynat / durdur" data-tus="Boşluk" aria-keyshortcuts="Space" aria-label="Oynat / durdur">
-          <svg viewBox="0 0 20 20" class="oynat-ikon"><path d="M6.5 4.2l9 5.8-9 5.8z" fill="currentColor"/></svg>
-          <svg viewBox="0 0 20 20" class="durdur-ikon"><path d="M5.5 4.5h3v11h-3zM11.5 4.5h3v11h-3z" fill="currentColor"/></svg>
-        </button>
-        <button id="sonraki" type="button" class="tb kare" data-ipucu="Sonraki mum" data-tus="→" aria-keyshortcuts="ArrowRight" aria-label="Sonraki mum">
-          <svg viewBox="0 0 20 20"><path d="M4.5 4.5l8 5.5-8 5.5z" fill="currentColor"/><path d="M15 4.5v11" stroke="currentColor" stroke-width="2"/></svg>
-        </button>
-        <!-- Değer 1× = 400 ms/mumun katı (js/replay.js HIZ_BIR_KAT); + / − tuşları bir kademe değiştirir -->
-        <select id="hiz" class="secici" data-ipucu="Oynatma hızı" data-tus="+ / −" aria-label="Oynatma hızı">
-          <option value="0.5">0,5×</option>
-          <option value="1" selected>1×</option>
-          <option value="2">2×</option>
-          <option value="4">4×</option>
-          <option value="8">8×</option>
-        </select>
-        <div class="ayirici"></div>
-        <!-- Replay saati: açılmış son mumun açılış anı (UTC) -->
-        <span class="sayi whitespace-nowrap px-1.5"><span id="anlik-zaman" class="font-medium"></span> <span class="yazi2 text-[11px]">UTC</span></span>
-        <div class="ayirici"></div>
-        <!-- Oturum özeti: bu replay oturumunda kapanan işlemler (js/replay.js "Oturum özeti") -->
-        <div id="oturum" class="sayi flex items-center gap-1.5 whitespace-nowrap px-1.5" data-ipucu="Bu replay oturumu"
-             data-ek="Kapanan işlem sayısı · kazanma oranı (net R > 0) · toplam net R (maliyet düşülmüş). Açık işlem katılmaz; yeni başlangıçta ve Bitir'de sıfırlanır.">
-          <span class="yazi2 max-[900px]:hidden">Oturum</span>
-          <span data-oturum="sayi"></span><span class="yazi2">·</span>
-          <span data-oturum="oran"></span><span class="yazi2">·</span>
-          <span data-oturum="net" class="font-semibold"></span>
-        </div>
-        <div class="ayirici"></div>
-        <button id="replay-bitir" type="button" class="tb" data-ipucu="Bitir" data-ek="Replay'den çık, bütün veriyi göster">
-          <svg viewBox="0 0 20 20"><rect x="5" y="5" width="10" height="10" rx="1.5" fill="currentColor"/></svg>
-          <span class="max-[800px]:hidden">Bitir</span>
-        </button>
-      </div>
-      <!-- Saat dilimi, TradingView'deki gibi fiyat ekseniyle zaman ekseninin kesiştiği köşede: grafikteki bütün saatler UTC -->
-      <div class="yazi2 pointer-events-none absolute bottom-0 right-0 grid h-7 w-14 place-items-center text-[11px]">UTC</div>
-      <div id="grafik-mesaj" class="yazi2 absolute inset-0 hidden place-items-center p-6 text-center"></div>
-    </main>
+  <!-- İkinci satır (hep açık): hiçbir çizim seçili değilken farenin altındaki mumun değerleri (js/bilgi-satiri.js);
+       bir çizim seçilince o çizimin ayarları (js/cizim/cubuk.js, js/cizim/stil.js). -->
+  <div id="satir" class="satir">
+    <div id="bilgi-satiri" class="bilgi sayi" aria-live="off"></div>
+    <div id="cizim-ayar" class="cizim-ayar" role="toolbar" aria-label="Seçili çizimin ayarları"></div>
   </div>
+
+  <!-- Grafik: hiçbir panel üstüne binmez. -->
+  <main id="grafik-alan" class="grafik-alan">
+    <div id="grafik"></div>
+    <!-- Saat dilimi, fiyat ekseniyle zaman ekseninin kesiştiği köşede: grafikteki bütün saatler UTC -->
+    <div class="utc" aria-hidden="true">UTC</div>
+    <div id="grafik-mesaj" class="grafik-mesaj" hidden></div>
+  </main>
+
+  <!-- Sağ sütun: Emir (js/cizim/araclar/pozisyon.js) → Oturum (js/replay.js) → Olaylar (js/olaylar.js). Daraltılabilir;
+       ayar pencereleri (Fibonacci, hacim profili) grafiği örtmesin diye burada, panel olarak açılır (#sag-panel). -->
+  <aside id="sag" class="sag" aria-label="Emir, oturum ve olaylar">
+    <section id="emir" class="bolum emir" data-durum="kapali" aria-labelledby="emir-bas"></section>
+    <section id="oturum" class="bolum oturum" aria-labelledby="oturum-bas">
+      <div class="bolum-bas">
+        <h2 id="oturum-bas">Oturum</h2>
+        <span id="oturum-baslangic" class="ikincil sayi sag-uc"></span>
+      </div>
+      <div class="ozet" data-ipucu="Bu replay oturumu"
+           data-ek="Kapanan işlemlerin toplam net R'si (maliyet düşülmüş), sayısı ve kazanma oranı (net R > 0). Açık işlem katılmaz; yeni başlangıçta ve Bitir'de sıfırlanır.">
+        <span class="buyuk sayi" data-oturum="net"></span>
+        <svg id="egri" class="egri" role="img" aria-label="Oturumun birikimli net R eğrisi"></svg>
+        <div class="alt-satir">Net R, <b data-oturum="sayi" class="sayi"></b> işlem, kazanma <b data-oturum="oran" class="sayi"></b></div>
+      </div>
+      <ul id="islem-liste" class="liste" aria-label="Bu oturumun işlemleri"></ul>
+    </section>
+    <section id="olaylar" class="bolum olaylar" aria-labelledby="olay-bas">
+      <div class="bolum-bas"><h2 id="olay-bas">Olaylar</h2></div>
+      <ul id="olay-liste" class="liste olay-liste" aria-live="polite"></ul>
+    </section>
+    <div id="sag-panel" class="sag-panel" data-pencere-yuva></div>
+  </aside>
+
+  <!-- Alt oynatma şeridi (boydan boya): başlangıç seç, bir mum geri, oynat/durdur, sonraki mum, hız, replay saati,
+       verideki konum, Bitir. Replay kapalıyken oynatma düğmeleri pasif, Başlangıç seç öne çıkar. Kısa mesajlar
+       (uyarı, ipucu) birkaç saniye konum çubuğunun yerinde tek satır görünür. -->
+  <footer id="serit" class="serit" data-durum="kapali" aria-label="Replay oynatma">
+    <button id="baslangic-sec" type="button" class="d" data-ipucu="Başlangıç seç" data-tus="R" aria-keyshortcuts="R" data-ek="Grafikte replay'in başlayacağı mumu tıkla">
+      <svg viewBox="0 0 20 20"><path d="M14 3.5v13" stroke="currentColor" stroke-width="1.7"/><path d="M10.5 10H3.5m3-3l-3 3 3 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="yazi-orta">Başlangıç seç</span>
+    </button>
+    <div class="ayrac"></div>
+    <button id="geri" type="button" class="d kare" data-ipucu="Bir mum geri" data-tus="←" aria-keyshortcuts="ArrowLeft" aria-label="Bir mum geri">
+      <svg viewBox="0 0 20 20"><path d="M15.5 4.5l-8 5.5 8 5.5z" fill="currentColor"/><path d="M5 4.5v11" stroke="currentColor" stroke-width="2"/></svg>
+    </button>
+    <button id="oynat" type="button" class="d kare oynat" data-oynuyor="0" data-ipucu="Oynat / durdur" data-tus="Boşluk" aria-keyshortcuts="Space" aria-label="Oynat">
+      <svg viewBox="0 0 20 20" class="oynat-ikon"><path d="M6.5 4.2l9 5.8-9 5.8z" fill="currentColor"/></svg>
+      <svg viewBox="0 0 20 20" class="durdur-ikon"><path d="M5.5 4.5h3v11h-3zM11.5 4.5h3v11h-3z" fill="currentColor"/></svg>
+    </button>
+    <button id="sonraki" type="button" class="d kare" data-ipucu="Sonraki mum" data-tus="→" aria-keyshortcuts="ArrowRight" aria-label="Sonraki mum">
+      <svg viewBox="0 0 20 20"><path d="M4.5 4.5l8 5.5-8 5.5z" fill="currentColor"/><path d="M15 4.5v11" stroke="currentColor" stroke-width="2"/></svg>
+    </button>
+    <!-- Hız kademeleri js/replay.js HIZ_KADEMELERI (0,5× 1× 2× 4× 8×; 1× = 400 ms/mum); + / − tuşları bir kademe -->
+    <label class="hiz" data-ipucu="Oynatma hızı" data-tus="+ / −">
+      <span class="yazi-genis">Hız</span>
+      <input id="hiz" type="range" min="0" max="4" step="1" value="1" aria-label="Oynatma hızı" aria-valuetext="1×">
+      <output id="hiz-yazi" for="hiz" class="sayi">1×</output>
+    </label>
+    <div class="ayrac"></div>
+    <!-- Replay saati: açılmış son mumun açılış anı (UTC) -->
+    <span class="saat sayi" data-ipucu="Replay saati" data-ek="Açılmış son mumun açılış anı (UTC)"><span id="anlik-zaman"></span><small>UTC</small><span class="kapali-yazi">Replay kapalı</span></span>
+    <div id="ilerleme" class="ilerleme" data-ipucu="Verideki konum" data-ek="Çubuk verinin başından sonuna; vurgulu kısım bu oturum">
+      <span id="yil-bas" class="yil sayi"></span>
+      <div id="yol" class="yol" role="progressbar" aria-label="Verideki konum" aria-valuemin="0" aria-valuemax="100">
+        <div id="yol-dolu" class="yol-dolu"></div>
+        <div id="yol-oturum" class="yol-oturum"></div>
+        <div id="yol-uc" class="yol-uc"></div>
+      </div>
+      <span id="yil-son" class="yil sayi"></span>
+    </div>
+    <div id="serit-mesaj" class="serit-mesaj" role="status" hidden></div>
+    <span id="ozet-cip" class="ozet-cip sayi" hidden></span>
+    <button id="replay-bitir" type="button" class="d" data-ipucu="Bitir" data-ek="Replay'den çık, bütün veriyi göster">
+      <svg viewBox="0 0 20 20"><path d="M8 4H5a1.5 1.5 0 0 0-1.5 1.5v9A1.5 1.5 0 0 0 5 16h3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M8.5 10h8m-3-3l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="yazi-orta">Bitir</span>
+    </button>
+  </footer>
 </div>
 
 <!-- Göstergeler menüsü: içi gösterge kaydından üretilir (js/gosterge/cekirdek.js; her gösterge kendi bölümünü
-     kurar). Ayarlar tarayıcıda saklanır. Açılır menüler düğmelerine CSS
-     "anchor" ile bağlı (DaisyUI'nin popover dropdown'ı); ekranın kenarına taşacaksa ters yöne açılır. -->
-<div id="gosterge-menu" popover class="dropdown panel mt-1 w-80 max-w-[calc(100vw-1rem)] p-3" style="position-anchor:--gosterge-menu; position-try-fallbacks:flip-inline"></div>
+     kurar). Açılır menüler düğmelerine CSS "anchor" ile bağlı; ekranın kenarına taşacaksa ters yöne açılır. -->
+<div id="gosterge-menu" popover class="acilir-menu" style="position-anchor:--gosterge-menu"></div>
 
 <!-- Tarihe git: grafiği o güne kaydırır (js/replay.js). Kutudayken Enter da Git'e basar. -->
-<div id="tarih-menu" popover class="dropdown panel mt-1 w-64 max-w-[calc(100vw-1rem)] p-3" style="position-anchor:--tarih-menu; position-try-fallbacks:flip-inline">
-  <div class="mb-2 font-medium">Tarihe git</div>
-  <div class="flex items-center gap-1.5">
-    <input id="baslangic" type="date" class="input input-sm flex-1">
-    <button id="git" type="button" class="btn btn-sm btn-primary">Git</button>
+<div id="tarih-menu" popover class="acilir-menu tarih-menu" style="position-anchor:--tarih-menu">
+  <div class="menu-baslik">Tarihe git</div>
+  <div class="tarih-satir">
+    <input id="baslangic" type="date" class="girdi">
+    <button id="git" type="button" class="dugme birincil">Git</button>
   </div>
-  <p class="yazi2 mt-2 text-xs">Saatler UTC. Replay açıkken yalnızca geriye gidilir; ilerisi henüz açılmadı.</p>
+  <p class="menu-not">Saatler UTC. Replay açıkken yalnızca geriye gidilir; ilerisi henüz açılmadı.</p>
 </div>
 
 <!-- Yardım -->
-<div id="yardim" popover class="dropdown dropdown-end panel mt-1 max-h-[calc(100vh-4rem)] w-96 max-w-[calc(100vw-1rem)] space-y-2.5 overflow-y-auto p-4 leading-relaxed" style="position-anchor:--yardim; position-try-fallbacks:flip-inline">
-  <h3 class="font-semibold">Nasıl kullanılır</h3>
+<div id="yardim" popover class="acilir-menu yardim" style="position-anchor:--yardim">
+  <h3>Nasıl kullanılır</h3>
   <p><b>Replay.</b> <b>Replay</b>'e bas ve başlamak istediğin mumu grafikte tıkla; sonraki mumlar gizlenir.
-    <kbd class="kbd kbd-xs">→</kbd> bir mum açar, <kbd class="kbd kbd-xs">←</kbd> son açılan mumu geri alır (açık işlem
-    ya da bekleyen emir yokken), <kbd class="kbd kbd-xs">Boşluk</kbd> oynatır ya da durdurur, <b>Bitir</b> bütün veriye
-    döner; bu düğmeler replay açıkken grafiğin altındaki çubukta. Oynatma hızı 0,5×–8× (1× = mum başına 0,4 sn);
-    <kbd class="kbd kbd-xs">+</kbd> ve <kbd class="kbd kbd-xs">−</kbd> bir kademe değiştirir. Sekme arkadayken oynatma
-    bekler, dönünce sürer. Uzak bir tarihe takvim düğmesiyle gidilir.</p>
-  <p><b>Oturum özeti.</b> Çubuğun sağında: bu replay oturumunda kapanan işlem sayısı, kazanma oranı (net R'si
-    sıfırdan büyük olanlar) ve toplam net R (maliyet düşülmüş). Açık işlem katılmaz. Yeni başlangıç seçince ya da
-    <b>Bitir</b>'e basınca sıfırlanır; sayfayı yenilemek silmez.</p>
-  <p><b>Bilgi satırı.</b> Grafiğin sol üstünde: farenin üstündeki mumun açılış (A), yüksek (Y), düşük (D), kapanış (K)
-    fiyatı, önceki kapanışa göre değişimi ve hacmi. Fare grafikte değilken son açık mum.</p>
-  <p><b>Long / Short.</b> Aracı seç, stopu koymak istediğin fiyata tıkla. Kutu son kapanışa yerleşir, hedef 2R'de
-    başlar. Girişe dokunmazsan işlem sonraki mumda o fiyattan açılır.</p>
+    Oynatma alttaki şeritte: <kbd>→</kbd> bir mum açar, <kbd>←</kbd> son açılan mumu geri alır (açık işlem
+    ya da bekleyen emir yokken), <kbd>Boşluk</kbd> oynatır ya da durdurur, <b>Bitir</b> bütün veriye döner. Oynatma
+    hızı 0,5×–8× (1× = mum başına 0,4 sn); <kbd>+</kbd> ve <kbd>−</kbd> bir kademe değiştirir. Sekme arkadayken
+    oynatma bekler, dönünce sürer. Şeritteki çubuk verinin neresinde olduğunu gösterir. Uzak bir tarihe takvim
+    düğmesiyle gidilir.</p>
+  <p><b>Sağ sütun.</b> <b>Emir</b>: Long/Short, strateji, giriş/stop/hedef, R ve <b>Şimdi kapat</b>.
+    <b>Oturum</b>: bu replay oturumunda kapanan işlemler, toplam net R (maliyet düşülmüş), kazanma oranı (net R'si
+    sıfırdan büyük olanlar). Açık işlem katılmaz; yeni başlangıçta ya da <b>Bitir</b>'de sıfırlanır, sayfayı yenilemek
+    silmez. <b>Olaylar</b>: emir doldu, işlem kapandı, uyarılar. Sütun sağ üstteki düğmeyle daralır; daralmışken açık
+    işlem alttaki şeritte kısaca görünür.</p>
+  <p><b>İkinci satır.</b> Grafiğin üstünde: farenin üstündeki mumun açılış, yüksek, düşük, kapanış fiyatı, önceki
+    kapanışa göre değişimi ve hacmi; fare grafikte değilken son açık mum. Bir çizim seçilince aynı satırda o çizimin
+    ayarları çıkar.</p>
+  <p><b>Long / Short.</b> Emir bölümünden ya da soldan seç, grafikte stopu koymak istediğin fiyata tıkla. Kutu son
+    kapanışa yerleşir, hedef 2R'de başlar. Girişe dokunmazsan işlem sonraki mumda o fiyattan açılır.</p>
   <p><b>Bekleyen emir.</b> Giriş çizgisini başka bir fiyata sürüklersen emir bekler; fiyat oraya değince dolar.
     Fiyatın gerisine konan emir <b>limit</b> (long'da altı), ötesine konan <b>kırılım</b> emridir (long'da üstü).
     Girişi son kapanışın hemen yanına bırakırsan kapanışa yapışır (mıknatıs). Dolana kadar giriş, stop ve hedef
-    serbestçe taşınır: çizgiden, tutamaktan ya da renkli bölgenin içinden; işlem kartına sayı da yazılır.</p>
+    serbestçe taşınır: çizgiden, tutamaktan ya da renkli bölgenin içinden; Emir bölümüne sayı da yazılır.</p>
   <p><b>Dolum kuralları.</b> Mumun içinde fiyatın sırası bilinmez; belirsiz durumda kötü senaryo sayılır. Emir dolduğu
     mumda stopa da değdiyse işlem stopla kapanır; dolduğu mumda hedefe değmesi sayılmaz. Bir mum hem stopa hem hedefe
     değdiyse stop. Mum boşlukla açılırsa: kırılım emri açılıştan (daha kötü fiyattan), limit emir kendi fiyatından
@@ -183,39 +202,41 @@
   <p><b>Açık işlem.</b> Giriş kilitlenir; stop ve hedef taşınmaya devam eder (başa baş, iz süren stop). 1R hep işlemin
     açıldığı andaki stoptan ölçülür ve deftere o yazılır. <b>Şimdi kapat</b> son kapanıştan çıkar. Silmek iptaldir:
     deftere yazılmaz.</p>
-  <p><b>Çizimler.</b> Tıklayıp seç; tutamaktan, kenardan ya da gövdeden sürükle. <kbd class="kbd kbd-xs">Delete</kbd> ya
+  <p><b>Çizimler.</b> Tıklayıp seç; tutamaktan, kenardan ya da gövdeden sürükle. <kbd>Delete</kbd> ya
     da sağ tık siler. Çizimler zamana ve fiyata bağlıdır: zaman dilimi değişince yerinde durur.</p>
-  <p><b>Çizim çubuğu.</b> Bir çizim seçilince grafiğin üst ortasında çıkar: renk, dolgu ve opaklığı, kalınlık, çizgi
-    tipi. Dikdörtgende hazır renkler, metin (çift tık da açar) ve "sağa uzat" da var. <b>Şablon</b> düğmesi görünümü adla kaydeder, başka çizime uygular;
-    "Varsayılan yap" yeni çizimleri o görünümle başlatır.</p>
-  <p><b>Fibonacci.</b> Çizime çift tık ya da çubuktaki dişli ayar penceresini açar: seviyeler (aç/kapa, değer, renk,
-    ekle/sil), stil, etiketler, seçenekler. Ayar o çizime aittir. Pencerenin altındaki <b>Şablon</b> kendi
-    şablonlarını, <b>Hazır</b> hazır seviye takımlarını verir. Seçili
-    Fibonacci yokken araç düğmesine çift tık yeni çizimlerin varsayılanını açar.</p>
+  <p><b>Çizim ayarları.</b> Bir çizim seçilince ikinci satırda: renk, dolgu ve opaklığı, kalınlık, çizgi
+    tipi. Dikdörtgende hazır renkler, metin (çift tık da açar) ve "sağa uzat" da var. <b>Şablon</b> düğmesi görünümü
+    adla kaydeder, başka çizime uygular; "Varsayılan yap" yeni çizimleri o görünümle başlatır.</p>
+  <p><b>Fibonacci.</b> Çizime çift tık ya da satırdaki dişli ayar panelini sağ sütunda açar: seviyeler (aç/kapa, değer,
+    renk, ekle/sil), stil, etiketler, seçenekler. Ayar o çizime aittir. Panelin altındaki <b>Şablon</b> kendi
+    şablonlarını, <b>Hazır</b> hazır seviye takımlarını verir. Seçili Fibonacci yokken araç düğmesine çift tık yeni
+    çizimlerin varsayılanını açar.</p>
   <p><b>Polyline.</b> Her tık bir köşe. Çizerken basılı sürüklemek ve tekerlek grafiği kaydırır. Çift tık,
-    <kbd class="kbd kbd-xs">Enter</kbd>, sağ tık ya da son köşeye yeniden tıklamak bitirir; ilk köşeye tıklamak şekli
-    kapatır. <kbd class="kbd kbd-xs">Backspace</kbd> son köşeyi geri alır, <kbd class="kbd kbd-xs">Esc</kbd> çizimi atar.
-    Bittikten sonra: kenara çift tık köşe ekler; fare bir köşenin üstündeyken <kbd class="kbd kbd-xs">Delete</kbd> o köşeyi siler.</p>
+    <kbd>Enter</kbd>, sağ tık ya da son köşeye yeniden tıklamak bitirir; ilk köşeye tıklamak şekli
+    kapatır. <kbd>Backspace</kbd> son köşeyi geri alır, <kbd>Esc</kbd> çizimi atar.
+    Bittikten sonra: kenara çift tık köşe ekler; fare bir köşenin üstündeyken <kbd>Delete</kbd> o köşeyi siler.</p>
   <p><b>Hacim profili.</b> Hacmin hangi fiyatlarda döndüğünü yatay çubuklarla gösterir. <b>Göstergeler</b> menüsünden
-    açılan ekranda görünen mumları, <kbd class="kbd kbd-xs">H</kbd> aracı seçtiğin iki mumun arasını hesaplar.
-    <b>POC</b> hacmin en çok döndüğü fiyat; <b>VAH</b> ve <b>VAL</b> hacmin çoğunu (varsayılan %70) taşıyan değer alanının üst ve alt sınırı.</p>
-  <h3 class="pt-1 font-semibold">Kısayollar</h3>
-  <p class="yazi2 text-xs">Yazı kutusundayken çalışmaz. Araç düğmelerinin üstüne gelince de görünür.</p>
-  <div id="kisayollar" class="grid grid-cols-2 gap-x-4 gap-y-1.5"></div>
+    açılan ekranda görünen mumları, <kbd>H</kbd> aracı seçtiğin iki mumun arasını hesaplar.
+    <b>POC</b> hacmin en çok döndüğü fiyat; <b>VAH</b> ve <b>VAL</b> hacmin çoğunu (varsayılan %70) taşıyan değer
+    alanının üst ve alt sınırı.</p>
+  <h3>Kısayollar</h3>
+  <p class="menu-not">Yazı kutusundayken çalışmaz. Araç düğmelerinin üstüne gelince de görünür.</p>
+  <div id="kisayollar" class="kisayollar"></div>
 </div>
 
-<div id="ipucu" class="hidden"></div>
-<div id="toast" class="toast toast-end toast-bottom z-50"></div>
+<div id="ipucu" hidden></div>
 
 <!-- Dosyalar sırayla yüklenir ve ortak kapsamı paylaşır (derleme yok). Sıra ve kurallar: GELISTIRME.md.
      Her dosya data-modul adını taşır ve sonunda modulHazir("ad") der; sayfa onsuz çalışamıyorsa data-cekirdek.
      Yeni bir araç ya da gösterge eklemek: dosyayı yazmak ve buraya bir satır eklemek. -->
 <script src="ortak.js"></script>
+<script src="js/defter/veri.js"></script>
 <script src="veri.js"></script>
 <script src="js/cekirdek.js" data-modul="cekirdek" data-cekirdek></script>
 <script src="js/grafik.js" data-modul="grafik" data-cekirdek></script>
 <script src="js/replay.js" data-modul="replay" data-cekirdek></script>
 <script src="js/arayuz.js" data-modul="arayuz" data-cekirdek></script>
+<script src="js/olaylar.js" data-modul="olaylar"></script>
 <script src="js/bilgi-satiri.js" data-modul="bilgi-satiri"></script>
 <script src="js/bilesen/kontroller.js" data-modul="kontroller"></script>
 <script src="js/bilesen/renk-secici.js" data-modul="renk-secici"></script>
@@ -247,13 +268,12 @@
     function dur(html) {
       var m = document.getElementById("grafik-mesaj");
       m.innerHTML = html;
-      m.classList.remove("hidden");
-      m.classList.add("grid");
+      m.hidden = false;
     }
     var ipucu = "<br>Proje klasöründeki dosyaların yerinde olduğunu denetle; ayrıntı tarayıcının konsolunda (F12).";
-    // ortak.js, veri.js ve çekirdeğin kendisi yoksa modül kaydı da yoktur; adlarına bakılır.
-    if (typeof depoOku !== "function" || typeof veriCoz !== "function" || typeof eksikModuller !== "function") {
-      return dur("Sayfa açılamadı: temel dosyalardan biri yüklenemedi (<code>ortak.js</code>, <code>veri.js</code> ya da <code>js/cekirdek.js</code>)." + ipucu);
+    // ortak.js, defter/veri.js, veri.js ve çekirdeğin kendisi yoksa modül kaydı da yoktur; adlarına bakılır.
+    if (typeof depoOku !== "function" || typeof dfDepoOku !== "function" || typeof veriCoz !== "function" || typeof eksikModuller !== "function") {
+      return dur("Sayfa açılamadı: temel dosyalardan biri yüklenemedi (<code>ortak.js</code>, <code>js/defter/veri.js</code>, <code>veri.js</code> ya da <code>js/cekirdek.js</code>)." + ipucu);
     }
     var eksik = eksikModuller();
     var cekirdek = eksik.filter(function (e) { return e.cekirdek; });

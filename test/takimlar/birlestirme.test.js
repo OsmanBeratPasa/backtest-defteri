@@ -1,35 +1,36 @@
 "use strict";
 
 // Birleştirme aşamasında (E4) düzeltilen kusurların testleri:
-//  - bildirim (#toast) ekrandayken altındaki çizim sürüklenebiliyor (bildirim fare olaylarını geçirir);
+//  - bildirim ekrandayken altındaki çizim sürüklenebiliyor (Masa: bildirim grafiğin üstünde hiç çıkmaz; Olaylar ve şerit);
 //  - ince zaman diliminde çizilen çizim kaba dilimde yerinde duruyor (diziX kesirli indekste ara değer verir).
 const { DEPO, SAAT, replayKonumu, ac, veriBekle, cizimListesi } = require("./_yardimci");
 
 module.exports = async (t) => {
   // ─── Bildirim tıklamayı yutmuyor ───────────────────────────────────────────
   let s = await ac(t, { [DEPO.konum]: replayKonumu() });
-  // Uzun bir bildirim: kutusu fiyat ekseninden sola, grafiğin içine taşar. Altına bir dikdörtgen konur.
+  // Uzun bir uyarı ve bilgi: eskiden sağ altta, grafiğin üstünde çıkardı; şimdi Olaylar'da ve şeritte. Eski yerine
+  // (grafiğin sağ altı) bir dikdörtgen konur: üstünde hiçbir şey yok, gövdesinden sürüklenir.
   const yer = await s.calistir(() => {
-    bildir("İşlem kapandı: hedef. Bu bildirim ekrandayken altındaki çizim tutulabilmeli.");
-    const b = document.querySelector("#toast .alert").getBoundingClientRect();
+    bildir("İşlem kapandı: hedef. Bu bildirim ekrandayken altındaki çizim tutulabilmeli.", "warning");
     const g = document.querySelector("#grafik").getBoundingClientRect();
-    const x = Math.round(b.left + 30), y = Math.round(b.top + b.height / 2);
+    const x = Math.round(g.right - 260), y = Math.round(g.bottom - 140);
     const a = noktaBul(x - 260 - g.left, y - 90 - g.top), c = noktaBul(x + 40 - g.left, y + 60 - g.top);
     cizimler().push({ id: 9001, tur: "kutu", n: [a, c] });
     cizimKaydet();
     yenidenCiz();
-    return { x, y, genislik: b.width, ustteki: document.elementFromPoint(x, y)?.closest("#toast, #grafik")?.id ?? null };
+    const m = document.querySelector("#serit-mesaj");
+    return { x, y, mesaj: !m.hidden && m.textContent.includes("Bu bildirim"), ustteki: document.elementFromPoint(x, y)?.closest("#grafik")?.id ?? null };
   });
   await s.kare();
-  t.dogru(yer.genislik > 100, `bildirim ekranda (${yer.genislik} px)`);
-  t.esit(yer.ustteki, "grafik", "bildirimin üstündeki nokta grafiğe ait (bildirim fareyi geçirir)");
+  t.dogru(yer.mesaj, "uyarı şeritte görünüyor");
+  t.esit(yer.ustteki, "grafik", "bildirim varken grafiğin o noktasında grafik var (üstünde bir şey yok)");
   const once = (await cizimListesi(s))[0].n;
   await s.surukle(yer.x, yer.y, yer.x - 120, yer.y - 50);
   await s.kare();
   const sonra = (await cizimListesi(s))[0].n;
-  t.esit(await s.calistir(() => document.querySelectorAll("#toast .alert").length), 1, "sürükleme bittiğinde bildirim hâlâ ekranda");
+  t.dogru(await s.calistir(() => !document.querySelector("#serit-mesaj").hidden), "sürükleme bittiğinde mesaj hâlâ şeritte");
   t.dogru(sonra[0].t < once[0].t && sonra[1].t < once[1].t && sonra[0].p > once[0].p && sonra[1].p > once[1].p,
-    `bildirimin altındaki dikdörtgen gövdesinden sürüklendi (${JSON.stringify(once)} → ${JSON.stringify(sonra)})`);
+    `bildirim varken dikdörtgen gövdesinden sürüklendi (${JSON.stringify(once)} → ${JSON.stringify(sonra)})`);
   t.esit(s.hatalar, [], "sayfada hata yok (bildirim)");
 
   // ─── İnce dilimde çizilen çizim kaba dilimde yerinde ───────────────────────

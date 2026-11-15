@@ -102,7 +102,7 @@ function stilMetinAc(c, a, capa) {
 // metin düğmesine bağlanır; çubuk o an yoksa bir şey yapmaz.
 function stilMetinDuzenle(c) {
   if (!c || seciliCizim() !== c) return false;
-  const dugme = document.querySelector("#cizim-cubugu [data-stil-tip='metin']");
+  const dugme = document.querySelector("#cizim-ayar [data-stil-tip='metin']");
   if (!dugme || acilirKutu.acikMi(dugme)) return false;
   dugme.click();
   return true;

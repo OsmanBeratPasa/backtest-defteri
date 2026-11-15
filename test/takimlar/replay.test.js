@@ -30,6 +30,8 @@ module.exports = async (t) => {
   const tarihAc = async () => {
     if (!(await s.calistir(() => document.querySelector("#tarih-menu").matches(":popover-open")))) await s.ogeyeTikla("#tarih-ac");
   };
+  // Alt şerit (Masa): hep görünür; replay açıkken oynatma düğmeleri etkin.
+  const oynatmaAcik = () => s.calistir(() => document.querySelector("#serit").dataset.durum === "acik" && !document.querySelector("#oynat").disabled && !document.querySelector("#replay-bitir").disabled);
   // Zaman dilimi düğmesine tıklar. Sonra odağı düğmeden alır (kullanıcının grafiğe dönmesi gibi): odak
   // düğmede kalırsa → ve harf tuşları ona gider (tarayıcının radyo düğmesi davranışı), kısayol olarak çalışmaz.
   const zdSec = async (zd) => {
@@ -42,7 +44,7 @@ module.exports = async (t) => {
   t.esit(await s.calistir(() => [durum.parite, durum.zd, durum.replay, durum.secim]), ["BTCUSDT", "4h", false, false], "ilk açılış: BTCUSDT 4h, replay kapalı");
   let p = await pencereTutarli("açılış");
   t.dogru(p.i === p.n - 1 && p.bitis === p.i, "replay kapalıyken son mum açık ve grafikte");
-  t.esit(await gorunur(s, "#replay-kontrol"), false, "replay kapalıyken yüzen çubuk görünmez");
+  t.esit([await gorunur(s, "#serit"), await oynatmaAcik()], [true, false], "replay kapalıyken şerit görünür ama oynatma düğmeleri pasif");
   t.esit(await s.calistir(() => [...document.querySelectorAll("#zd-secici input")].map((e) => [e.value, e.checked])),
     [["15m", false], ["1h", false], ["4h", true], ["1D", false]], "zaman dilimi düğmeleri");
   t.esit(await s.calistir(() => [...document.querySelectorAll("#parite option")].map((e) => e.value)), ["BTCUSDT", "ETHUSDT", "SOLUSDT"], "parite listesi");
@@ -126,7 +128,7 @@ module.exports = async (t) => {
   t.dogru(p.bitis === j0 && p.son === T0, "grafiğe verilen son mum tıklanan mum; sonrası verilmedi");
   r = await s.calistir(() => gorunenDizi());
   t.yakin(r.to, j0 + 15, 1e-6, "son açık mum sağda, önünde 15 mum boşluk");
-  t.esit(await gorunur(s, "#replay-kontrol"), true, "replay açıkken yüzen çubuk görünür");
+  t.esit(await oynatmaAcik(), true, "replay açıkken şeritteki oynatma düğmeleri etkin");
   t.esit(await metin(s, "#anlik-zaman"), "10.06.2023 00:00", "replay saati (açılış anı, UTC)");
   t.esit(await s.calistir(() => document.querySelector("#replay-sec").classList.contains("aktif")), true, "replay açıkken Replay düğmesi mavi");
   t.esit(await s.calistir(() => document.querySelector("#baslangic").value), "2023-06-10", "tarih kutusu replay gününü gösterir");
@@ -140,7 +142,7 @@ module.exports = async (t) => {
   await pencereTutarli("iki mum sonra");
 
   // ─── Oynat / durdur ────────────────────────────────────────────────────────
-  await sec(s, "#hiz", "8");
+  await s.calistir(() => { const h = document.querySelector("#hiz"); h.value = "4"; h.dispatchEvent(new Event("input", { bubbles: true })); }); // 8×
   await s.tus(" ");
   t.esit(await s.calistir(() => document.querySelector("#oynat").dataset.oynuyor), "1", "Boşluk oynatır (düğme durdur simgesine döner)");
   await s.bekleKosul((j) => durum.i >= j + 5, { ad: "oynatma ilerliyor" }, j0);
@@ -192,7 +194,7 @@ module.exports = async (t) => {
   await yenile(s);
   t.esit(await s.calistir(() => [durum.parite, durum.zd, durum.replay, durum.i, replaySaati()]), onceki, "yenilemede replay aynı mumda sürer");
   await sizinti("yenilemeden sonra", onceki[4]);
-  t.esit(await gorunur(s, "#replay-kontrol"), true, "yenilemeden sonra yüzen çubuk görünür");
+  t.esit(await oynatmaAcik(), true, "yenilemeden sonra oynatma düğmeleri etkin");
 
   // ─── Tarihe git (replay açık): ileri gidilmez, geri gidilir ────────────────
   r = await s.calistir(() => gorunenDizi());
@@ -229,7 +231,7 @@ module.exports = async (t) => {
   await s.ogeyeTikla("#replay-bitir");
   await s.bekleKosul(() => !durum.replay && durum.i === durum.mumlar.length - 1, { ad: "Bitir" });
   await s.kare(4);
-  t.esit(await gorunur(s, "#replay-kontrol"), false, "Bitir: yüzen çubuk kalkar");
+  t.esit(await oynatmaAcik(), false, "Bitir: oynatma düğmeleri pasif");
   t.esit(await s.calistir(() => document.querySelector("#replay-sec").classList.contains("aktif")), false, "Bitir: Replay düğmesi söner");
   t.dogru(Math.abs((await ekranOrtasi()) - bitisOncesi) <= 2 * 14400, "Bitir: ekran replay'in kaldığı yerde durur");
   p = await pencereTutarli("Bitir'den sonra");
@@ -248,7 +250,7 @@ module.exports = async (t) => {
 
   // ─── Oturum özeti ──────────────────────────────────────────────────────────
   const oturumYazisi = () => s.calistir(() => ["sayi", "oran", "net"].map((a) => document.querySelector(`[data-oturum="${a}"]`).textContent));
-  t.esit(await oturumYazisi(), ["0 işlem", "—", "—"], "boş oturum");
+  t.esit(await oturumYazisi(), ["0", "yok", "0,00R"], "boş oturum");
   // Bir kazanan (net +1,90R) ve bir kaybeden (net −1,20R) işlem: 2 işlem, %50, +0,70R.
   const islemler = [
     { id: "a", yon: "long", giris: 100, stop: 90, hedef: 120, cikis: 120 },
@@ -256,35 +258,36 @@ module.exports = async (t) => {
   ];
   await depoYaz(s, { [DEPO.oturum]: { islemler }, [DEPO.konum]: { parite: "BTCUSDT", zd: "4h", replay: true, saat: Date.UTC(2024, 0, 10) / 1000 } });
   await yenile(s);
-  t.esit(await oturumYazisi(), ["2 işlem", "%50", "+0,70R"], "oturum özeti depodan gelir: sayı, kazanma oranı, toplam net R");
-  t.esit(await s.calistir(() => document.querySelector('[data-oturum="net"]').classList.contains("text-success")), true, "artı net R yeşil");
+  t.esit(await oturumYazisi(), ["2", "%50", "+0,70R"], "oturum özeti depodan gelir: sayı, kazanma oranı, toplam net R");
+  t.esit(await s.calistir(() => document.querySelector('[data-oturum="net"]').dataset.isaret), "arti", "artı net R kazanç renginde");
   await s.tus("ArrowRight");
   await zdSec("1h");
-  t.esit(await oturumYazisi(), ["2 işlem", "%50", "+0,70R"], "ilerlemek ve zaman dilimi değiştirmek oturumu bitirmez");
+  t.esit(await oturumYazisi(), ["2", "%50", "+0,70R"], "ilerlemek ve zaman dilimi değiştirmek oturumu bitirmez");
   // Yeni başlangıç = yeni oturum.
   await s.tus("r");
   await s.tikla(Math.round(g.x + g.w * 0.5), y0);
   await s.kare(3);
   t.esit(await s.calistir(() => durum.replay && !durum.secim), true, "yeni başlangıç seçildi");
-  t.esit(await oturumYazisi(), ["0 işlem", "—", "—"], "yeni başlangıç oturumu sıfırlar");
-  t.esit(await s.calistir((a) => JSON.parse(localStorage.getItem(a)), DEPO.oturum), { islemler: [] }, "sıfırlanan oturum depoya yazılır");
+  t.esit(await oturumYazisi(), ["0", "yok", "0,00R"], "yeni başlangıç oturumu sıfırlar");
+  const sifir = await s.calistir((a) => JSON.parse(localStorage.getItem(a)), DEPO.oturum);
+  t.esit([sifir.islemler, sifir.baslangic === (await s.calistir(() => durum.mumlar[durum.i][0]))], [[], true], "sıfırlanan oturum depoya yazılır (başlangıç mumuyla)");
   // Bitir de sıfırlar.
   await depoYaz(s, { [DEPO.oturum]: { islemler } });
   await yenile(s);
-  t.esit(await oturumYazisi(), ["2 işlem", "%50", "+0,70R"], "oturum yenilemede korunur");
+  t.esit(await oturumYazisi(), ["2", "%50", "+0,70R"], "oturum yenilemede korunur");
   await s.ogeyeTikla("#replay-bitir");
   await s.bekleKosul(() => !durum.replay, { ad: "Bitir" });
-  t.esit(await oturumYazisi(), ["0 işlem", "—", "—"], "Bitir oturumu sıfırlar");
+  t.esit(await oturumYazisi(), ["0", "yok", "0,00R"], "Bitir oturumu sıfırlar");
 
   // ─── Tema ──────────────────────────────────────────────────────────────────
   const zemin = () => s.calistir(() => [document.documentElement.dataset.theme, grafik.options().layout.background.color, mumSerisi.options().upColor]);
   await s.tema(false);
   await s.kare(3);
-  t.esit(await zemin(), ["light", "#ffffff", "#089981"], "açık tema");
+  t.esit(await zemin(), ["light", "#f7f9fc", "#0e1a2b"], "açık tema (Masa: zemin, yükselen mum koyu)");
   await s.tema(true);
   await s.bekle(50);
   await s.kare(3);
-  t.esit(await zemin(), ["dark", "#131722", "#089981"], "koyu tema grafiğe de uygulanır");
+  t.esit(await zemin(), ["dark", "#0e1a2b", "#e8eef6"], "koyu tema grafiğe de uygulanır (yükselen mum beyaz)");
   await s.tema(false);
   await s.bekle(50);
   await s.kare(3);

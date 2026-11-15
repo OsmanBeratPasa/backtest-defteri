@@ -36,8 +36,11 @@ async function veriBekle(s, parite, zd) {
 
 // Sayfayı açar ve veriyi bekler. depo verilirse ({ anahtar: değer }) tarayıcı deposuna yazılır ve sayfa onunla
 // yeniden açılır (kullanıcının önceki oturumdan kalan deposu gibi).
+// Pencere 1680×980: Masa düzeninde (sağ sütun 280 px, ikinci satır ve alt şerit) grafiğin alanı Tur 6'daki 1400×900
+// penceredekiyle aynı kalır (~1356×856); takımların piksel konumlarıyla kurduğu sahneler değişmez.
+const PENCERE = { genislik: 1680, yukseklik: 980 };
 async function ac(t, depo) {
-  const s = await t.sayfa("replay.html");
+  const s = await t.sayfa("replay.html", PENCERE);
   if (depo) { await depoYaz(s, depo); await s.yenile(); }
   await hazirBekle(s);
   return s;
@@ -83,7 +86,13 @@ const degerYaz = (s, secici, deger) => s.calistir((sc, d) => {
   el.dispatchEvent(new Event("input", { bubbles: true }));
 }, secici, deger);
 
-const bildirimler = (s) => s.calistir(() => [...document.querySelectorAll("#toast .alert")].map((e) => e.textContent));
+// Kullanıcıya gösterilen mesajlar. Defter ve Günlük: üst çubuktaki durum satırı (#toast). Replay (Masa): bildirim
+// grafiğin üstünde çıkmaz; Olaylar listesindeki, alt şeritteki ve Emir bölümünün durum metnindeki mesajlar
+// data-bildirim özniteliğinde tam metinleriyle durur ("Başlık: ayrıntı" biçiminde).
+const bildirimler = (s) => s.calistir(() => [
+  ...[...document.querySelectorAll("#toast .alert")].map((e) => e.textContent),
+  ...[...document.querySelectorAll("[data-bildirim]")].map((e) => e.dataset.bildirim),
+]);
 const gorunur = (s, secici) => s.calistir((sc) => {
   const el = document.querySelector(sc);
   return !!el && getComputedStyle(el).display !== "none" && el.getBoundingClientRect().width > 0;
@@ -105,7 +114,20 @@ function rHesapla({ yon, giris, stop, cikis }) {
   return { risk, brut, maliyet, net: brut - maliyet };
 }
 
+// Fibonacci'nin fabrika seviyeleri (Tur 7, Masa: kırmızı/yeşil yok; js/cizim/araclar/fib.js FIB_VARSAYILAN ile aynı
+// olmalı, bağımsız yazılı).
+const FIB_GRI = "#7b8aa3";
+const FIB_SEVIYELER = [
+  { d: -0.618, renk: "#9479cc", acik: false }, { d: -0.272, renk: "#b77fae", acik: false },
+  { d: 0, renk: FIB_GRI, acik: true }, { d: 0.236, renk: "#6f93c6", acik: true },
+  { d: 0.382, renk: "#4f9fbf", acik: true }, { d: 0.5, renk: "#a98fd8", acik: true },
+  { d: 0.618, renk: "#d99a2b", acik: true }, { d: 0.786, renk: "#5f7fd6", acik: true },
+  { d: 1, renk: FIB_GRI, acik: true },
+  { d: 1.272, renk: "#b77fae", acik: false }, { d: 1.618, renk: "#9479cc", acik: false },
+];
+
 module.exports = {
-  DEPO, SAAT, replayKonumu, depoYaz, depoOku, hazirBekle, veriBekle, ac, yenile,
+  FIB_GRI, FIB_SEVIYELER,
+  PENCERE, DEPO, SAAT, replayKonumu, depoYaz, depoOku, hazirBekle, veriBekle, ac, yenile,
   yer, nokta, fiyat, zamanIndeksi, sec, degerYaz, bildirimler, gorunur, metin, cizimListesi, rYaz, rHesapla,
 };

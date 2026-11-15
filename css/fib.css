@@ -28,6 +28,11 @@
 .fib-sv-bos { padding: 18px 6px; text-align: center; }
 .fib-sv-alt { display: flex; padding-top: 8px; margin-top: auto; }
 
+/* Sağ sütunda (yuvalı panel, 280 px): satır sıkışır, değer kutusu daralır, fiyat sığar */
+.bl-yuvada .fib-sv-satir { gap: 6px; padding-left: 4px; }
+.bl-yuvada .fib-sv-satir .bl-sayi { width: 66px; }
+.bl-yuvada .fib-opaklik .bl-kaydirici { width: 96px; }
+
 /* ─── Stil ──────────────────────────────────────────────────────────────── */
 .fib-opaklik { display: inline-flex; align-items: center; gap: 8px; transition: opacity 100ms; }
 .fib-opaklik .bl-kaydirici { width: 132px; }

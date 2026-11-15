@@ -9,20 +9,23 @@ const { DEPO, SAAT, replayKonumu, ac, yenile, hazirBekle, depoOku, depoYaz, yer,
 
 const FABRIKA = {
   seviyeler: [
-    { d: -0.618, renk: "#9c27b0", acik: false }, { d: -0.272, renk: "#e91e63", acik: false },
-    { d: 0, renk: "#787b86", acik: true }, { d: 0.236, renk: "#f23645", acik: true },
-    { d: 0.382, renk: "#ff9800", acik: true }, { d: 0.5, renk: "#4caf50", acik: true },
-    { d: 0.618, renk: "#089981", acik: true }, { d: 0.786, renk: "#2962ff", acik: true },
-    { d: 1, renk: "#787b86", acik: true },
-    { d: 1.272, renk: "#e91e63", acik: false }, { d: 1.618, renk: "#9c27b0", acik: false },
+    { d: -0.618, renk: "#9479cc", acik: false }, { d: -0.272, renk: "#b77fae", acik: false },
+    { d: 0, renk: "#7b8aa3", acik: true }, { d: 0.236, renk: "#6f93c6", acik: true },
+    { d: 0.382, renk: "#4f9fbf", acik: true }, { d: 0.5, renk: "#a98fd8", acik: true },
+    { d: 0.618, renk: "#d99a2b", acik: true }, { d: 0.786, renk: "#5f7fd6", acik: true },
+    { d: 1, renk: "#7b8aa3", acik: true },
+    { d: 1.272, renk: "#b77fae", acik: false }, { d: 1.618, renk: "#9479cc", acik: false },
   ],
   fiyat: true, dolgu: true, uzat: false, ters: false,
   seviyeYazi: true, yuzde: false, etiketYan: "sol", etiketDikey: "ust", yaziBoyutu: "orta",
-  kalinlik: 1, cizgi: "duz", tekRenk: false, renk: "#787b86",
-  dolguSaydamlik: 0.08, trend: true, trendRenk: "#787b86", solaUzat: false,
+  kalinlik: 1, cizgi: "duz", tekRenk: false, renk: "#7b8aa3",
+  dolguSaydamlik: 0.08, trend: true, trendRenk: "#7b8aa3", solaUzat: false,
 };
 const P = ".fib-pencere";
 const GENISLIK = 1300;      // sahte tuvalin genişliği ("uzat" buraya kadar çizer)
+// Türkçe sayılar (Tur 7): fiyat 45.578,93; seviye 0,618; yüzde %61,8.
+const trF = (p) => p.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const trS = (d) => d.toLocaleString("tr-TR", { maximumFractionDigits: 4 });
 const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
 
 module.exports = async (t) => {
@@ -134,18 +137,18 @@ module.exports = async (t) => {
     t.dogru(sirali.every((c, n) => Math.abs(c.y1 - beklenen[n]) <= 0.5001), `seviye çizgileri bağımsız hesaplanan fiyatların y'sinde (${sirali.map((c) => c.y1)} ↔ ${beklenen.map((y) => y.toFixed(2))})`);
     t.dogru(k.seviyeler.every((c) => Math.abs((c.y1 % 1) - 0.5) < 1e-9 && Number.isInteger(c.x1) && Number.isInteger(c.x2) && c.kalinlik === 1), "1 px çizgiler yarım piksele oturur, uçları tam piksel (keskin çizgi)");
     t.esit([k.seviyeler[0].x1, k.seviyeler[0].x2], [Math.round(Math.min(e.x1, e.x2)), Math.round(Math.max(e.x1, e.x2))], "çizgiler iki nokta arasında");
-    t.esit(k.seviyeler.map((c) => c.renk), ["#787b86", "#f23645", "#ff9800", "#4caf50", "#089981", "#2962ff", "#787b86"], "her seviye kendi renginde");
-    t.esit(k.dolgular.map((d) => d.renk), ["#f23645", "#ff9800", "#4caf50", "#089981", "#2962ff", "#787b86"].map((r) => rgba(r, 0.08)), "dolgu bantları üst seviyenin renginde, %8 opak");
+    t.esit(k.seviyeler.map((c) => c.renk), ["#7b8aa3", "#6f93c6", "#4f9fbf", "#a98fd8", "#d99a2b", "#5f7fd6", "#7b8aa3"], "her seviye kendi renginde");
+    t.esit(k.dolgular.map((d) => d.renk), ["#6f93c6", "#4f9fbf", "#a98fd8", "#d99a2b", "#5f7fd6", "#7b8aa3"].map((r) => rgba(r, 0.08)), "dolgu bantları üst seviyenin renginde, %8 opak");
     // Bantlar temiz: tam piksel, üst üste binmez, aralarında boşluk kalmaz.
     const bant = [...k.dolgular].sort((a, b) => a.y - b.y);
     t.dogru(bant.every((d, n) => Number.isInteger(d.y) && Number.isInteger(d.h) && d.h > 0 && (n === 0 || d.y === bant[n - 1].y + bant[n - 1].h)), "dolgu bantları tam pikselde, bitişik ve çakışmasız");
-    t.esit(k.yazilar.map((y) => y.yazi), e.fiyatlar.map((p, n) => `${[0, 0.236, 0.382, 0.5, 0.618, 0.786, 1][n]} (${p.toFixed(2)})`), "etiket: seviye (fiyat)");
+    t.esit(k.yazilar.map((y) => y.yazi), e.fiyatlar.map((p, n) => `${trS([0, 0.236, 0.382, 0.5, 0.618, 0.786, 1][n])} (${trF(p)})`), "etiket: seviye (fiyat)");
     // Etiket çizginin üstünde durur, çizgiye değmez.
     t.dogru(k.yazilar.every((y, n) => y.taban === "bottom" && y.y <= k.seviyeler[n].y1 - 2 && y.x === k.seviyeler[n].x1 + 4 && y.renk === k.seviyeler[n].renk), "etiket çizginin üstünde, solda, seviyenin renginde; çizgiyle çakışmaz");
-    t.esit([k.trend[0].desen, k.trend[0].renk], ["4 4", "#787b86"], "trend çizgisi kesikli");
+    t.esit([k.trend[0].desen, k.trend[0].renk], ["4 4", "#7b8aa3"], "trend çizgisi kesikli");
     // Seçiliyken belirgin: çizgi kalınlaşır (2 px → tam piksele oturur), dolgu koyulaşır.
     const sec = await cizdir(F1.id, true);
-    t.dogru(sec.seviyeler.every((c) => c.kalinlik === 2 && Number.isInteger(c.y1)) && sec.dolgular[0].renk === rgba("#f23645", 0.12), "seçili Fibonacci: 2 px çizgi (tam pikselde), dolgu 1,5 kat");
+    t.dogru(sec.seviyeler.every((c) => c.kalinlik === 2 && Number.isInteger(c.y1)) && sec.dolgular[0].renk === rgba("#6f93c6", 0.12), "seçili Fibonacci: 2 px çizgi (tam pikselde), dolgu 1,5 kat");
     // Gerçek tuvalde piksel: 0,5 seviyesinin çizgisi tam yeşil ve 1 piksel.
     const g = await s.kutu("#grafik"), y05 = sirali[3].y1 - 0.5, xo = Math.round((e.x1 + e.x2) / 2) + 3;
     const piksel = (x, y) => s.calistir((x, y) => [...document.querySelectorAll("#grafik canvas")].map((cv) => {
@@ -154,7 +157,7 @@ module.exports = async (t) => {
       if (px < 0 || py < 0 || px >= r.width || py >= r.height) return null;
       return [...cv.getContext("2d").getImageData(Math.round(px * cv.width / r.width), Math.round(py * cv.height / r.height), 1, 1).data];
     }).filter(Boolean), x, y);
-    const yesil = (p) => p.some((v) => v[0] === 76 && v[1] === 175 && v[2] === 80 && v[3] === 255);
+    const yesil = (p) => p.some((v) => v[0] === 0xa9 && v[1] === 0x8f && v[2] === 0xd8 && v[3] === 255); // 0,5 seviyesinin rengi #a98fd8
     t.dogru(g && yesil(await piksel(xo, y05)) && !yesil(await piksel(xo, y05 - 1)) && !yesil(await piksel(xo, y05 + 1)), "tuvalde 0,5 çizgisi tam renginde ve 1 piksel kalınlığında (bulanık değil)");
   }
 
@@ -169,7 +172,7 @@ module.exports = async (t) => {
   t.esit(await pencere(), { baslik: "Fibonacci", hedef: "cizim", sekmeler: ["Seviyeler", "Stil", "Etiketler", "Seçenekler"] }, "çift tık ayar penceresini açar (dört sekme)");
   t.esit(await satirlar(), FABRIKA.seviyeler.map((x) => [x.acik, String(x.d), x.renk]), "Seviyeler: her seviyenin satırı (açık, değer, renk), değere göre sıralı");
   t.esit(await s.calistir((P) => [document.querySelector(`${P} .fib-sv-sayi`).textContent, document.querySelector(`${P} [data-fib="tumu"] input`).indeterminate], P), ["7 / 11 açık", true], "başlıkta açık seviye sayısı; 'tümü' kutusu karışık durumda");
-  t.esit(await s.calistir((P) => document.querySelector(`${P} [data-fib-satir]:nth-child(6) .fib-sv-fiyat`).textContent, P), fiyati(F1, 0.5).toFixed(2), "satırda seviyenin fiyatı (bağımsız hesapla aynı)");
+  t.esit(await s.calistir((P) => document.querySelector(`${P} [data-fib-satir]:nth-child(6) .fib-sv-fiyat`).textContent, P), trF(fiyati(F1, 0.5)), "satırda seviyenin fiyatı (bağımsız hesapla aynı)");
   t.esit([(await cizimi(F1.id)).stil ?? null, await s.calistir(() => !!document.querySelector("#fib-ayar")?.open)], [null, false], "pencereyi açmak stili değiştirmez; eski pencere açılmaz");
   await s.calistir(() => document.activeElement.blur());
   await s.tus("k");
@@ -178,7 +181,7 @@ module.exports = async (t) => {
   // Seviye aç/kapa: yalnızca bu çizim.
   await s.ogeyeTikla(satir(3, "acik"));
   let c1 = await cizimi(F1.id);
-  t.esit([c1.stil.seviyeler[3], Object.keys(c1.stil).sort()], [{ d: 0.236, renk: "#f23645", acik: false }, Object.keys(FABRIKA).sort()], "seviye kapatılır; ilk değişiklikte stilin tamamı çizime yazılır");
+  t.esit([c1.stil.seviyeler[3], Object.keys(c1.stil).sort()], [{ d: 0.236, renk: "#6f93c6", acik: false }, Object.keys(FABRIKA).sort()], "seviye kapatılır; ilk değişiklikte stilin tamamı çizime yazılır");
   t.esit([(await cizdir(F1.id)).seviyeler.length, (await cizimi(F2.id)).stil ?? null, await cizdir(F2.id), await varsayilan()], [6, null, F2_ILK, null], "öbür Fibonacci ve varsayılan değişmedi");
   t.esit(await kayitli(F1.id), c1, "değişiklik anında depoya kaydedilir");
 
@@ -207,7 +210,7 @@ module.exports = async (t) => {
   await s.ogeyeTikla(satir(2, "acik"));
   await s.kare(2);
   c1 = await cizimi(F1.id);
-  t.esit([c1.stil.seviyeler.map((x) => x.d), c1.stil.seviyeler.find((x) => x.d === 0).acik, (await satirlar()).at(-1)], [[-0.272, 0, 0.236, 0.5, 0.618, 0.786, 1, 1.272, 1.5, 1.618, 3], false, [false, "3", "#9c27b0"]], "değer yazıp başka satırın kutusuna tıklamak: tık o satıra işler (0 kapandı), sonra sıralanır");
+  t.esit([c1.stil.seviyeler.map((x) => x.d), c1.stil.seviyeler.find((x) => x.d === 0).acik, (await satirlar()).at(-1)], [[-0.272, 0, 0.236, 0.5, 0.618, 0.786, 1, 1.272, 1.5, 1.618, 3], false, [false, "3", "#9479cc"]], "değer yazıp başka satırın kutusuna tıklamak: tık o satıra işler (0 kapandı), sonra sıralanır");
   await s.ogeyeTikla(satir(1, "acik"));
 
   // Renk.
@@ -252,7 +255,7 @@ module.exports = async (t) => {
   await listedenSec("kalinlik", 1);
   await tik("tekRenk");
   k = await cizdir(F1.id);
-  t.esit([(await cizimi(F1.id)).stil.tekRenk, [...new Set(k.seviyeler.map((c) => c.renk))], [...new Set(k.dolgular.map((d) => d.renk))], [...new Set(k.yazilar.map((y) => y.renk))]], [true, ["#787b86"], [rgba("#787b86", 0.08)], ["#787b86"]], "tek renk: çizgi, dolgu ve etiket tek renkte");
+  t.esit([(await cizimi(F1.id)).stil.tekRenk, [...new Set(k.seviyeler.map((c) => c.renk))], [...new Set(k.dolgular.map((d) => d.renk))], [...new Set(k.yazilar.map((y) => y.renk))]], [true, ["#7b8aa3"], [rgba("#7b8aa3", 0.08)], ["#7b8aa3"]], "tek renk: çizgi, dolgu ve etiket tek renkte");
   await renkSec(`${P} [data-fib="renk"]:not(.fib-sv-satir *)`, "#aa00ff");
   t.esit([(await cizimi(F1.id)).stil.renk, [...new Set((await cizdir(F1.id)).seviyeler.map((c) => c.renk))], (await cizimi(F1.id)).stil.seviyeler[4].renk], ["#aa00ff", ["#aa00ff"], "#123456"], "tek rengin kendisi değişir; seviyelerin kendi renkleri saklı kalır");
   await tik("tekRenk");
@@ -278,15 +281,15 @@ module.exports = async (t) => {
   const acik = await acik1();
   await tik("fiyat");
   k = await cizdir(F1.id);
-  t.dogru(k.yazilar.length >= 6 && k.yazilar.every((y) => /^-?[\d.]+$/.test(y.yazi) && acik.includes(Number(y.yazi))), `fiyat kapalı: etikette yalnızca seviye (${k.yazilar.map((y) => y.yazi)})`);
+  t.dogru(k.yazilar.length >= 6 && k.yazilar.every((y) => /^-?[\d,]+$/.test(y.yazi) && acik.includes(Number(y.yazi.replace(",", ".")))), `fiyat kapalı: etikette yalnızca seviye (${k.yazilar.map((y) => y.yazi)})`);
   await tik("yuzde");
-  t.dogru((await etiketler()).includes("61.8%") && (await etiketler()).includes("50%") && (await etiketler()).every((y) => y.endsWith("%")), `yüzde olarak: 0.618 → 61.8% (${await etiketler()})`);
+  t.dogru((await etiketler()).includes("%61,8") && (await etiketler()).includes("%50") && (await etiketler()).every((y) => y.startsWith("%")), `yüzde olarak: 0,618 → %61,8 (${await etiketler()})`);
   await tik("seviyeYazi");
   t.esit([(await cizimi(F1.id)).stil.seviyeYazi, await etiketler()], [false, []], "seviye de fiyat da kapalı: etiket yok");
   await tik("fiyat");
-  t.dogru((await etiketler()).includes(fiyati(F1, 0.5).toFixed(2)) && (await etiketler()).every((y) => /^\d+\.\d\d$/.test(y)), "yalnızca fiyat");
+  t.dogru((await etiketler()).includes(trF(fiyati(F1, 0.5))) && (await etiketler()).every((y) => /^\d{1,3}(\.\d{3})*,\d\d$/.test(y)), "yalnızca fiyat");
   await tik("seviyeYazi");
-  t.dogru((await etiketler()).includes(`50% (${fiyati(F1, 0.5).toFixed(2)})`), "yüzde + fiyat");
+  t.dogru((await etiketler()).includes(`%50 (${trF(fiyati(F1, 0.5))})`), "yüzde + fiyat");
   await tik("yuzde");
   await listedenSec("etiketYan", "sag");
   k = await cizdir(F1.id);
@@ -336,7 +339,7 @@ module.exports = async (t) => {
     t.esit(await s.calistir((id) => { const c = cizim.depo.BTCUSDT.find((x) => x.id === id); return [fibFiyati(c, 0) === c.n[0].p, fibFiyati(c, 1) === c.n[1].p]; }, F1.id), [true, true], "ters çevirince 0 ilk noktada, 1 ikinci noktada");
   }
   await sekme("Seviyeler");
-  t.esit(await s.calistir((P) => [...document.querySelectorAll(`${P} [data-fib-satir]`)].find((el) => el.querySelector('[data-fib="d"] input').value === "0").querySelector(".fib-sv-fiyat").textContent, P), F1.n[0].p.toFixed(2), "satırdaki fiyat da ters çevirmeyi izler");
+  t.esit(await s.calistir((P) => [...document.querySelectorAll(`${P} [data-fib-satir]`)].find((el) => el.querySelector('[data-fib="d"] input').value === "0").querySelector(".fib-sv-fiyat").textContent, P), trF(F1.n[0].p), "satırdaki fiyat da ters çevirmeyi izler");
 
   // Bütün bunlar öbür Fibonacci'yi değiştirmedi.
   t.esit([(await cizimi(F2.id)).stil ?? null, await cizdir(F2.id), await varsayilan()], [null, F2_ILK, null], "öbür Fibonacci hiç değişmedi; varsayılan da");
@@ -353,7 +356,7 @@ module.exports = async (t) => {
   o = await ortasi(F1);
   await s.tikla(o.x, o.y);
   await s.kare(2);
-  await s.ogeyeTikla('#cizim-cubugu [data-cubuk="ayar"]');
+  await s.ogeyeTikla('#cizim-ayar [data-cubuk="ayar"]');
   t.esit((await pencere())?.hedef, "cizim", "çubuktaki ayar düğmesi pencereyi açar");
   await tik("tamam");
   t.esit([await pencere(), (await hal()).secili], [null, F1.id], "Tamam kapatır");
@@ -414,7 +417,7 @@ module.exports = async (t) => {
   t.esit(await menudekiler(), ["Klasik", "Altın bölge", "Uzatmalar"], "Hazır menüsü: üç hazır şablon");
   await menuOgesi("Altın bölge");
   let c2 = await cizimi(F2.id);
-  t.esit([acikSeviyeler(c2.stil), c2.stil.seviyeler.filter((x) => [0.618, 0.705, 0.786].includes(x.d)).map((x) => x.renk), Object.keys(c2.stil).sort()], [[0, 0.5, 0.618, 0.705, 0.786, 1], ["#f5a623", "#f5a623", "#f5a623"], Object.keys(FABRIKA).sort()], "Altın bölge: 0,5–0,786 açık ve vurgulu; stilin tamamını taşır");
+  t.esit([acikSeviyeler(c2.stil), c2.stil.seviyeler.filter((x) => [0.618, 0.705, 0.786].includes(x.d)).map((x) => x.renk), Object.keys(c2.stil).sort()], [[0, 0.5, 0.618, 0.705, 0.786, 1], ["#d99a2b", "#d99a2b", "#d99a2b"], Object.keys(FABRIKA).sort()], "Altın bölge: 0,5–0,786 açık ve vurgulu; stilin tamamını taşır");
   await tik("hazir");
   await menuOgesi("Uzatmalar");
   c2 = await cizimi(F2.id);
@@ -432,7 +435,7 @@ module.exports = async (t) => {
   await s.ogeyeTikla(satir(0, "acik"));
   {
     const e = await yleri(F2, [-0.618]), k = await cizdir(F2.id), yon = Math.sign(F2.n[1].p - F2.n[0].p);
-    t.dogru((e.fiyatlar[0] - F2.n[1].p) * yon > 0 && k.seviyeler.some((c) => Math.abs(c.y1 - e.ys[0]) <= 0.5001 && c.renk === "#9c27b0"), "0'ın altındaki seviye (−0,618) ikinci noktanın ötesinde çizilir");
+    t.dogru((e.fiyatlar[0] - F2.n[1].p) * yon > 0 && k.seviyeler.some((c) => Math.abs(c.y1 - e.ys[0]) <= 0.5001 && c.renk === "#9479cc"), "0'ın altındaki seviye (−0,618) ikinci noktanın ötesinde çizilir");
   }
   await tik("sablon");
   t.esit([await menudekiler(), await s.calistir(() => document.querySelectorAll(".bl-acilir .bl-menu-sil").length)], [["Şablon olarak kaydet…", "Varsayılan yap", "Varsayılana dön"], 0], "hazır şablonlar kullanıcı şablonlarının arasında değil: silinemez");
@@ -481,8 +484,8 @@ module.exports = async (t) => {
     }
     if (koyu) {
       const r = await s.calistir((P) => { const el = document.querySelector(P), st = getComputedStyle(el); return [st.backgroundColor, st.color, getComputedStyle(el.querySelector(".fib-sv-fiyat")).color]; }, P);
-      t.esit(r, ["rgb(30, 34, 45)", "rgb(209, 212, 220)", "rgb(120, 123, 134)"], "koyu tema: pencere koyu panelde, yazı açık renk");
-      t.dogru((await cizdir(F3.id)).yazilar.every((y) => /^#[0-9a-f]{6}$/.test(y.renk)), "koyu temada etiketler seviye renginde (gri #787b86 iki temada da okunur)");
+      t.esit(r, ["rgb(11, 21, 36)", "rgb(232, 238, 246)", "rgb(111, 139, 176)"], "koyu tema: panel Masa koyu panel renginde, yazı açık, ikincil yazı --m-yazi2");
+      t.dogru((await cizdir(F3.id)).yazilar.every((y) => /^#[0-9a-f]{6}$/.test(y.renk)), "koyu temada etiketler seviye renginde (gri #7b8aa3 iki temada da okunur)");
     }
     await tik("hazir");
     await s.bekle(250);
@@ -518,7 +521,7 @@ module.exports = async (t) => {
     const k = await cizdir(c.id), e = await yleri(c, [0, 0.618, 1], true);
     const gelen = k.seviyeler.map((x) => x.y1).sort((a, b) => a - b), beklenen = [...e.ys].sort((a, b) => a - b);
     t.dogru(k.seviyeler.length === 3 && gelen.every((y, n) => Math.abs(y - beklenen[n]) <= 0.5001) && k.seviyeler.every((x) => x.x2 === GENISLIK), `${c.id}: eski ortak ayarın açık seviyeleri, ters ve sağa uzatılmış (bugünkü gibi)`);
-    t.esit([k.seviyeler.map((x) => x.renk), k.yazilar.map((y) => y.yazi), k.dolgular.map((d) => d.renk), k.trend.length], [["#787b86", "#112233", "#787b86"], ["0", "0.618", "1"], [rgba("#112233", 0.08), rgba("#787b86", 0.08)], 1], `${c.id}: renkler, fiyatsız etiket, dolgu, trend çizgisi aynı`);
+    t.esit([k.seviyeler.map((x) => x.renk), k.yazilar.map((y) => y.yazi), k.dolgular.map((d) => d.renk), k.trend.length], [["#787b86", "#112233", "#787b86"], ["0", "0,618", "1"], [rgba("#112233", 0.08), rgba("#787b86", 0.08)], 1], `${c.id}: renkler, fiyatsız etiket, dolgu, trend çizgisi aynı`);
   }
   await ac2(E1);
   t.esit([(await pencere())?.hedef, await satirlar(), s.hatalar], ["cizim", ESKI.seviyeler.map((x) => [x.acik, String(x.d), x.renk]), []], "eski dialog olmadan pencere açılır: eski ortak ayarın seviyeleri");

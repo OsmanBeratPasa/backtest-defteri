@@ -79,8 +79,9 @@ function rvwapHesapla(mumlar, bitis, pencere) {
   return { degerler, birikim };
 }
 
+// Renk Masa'dan (--m-gosterge-2); tema değişince yeniden verilir (tema()).
 const rvwapSerisi = grafik.addSeries(LWC.LineSeries, {
-  color: "#7e57c2", lineWidth: 2, priceLineVisible: false, lastValueVisible: true,
+  color: masaRengi("gosterge-2"), lineWidth: 2, priceLineVisible: false, lastValueVisible: true,
   crosshairMarkerVisible: false, title: "RVWAP",
 });
 
@@ -130,17 +131,18 @@ gosterge.ekle({
   kur: rvwapKur,
   pencere: rvwapDilimi,
   mum: rvwapIlerle,
+  tema() { rvwapSerisi.applyOptions({ color: masaRengi("gosterge-2") }); },
   // Menü bölümü: açma/kapama anahtarı, pencere seçimi (Otomatik ya da gün sayısı) ve seçimin açıklaması.
   menu(kap) {
-    kap.innerHTML = `${gosterge.anahtar("rvwap", "#7e57c2", "Rolling VWAP")}
-      <div id="rvwap-pencere" class="join mt-2 flex w-full" title="Geriye doğru bakılan zaman penceresi">
-        <input class="join-item btn btn-xs flex-1" type="radio" name="rvwap-pencere" value="oto" aria-label="Otomatik">
-        <input class="join-item btn btn-xs flex-1" type="radio" name="rvwap-pencere" value="1" aria-label="1 gün">
-        <input class="join-item btn btn-xs flex-1" type="radio" name="rvwap-pencere" value="3" aria-label="3 gün">
-        <input class="join-item btn btn-xs flex-1" type="radio" name="rvwap-pencere" value="7" aria-label="7 gün">
-        <input class="join-item btn btn-xs flex-1" type="radio" name="rvwap-pencere" value="30" aria-label="30 gün">
+    kap.innerHTML = `${gosterge.anahtar("rvwap", "var(--m-gosterge-2)", "Rolling VWAP")}
+      <div id="rvwap-pencere" class="secenekler tam" title="Geriye doğru bakılan zaman penceresi">
+        <input class="secenek" type="radio" name="rvwap-pencere" value="oto" aria-label="Otomatik">
+        <input class="secenek" type="radio" name="rvwap-pencere" value="1" aria-label="1 gün">
+        <input class="secenek" type="radio" name="rvwap-pencere" value="3" aria-label="3 gün">
+        <input class="secenek" type="radio" name="rvwap-pencere" value="7" aria-label="7 gün">
+        <input class="secenek" type="radio" name="rvwap-pencere" value="30" aria-label="30 gün">
       </div>
-      <p id="rvwap-bilgi" class="yazi2 mt-1.5 text-xs"></p>`;
+      <p id="rvwap-bilgi" class="gosterge-not"></p>`;
     dinle(kap.querySelector("#rvwap-pencere"), "change", (e) => {
       ayar.rvwapPencere = e.target.value;
       ayarKaydet();

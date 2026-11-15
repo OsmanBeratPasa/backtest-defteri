@@ -1,12 +1,17 @@
 # Backtest Defteri
 
 Elle yapılan backtest işlemlerini strateji ve parite bazında kaydeden, R'yi ve maliyeti
-kendisi hesaplayan küçük, çevrimdışı bir web uygulaması. İki sayfası var:
+kendisi hesaplayan küçük, çevrimdışı bir web uygulaması. Üç sayfası var (üstteki gezinme çubuğu
+üçünde aynı):
 
-- **Defter** (`index.html`): işlemler, istatistik, parite karşılaştırması, birikimli R.
+- **Defter** (`index.html`): işlemler, süzgeç, istatistik, stratejiler, çözümleme, yedek.
 - **Replay** (`replay.html`): TradingView Bar Replay'in yerini tutan ekran. Geçmiş bir
   tarihten mum mum ilerlenir, çizim yapılır, Long/Short pozisyon kutusuyla işlem açılır;
   işlem stop ya da hedefe değince kapanır ve deftere kendiliğinden yazılır.
+- **Günlük** (`gunluk.html`): gerçek ve demo işlemlerin günlüğü.
+
+Üç sayfa aynı tasarım dilini ("Masa", `css/masa.css`) kullanır: koyu tema asıl, açık tema da tam; sayfa
+bilgisayarın temasını izler; hiçbir panel içeriğin ya da grafiğin üstüne binmez.
 
 Plan ve gerekçeler: HeyyoOS vault'unda `🏰 300-Projects/backtest-defteri/Plan.md` ve
 `Replay Plan.md`.
@@ -14,67 +19,115 @@ Plan ve gerekçeler: HeyyoOS vault'unda `🏰 300-Projects/backtest-defteri/Plan
 ## Açmak
 
 `index.html` dosyasına çift tıkla. Chrome ya da Edge'de açılır. Kurulum ve internet
-gerekmez; görünüm kütüphaneleri `vendor/` klasöründe yerel olarak duruyor.
+gerekmez; grafik kütüphanesi `vendor/` klasöründe yerel olarak duruyor.
 
 Hep **aynı tarayıcıyla** aç. Veriler o tarayıcının kendi deposunda tutulur; Chrome'da
 girdiğin işlemleri Edge'de göremezsin.
 
-## Kullanmak
+## Defter
 
-1. Üstteki **+ Strateji** ile bir strateji ekle (ad, isteğe bağlı hipotez kartı no).
-2. Soldaki formda işlemi gir. Fiyatlarda virgül de nokta da olur: `67250`, `67.250,5`,
-   `0.0325`. R ve maliyet, formun ortasındaki kutuda anında hesaplanır.
-3. Üstteki strateji seçici ve parite sekmeleri her şeyi süzer. Parite tablosunda bir
-   satıra tıklamak da o pariteyi seçer; aynı sekmeye ikinci tıklama filtreyi kaldırır.
+`index.html`. Replay'de kapanan işlemler buraya kendiliğinden yazılır; elle de işlem girilebilir (**Yeni işlem**).
+
+- **Süzgeç (sol):** strateji (Stratejisiz dahil, arşivdekiler ayrı), parite, zaman dilimi, yön, sonuç
+  (kazanç = net R > 0; başa baş = brüt R ±0,1 içinde), kapanış nedeni (stop, hedef, elle), tarih aralığı.
+  Her değerin yanındaki sayı, onu seçersen kaç işlem kalacağıdır. **Temizle** hepsini kaldırır.
+- **Özet şeridi:** net R, işlem sayısı, kazanma oranı, ortalama kazanç / kayıp, beklenti (işlem başına R),
+  profit factor, en büyük düşüş, en uzun kayıp serisi. Süzgece göre anında değişir; 30 işlemin altında "az örnek".
+- **İşlemler:** başlığa tıkla, sırala. Satıra tıkla ya da `Enter`: sağda ayrıntı (bütün alanlar, not, strateji,
+  düzenle, sil). Tablo odaktayken `↑ ↓` gezer, `Boşluk` işaretler, `Shift` ile aralık, `Ctrl+A` görünenlerin
+  hepsi; işaretlilere toplu strateji atanır ya da silinir. **CSV indir** süzülmüş işlemleri Excel'e verir.
+- **Stratejiler:** yan yana karşılaştırma ve küçük sermaye eğrisi. Satıra tıkla: ad, kart, açıklama, kurallar;
+  arşivle, sil (bağlı işlemi olan strateji silinmez, arşivlenir).
+- **Çözümleme:** sermaye eğrisi (düşüşler gölgeli, tıklayınca o işlem açılır), R dağılımı, yöne göre, parite ×
+  zaman dilimi (tıklamak süzer), haftanın günü, giriş saati (UTC), süreye karşı R.
+- Silme gibi geri alınamaz işler panelin içinde ikinci bir düğmeyle onaylanır.
+
+### Yedek
+Veri bu tarayıcının deposunda durur. **Dışa aktar** bütün defteri tarihli bir JSON dosyasına indirir; son yedekten
+7 gün geçince üstte hatırlatma çıkar. **İçe aktar** önce özet gösterir: **Birleştir** (kimliği defterde olan
+işlemler atlanır, adı aynı strateji yeniden eklenmez) ya da **Değiştir** (defter dosyadakiyle değişir).
+Depoda okunamayan kayıt varsa sayılır ve bildirilir, silinmez; defter tamamen okunamıyorsa sayfa salt okunur açılır.
+
+## Günlük
+
+`gunluk.html` (ya da üstteki **Günlük**): gerçek ve demo işlemlerinin günlüğü. Backtest defterinden ayrıdır:
+backtest geçmiş veride denemedir, günlük gerçek zamanda alınan kararların kaydıdır.
+
+1. **Yedek ve ayarlar**'dan hesap bakiyeni gir (demo, funded, gerçek ayrı). Risk yüzdesi bununla hesaplanır.
+2. **Yeni işlem**: giriş zamanı, parite (son kullanılanlar tek tıkla), yön, giriş, ilk stop, hedef. Miktar, risk
+   tutarı ve risk yüzdesinden birini yaz, öbürleri hesaplanır. Strateji listesi Defter'dekiyle aynıdır.
+   Plan (neden giriyorum, geçersizlik nerede), giriş kalitesi (1–5) ve duygu durumu işlem anında yazılır.
+   Çıkışı boş bırakırsan işlem açık kalır. `Ctrl+Enter` kaydeder.
+3. Çıkınca işlemde **Kapat**: çıkış fiyatı, maliyet (komisyon, tutar olarak), plana uydum mu, hata etiketleri
+   (kendi etiketini ekleyebilirsin) ve ders.
+4. **Ekran görüntüsü**: form açıkken `Ctrl+V` panodaki resmi seçili yuvaya (giriş anı / çıkış anı) ekler; ya da
+   **Dosya seç**. Küçük resme tıklayınca ana alanda büyür (`←` `→`, `Esc`).
+5. **Gün notu**: sağ paneldeki kutuya yaz, yazdıkça kaydedilir. İşlem almadığın gün de bir kayıttır.
+
+Görünümler: **Akış** (gün gün, en yeni üstte; her satırda R cetveli: kırmızı bant stop, yeşil bant hedef, dikey
+çizgi sonuç), **Takvim** (her günde net R ve işlem sayısı; sağdaki sütun haftanın toplamı), **Özet** (hafta / ay /
+tümü: net R, kazanma oranı, beklenti, ortalama kazanç/kayıp, en uzun kayıp serisi, plana uyum, R cinsinden sermaye
+eğrisi, hataların ve duyguların R'ye etkisi, stratejiye göre döküm; hafta görünümünde **Bu haftayı değerlendir**).
+Üstteki süzgeç (hesap, strateji, parite, yön, tarih) her görünüme uygulanır.
+
+Hesap: 1R = |giriş − ilk stop|. Net R = brüt R − maliyet ÷ risk tutarı (risk tutarı = miktar × 1R; miktar yoksa
+maliyet R'ye çevrilemez). Kazanç: net R > 0. Bir işlem açıldığı güne yazılır; açık işlem istatistiğe girmez.
+
+Yedek: kayıtlar yalnızca bu tarayıcıda (`gunluk.` ile başlayan anahtarlar, resimler IndexedDB'de). **Yedek ve
+ayarlar → Yedeği indir** resimler dahil tek bir JSON verir; **İşlemleri CSV olarak indir** Excel için. İçe
+aktarırken önce özet gösterilir: **Birleştir** (aynı işlemde son düzenlenen kalır) ya da **Değiştir** (her şey
+yedektekiyle değişir, ayrıca onay ister). Son yedekten 7 gün geçince sayfanın üstünde hatırlatma çıkar.
+
+Testler: `node test/kos.js gunluk-hesap gunluk-depo gunluk-sayfa`; görünüm denetimi
+`node test/kos.js test/takimlar/gunluk-bakis.js` (görüntüler `test/cikti/gunluk-*.png`).
 
 ## Replay
 
-Defterde sağ üstteki **Replay →** ya da doğrudan `replay.html`.
+`replay.html` (ya da üstteki **Replay**). Görünüş "Masa" tasarımı: koyu tema asıl, açık tema da tam; sayfa bilgisayarın
+temasını izler. Kural: **hiçbir şey mumların üstüne binmez**. Her parçanın sabit bir yeri var:
 
-Görünüş TradingView'e benzer: grafik kenardan kenara, bölgeler arasında yalnızca ince
-çizgiler; sayfa bilgisayarın açık/koyu temasını izler, grafik de onunla renk değiştirir.
+- **Üst çubuk**, soldan sağa: sayfalar arası gezinme (**Defter · Replay · Günlük**, üç sayfada aynı), parite, zaman
+  dilimi (15m, 1h, 4h, 1D), **Göstergeler**, **Tarihe git**, **Replay**. Sağda **?** (kısa kullanım kılavuzu ve kısayol
+  listesi) ve sağ sütunu açıp kapatan düğme.
+- **Sol araç sütunu**: imleç, çizim araçları, Long/Short; en altta çöp. Bir düğmenin üstüne gelince adı ve kısayol tuşu
+  hemen görünür. Replay kapalıyken ya da işlem varken Long/Short soluk durur (tıklanınca nedeni söylenir).
+- **İkinci satır** (grafiğin hemen üstünde, hep açık): farenin altındaki mumun açılış, yüksek, düşük, kapanış fiyatı,
+  önceki kapanışa göre değişimi ve hacmi; fare grafikte değilken son açık mum. Bir çizim seçilince aynı satırda o
+  çizimin ayarları çıkar (renk, dolgu, kalınlık, çizgi tipi, şablon, sil, seçimi bırak).
+- **Sağ sütun**: **Emir** (Long/Short, strateji, giriş/stop/hedef/R:R, 1R, planlanan, maliyet, net, not, **Şimdi kapat**),
+  **Oturum** (bu replay oturumunun net R'si, işlem sayısı, kazanma oranı, eğrisi, listesi), **Olaylar** (emir doldu,
+  işlem kapandı, emir iptal, uyarılar; en yenisi üstte). Sütun daraltılır; tercih hatırlanır, tercih yoksa 1000
+  pikselden dar ekranda kapalı başlar. Kapalıyken açık işlem ya da emir alt şeritte kısa özet olarak görünür.
+  Fibonacci ve hacim profili ayarları da burada, sütunun yerinde panel olarak açılır.
+- **Alt şerit** (boydan boya): **Başlangıç seç**, bir mum geri, oynat/durdur, sonraki mum, hız (0,5×–8×; 1× = mum başına
+  0,4 sn), replay saati (UTC), verinin neresinde olduğunu gösteren çubuk (vurgulu kısım bu oturum), **Bitir**. Kısa
+  mesajlar (uyarı, ipucu) birkaç saniye çubuğun yerinde tek satır görünür. Replay kapalıyken oynatma düğmeleri pasif,
+  **Başlangıç seç** öne çıkar.
+- Grafiğin sağ alt köşesindeki **UTC**: bütün saatler UTC'dir (Türkiye saatinin 3 saat gerisi). Fiyatlar eksen dahil
+  Türkçe biçimde (46.615,99).
 
-- **Üst çubuk**, soldan sağa: parite (büyüteçli düğme), zaman dilimi (15m, 1h, 4h, 1D),
-  **ƒx Göstergeler**, takvim düğmesi (**Tarihe git**), **Replay**. Sağda strateji seçici,
-  **?** (kısa kullanım kılavuzu ve kısayol listesi) ve **Defter**.
-- **Sol araç çubuğu**: imleç, çizim araçları, Long/Short; en altta çöp. Bir düğmenin üstüne
-  gelince adı ve kısayol tuşu hemen görünür.
-- **Yüzen replay çubuğu**: replay açıkken grafiğin altında, zaman ekseninin hemen üstünde:
-  **Başlangıç seç**, Oynat/Durdur, Sonraki mum, hız (0,5× 1× 2× 4× 8×; 1× = mum başına 0,4 sn), replay saati,
-  **oturum özeti** ve **Bitir**. Replay kapalıyken görünmez.
-- Sağ alt köşedeki **UTC**: grafikteki bütün saatler UTC'dir (Türkiye saatinin 3 saat gerisi).
-
-1. Üstten parite ve zaman dilimini seç. Replay kapalıyken grafik bütün veriyi gösterir;
-   uzak bir tarihe takvim düğmesiyle gidilir: tarihi seç, **Git** (ya da `Enter`).
-2. **Replay**'e (ya da `R`'ye) bas ve başlamak istediğin mumu grafikte tıkla. O mumun sağı
-   gizlenir. Sürüklemek grafiği kaydırır, yalnızca kıpırdamadan tıklamak seçer; `Esc` vazgeçer.
-   Replay açıkken üstteki Replay düğmesi mavi durur.
-3. `→` (sağ ok) ya da çubuktaki Sonraki mum bir mum açar; `←` son açılan mumu geri alır (açık işlem
-   ya da bekleyen emir varken alınmaz: dolum, stop ve hedef geriye sarılamaz; oturum özeti değişmez).
-   `Boşluk` ya da Oynat düğmesi oynatır/durdurur; `+` / `−` hızı bir kademe değiştirir. Sekme arkadayken
-   oynatma bekler, sekmeye dönünce kaldığı yerden sürer. **Başlangıç seç** (ya da üstteki Replay, ya da `R`) replay içinde geriye
-   başka bir mum seçtirir (ileri gizli olduğu için yalnızca geri). **Bitir** bütün veriye döner;
-   replay'den yalnızca bu düğmeyle çıkılır, üstteki Replay'e yanlışlıkla basmak replay'i kapatmaz.
-4. İstersen üst çubuğun sağındaki seçiciden strateji seç. Seçmezsen işlem defterde
-   "stratejisiz" durur.
-5. Soldan **Long** ya da **Short**'u seç, grafikte **stopu koymak istediğin fiyata** tıkla.
-   Kutu son mumun kapanışına yerleşir, hedef 2R'de başlar. Girişe dokunmazsan işlem sonraki
-   mumda o fiyattan açılır. Ayrıntısı aşağıda, "Long / Short ve bekleyen emir" başlığında.
-6. İşlem stop ya da hedefe değince kapanır ve deftere yazılır; sonuç (net ve brüt R) sağ
-   altta birkaç saniye görünür. Karttaki **Şimdi kapat** son kapanıştan elle kapatır.
-7. Açık işlem ve bekleyen emir **silinebilir**: bu iptal demektir, deftere yazılmaz. İşlem
-   açıldıysa önce sorar. Açık işlem ya da bekleyen emir varken parite, zaman dilimi ve replay
-   başlangıcı değişmez; aynı anda tek işlem olur.
-8. **Oturum özeti** (yüzen çubukta, ör. `Oturum 3 işlem · %67 · +2,15R`): bu replay
-   oturumunda kapanan işlem sayısı, kazanma oranı ve toplam net R. Oturum, başlangıç mumunu
-   seçtiğin anda başlar; yeni bir başlangıç seçince ya da **Bitir**'e basınca sıfırlanır.
-   Zaman dilimini değiştirmek ya da sayfayı yenilemek oturumu bitirmez. Net R defterdekiyle
-   aynı hesap (maliyet düşülmüş); kazanç = net R'si sıfırdan büyük işlem. Açık işlem, kapanana
-   kadar sayılmaz; iptal edilen işlem hiç sayılmaz.
-
-**Bilgi satırı** (grafiğin sol üstü): farenin üstündeki mumun açılış (A), yüksek (Y), düşük (D),
-kapanış (K) fiyatı, önceki kapanışa göre yüzde değişimi ve hacmi. Fare grafikte değilken son
-açık mumu gösterir. Replay'de açılmamış mumlar burada da görünmez.
+1. Üstten parite ve zaman dilimini seç. Replay kapalıyken grafik bütün veriyi gösterir; uzak bir tarihe **Tarihe git**
+   ile gidilir: tarihi seç, **Git** (ya da `Enter`).
+2. **Replay**'e (ya da `R`'ye, ya da şeritteki **Başlangıç seç**'e) bas ve başlamak istediğin mumu grafikte tıkla. O
+   mumun sağı gizlenir. Sürüklemek grafiği kaydırır, yalnızca kıpırdamadan tıklamak seçer; `Esc` vazgeçer.
+3. `→` ya da şeritteki sonraki mum bir mum açar; `←` ya da bir mum geri son açılan mumu geri alır (açık işlem ya da
+   bekleyen emir varken alınmaz: dolum, stop ve hedef geriye sarılamaz; oturum değişmez). `Boşluk` ya da oynat düğmesi
+   oynatır/durdurur; hız kaydırıcısı ya da `+` / `−` hızı değiştirir. Sekme arkadayken oynatma bekler, dönünce sürer.
+   **Bitir** bütün veriye döner; replay'den yalnızca bu düğmeyle çıkılır.
+4. Emir bölümündeki seçiciden strateji seç (isteğe bağlı; seçmezsen işlem defterde "stratejisiz" durur). Arşivlenmiş
+   stratejiler listede yoktur.
+5. Emir bölümünden ya da soldan **Long** ya da **Short**'u seç, grafikte **stopu koymak istediğin fiyata** tıkla. Kutu
+   son mumun kapanışına yerleşir, hedef 2R'de başlar. Girişe dokunmazsan işlem sonraki mumda o fiyattan açılır.
+6. İşlem stop ya da hedefe değince kapanır ve deftere yazılır (kapanış nedeni, giriş ve çıkış zamanıyla); sonuç
+   Olaylar'da ve Oturum'da görünür. **Şimdi kapat** son kapanıştan elle kapatır.
+7. Açık işlem ve bekleyen emir **silinebilir**: bu iptal demektir, deftere yazılmaz. İşlem açıldıysa önce sorar. Açık
+   işlem ya da bekleyen emir varken parite, zaman dilimi ve replay başlangıcı değişmez; aynı anda tek işlem olur.
+8. **Oturum**: replay oturumu başlangıç mumunu seçtiğin anda başlar; yeni bir başlangıç seçince ya da **Bitir**'e
+   basınca sıfırlanır. Zaman dilimini değiştirmek ya da sayfayı yenilemek oturumu bitirmez. Net R defterdekiyle aynı
+   hesap (maliyet düşülmüş); kazanç = net R'si sıfırdan büyük işlem. Açık işlem kapanana kadar sayılmaz.
+9. Defter deposu okunamıyorsa (bozuk kayıt) replay üstüne **yazmaz**: kapanan işlem bu sayfada bekler, Olaylar'da
+   bir hata ve **Yeniden dene** çıkar. Sayfayı kapatmadan Defter'i aç, yedekten onar; onarılınca bekleyen işlem
+   kendiliğinden (ya da düğmeyle) yazılır.
 
 ### Long / Short ve bekleyen emir
 
@@ -89,9 +142,9 @@ Pozisyon kutusu gerçek bir emir gibi çalışır. Üç çizgisi var: giriş, st
   yine piyasa emridir.
 - **Taşımak:** emir dolana kadar giriş, stop ve hedef serbestçe taşınır: çizgiden, uçtaki
   tutamaktan ya da renkli bölgenin içinden (yeşil alan hedefi, kırmızı alan stopu taşır). Giriş
-  çizgisinin üstündeki etiketten tutunca üçü birlikte taşınır. Sağ kenar kutuyu genişletir. Sol üstteki **işlem
-  kartındaki** Giriş / Stop / Hedef / R:R kutularına sayı da yazılır. Kart yalnızca işlem ya da
-  emir varken görünür; sağ üstündeki `–` ile tek satıra küçülür.
+  çizgisinin üstündeki etiketten tutunca üçü birlikte taşınır. Sağ kenar kutuyu genişletir. Sağ sütundaki
+  **Emir** bölümünün Giriş / Stop / Hedef / R:R kutularına sayı da yazılır (virgül de nokta da olur). Emir
+  dolmadan bölüm "hedefte net"i, dolunca "anlık net"i gösterir.
 - **Açık işlem:** emir dolunca giriş kilitlenir. Stop ve hedef taşınmaya devam eder: stopu
   girişe (başa baş) ya da kâra çekebilirsin (iz süren stop). **1R hep işlemin açıldığı andaki
   stoptan ölçülür** ve deftere o stop yazılır; stopu sonradan taşımak R'yi geriye dönük değiştirmez.
@@ -135,8 +188,7 @@ bir ayar penceresi, renk seçici ya da açılır liste açıkken harfler kısayo
 | `Backspace`, `Ctrl+Z` | Polyline çizerken son köşeyi geri al |
 | `Delete`, `Backspace` | Seçili çizimi sil (açık işlemde: iptal); fare bir polyline köşesinin üstündeyse o köşeyi sil |
 
-Aynı liste sayfada **?** düğmesinin altında da durur; orası araç kaydından üretilir (`←`, `+`, `−` orada
-henüz yok, yardım metninin Replay paragrafında yazılı).
+Aynı liste sayfada **?** düğmesinin altında da durur; araçların satırları araç kaydından üretilir.
 
 ### Çizim araçları
 
@@ -146,9 +198,9 @@ zamana ve fiyata bağlıdır, parite başına saklanır; zaman dilimi değişinc
 
 - **Seçmek / taşımak:** tıkla; içinden tutup sürükle. Fare üstüne gelince tutamaklar görünür.
 - **Boyutlandırmak:** dikdörtgende köşe ya da kenardan (kenarın herhangi bir yerinden) sürükle.
-- **Silmek:** çubuktaki çöp, `Delete`, ya da çizime **sağ tık**. Sol alttaki çöp o paritedeki
+- **Silmek:** ikinci satırdaki çöp, `Delete`, ya da çizime **sağ tık**. Sol alttaki çöp o paritedeki
   bütün çizimleri siler (açık işlem hariç).
-- **Çizim çubuğu:** bir çizim seçilince grafiğin üst ortasında çıkar. Renk, dolgu rengi ve
+- **Çizim ayarları:** bir çizim seçilince grafiğin üstündeki ikinci satırda çıkar (✕ ya da `Esc` seçimi bırakır). Renk, dolgu rengi ve
   opaklığı (saydamlığın tersi), kalınlık, çizgi tipi (düz, kesik, noktalı) buradan değişir;
   değişiklik anında uygulanır ve hatırlanır. Dikdörtgende ayrıca yedi **hazır renk**, kısa bir
   **metin** etiketi (çift tık da açar) ve **sağa uzat** (destek/direnç bölgesi) var.
@@ -177,11 +229,11 @@ zamana ve fiyata bağlıdır, parite başına saklanır; zaman dilimi değişinc
 
 ### Göstergeler
 
-Üst çubuktaki **ƒx Göstergeler** menüsünden açılıp kapanır; ayarlar hatırlanır.
+Üst çubuktaki **Göstergeler** menüsünden açılıp kapanır; ayarlar hatırlanır. Renkler iki temada da okunur.
 
 - **Hacim Profili (görünen aralık):** ekranda görünen mumlarda hacmin hangi fiyatlarda
   döndüğünü grafiğin sağında yatay çubuklarla gösterir. **POC**: hacmin en çok döndüğü fiyat
-  (kırmızı düz çizgi). **VAH** ve **VAL**: hacmin çoğunu (varsayılan %70) taşıyan "değer
+  (kehribar düz çizgi). **VAH** ve **VAL**: hacmin çoğunu (varsayılan %70) taşıyan "değer
   alanının" üst ve alt sınırı (kesikli çizgiler). Ayarlar: satır sayısı, değer alanı, genişlik,
   alış/satış ayrımı. Kaydırınca ve replay'de yeni mum açılınca yeniden hesaplanır; açılmamış
   mumlar hesaba girmez. Hesap yaklaşıktır: her mumun hacmi düşük–yüksek aralığına eşit dağıtılır,
@@ -189,7 +241,7 @@ zamana ve fiyata bağlıdır, parite başına saklanır; zaman dilimi değişinc
 
 - **VWAP:** dönem başından itibaren biriken hacim ağırlıklı ortalama fiyat. Dönemi Gün /
   Hafta (pazartesi) / Ay, UTC; her dönemin başında sıfırlanır.
-- **Rolling VWAP (RVWAP, mor):** sıfırlanmaz; her mumda geriye doğru sabit bir zaman
+- **Rolling VWAP (RVWAP, lila):** sıfırlanmaz; her mumda geriye doğru sabit bir zaman
   penceresinin VWAP'ıdır (TradingView'in yerleşik göstergesiyle aynı kural). Pencere
   **Otomatik**: 15m ve 1h'de 1 gün, 4h'de 3 gün, 1D'de ~30 gün; ya da elle 1 / 3 / 7 / 30 gün.
   Pencerede en az 10 mum tutulur.
@@ -222,41 +274,32 @@ dosyası tarayıcıda ~30 ms'de açılır.
 
 - 1R = |giriş − stop|
 - Brüt R = (çıkış − giriş) ÷ 1R, short'ta işaret ters
-- Maliyet R = %1 × giriş ÷ 1R (gidiş-dönüş toplam; `app.js` başındaki `MALIYET` sabiti)
+- Maliyet R = %1 × giriş ÷ 1R (gidiş-dönüş toplam; `ortak.js` başındaki `MALIYET` sabiti)
 - Net R = brüt − maliyet. Kazanma oranı net R'ye göre sayılır: net sıfır olan işlem kazanç değildir.
 - 30 işlemin altında "örneklem küçük" uyarısı çıkar.
 
 ## Yedeklemek
 
-Sağ üstteki **Dışa aktar**, bütün veriyi tarihli bir JSON dosyası olarak indirir.
-Haftada bir yapıp dosyayı OneDrive'da bir klasöre koymak yeterli. **İçe aktar**, o
-dosyayı geri yükler ve mevcut verinin yerine koyar (önce sorar).
-
-Tarayıcının "geçmişi / site verilerini temizle" komutu bu uygulamanın verisini de
-siler. Yedek bu yüzden var.
+Defter'in ve Günlük'ün kendi yedekleri var (yukarıda "Yedek"). Haftada bir indirip dosyayı OneDrive'da bir klasöre
+koymak yeterli. Tarayıcının "geçmişi / site verilerini temizle" komutu bu uygulamanın verisini de siler; yedek bu
+yüzden var.
 
 ## Testleri çalıştırmak
 
 Kurulum gerekmez; Node (22 ve üstü) ve Edge ya da Chrome yeter. Proje klasöründe:
 
 ```powershell
-node test/kos.js              # bütün takımlar (bir buçuk dakika kadar)
+node test/kos.js              # bütün takımlar (birkaç dakika)
 node test/kos.js pozisyon fib # yalnızca adı geçen takımlar
 ```
 
 Koşucu sayfayı penceresiz bir tarayıcıda açar, fareyi ve klavyeyi gerçek kullanıcı gibi kullanır.
 Sonda `Toplam: … takım, … kontrol, 0 hata` yazmalı. Takımlar `test/takimlar/` altında; hız ölçümü
 ve ekran görüntüsü betikleri `test/olcum/` altında (elle çalıştırılır, çıktıları `test/cikti/`): `hiz.js`,
-`acilis.js` (açılış süresi), `oynatma.js` (oynatma döngüsü), `gorunus.js` + `karsilastir.js` (bayt bayt görünüş).
+`acilis.js` (açılış süresi), `oynatma.js` (oynatma döngüsü), `gorunus.js` + `karsilastir.js` (bayt bayt görünüş),
+`bakis.js` (Masa sahneleri, açık ve koyu tema; taslak `taslak/cikti/` görüntüleriyle yan yana bakmak için).
 
-Replay sayfası Tailwind'i tarayıcıda derlemez; sınıfların stili hazır dosyada (`css/tw-replay.css`).
-`replay.html`'e ya da onun JS'ine yeni bir Tailwind sınıfı eklenince dosya yeniden üretilir:
-
-```powershell
-node test/kos.js test/araclar/tw-uret.js
-```
-
-Unutulursa `tw-statik` takımı "güncel değil" diye düşer.
+Replay sayfası Tailwind ve DaisyUI kullanmaz (Tur 7'de kalktı): bütün stil düz CSS'tir (`css/`).
 
 ## Dosyalar
 
@@ -265,18 +308,20 @@ parça hata verirse yalnızca o parça durur. Yapının ayrıntısı ve yeni par
 
 | Dosya | İşi |
 | --- | --- |
-| `index.html`, `app.js` | Defter sayfası |
-| `replay.html` | Replay sayfasının iskeleti ve dosya listesi |
-| `css/replay.css` | Replay'in görünümü (TradingView renkleri, açık/koyu tema) |
-| `css/tw-replay.css` | Replay'in Tailwind sınıflarının hazır stili (üretilir: `test/araclar/tw-uret.js`) |
-| `css/bilesen.css`, `css/stil.css`, `css/fib.css`, `css/pozisyon.css`, `css/hacim.css` | Parçaların kendi stilleri |
-| `ortak.js` | İki sayfanın ortak kodu: depo, R ve maliyet hesabı |
+| `index.html`, `js/defter/`, `css/defter.css` | Defter sayfası |
+| `gunluk.html`, `js/gunluk/`, `css/gunluk.css` | Günlük sayfası |
+| `replay.html` | Replay sayfasının iskeleti (Masa düzeni) ve dosya listesi |
+| `css/masa.css` | Üç sayfanın ortak renk ve ölçü değişkenleri, ortak gezinme çubuğu |
+| `css/replay.css` | Replay'in düzeni ve görünümü (üst çubuk, araç sütunu, ikinci satır, sağ sütun, alt şerit, menüler) |
+| `css/bilesen.css`, `css/stil.css`, `css/fib.css`, `css/pozisyon.css`, `css/hacim.css` | Parçaların kendi stilleri (`pozisyon.css`: Emir bölümü) |
+| `ortak.js` | Sayfaların ortak kodu: depo, R ve maliyet hesabı, biçim, bildirim |
 | `veri.js` | Sıkıştırılmış veri dosyalarının çözücüsü |
 | `js/cekirdek.js` | Hata yalıtımı, parçalar arası olay yolu, tarayıcı deposu, ayarlar, modül kaydı |
 | `js/grafik.js` | Grafik, tema, grafiğe yalnızca görünen bölgenin verilmesi (pencere) |
-| `js/replay.js` | Replay tuşu ve başlangıç seçimi, mum ilerletme ve geri alma, oynatma döngüsü ve hız, yüzen replay çubuğu, oturum özeti, üst çubuk, `R` `←` `+` `−` kısayolları |
+| `js/replay.js` | Replay tuşu ve başlangıç seçimi, mum ilerletme ve geri alma, oynatma döngüsü ve hız, alt şerit, Oturum bölümü, sağ sütunu aç/kapa, üst çubuk, `R` `←` `+` `−` kısayolları |
 | `js/arayuz.js` | İpuçları, kısayolların ne zaman çalışmayacağı, açılır menülerde Esc |
-| `js/bilgi-satiri.js` | Grafiğin sol üstündeki bilgi satırı (mumun fiyatları, değişimi, hacmi) |
+| `js/olaylar.js` | Olaylar listesi, alt şeritteki kısa mesaj; bu sayfada `bildir()`'in hedefi |
+| `js/bilgi-satiri.js` | İkinci satırdaki bilgi satırı (mumun fiyatları, değişimi, hacmi) |
 | `js/bilesen/` | Hazır arayüz parçaları: renk seçici, pencere, şablon menüsü, küçük kontroller |
 | `js/hesap/` | Saf hesaplar (ekrana dokunmaz): `hacim-profili.js`, `emir.js` (Long/Short emrinin dolum ve kapanış kuralları) |
 | `js/gosterge/cekirdek.js` | Gösterge kaydı ve Göstergeler menüsü |
@@ -284,12 +329,11 @@ parça hata verirse yalnızca o parça durur. Yapının ayrıntısı ve yeni par
 | `js/cizim/cekirdek.js` | Çizimlerin saklanması ve doğrulanması, çizim türü kaydı, stil ve şablon modeli |
 | `js/cizim/katman.js` | Çizimlerin grafiğe çizilmesi |
 | `js/cizim/fare.js` | Fare ve klavyeyle çizme, seçme, sürükleme, silme |
-| `js/cizim/cubuk.js` | Sol araç çubuğu, araç kısayolları, seçili çizimin çubuğu |
+| `js/cizim/cubuk.js` | Sol araç sütunu, araç kısayolları, seçili çizimin ayarları (ikinci satır) |
 | `js/cizim/stil.js` | Çizim stilini düzenleme arayüzü, şablonlar |
-| `js/cizim/araclar/` | Çizim araçları: `yatay.js`, `polyline.js`, `kutu.js`, `fib.js` (+ ayar penceresi), `avwap.js`, `pozisyon.js` (Long/Short = işlem, bekleyen emir, işlem kartı, deftere yazma), `hacim-araligi.js` (sabit aralık hacim profili) |
+| `js/cizim/araclar/` | Çizim araçları: `yatay.js`, `polyline.js`, `kutu.js`, `fib.js` (+ ayar penceresi), `avwap.js`, `pozisyon.js` (Long/Short = işlem, bekleyen emir, Emir bölümü, strateji seçici, deftere yazma), `hacim-araligi.js` (sabit aralık hacim profili) |
 | `test/` | Testler (aşağıda "Testleri çalıştırmak") |
 | `GELISTIRME.md`, `ILERLEME.md` | Yapı ve kurallar; yapılanların ve sıradakilerin kaydı |
 | `veri_hazirla.py`, `veri/` | Binance'ten mum verisi (indirme, sıkıştırma, artımlı güncelleme) |
 | `vendor/lightweight-charts.js` | TradingView Lightweight Charts 5.2 (Apache 2.0, yerel kopya) |
-| `vendor/tailwind.js` | Tailwind CSS 4.3 tarayıcı sürümü (yerel kopya; replay sayfası yüklemez, `css/tw-replay.css` onunla üretilir) |
-| `vendor/daisyui.css` | DaisyUI 5.7 bileşenleri (yerel kopya) |
+| `taslak/masa.html`, `taslak/cikti/` | Onaylanan Masa taslağı ve görüntüleri (Tur 6–7; gerçek sayfanın ölçüsü) |

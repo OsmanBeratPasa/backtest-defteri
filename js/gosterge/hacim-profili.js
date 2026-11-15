@@ -138,12 +138,13 @@ function hpSatirlariCiz(ctx, p, o) {
 const HP_SATIRLAR = [24, 48, 96, 150];
 const HP_VARSAYILAN = { satir: 24, degerAlani: 70, genislik: 30, ayrim: true };
 const HP_SINIR = { degerAlani: [10, 100], genislik: [5, 80] };
-// Renkler TradingView'in hacim profilindeki gibi: alış mavi, satış sarı (mumların yeşil/kırmızısına karışmasın),
-// POC kırmızı. Değer alanının içi belirgin, dışı soluk. İki temada da aynı.
+// Renkler Masa değişkenlerinden (o anki tema): alış --m-gosterge-1, satış --m-gosterge-2 (kırmızı/yeşil yalnızca
+// kâr/zarar için), POC --m-uyari, değer alanı çizgileri --m-gosterge-1. Değer alanının içi belirgin, dışı soluk.
 const HP_RENK = {
-  alis: { deger: "rgba(21,146,230,.42)", dis: "rgba(21,146,230,.15)" },
-  satis: { deger: "rgba(251,193,35,.45)", dis: "rgba(251,193,35,.16)" },
-  poc: "#e0294a", deger: "#1592e6",
+  get alis() { const r = masaRengi("gosterge-1"); return { deger: masaRgba(r, 0.42), dis: masaRgba(r, 0.15) }; },
+  get satis() { const r = masaRengi("gosterge-2"); return { deger: masaRgba(r, 0.45), dis: masaRgba(r, 0.16) }; },
+  get poc() { return masaRengi("uyari"); },
+  get deger() { return masaRengi("gosterge-1"); },
 };
 
 function hpAyar() {
@@ -211,12 +212,12 @@ const hpFiyatYaz = (p) => mumSerisi.priceFormatter().format(p);
 const hpEtiket = (alan, ad, renk) => ({
   coordinate: () => mumSerisi.priceToCoordinate(hpGosterge.profil?.[alan] ?? NaN) ?? -100,
   text: () => `${ad} ${hpFiyatYaz(hpGosterge.profil?.[alan] ?? 0)}`,
-  textColor: () => "#ffffff",
-  backColor: () => renk,
+  textColor: () => zemineYazi(renk()),
+  backColor: () => renk(),
   visible: () => !!hpGosterge.profil?.satirSayisi,
   tickVisible: () => true,
 });
-const HP_ETIKETLER = [hpEtiket("vah", "VAH", HP_RENK.deger), hpEtiket("val", "VAL", HP_RENK.deger), hpEtiket("poc", "POC", HP_RENK.poc)];
+const HP_ETIKETLER = [hpEtiket("vah", "VAH", () => HP_RENK.deger), hpEtiket("val", "VAL", () => HP_RENK.deger), hpEtiket("poc", "POC", () => HP_RENK.poc)];
 
 function hpGostergeCiz(ctx, boyut) {
   const p = hpGostergeGuncelle();
@@ -297,33 +298,33 @@ gosterge.ekle({
   tema() { hpKatmani.guncelle(); },
   menu(kap) {
     const satirlar = HP_SATIRLAR.map((n) =>
-      `<input class="join-item btn btn-xs flex-1" type="radio" name="hp-satir" value="${n}" aria-label="${n}">`).join("");
-    kap.innerHTML = `<div class="flex items-center justify-between gap-2">
-        ${gosterge.anahtar(HP_KIMLIK, HP_RENK.poc, "Hacim Profili")}
-        <span class="yazi2 text-xs">görünen aralık</span>
+      `<input class="secenek" type="radio" name="hp-satir" value="${n}" aria-label="${n}">`).join("");
+    kap.innerHTML = `<div class="gosterge-bas">
+        ${gosterge.anahtar(HP_KIMLIK, "var(--m-uyari)", "Hacim profili")}
+        <span class="gosterge-not">görünen aralık</span>
       </div>
       <div class="hp-ayar">
         <span>Satır</span>
-        <div id="hp-satir" class="join flex" title="Fiyat aralığının bölündüğü satır sayısı">${satirlar}</div>
+        <div id="hp-satir" class="secenekler" title="Fiyat aralığının bölündüğü satır sayısı">${satirlar}</div>
         <label for="hp-deger" title="POC'un çevresinde toplam hacmin bu kadarını taşıyan alan">Değer alanı</label>
-        <span class="hp-yuzde"><input id="hp-deger" type="number" class="input input-xs" min="${HP_SINIR.degerAlani[0]}" max="${HP_SINIR.degerAlani[1]}" step="1" inputmode="numeric"> %</span>
+        <span class="hp-yuzde">% <input id="hp-deger" type="number" class="girdi kucuk" min="${HP_SINIR.degerAlani[0]}" max="${HP_SINIR.degerAlani[1]}" step="1" inputmode="numeric"></span>
         <label for="hp-genislik" title="En uzun çubuğun (POC) grafiğin genişliğine oranı">Genişlik</label>
-        <span class="hp-yuzde"><input id="hp-genislik" type="number" class="input input-xs" min="${HP_SINIR.genislik[0]}" max="${HP_SINIR.genislik[1]}" step="5" inputmode="numeric"> %</span>
+        <span class="hp-yuzde">% <input id="hp-genislik" type="number" class="girdi kucuk" min="${HP_SINIR.genislik[0]}" max="${HP_SINIR.genislik[1]}" step="5" inputmode="numeric"></span>
       </div>
-      <label class="mt-2 flex cursor-pointer items-center gap-2">
-        <input id="hp-ayrim" type="checkbox" class="checkbox checkbox-xs"> Alış / satış ayrımını göster
-        <span class="hp-ornek" style="background:${HP_RENK.alis.deger}"></span><span class="hp-ornek" style="background:${HP_RENK.satis.deger}"></span>
+      <label class="onay-kap">
+        <input id="hp-ayrim" type="checkbox" class="onay-kutu"> Alış / satış ayrımını göster
+        <span class="hp-ornek hp-alis"></span><span class="hp-ornek hp-satis"></span>
       </label>
-      <p id="hp-bilgi" class="yazi2 mt-1.5 text-xs"></p>
-      <p class="yazi2 mt-1 text-xs"><span class="hp-cizgi" style="border-color:${HP_RENK.poc}"></span>POC: hacmin en çok döndüğü fiyat ·
-        <span class="hp-cizgi hp-kesik" style="border-color:${HP_RENK.deger}"></span>VAH / VAL: değer alanının üst ve alt sınırı</p>`;
+      <p id="hp-bilgi" class="gosterge-not"></p>
+      <p class="gosterge-not"><span class="hp-cizgi" style="border-color:var(--m-uyari)"></span>POC: hacmin en çok döndüğü fiyat;
+        <span class="hp-cizgi hp-kesik" style="border-color:var(--m-gosterge-1)"></span>VAH / VAL: değer alanının üst ve alt sınırı</p>`;
     dinle(kap.querySelector("#hp-satir"), "change", (e) => hpAyarYaz({ satir: Number(e.target.value) }), HP_KIMLIK);
     // Sayı kutuları: yazarken geçerli her değer anında uygulanır; geçersiz değerde kenar kızarır, kutudan çıkınca ayardaki değere döner.
     for (const [secici, ad] of [["#hp-deger", "degerAlani"], ["#hp-genislik", "genislik"]]) {
       const el = kap.querySelector(secici);
       dinle(el, "input", () => {
         const v = Number(el.value), gecerli = el.value.trim() !== "" && Number.isFinite(v) && v >= HP_SINIR[ad][0] && v <= HP_SINIR[ad][1];
-        el.classList.toggle("input-error", !gecerli);
+        el.classList.toggle("hatali", !gecerli);
         if (gecerli) hpAyarYaz({ [ad]: v });
       }, HP_KIMLIK);
       dinle(el, "change", () => this.menuYaz(), HP_KIMLIK);
@@ -336,7 +337,7 @@ gosterge.ekle({
     for (const [secici, deger] of [["#hp-deger", a.degerAlani], ["#hp-genislik", a.genislik]]) {
       if (!el(secici)) continue;
       el(secici).value = deger;
-      el(secici).classList.remove("input-error");
+      el(secici).classList.remove("hatali");
     }
     if (el("#hp-ayrim")) el("#hp-ayrim").checked = a.ayrim;
     hpBilgiYaz();

@@ -9,7 +9,7 @@ cizim.turEkle("yatay", {
   tus: "Y",
   sira: 10,
   nokta: 1,
-  varsayilanStil: { renk: "#2962ff", kalinlik: 1, cizgi: "duz" },
+  varsayilanStil: { renk: "var(--m-uyari)", kalinlik: 1, cizgi: "duz" },   // Masa: temaya göre (js/grafik.js temaRengi)
   stilAlanlari: [
     { alan: "renk", tip: "renk", ad: "Çizgi" },
     { alan: "kalinlik", tip: "kalinlik" }, { alan: "cizgi", tip: "cizgi" },

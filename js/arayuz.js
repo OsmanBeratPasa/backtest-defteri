@@ -37,20 +37,22 @@ function ipucuGoster(hedef) {
   ipucu.hedef = hedef;
   const el = ipucu.el, d = hedef.dataset;
   // Adın sağında kısayol tuşu (data-tus), altında kısa açıklama (data-ek)
-  el.innerHTML = `<div class="flex items-center justify-between gap-3"><span>${kacis(d.ipucu)}</span>` +
+  el.innerHTML = `<div class="ipucu-bas"><span>${kacis(d.ipucu)}</span>` +
     (d.tus ? `<kbd>${kacis(d.tus)}</kbd>` : "") + `</div>` + (d.ek ? `<div class="ek">${kacis(d.ek)}</div>` : "");
-  el.classList.remove("hidden");
+  el.hidden = false;
   const r = hedef.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
   const yanda = !!hedef.closest("#araclar");
+  // Alt şeritteki düğmelerin ipucu üstünde açılır (altında ekran biter).
+  const ustte = !yanda && !!hedef.closest("#serit");
   const x = yanda ? r.right + 8 : r.left + r.width / 2 - w / 2;
-  const y = yanda ? r.top + r.height / 2 - h / 2 : r.bottom + 6;
+  const y = yanda ? r.top + r.height / 2 - h / 2 : ustte ? r.top - h - 6 : r.bottom + 6;
   el.style.left = Math.max(4, Math.min(innerWidth - w - 4, x)) + "px";
   el.style.top = Math.max(4, Math.min(innerHeight - h - 4, y)) + "px";
 }
 function ipucuGizle() {
   if (!ipucu.hedef) return;
   ipucu.hedef = null;
-  ipucu.el.classList.add("hidden");
+  ipucu.el.hidden = true;
 }
 dinle(document, "pointerover", (e) => {
   const h = e.target.closest?.("[data-ipucu]");

@@ -228,7 +228,7 @@
 /* ─── Şablon menüsü ─────────────────────────────────────────────────────── */
 .bl-menu { width: 256px; max-width: 100%; padding: 4px; }
 .bl-menu > .bl-ayrac { margin: 4px -4px; }
-.bl-menu-baslik { padding: 6px 8px 4px; color: var(--yazi2); font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
+.bl-menu-baslik { padding: 6px 8px 4px; color: var(--yazi2); font-size: 12px; font-weight: 600; }
 .bl-menu-liste { max-height: 222px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--bl-kenar) transparent; }
 .bl-menu-bos { padding: 6px 8px 8px; color: var(--yazi2); }
 .bl-menu-sablon { display: flex; align-items: center; border-radius: 4px; }
@@ -280,6 +280,21 @@
 .bl-pencere-alt { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: none; padding: 10px 16px; border-top: 1px solid var(--cizgi); }
 .bl-pencere-alt-sol, .bl-pencere-alt-sag { display: flex; align-items: center; gap: 8px; }
 
+/* Yuvalı pencere (js/bilesen/pencere.js pencereYuvada): sayfanın yuvasında panel; yüzmez, gölgesiz, tam yükseklik */
+.bl-pencere.bl-yuvada {
+  position: static; flex: 1 1 auto; width: auto; max-height: none; min-height: 0; border: 0; border-radius: 0;
+  box-shadow: none; background: var(--panel);
+}
+.bl-yuvada > .bl-pencere-baslik { cursor: default; padding-top: 8px; padding-bottom: 6px; }
+.bl-yuvada .bl-pencere-ad { font-size: 14px; }
+/* Yuva dar (replay: 280 px sağ sütun): boşluklar sıkılaşır */
+.bl-yuvada > .bl-pencere-baslik { padding-left: 12px; }
+.bl-yuvada > .bl-sekmeler { gap: 14px; padding: 0 12px; }
+.bl-yuvada > .bl-pencere-govde { padding: 10px 12px; }
+.bl-yuvada > .bl-pencere-alt { padding: 10px 12px; }
+.bl-yuvada .bl-satir { gap: 6px; }
+.bl-yuvada .bl-kaydirici { width: 100px; }
+
 @media (max-width: 480px) {
   .bl-pencere { width: calc(100vw - 16px); max-height: calc(100vh - 16px); }
   .bl-pencere-govde { padding: 12px; }
@@ -291,7 +306,7 @@
 .bl-satir { display: flex; align-items: center; gap: 8px; min-height: 34px; }
 .bl-etiket { flex: 1; min-width: 0; color: var(--yazi); }
 .bl-esnek { flex: 1; min-width: 0; }
-.bl-bolum { margin: 10px 0 2px; color: var(--yazi2); font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
+.bl-bolum { margin: 10px 0 2px; color: var(--yazi2); font-size: 12px; font-weight: 600; }
 .bl-bolum:first-child { margin-top: 0; }
 .bl-not { color: var(--yazi2); font-size: 12px; line-height: 1.45; }
 

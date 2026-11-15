@@ -6,7 +6,7 @@
 // (sağ kenar grafiğin sonuna kadar gider: destek/direnç bölgesi). Metin ve uzatma c.stil'de durur
 // (stil.metin, stil.uzat); varsayılanda ikisi de yoktur.
 
-const KUTU_YAZI = '12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, sans-serif';
+const KUTU_YAZI = `12px ${YAZI_TIPI}`;
 // Hazır renkler (TradingView paletinden): kenar + aynı rengin soluk dolgusu. Opaklık kutunun kendi ayarında kalır.
 const KUTU_RENKLERI = [
   ["Mavi", "#2962ff"], ["Mor", "#9c27b0"], ["Yeşil", "#089981"], ["Kırmızı", "#f23645"],
@@ -27,7 +27,7 @@ cizim.turEkle("kutu", {
   tus: "K",
   sira: 30,
   nokta: 2,
-  varsayilanStil: { renk: "#9c27b0", kalinlik: 1, cizgi: "duz", dolgu: "#9c27b0", dolguSaydamlik: 0.12 },
+  varsayilanStil: { renk: "var(--m-cizim)", kalinlik: 1, cizgi: "duz", dolgu: "var(--m-cizim)", dolguSaydamlik: 0.1 },
   stilAlanlari: [
     { alan: "renk", tip: "renk", ad: "Kenar" },
     { alan: "dolgu", tip: "dolgu", ad: "Dolgu", saydamlik: "dolguSaydamlik" },
@@ -64,8 +64,12 @@ cizim.turEkle("kutu", {
     // Metin kutunun içinde, sol üstte; kutudan taşan kısmı kesilir.
     ctx.beginPath(); ctx.rect(sol, ust, Math.min(sag, boyut.width) - sol, alt - ust); ctx.clip();
     ctx.font = KUTU_YAZI; ctx.textBaseline = "top"; ctx.textAlign = "left";
+    // Arkasında grafiğin zemini (hafif saydam): mumların üstüne gelen etiket de okunur.
+    const mx = sol + 6 + kal / 2, my = ust + 5 + kal / 2;
+    ctx.fillStyle = cizimRgba(renkler().zemin, 0.88);
+    ctx.fillRect(mx - 4, my - 2, Math.ceil(ctx.measureText(metin).width) + 8, 16);
     ctx.fillStyle = stil.renk;
-    ctx.fillText(metin, sol + 6 + kal / 2, ust + 5 + kal / 2);
+    ctx.fillText(metin, mx, my);
   },
   // Kenarın herhangi bir yerinden tutmak o kenarı taşır; içi bütün kutuyu taşır. Uzatılmış kutuda sağdaki
   // uzantı da gövdedir ve sağ kenar çizilmediği için oradan tutulmaz (sağdaki noktanın zamanı tutamağından taşınır).

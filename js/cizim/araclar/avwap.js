@@ -35,7 +35,7 @@ cizim.turEkle("avwap", {
   sira: 50,
   ipucuEk: "Başlangıç mumuna tıkla",
   nokta: 1,
-  varsayilanStil: { renk: "#ff9800", kalinlik: 2, cizgi: "duz" },
+  varsayilanStil: { renk: "var(--m-gosterge-3)", kalinlik: 2, cizgi: "duz" },
   stilAlanlari: [
     { alan: "renk", tip: "renk", ad: "Çizgi" },
     { alan: "kalinlik", tip: "kalinlik" }, { alan: "cizgi", tip: "cizgi" },

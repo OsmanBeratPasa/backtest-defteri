@@ -12,12 +12,17 @@ module.exports = async (t) => {
   await s.tema(false);
   const g = await s.kutu("#grafik");
   const oynuyor = () => s.calistir(() => document.querySelector("#oynat").dataset.oynuyor);
-  const hiz = () => s.calistir(() => document.querySelector("#hiz").value);
+  // Hız: alt şeritteki kaydırıcının kademesi (0–4) → kat ("0.5", "1", … "8").
+  const hiz = () => s.calistir(() => String(HIZ_KADEMELERI[Number(document.querySelector("#hiz").value)]));
+  const hizKoy = (kat) => s.calistir((k) => { const h = document.querySelector("#hiz"); h.value = String(HIZ_KADEMELERI.indexOf(Number(k))); h.dispatchEvent(new Event("input", { bubbles: true })); }, kat);
   const durdur = async () => { if ((await oynuyor()) === "1") await s.tus(" "); };
 
-  // ─── Hız seçici ve + / − ───────────────────────────────────────────────────
-  t.esit(await s.calistir(() => [...document.querySelectorAll("#hiz option")].map((o) => [o.value, o.textContent])),
-    [["0.5", "0,5×"], ["1", "1×"], ["2", "2×"], ["4", "4×"], ["8", "8×"]], "hız seçenekleri 0,5× 1× 2× 4× 8×");
+  // ─── Hız kaydırıcısı ve + / − ──────────────────────────────────────────────
+  const yazilari = [];
+  for (const k of ["0.5", "1", "2", "4", "8"]) { await hizKoy(k); yazilari.push([await hiz(), await s.calistir(() => document.querySelector("#hiz-yazi").textContent)]); }
+  t.esit([await s.calistir(() => [document.querySelector("#hiz").min, document.querySelector("#hiz").max]), yazilari],
+    [["0", "4"], [["0.5", "0,5×"], ["1", "1×"], ["2", "2×"], ["4", "4×"], ["8", "8×"]]], "hız kademeleri 0,5× 1× 2× 4× 8× (kaydırıcı ve yazısı)");
+  await hizKoy("1");
   t.esit(await hiz(), "1", "varsayılan 1×");
   t.esit(await s.calistir(() => hizAraligi()), 400, "1× = 400 ms/mum");
   await s.tus("+");
@@ -44,7 +49,8 @@ module.exports = async (t) => {
     requestAnimationFrame(d);
   });
   const olc = async (deger, ms) => {
-    await s.calistir((d) => { const h = document.querySelector("#hiz"); h.value = d; h.dispatchEvent(new Event("change", { bubbles: true })); window.__oy.mum = []; window.__oy.kare = []; }, deger);
+    await hizKoy(deger);
+    await s.calistir(() => { window.__oy.mum = []; window.__oy.kare = []; });
     if ((await oynuyor()) !== "1") await s.tus(" ");
     await s.bekle(ms);
     await durdur();
@@ -66,7 +72,7 @@ module.exports = async (t) => {
   await s.bekle(300);
   t.esit(await s.calistir(() => durum.i), durunca, "durdurulunca mum açılmıyor");
   // Oynarken hız değişince yeni hızla sürer.
-  await s.calistir(() => { const h = document.querySelector("#hiz"); h.value = "0.5"; h.dispatchEvent(new Event("change", { bubbles: true })); });
+  await hizKoy("0.5");
   await s.tus(" ");
   await s.bekle(500);
   const yavas = await s.calistir(() => durum.i);
@@ -77,7 +83,7 @@ module.exports = async (t) => {
   t.dogru(hizli - yavas >= 8, `oynarken + ile hızlanır (0,7 sn'de ${hizli - yavas} mum)`);
 
   // ─── Sekme arkadayken ──────────────────────────────────────────────────────
-  await s.calistir(() => { const h = document.querySelector("#hiz"); h.value = "1"; h.dispatchEvent(new Event("change", { bubbles: true })); });
+  await hizKoy("1");
   await s.tus(" ");
   await s.bekle(500);
   const once = await s.calistir(() => durum.i);
@@ -125,7 +131,7 @@ module.exports = async (t) => {
   t.dogru(r1.seriler.every((d, k) => d === r0.seriler[k]), "üç ileri üç geri: bütün serilerin verisi (göstergeler dahil) aynı");
   t.esit((await depoOku(s, DEPO.konum)).saat, await s.calistir(() => replaySaati()), "konum kaydı geri alınan saate göre");
   t.esit(await depoOku(s, DEPO.oturum), OTURUM, "oturum özeti deposuna dokunulmadı");
-  t.esit(await metin(s, '[data-oturum="sayi"]'), "1 işlem", "oturum özeti aynı");
+  t.esit(await metin(s, '[data-oturum="sayi"]'), "1", "oturum özeti aynı");
   // Oynarken ← oynatmayı durdurur.
   await s.tus(" ");
   await s.bekle(500);
@@ -151,7 +157,7 @@ module.exports = async (t) => {
   // Açık işlem ve bekleyen emir varken geri alınmaz.
   const geriEngelli = async (ad) => {
     const i = await s.calistir(() => durum.i);
-    await s.calistir(() => document.querySelectorAll("#toast > *").forEach((e) => e.remove()));
+    await s.calistir(() => { olaylar.liste.length = 0; olayListesiYaz(); seritMesajiKaldir(); });
     await s.tus("ArrowLeft");
     t.esit(await s.calistir(() => durum.i), i, `${ad}: ← mum geri almaz`);
     t.dogru((await bildirimler(s)).some((b) => /geri alınamaz/.test(b)), `${ad}: bildirim söyler`);
@@ -168,8 +174,10 @@ module.exports = async (t) => {
   t.dogru(await s.calistir(() => cizimler().find((x) => x.tur === "long" && x.durum === "acik")?.bekliyor === true), "emir bekliyor");
   await geriEngelli("bekleyen emir");
   await s.calistir(() => { const c = cizimler().find((x) => x.tur === "long" && x.durum === "acik"); cizimSil(c); });
+  await s.kare(2);
   await s.tus("l");
   await s.tikla(g.x + g.w * 0.55, g.y + g.h * 0.62);
+  await s.bekleKosul(() => cizimler().some((c) => c.tur === "long" && c.durum === "acik"), { ad: "Long kondu" });
   await s.fare("mouseMoved", 5, 5);
   await s.tus("ArrowRight");
   t.dogru(await s.calistir(() => cizimler().some((c) => c.tur === "long" && c.durum === "acik" && c.kilit)), "işlem açıldı");
@@ -184,7 +192,7 @@ module.exports = async (t) => {
   // En az geçmiş sınırı.
   await s.calistir(() => replayBaslat(0));
   t.esit(await s.calistir(() => durum.i), 20, "en erken başlangıç: 20. mum");
-  await s.calistir(() => document.querySelectorAll("#toast > *").forEach((e) => e.remove()));
+  await s.calistir(() => { olaylar.liste.length = 0; olayListesiYaz(); seritMesajiKaldir(); });
   await s.tus("ArrowLeft");
   t.esit(await s.calistir(() => durum.i), 20, "20 mumluk geçmişin altına inilmez");
   t.dogru((await bildirimler(s)).some((b) => /Daha geriye gidilemez/.test(b)), "sınırda bildirim");

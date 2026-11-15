@@ -30,10 +30,11 @@ module.exports = async (t) => {
   const g = await s.kutu("#grafik");
   t.esit(await s.calistir(() => eksikModuller()), [], "eksik modül yok");
   const scriptler = await s.calistir(() => [...document.querySelectorAll("script[src]")].map((e) => [e.getAttribute("src"), e.dataset.modul ?? null, "cekirdek" in e.dataset]));
-  t.esit(scriptler.filter(([src, modul]) => src.startsWith("js/") && !modul), [], "js/ altındaki her dosyanın data-modul'u var");
+  // js/defter/veri.js defterle ortak depo okuyucusu (ortak.js gibi çekirdekten önce yüklenir, adıyla denetlenir).
+  t.esit(scriptler.filter(([src, modul]) => src.startsWith("js/") && src !== "js/defter/veri.js" && !modul), [], "js/ altındaki her dosyanın data-modul'u var (defterle ortak veri.js hariç)");
   t.esit(scriptler.filter((x) => x[2]).map((x) => x[1]), ["cekirdek", "grafik", "replay", "arayuz"], "çekirdek modüller");
   const dosyaModulu = (src) => /modulHazir\("([^"]+)"\);\s*$/.exec(fs.readFileSync(path.join(t.kok, src), "utf8"))?.[1] ?? null;
-  t.esit(scriptler.filter(([src]) => src.startsWith("js/")).filter(([src, modul]) => dosyaModulu(src) !== modul).map((x) => x[0]), [],
+  t.esit(scriptler.filter(([src]) => src.startsWith("js/") && src !== "js/defter/veri.js").filter(([src, modul]) => dosyaModulu(src) !== modul).map((x) => x[0]), [],
     "her dosyanın son satırındaki modulHazir adı data-modul ile aynı");
   t.esit(await s.calistir(() => [typeof pencere.ac, typeof acilirKutu.ac, typeof renkSecici.ac, typeof sablonMenusu.ac, typeof hacimProfili]),
     ["function", "function", "function", "function", "function"], "bileşenler ve hacim hesabı sayfada");
@@ -212,7 +213,7 @@ module.exports = async (t) => {
   await depoYaz(s, { [DEPO.ayar]: { gosterge: "x", stil: 5, sablon: [1], fib: "y", capa: 3, rvwapPencere: {} } });
   await yenile(s);
   await ciz(s, 2);
-  t.esit(await s.calistir(() => [durum.mumlar.length > 1000, gosterge.acik("vwap"), sablonlar("kutu"), cizimStili({ tur: "kutu" }).renk, fibSeviyeleri().length]), [true, true, [], "#9c27b0", 7],
+  t.esit(await s.calistir(() => [durum.mumlar.length > 1000, gosterge.acik("vwap"), sablonlar("kutu"), cizimStili({ tur: "kutu" }).renk === masaRengi("cizim"), fibSeviyeleri().length]), [true, true, [], true, 7],
     "içi bozuk ayarla sayfa açılır, varsayılanlar geçerli");
   t.esit(s.hatalar, [], "bozuk depolar sayfada hata üretmedi");
   await s.kapat();
@@ -255,7 +256,7 @@ module.exports = async (t) => {
   // Dosyası bulunamayan araç (script etiketi var, dosya yok): eksik sayılır, tek bildirim, sayfa çalışır.
   s = await t.sayfa(kopya("replay-fib-yok.html", html.replace("js/cizim/araclar/fib.js", "js/cizim/araclar/boyle-dosya-yok.js")));
   await hazirBekle(s);
-  t.esit(await s.calistir(() => [eksikModuller().map((e) => [e.ad, e.cekirdek]), durum.mumlar.length > 1000, document.querySelector("#grafik-mesaj").classList.contains("hidden")]),
+  t.esit(await s.calistir(() => [eksikModuller().map((e) => [e.ad, e.cekirdek]), durum.mumlar.length > 1000, document.querySelector("#grafik-mesaj").hidden]),
     [[["fib", false]], true, true], "dosyası bulunamayan araç eksik modül sayılır; sayfa açılır");
   t.dogru((await bildirimler(s)).some((x) => x.includes("Yüklenemeyen parçalar: fib")), "eksik modül bir bildirimle söylenir");
   await s.kapat();
@@ -263,6 +264,6 @@ module.exports = async (t) => {
   // Çekirdek dosya yok: sayfa çalışamaz, grafiğin yerinde açık bir mesaj çıkar.
   s = await t.sayfa(kopya("replay-grafik-yok.html", html.replace("js/grafik.js", "js/boyle-dosya-yok.js")));
   await s.bekle(800);
-  const mesaj = await s.calistir(() => { const m = document.querySelector("#grafik-mesaj"); return [m.classList.contains("hidden"), m.textContent]; });
+  const mesaj = await s.calistir(() => { const m = document.querySelector("#grafik-mesaj"); return [m.hidden, m.textContent]; });
   t.dogru(mesaj[0] === false && mesaj[1].includes("js/boyle-dosya-yok.js") && mesaj[1].includes("Sayfa açılamadı"), `çekirdek dosya eksikse açık mesaj (${mesaj[1].slice(0, 80)}…)`);
 };

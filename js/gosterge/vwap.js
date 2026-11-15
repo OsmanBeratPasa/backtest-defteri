@@ -54,8 +54,9 @@ function donemBasi(mumlar, j, capa) {
   return lo;
 }
 
+// Renk Masa'dan (--m-gosterge-1); tema değişince yeniden verilir (tema()).
 const vwapSerisi = grafik.addSeries(LWC.LineSeries, {
-  color: "#2962ff", lineWidth: 2, priceLineVisible: false, lastValueVisible: true,
+  color: masaRengi("gosterge-1"), lineWidth: 2, priceLineVisible: false, lastValueVisible: true,
   crosshairMarkerVisible: false, title: "VWAP",
 });
 let vwapSon = null; // son açılmış mumdaki (durum.i) birikim, yeni mumda baştan hesaplamamak için
@@ -102,14 +103,15 @@ gosterge.ekle({
   kur: vwapKur,
   pencere: vwapDilimi,
   mum: vwapIlerle,
+  tema() { vwapSerisi.applyOptions({ color: masaRengi("gosterge-1") }); },
   // Menü bölümü: açma/kapama anahtarı ve dönem seçimi (Gün / Hafta / Ay).
   menu(kap) {
-    kap.innerHTML = `<div class="flex items-center justify-between gap-2">
-      ${gosterge.anahtar("vwap", "#2962ff", "VWAP")}
-      <div id="vwap-capa" class="join" title="VWAP'ın sıfırlandığı dönem (UTC)">
-        <input class="join-item btn btn-xs" type="radio" name="vwap-capa" value="gun" aria-label="Gün">
-        <input class="join-item btn btn-xs" type="radio" name="vwap-capa" value="hafta" aria-label="Hafta">
-        <input class="join-item btn btn-xs" type="radio" name="vwap-capa" value="ay" aria-label="Ay">
+    kap.innerHTML = `<div class="gosterge-bas">
+      ${gosterge.anahtar("vwap", "var(--m-gosterge-1)", "VWAP")}
+      <div id="vwap-capa" class="secenekler" title="VWAP'ın sıfırlandığı dönem (UTC)">
+        <input class="secenek" type="radio" name="vwap-capa" value="gun" aria-label="Gün">
+        <input class="secenek" type="radio" name="vwap-capa" value="hafta" aria-label="Hafta">
+        <input class="secenek" type="radio" name="vwap-capa" value="ay" aria-label="Ay">
       </div>
     </div>`;
     dinle(kap.querySelector("#vwap-capa"), "change", (e) => {

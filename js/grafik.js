@@ -28,41 +28,86 @@ const durum = {
   zamanlayici: null,
 };
 
-// ─── Grafik ──────────────────────────────────────────────────────────────────
-// Renkler TradingView'in varsayılanları (sayfanın CSS'indeki paletle aynı); grafik kütüphanesi CSS
-// değişkenlerini okuyamadığı için açık ve koyu tema ayrı ayrı yazılı. cizgi: ölçeklerin kenar çizgisi
-// (sayfadaki 1 px ayırıcılarla aynı renk); arti: fare artısı; etiket: artının eksendeki etiketi.
-const RENKLER = {
-  light: { zemin: "#ffffff", yazi: "#131722", izgara: "#f0f3fa", cizgi: "#e0e3eb", arti: "#9598a1", etiket: "#131722",
-           yukari: "#089981", asagi: "#f23645", hacimY: "rgba(8,153,129,.4)", hacimA: "rgba(242,54,69,.4)" },
-  dark:  { zemin: "#131722", yazi: "#b2b5be", izgara: "#1e222d", cizgi: "#2a2e39", arti: "#758696", etiket: "#363a45",
-           yukari: "#089981", asagi: "#f23645", hacimY: "rgba(8,153,129,.4)", hacimA: "rgba(242,54,69,.4)" },
-};
-// Sayfanın yazı tipi: TradingView gibi sistemin arayüz yazısı.
-const YAZI_TIPI = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, sans-serif';
-const renkler = () => RENKLER[document.documentElement.dataset.theme === "dark" ? "dark" : "light"];
+// ─── Renkler ─────────────────────────────────────────────────────────────────
+// Bütün renkler css/masa.css'teki --m-… değişkenlerinden okunur (Masa tasarımı); grafik kütüphanesi ve canvas CSS
+// değişkenini anlamadığı için değer tema başına bir kez okunup saklanır, tema değişince yeniden okunur.
+//   masaRengi("cizim") / masaRengi("var(--m-cizim)") → "#9fb3cc" (o anki temada)
+//   temaRengi(v)   v "var(--m-…)" ise o anki temadaki değeri, değilse v'nin kendisi (çizimlerin varsayılan stili
+//                  böyle yazılır: kullanıcının kaydettiği "#rrggbb" renkleri olduğu gibi kalır)
+const masaRenkBellek = { tema: null, d: new Map() };
+const etkinTema = () => (document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+function masaRengi(ad) {
+  const tema = etkinTema();
+  if (masaRenkBellek.tema !== tema) { masaRenkBellek.tema = tema; masaRenkBellek.d.clear(); }
+  const anahtar = String(ad).trim().replace(/^var\(\s*/, "").replace(/\s*\)$/, "").replace(/^--m-/, "");
+  let v = masaRenkBellek.d.get(anahtar);
+  if (v == null) {
+    v = getComputedStyle(document.documentElement).getPropertyValue("--m-" + anahtar).trim();
+    masaRenkBellek.d.set(anahtar, v);
+  }
+  return v;
+}
+const temaRengi = (v) => (typeof v === "string" && v.startsWith("var(--m-") ? masaRengi(v) : v);
+// "#rrggbb" + saydamlık → "rgba(…)"
+function masaRgba(hex, a) {
+  const h = /^#?([0-9a-f]{6})$/i.exec(String(hex).trim())?.[1];
+  if (!h) return hex;
+  const n = parseInt(h, 16);
+  return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
+}
+// Grafiğin renkleri (tema başına bir kez kurulur). zemin, yazi (eksen yazısı: ikincil yazı rengi), izgara, cizgi,
+// arti (fare artısı), etiket (artının eksendeki etiketi), yukari/asagi (mumlar), hacimY/hacimA (hacim çubukları:
+// mumun renginin soluğu; iki temada da okunur ama mumların önüne geçmez), vurgu, kazanc, zarar, uyari, panel.
+let renkBellek = null;
+function renkler() {
+  const tema = etkinTema();
+  if (renkBellek?.tema === tema) return renkBellek;
+  const m = masaRengi, koyu = tema === "dark";
+  renkBellek = {
+    tema, zemin: m("zemin"), panel: m("panel"), yazi: m("yazi2"), anaYazi: m("yazi"), izgara: m("izgara"), cizgi: m("cizgi"),
+    arti: masaRgba(m("yazi2"), 0.6), etiket: m("cizgi"), vurgu: m("vurgu"), kazanc: m("kazanc"), zarar: m("zarar"), uyari: m("uyari"),
+    yukari: m("mum-yukari"), asagi: m("mum-asagi"),
+    hacimY: masaRgba(m("mum-yukari"), koyu ? 0.16 : 0.14), hacimA: masaRgba(m("mum-asagi"), koyu ? 0.38 : 0.4),
+  };
+  return renkBellek;
+}
+// Renkli zeminin (eksen etiketi, hap) üstündeki yazı: açık zeminde Masa'nın koyu laciverti, koyu zeminde beyaz.
+function zemineYazi(zemin) {
+  const h = /^#?([0-9a-f]{6})$/i.exec(String(zemin).trim())?.[1];
+  if (!h) return "#ffffff";
+  const s = parseInt(h, 16), parlaklik = (0.299 * (s >> 16) + 0.587 * ((s >> 8) & 255) + 0.114 * (s & 255)) / 255;
+  return parlaklik > 0.6 ? "#0e1a2b" : "#ffffff";
+}
+const YAZI_TIPI = getComputedStyle(document.documentElement).getPropertyValue("--m-yazi-tipi").trim() ||
+  '"Segoe UI", system-ui, sans-serif';
+
+// Fiyatlar Türkçe biçimde, eksen dahil: 46.615,99. (Sayı girişi ortak.js sayiOku'dadır; o değişmez.)
+const FIYAT_BICIMI = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fiyatBicimle = (p) => FIYAT_BICIMI.format(p);
 
 const grafik = LWC.createChart($("#grafik"), {
   autoSize: true,
-  localization: { locale: "tr-TR", dateFormat: "dd.MM.yyyy" },
+  localization: { locale: "tr-TR", dateFormat: "dd.MM.yyyy", priceFormatter: fiyatBicimle },
   crosshair: { mode: LWC.CrosshairMode.Normal },
-  rightPriceScale: { borderVisible: true },
-  timeScale: { borderVisible: true, timeVisible: true, secondsVisible: false, rightOffset: 15 },
+  rightPriceScale: { borderVisible: false },
+  timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false, rightOffset: 15 },
 });
-const mumSerisi = grafik.addSeries(LWC.CandlestickSeries, { borderVisible: false });
-// Üst pay: grafiğin sol üstündeki bilgi satırı ve onun altındaki seçili çizim çubuğu mumların ve ölçeğe katılan
-// seviyelerin (açık işlemin hedefi) üstüne gelmesin.
-mumSerisi.priceScale().applyOptions({ scaleMargins: { top: 0.11, bottom: 0.22 } });
+const mumSerisi = grafik.addSeries(LWC.CandlestickSeries, {
+  borderVisible: false, priceFormat: { type: "custom", formatter: fiyatBicimle, minMove: 0.01 },
+});
+// Üst pay: ölçeğe katılan seviyeler (açık işlemin hedefi) ekranın kenarına yapışmasın. Bilgi satırı ve çizim
+// ayarları artık grafiğin dışında (ikinci satır), pay yalnızca hava için.
+mumSerisi.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: 0.2 } });
 const hacimSerisi = grafik.addSeries(LWC.HistogramSeries, {
   priceScaleId: "hacim", priceFormat: { type: "volume" }, lastValueVisible: false, priceLineVisible: false,
 });
-hacimSerisi.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
+hacimSerisi.priceScale().applyOptions({ scaleMargins: { top: 0.84, bottom: 0 } });
 
 // Tema değişince grafik yeniden boyanır ve "tema" olayı yayılır (grafik renklerini kullanan göstergeler için).
 function temaUygula() {
   const r = renkler();
   grafik.applyOptions({
-    layout: { background: { color: r.zemin }, textColor: r.yazi, fontSize: 12, fontFamily: YAZI_TIPI },
+    layout: { background: { color: r.zemin }, textColor: r.yazi, fontSize: 11, fontFamily: YAZI_TIPI, attributionLogo: false },
     grid: { vertLines: { color: r.izgara }, horzLines: { color: r.izgara } },
     rightPriceScale: { borderColor: r.cizgi },
     timeScale: { borderColor: r.cizgi },

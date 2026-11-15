@@ -3,7 +3,7 @@
 // Çizim araçları: her aracı fareyle oluşturma, seçme, tutamaktan ve gövdeden sürükleme, silme yolları,
 // kısayollar, araç çubuğu ve yardım listesi, kalıcılık, zaman dilimi değişince aynı yerde durma,
 // parite başına saklama, Fibonacci varsayılanı (ayar penceresi: fib.test.js).
-const { DEPO, replayKonumu, ac, yenile, veriBekle, yer, nokta, fiyat, zamanIndeksi, sec, gorunur, cizimListesi } = require("./_yardimci");
+const { DEPO, replayKonumu, ac, yenile, veriBekle, yer, nokta, fiyat, zamanIndeksi, sec, gorunur, cizimListesi , FIB_SEVIYELER } = require("./_yardimci");
 
 module.exports = async (t) => {
   const s = await ac(t, { [DEPO.konum]: replayKonumu() });
@@ -21,12 +21,13 @@ module.exports = async (t) => {
   const noktaEsit = (n, b) => !!n && n.t === b.t && yakin(n.p, b.p);
   const noktalarEsit = (n, b) => n.length === b.length && n.every((x, k) => noktaEsit(x, b[k]));
   const yaz = (n) => JSON.stringify(n);
-  // Seçili çizim çubuğu: [ad, çubuğun kendi düğmeleri (ayar, sil)]. Düğmeler ikonludur: adları aria-label'da.
+  // Seçili çizimin ayarları (ikinci satır): [ad, kendi düğmeleri (ayar, sil)]. Düğmeler ikonludur: adları aria-label'da.
+  // "Seçimi bırak" her çizimde var; masa takımında sınanır.
   // Stil kontrolleri (renk, kalınlık, şablon) ozellestirme takımında sınanır.
   const cubuk = () => s.calistir(() => {
-    const el = document.querySelector("#cizim-cubugu");
-    if (el.classList.contains("hidden")) return null;
-    return [el.querySelector("span").textContent.trim(), [...el.querySelectorAll("button[data-cubuk]")].map((b) => b.getAttribute("aria-label") || b.textContent.trim())];
+    const el = document.querySelector("#cizim-ayar");
+    if (!document.querySelector("#satir").classList.contains("secili")) return null;
+    return [el.querySelector("span").textContent.trim(), [...el.querySelectorAll('button[data-cubuk]:not([data-cubuk="birak"])')].map((b) => b.getAttribute("aria-label") || b.textContent.trim())];
   });
   // Çizimin c.n[k] noktasının sayfadaki yeri.
   const noktaYeri = async (n) => nokta(s, await zamanIndeksi(s, n.t), n.p);
@@ -44,13 +45,14 @@ module.exports = async (t) => {
     ["long", "Long pozisyon", "L", null, false],
     ["short", "Short pozisyon", "S", null, false],
   ], "araç çubuğu: araçlar, ipuçları, tuşlar");
-  t.esit(await s.calistir(() => [...document.querySelector("#araclar").children].map((e) => e.dataset.arac || e.id || (e.classList.contains("h-px") ? "ayrac" : e.classList.contains("mt-auto") ? "bosluk" : "?"))),
-    ["imlec", "yatay", "polyline", "kutu", "fib", "avwap", "hacim-araligi", "ayrac", "long", "short", "bosluk", "hepsini-sil"], "araç çubuğunun sırası: çizimler, ayraç, Long/Short, altta çöp");
+  t.esit(await s.calistir(() => [...document.querySelector("#araclar").children].map((e) => e.dataset.arac || e.id || (e.classList.contains("arac-ayrac") ? "ayrac" : "?"))),
+    ["imlec", "ayrac", "yatay", "polyline", "kutu", "fib", "avwap", "hacim-araligi", "ayrac", "long", "short", "hepsini-sil"], "araç sütununun sırası: imleç, ayraç, çizimler, ayraç, Long/Short, çöp");
+  t.esit(await s.calistir(() => { const a = document.querySelector("#araclar"), c = document.querySelector("#hepsini-sil"); return Math.round(a.getBoundingClientRect().bottom - c.getBoundingClientRect().bottom) <= 8; }), true, "çöp sütunun en altında");
   t.esit(await s.calistir(() => [...document.querySelectorAll("#araclar [data-arac]")].map((b) => !!b.querySelector("svg") && b.getAttribute("aria-label") === b.dataset.ipucu).every(Boolean)), true, "her araç düğmesinde simge ve erişilebilir ad");
   t.esit(await s.calistir(() => [...document.querySelectorAll("#kisayollar > div")].map((d) => [d.querySelector("kbd").textContent, d.querySelector("span").textContent])), [
     ["Y", "Yatay çizgi"], ["P", "Polyline"], ["K", "Dikdörtgen"], ["F", "Fibonacci düzeltme"], ["A", "Çapalı VWAP"], ["H", "Hacim profili (sabit aralık)"],
     ["L", "Long pozisyon"], ["S", "Short pozisyon"], ["Esc", "İmleç / vazgeç"], ["R", "Replay: başlangıç seç"],
-    ["→", "Sonraki mum"], ["Boşluk", "Oynat / durdur"], ["Enter", "Polyline'ı bitir"], ["Delete", "Seçili çizimi sil"],
+    ["→", "Sonraki mum"], ["←", "Bir mum geri"], ["Boşluk", "Oynat / durdur"], ["+ / −", "Oynatma hızı"], ["Enter", "Polyline'ı bitir"], ["Delete", "Seçili çizimi sil"],
   ], "yardımdaki kısayol listesi");
   let h = await hal();
   t.esit([h.arac, h.kaydirma, await aracDugmesi("imlec")], ["imlec", true, true], "açılışta imleç seçili, grafik kaydırılabilir");
@@ -58,7 +60,7 @@ module.exports = async (t) => {
   let k = await s.kutu('#araclar [data-arac="kutu"]');
   await s.fare("mouseMoved", k.ox, k.oy);
   await s.kare();
-  t.esit(await s.calistir(() => { const el = document.querySelector("#ipucu"); return [el.classList.contains("hidden"), el.textContent, el.getBoundingClientRect().left > document.querySelector('#araclar [data-arac="kutu"]').getBoundingClientRect().right]; }),
+  t.esit(await s.calistir(() => { const el = document.querySelector("#ipucu"); return [el.hidden, el.textContent, el.getBoundingClientRect().left > document.querySelector('#araclar [data-arac="kutu"]').getBoundingClientRect().right]; }),
     [false, "DikdörtgenK", true], "araç ipucu: ad ve tuş, düğmenin sağında");
   await s.fare("mouseMoved", g.x + 400, g.y + 700);
 
@@ -339,7 +341,7 @@ module.exports = async (t) => {
   o = await ortasi(F2);
   await s.tikla(o.x, o.y);
   t.esit((await hal()).secili, F2.id, "Fibonacci'nin alanına tıklanınca seçilir");
-  await s.ogeyeTikla('#cizim-cubugu [data-cubuk="sil"]');
+  await s.ogeyeTikla('#cizim-ayar [data-cubuk="sil"]');
   l = await liste();
   t.esit([l.length, l.some((x) => x.id === F2.id), await cubuk()], [6, false, null], "çubuktaki Sil seçili çizimi siler");
   t.esit(s.diyaloglar, [], "tek çizim silerken onay sorulmaz");
@@ -417,19 +419,12 @@ module.exports = async (t) => {
   // önceki sürümden gelen alanlar: varsayılan seviyeler, renkler ve dört seçenek aynı kalmalı (stil yeni alanlarla
   // genişledi; onlar fib takımında).
   const VARSAYILAN = {
-    seviyeler: [
-      { d: -0.618, renk: "#9c27b0", acik: false }, { d: -0.272, renk: "#e91e63", acik: false },
-      { d: 0, renk: "#787b86", acik: true }, { d: 0.236, renk: "#f23645", acik: true },
-      { d: 0.382, renk: "#ff9800", acik: true }, { d: 0.5, renk: "#4caf50", acik: true },
-      { d: 0.618, renk: "#089981", acik: true }, { d: 0.786, renk: "#2962ff", acik: true },
-      { d: 1, renk: "#787b86", acik: true },
-      { d: 1.272, renk: "#e91e63", acik: false }, { d: 1.618, renk: "#9c27b0", acik: false },
-    ],
+    seviyeler: FIB_SEVIYELER,
     fiyat: true, dolgu: true, uzat: false, ters: false,
   };
   t.esit(await s.calistir(() => { const a = fibAyar(); return JSON.parse(JSON.stringify({ seviyeler: a.seviyeler, fiyat: a.fiyat, dolgu: a.dolgu, uzat: a.uzat, ters: a.ters })); }), VARSAYILAN,
-    "Fibonacci varsayılanı: TradingView düzeltme seviyeleri açık, uzatmalar kapalı");
-  t.esit(await s.calistir(() => fibSeviyeleri()), [[0, "#787b86"], [0.236, "#f23645"], [0.382, "#ff9800"], [0.5, "#4caf50"], [0.618, "#089981"], [0.786, "#2962ff"], [1, "#787b86"]], "açık seviyeler küçükten büyüğe");
+    "Fibonacci varsayılanı: düzeltme seviyeleri açık, uzatmalar kapalı (renkler Masa paletinde)");
+  t.esit(await s.calistir(() => fibSeviyeleri()), FIB_SEVIYELER.filter((x) => x.acik).map((x) => [x.d, x.renk]), "açık seviyeler küçükten büyüğe");
   t.esit(await s.calistir((id) => { const c = cizim.depo[durum.parite].find((x) => x.id === id); return [fibFiyati(c, 0) === c.n[1].p, fibFiyati(c, 1) === c.n[0].p]; }, F1.id), [true, true], "1 ilk noktada, 0 ikinci noktada");
 
   // ─── Parite başına ─────────────────────────────────────────────────────────
@@ -456,7 +451,7 @@ module.exports = async (t) => {
   t.esit(s.diyaloglar.length, n, "silinecek çizim yokken sorulmaz");
   await s.fare("mouseMoved", g.x + 300, g.y + 300);
   await s.kare(2);
-  t.esit(await gorunur(s, "#cizim-cubugu"), false, "çizim kalmayınca çubuk gizli");
+  t.esit(await gorunur(s, "#cizim-ayar"), false, "çizim kalmayınca ayarlar gizli (ikinci satırda bilgi satırı)");
 
   t.esit(s.hatalar, [], "sayfada hata yok");
 };

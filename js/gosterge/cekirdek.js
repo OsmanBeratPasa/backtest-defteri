@@ -67,9 +67,10 @@ const gosterge = {
 
   // Menü bölümünün başındaki açma/kapama anahtarı: anahtar, çizgi renginde küçük bir örnek, ad. Değişimi
   // buradaki ortak dinleyici işler (aşağıda); gösterge yalnızca HTML'i kendi bölümüne koyar.
-  anahtar: (kimlik, renk, ad) => `<label class="flex cursor-pointer items-center gap-2">
-      <input id="${kimlik}-ac" type="checkbox" class="toggle toggle-sm toggle-primary" data-gosterge-ac="${kimlik}">
-      <span class="inline-block h-0.5 w-3" style="background:${renk}"></span><span class="font-medium">${kacis(ad)}</span>
+  // renk: çizgi örneğinin rengi; Masa değişkeni ("var(--m-gosterge-1)") verilir ki tema değişince örnek de değişsin.
+  anahtar: (kimlik, renk, ad) => `<label class="anahtar-kap">
+      <input id="${kimlik}-ac" type="checkbox" role="switch" class="anahtar" data-gosterge-ac="${kimlik}">
+      <span class="cizgi-ornek" style="background:${renk}"></span><span class="anahtar-ad">${kacis(ad)}</span>
     </label>`,
 };
 
@@ -84,7 +85,7 @@ function gostergeMenusuKur() {
     if (typeof g.menu !== "function") continue;
     if (menu.children.length) {
       const ayirici = document.createElement("div");
-      ayirici.className = "my-3 h-px bg-[var(--cizgi)]";
+      ayirici.className = "gosterge-ayrac";
       menu.appendChild(ayirici);
     }
     const kap = document.createElement("div");

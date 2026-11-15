@@ -85,8 +85,12 @@ function sayiOku(s) {
 const guvenliLink = (u) => typeof u === "string" && /^https?:\/\//i.test(u);
 
 // ─── Bildirim ────────────────────────────────────────────────────────────────
-// Sayfada id="toast" olan bir kutu olmalı.
+// Defter ve Günlük: mesaj id="toast" olan kutuya (üst çubuktaki durum satırı) yazılır.
+// Replay kendi hedefini tanımlar (js/olaylar.js bildirimHedefi): orada bildirim grafiğin üstünde çıkmaz; olaylar
+// sağ sütundaki listeye, kısa mesajlar alt şeride gider. Hedef yoksa ve sayfada #toast da yoksa konsola yazılır.
 function bildir(mesaj, tur = "success") {
+  if (typeof window.bildirimHedefi === "function") return window.bildirimHedefi(mesaj, tur);
+  if (!$("#toast")) { console.warn(`[bildirim] ${mesaj}`); return; }
   const el = document.createElement("div");
   el.className = `alert alert-${tur} alert-soft text-sm shadow-sm`;
   el.textContent = mesaj;

@@ -128,7 +128,7 @@ module.exports = async (t) => {
   d = await ayni("değer alanı %40", { satir: 96, degerAlani: 0.4 });
   const dar = d.profil.vah - d.profil.val;
   await yaz("#hp-deger", "5");
-  t.esit(await s.calistir(() => [document.querySelector("#hp-deger").classList.contains("input-error"), ayar.hacimProfili.degerAlani]), [true, 40], "geçersiz değer (5) uygulanmaz, kutu kızarır");
+  t.esit(await s.calistir(() => [document.querySelector("#hp-deger").classList.contains("hatali"), ayar.hacimProfili.degerAlani]), [true, 40], "geçersiz değer (5) uygulanmaz, kutu kızarır");
   await yaz("#hp-deger", "90");
   d = await ayni("değer alanı %90", { satir: 96, degerAlani: 0.9 });
   t.dogru(d.profil.vah - d.profil.val > dar, "değer alanı büyüyünce VAH–VAL aralığı genişler");

@@ -1,17 +1,18 @@
 "use strict";
 
-// Sol araç çubuğu, araç kısayolları, yardımdaki kısayol listesi ve seçili çizimin çubuğu.
+// Sol araç sütunu, araç kısayolları, yardımdaki kısayol listesi ve seçili çizimin ayarları (ikinci satır).
 // Hepsi tür kaydından (cizim.turler) üretilir: yeni bir araç dosyası cizim.turEkle ile kaydolunca
 // düğmesi, kısayolu ve yardım satırı kendiliğinden gelir. js/cizim/fare.js'ten sonra yüklenir.
 
 // ─── Araç çubuğu ─────────────────────────────────────────────────────────────
 // Araçların simgesi kendi tanımında (ikon); buradakiler çubuğun kendi düğmeleri.
 const CUBUK_IKON = {
-  imlec: '<path d="M5 3l12 6.5-5.2 1.3L9.5 16z" fill="currentColor"/>',
+  imlec: '<path d="M5.5 3.5l9.5 6.3-4.2.9 2.5 4.8-1.8.9-2.5-4.8-3.5 2.6z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>',
+  birak: '<path d="M5.5 5.5l9 9M14.5 5.5l-9 9" stroke="currentColor" stroke-width="1.5"/>',
   sil: '<path d="M5 6h10M8 6V4.5h4V6M6.5 6l.7 10h5.6l.7-10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>',
   ayar: '<path d="M8.9 4.5L9.2 2.7L10.8 2.7L11.1 4.5L13.1 5.3L14.6 4.3L15.7 5.4L14.7 6.9L15.5 8.9L17.3 9.2L17.3 10.8L15.5 11.1L14.7 13.1L15.7 14.6L14.6 15.7L13.1 14.7L11.1 15.5L10.8 17.3L9.2 17.3L8.9 15.5L6.9 14.7L5.4 15.7L4.3 14.6L5.3 13.1L4.5 11.1L2.7 10.8L2.7 9.2L4.5 8.9L5.3 6.9L4.3 5.4L5.4 4.3L6.9 5.3z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><circle cx="10" cy="10" r="2.2" fill="none" stroke="currentColor" stroke-width="1.3"/>',
 };
-const ikonSvg = (icerik) => `<svg viewBox="0 0 20 20" class="size-5">${icerik}</svg>`;
+const ikonSvg = (icerik) => `<svg viewBox="0 0 20 20" aria-hidden="true">${icerik}</svg>`;
 
 // Kayıtlı türler araç çubuğundaki sırayla: önce "cizim" grubu, sonra "islem" grubu; grup içinde sira'ya göre.
 function aracSirasi(grup) {
@@ -32,13 +33,14 @@ function aracCubugu() {
   const dugme = (t) => aracDugmesi(t.kimlik, t.aracAdi || t.ad || t.kimlik, t.tus, t.ipucuEk, t.ikon || "");
   const cizimAraclari = aracSirasi("cizim"), islemAraclari = aracSirasi("islem");
   $("#araclar").innerHTML =
-    aracDugmesi("imlec", "İmleç", "Esc", "", CUBUK_IKON.imlec) +
+    aracDugmesi("imlec", "İmleç", "Esc", "", CUBUK_IKON.imlec) + `<div class="arac-ayrac"></div>` +
     cizimAraclari.map(dugme).join("") +
-    (islemAraclari.length ? `<div class="my-1 h-px w-6" style="background:var(--cizgi)"></div>` + islemAraclari.map(dugme).join("") : "") +
-    `<div class="mt-auto"></div><button type="button" class="arac" id="hepsini-sil" data-ipucu="Bu paritedeki çizimleri sil"
+    (islemAraclari.length ? `<div class="arac-ayrac"></div>` + islemAraclari.map(dugme).join("") : "") +
+    `<button type="button" class="arac arac-alt" id="hepsini-sil" data-ipucu="Bu paritedeki çizimleri sil"
        data-ek="Açık işlem silinmez" aria-label="Bu paritedeki çizimleri sil">${ikonSvg(CUBUK_IKON.sil)}</button>`;
   // Seçili aracın düğmesi işaretlenir (araç değişmez).
   document.querySelectorAll("#araclar [data-arac]").forEach((b) => b.classList.toggle("aktif", b.dataset.arac === cizim.arac));
+  // Long/Short'un soluk hâli (replay kapalı ya da işlem var) pozisyon aracından gelir ("turler" olayında yeniden yazar).
 }
 
 // Araç düğmesine çift tık: aracın ayar penceresi varsa açılır (Fibonacci).
@@ -90,19 +92,21 @@ function kisayolListesi() {
   const araclar = aracSirasi();
   el.innerHTML = [
     ...araclar.filter((t) => t.tus?.length === 1).map((t) => [t.tus, t.aracAdi || t.ad || t.kimlik]),
-    ["Esc", "İmleç / vazgeç"], ["R", "Replay: başlangıç seç"], ["→", "Sonraki mum"], ["Boşluk", "Oynat / durdur"],
+    ["Esc", "İmleç / vazgeç"], ["R", "Replay: başlangıç seç"], ["→", "Sonraki mum"], ["←", "Bir mum geri"],
+    ["Boşluk", "Oynat / durdur"], ["+ / −", "Oynatma hızı"],
     ...araclar.filter((t) => t.nokta === "cok").slice(0, 1).map((t) => ["Enter", `${t.ad}'ı bitir`]),
     ["Delete", "Seçili çizimi sil"],
-  ].map(([tus, ad]) => `<div class="flex items-center gap-2"><kbd class="kbd kbd-xs min-w-7">${kacis(tus)}</kbd><span>${kacis(ad)}</span></div>`).join("");
+  ].map(([tus, ad]) => `<div class="kisayol"><kbd>${kacis(tus)}</kbd><span>${kacis(ad)}</span></div>`).join("");
 }
 
-// ─── Seçili çizim çubuğu ─────────────────────────────────────────────────────
-// Grafiğin üst ortasında yüzen ince çubuk (TradingView'in çizim çubuğu gibi): çizimin adı, stil kontrolleri,
-// (varsa) ayar düğmesi, Sil. Yalnızca seçim ya da çizimin biçimi (türü, durumu, kilidi) değişince yeniden
-// kurulur, her karede değil; yapım ve sürükleme sürerken gizlidir. Kurulduktan sonra "cubuk" olayı yayılır
-// (c, kap): stil arayüzü (js/cizim/stil.js) renk, kalınlık, çizgi tipi, hazır renk ve şablon kontrollerini
-// çubuğun içindeki [data-cubuk-ek] öğesine koyar. Öğe "contents"tir: boşken yer tutmaz. Stil değişince çubuk
-// yeniden kurulmaz; stil arayüzü kontrollerini yerinde günceller.
+// ─── Seçili çizimin ayarları (ikinci satır) ───────────────────────────────────
+// Grafiğin üstündeki ikinci satırda (Masa: grafiğin üstüne binmez): çizimin adı, stil kontrolleri, (varsa) ayar
+// düğmesi, Sil, seçimi bırak. Bir çizim seçiliyken bilgi satırının yerini alır (#satir.secili). Yalnızca seçim ya da
+// çizimin biçimi (türü, durumu, kilidi) değişince yeniden kurulur, her karede değil; yapım ve sürükleme sürerken
+// gizlidir. Kurulduktan sonra "cubuk" olayı yayılır (c, kap): stil arayüzü (js/cizim/stil.js) renk, kalınlık,
+// çizgi tipi, hazır renk ve şablon kontrollerini satırın içindeki [data-cubuk-ek] öğesine koyar. Öğe
+// "contents"tir: boşken yer tutmaz. Stil değişince satır yeniden kurulmaz; stil arayüzü kontrollerini yerinde
+// günceller. (Adı "çubuk" kaldı: olay ve tür kancası adları değişmesin.)
 //
 // Tür çubuğu iki alanla yönlendirebilir (ikisi de isteğe bağlı):
 //   ayarCubukta: false   ayarlar(c) kancası olsa da dişli düğmesi çıkmaz (ör. kutu: çift tık metni düzenler)
@@ -132,26 +136,28 @@ function cubukGuncelle() {
   const d = c ? [c.id, c.tur, c.durum || "", c.kilit || "", b.ad, b.ek, b.silYazi, b.anahtar].join("|") : "";
   if (d === cubukDurumu) return;
   cubukDurumu = d;
-  const el = $("#cizim-cubugu");
-  el.classList.toggle("hidden", !c);
-  el.classList.toggle("flex", !!c);
-  if (!c) return;
+  const el = $("#cizim-ayar");
+  $("#satir").classList.toggle("secili", !!c);
+  if (!c) { el.textContent = ""; return; }
   const ayar = typeof tur?.ayarlar === "function" && tur.ayarCubukta !== false;
-  el.innerHTML = `<span class="cubuk-ad">${kacis(b.ad)}${kacis(b.ek)}</span><span class="contents" data-cubuk-ek></span>` +
+  el.innerHTML = `<span class="cubuk-ad">${kacis(b.ad)}<span class="cubuk-ek">${kacis(b.ek)}</span></span><span class="cubuk-icerik" data-cubuk-ek></span>` +
+    `<span class="bosluk"></span>` +
     (ayar ? `<button type="button" class="cubuk-dugme" data-cubuk="ayar" data-ipucu="Ayarlar" data-ek="Çizime çift tık da açar" aria-label="Ayarlar">${ikonSvg(CUBUK_IKON.ayar)}</button>` : "") +
     `<button type="button" class="cubuk-dugme cubuk-sil${b.silYazi ? " yazili" : ""}" data-cubuk="sil" data-ipucu="${kacis(b.silIpucu)}" data-tus="Delete"
-       ${b.silYazi ? "" : `aria-label="Sil"`}>${ikonSvg(CUBUK_IKON.sil)}${b.silYazi ? `<span>${kacis(b.silYazi)}</span>` : ""}</button>`;
+       ${b.silYazi ? "" : `aria-label="Sil"`}>${ikonSvg(CUBUK_IKON.sil)}${b.silYazi ? `<span>${kacis(b.silYazi)}</span>` : ""}</button>` +
+    `<button type="button" class="cubuk-dugme" data-cubuk="birak" data-ipucu="Seçimi bırak" data-tus="Esc" aria-label="Seçimi bırak">${ikonSvg(CUBUK_IKON.birak)}</button>`;
   olay.yay("cubuk", c, el.querySelector("[data-cubuk-ek]"));
 }
-dinle("#cizim-cubugu", "click", (e) => {
+dinle("#cizim-ayar", "click", (e) => {
   const b = e.target.closest("[data-cubuk]");
   const c = seciliCizim();
   if (!b || !c) return;
   if (b.dataset.cubuk === "sil") cizimSil(c);
+  else if (b.dataset.cubuk === "birak") { cizim.secili = null; yenidenCiz(); }
   else turCagir(c, "ayarlar");
 }, "cubuk");
-// Çubuktaki bir düğme odaktayken Boşluk/Enter onu çalıştırır; aynı tuş sayfanın kısayoluna da gitmesin (Boşluk = oynat).
-dinle("#cizim-cubugu", "keydown", (e) => {
+// Satırdaki bir düğme odaktayken Boşluk/Enter onu çalıştırır; aynı tuş sayfanın kısayoluna da gitmesin (Boşluk = oynat).
+dinle("#cizim-ayar", "keydown", (e) => {
   if ((e.key === " " || e.key === "Enter") && e.target.closest("button")) e.stopPropagation();
 }, "cubuk");
 

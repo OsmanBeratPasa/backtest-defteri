@@ -18,8 +18,18 @@
   --m-mum-yukari: #e8eef6;   /* yükselen mum: beyaz */
   --m-mum-asagi: #5f86b3;    /* düşen mum: çelik mavisi (renk körlüğüne dayanıklı) */
   --m-hover: #16294a;
+  --m-izgara: #12223a;       /* grafiğin ızgara çizgisi: zeminden bir ton açık, çizgiden sönük */
+  --m-cizim: #9fb3cc;        /* kullanıcı çizimlerinin varsayılan rengi (vurgu değil: vurgu arayüzündür) */
+  /* Göstergelerin varsayılan çizgileri: mumlardan ve birbirinden ayrılsın, iki temada da okunsun. */
+  --m-gosterge-1: #8fb4ff;   /* VWAP, hacim profilinin değer alanı */
+  --m-gosterge-2: #c3a6f2;   /* Rolling VWAP, hacim profilinde satış */
+  --m-gosterge-3: #f0a35e;   /* çapalı VWAP */
   --m-kose: 4px;             /* düğme, girdi */
   --m-kose-kutu: 6px;        /* kutu, karo */
+  --m-ust-h: 40px;           /* üst çubuk (üç sayfada aynı) */
+  --m-satir-h: 32px;         /* replay: ikinci satır (bilgi satırı ya da seçili çizimin ayarları) */
+  --m-serit-h: 52px;         /* replay: alt oynatma şeridi */
+  --m-sag-g: 280px;          /* replay: sağ sütun */
   --m-yazi-tipi: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
 }
 :root[data-theme="light"] {
@@ -39,5 +49,22 @@
   --m-mum-yukari: #0e1a2b;
   --m-mum-asagi: #7fa0c8;
   --m-hover: #e1e8f2;
+  --m-izgara: #edf1f7;
+  --m-cizim: #5a6f8f;
+  --m-gosterge-1: #2f62c9;
+  --m-gosterge-2: #7a4cc4;
+  --m-gosterge-3: #b5600f;
 }
 .m-sayi { font-variant-numeric: tabular-nums; }
+
+/* ─── Sayfalar arası gezinme (Defter, Replay, Günlük): üç sayfada aynı ─────────
+   Üst çubuğun en solunda; bulunulan sayfa altı vurgu çizgili. Çubuğun yüksekliği --m-ust-h. */
+.m-gezinme { display: flex; align-self: stretch; flex: none; height: var(--m-ust-h); margin: 0; padding: 0; }
+.m-gezinme a {
+  display: inline-flex; align-items: center; height: 100%; padding: 0 12px; margin-bottom: -1px;
+  color: var(--m-yazi2); font-size: 13px; font-weight: 500; text-decoration: none; white-space: nowrap;
+  border-bottom: 2px solid transparent;
+}
+.m-gezinme a:hover { color: var(--m-yazi); }
+.m-gezinme a[aria-current="page"] { color: var(--m-yazi); border-bottom-color: var(--m-vurgu); }
+.m-gezinme a:focus-visible { outline: 2px solid var(--m-vurgu); outline-offset: -2px; }

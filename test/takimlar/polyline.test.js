@@ -427,7 +427,7 @@ module.exports = async (t) => {
     cizim.turler.polyline.ciz(ctx, c, { width: 1000, height: 600 }, false, cizimStili(c));
     return kayit;
   }, id, stil, kapali);
-  t.esit(await cizdir(SID), { cizgi: ["#2962ff", 1.5, ""], dolgu: null }, "varsayılan stil: mavi 1,5 px düz, açık çizgide dolgu yok");
+  t.esit(await cizdir(SID), { cizgi: [await s.calistir(() => masaRengi("cizim")), 1.5, ""], dolgu: null }, "varsayılan stil: çizim rengi (--m-cizim) 1,5 px düz, açık çizgide dolgu yok");
   t.esit(await cizdir(SID, { renk: "#f23645", kalinlik: 3, cizgi: "kesik", dolgu: "#089981", dolguSaydamlik: 0.4 }, true),
     { cizgi: ["#f23645", 3, "6,4"], dolgu: "rgba(8,153,129,0.4)" }, "çizimin kendi stili: renk, kalınlık, kesik çizgi, dolgu rengi ve saydamlığı");
 

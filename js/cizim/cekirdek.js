@@ -246,8 +246,17 @@ function ayarBolumu(ad) {
   return ayar[ad];
 }
 
+// Türün varsayılan stilinde renk "var(--m-…)" yazılabilir (Masa: çizimin varsayılan rengi temaya göre); o anki
+// temadaki "#rrggbb" değerine çevrilir (js/grafik.js temaRengi). Kullanıcının kaydettiği renkler hep "#rrggbb"dir.
+function turVarsayilanStili(tur) {
+  const v = cizim.turler[tur]?.varsayilanStil;
+  if (!v) return {};
+  const s = {};
+  for (const [k, d] of Object.entries(v)) s[k] = temaRengi(d);
+  return s;
+}
 function cizimStili(c) {
-  return { ...cizim.turler[c.tur]?.varsayilanStil, ...stilNesnesi(stilNesnesi(ayar.stil)?.[c.tur]), ...stilNesnesi(c.stil) };
+  return { ...turVarsayilanStili(c.tur), ...stilNesnesi(stilNesnesi(ayar.stil)?.[c.tur]), ...stilNesnesi(c.stil) };
 }
 
 // Değişikliği c.stil'e işler, kaydeder, yeniden çizer.

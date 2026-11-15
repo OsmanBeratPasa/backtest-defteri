@@ -3,14 +3,17 @@
    menü ve pencere düzeni var. Sınıflar hp- ile başlar. */
 
 /* Ayar ızgarası: solda ad, sağda kontrol */
-.hp-ayar { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 6px 10px; margin-top: 8px; }
+.hp-ayar { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 6px 10px; margin-top: 10px; }
 .hp-ayar > :nth-child(odd) { color: var(--yazi2); white-space: nowrap; }
+.hp-ayar .secenekler { justify-self: start; }
 .hp-yuzde { display: inline-flex; align-items: center; gap: 4px; color: var(--yazi2); }
 .hp-yuzde input { width: 4.25rem; text-align: right; font-variant-numeric: tabular-nums; }
 
 /* Alış / satış renk örnekleri ve açıklamadaki çizgi örnekleri */
 .hp-ornek { display: inline-block; width: 12px; height: 8px; border-radius: 1px; }
 .hp-ornek + .hp-ornek { margin-left: -4px; }
+.hp-alis { background: color-mix(in srgb, var(--m-gosterge-1) 42%, transparent); }
+.hp-satis { background: color-mix(in srgb, var(--m-gosterge-2) 45%, transparent); }
 .hp-cizgi { display: inline-block; width: 14px; margin-right: 4px; vertical-align: middle; border-top: 2px solid; }
 .hp-cizgi.hp-kesik { border-top-style: dashed; border-top-width: 1px; }
 

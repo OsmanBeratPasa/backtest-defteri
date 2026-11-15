@@ -1,7 +1,8 @@
 "use strict";
 
-// Replay: replay durumu (başlatma, bitirme, oynatma, bir mum geri), veriyi yükleyip konumlama, oturum özeti, konumu
-// hatırlama ve üst çubuk. js/grafik.js'ten sonra yüklenir: durum, grafik, pencere işlevleri oradan gelir.
+// Replay: replay durumu (başlatma, bitirme, oynatma, bir mum geri), veriyi yükleyip konumlama, oturum (sağ sütun),
+// alt oynatma şeridi, sağ sütunu aç/kapa, konumu hatırlama ve üst çubuk. js/grafik.js'ten sonra yüklenir: durum,
+// grafik, pencere işlevleri oradan gelir.
 // Replay, "Replay" düğmesine basıp grafikte bir mum tıklanarak başlar (TradingView'deki gibi).
 //
 // Parçalar arası haberleşme çekirdekteki olay yoluyla: her yeni mumda "mum", veri ve pencere baştan
@@ -119,7 +120,9 @@ function replaySec() {
   $("#grafik").style.cursor = "col-resize";
   $("#replay-sec").classList.add("aktif");
   $("#baslangic-sec").classList.add("aktif");
-  bildir("Replay'in başlayacağı mumu grafikte tıkla. Vazgeçmek için Esc.", "info");
+  // Yönerge şeritte, seçim sürdükçe durur (js/olaylar.js).
+  if (typeof seritMesaji === "function") seritMesaji("Replay'in başlayacağı mumu grafikte tıkla. Vazgeçmek için Esc.", "info", 0, "secim");
+  else bildir("Replay'in başlayacağı mumu grafikte tıkla. Vazgeçmek için Esc.", "info");
 }
 
 function secimIptal() {
@@ -129,6 +132,7 @@ function secimIptal() {
   $("#grafik").style.cursor = "";
   $("#replay-sec").classList.toggle("aktif", durum.replay);
   $("#baslangic-sec").classList.remove("aktif");
+  if (typeof seritMesajiKaldir === "function") seritMesajiKaldir("secim");
   secimKatmani.guncelle();
 }
 
@@ -142,7 +146,7 @@ function replayBaslat(l) {
   secimIptal();
   durum.replay = true;
   durum.i = i;
-  oturumSifirla(); // yeni başlangıç = yeni oturum
+  oturumSifirla(durum.mumlar[i][0]); // yeni başlangıç = yeni oturum
   kilitli(() => {
     sagaYasla(true);
     tarihSiniri();
@@ -160,14 +164,16 @@ function replayBitir() {
   yukleVeKonumla(durum.parite, durum.zd, null, saat);
 }
 
-// ─── Oturum özeti ────────────────────────────────────────────────────────────
+// ─── Oturum (sağ sütun) ──────────────────────────────────────────────────────
 // Replay oturumu: Replay'e basıp başlangıç mumu seçildiği andan Bitir'e ya da yeni bir başlangıca kadar
-// (zaman dilimi ya da sayfa yenilemek oturumu bitirmez). Bu oturumda kapanan işlemlerin sayısı, kazanma
-// oranı (net R > 0) ve toplam net R yüzen replay çubuğunda sürekli görünür. Net R ortak.js'teki hesapla()
+// (zaman dilimi ya da sayfa yenilemek oturumu bitirmez). Bu oturumda kapanan işlemlerin toplam net R'si, sayısı,
+// kazanma oranı (net R > 0), birikimli net R eğrisi ve listesi sağ sütunda görünür. Net R ortak.js'teki hesapla()
 // ile, maliyet düşülmüş (defterdeki sayının aynısı). Açık işlemin anlık R'si katılmaz: henüz sonuç değil.
 // Kapanan işlemin hesaba giren alanları burada ayrıca saklanır; defterden sonradan silinen bir işlem
 // oturumun gerçekte ne olduğunu değiştirmesin. Sayfa yenilenince kaybolmasın diye, replay konumu gibi,
-// tarayıcı deposunda durur.
+// tarayıcı deposunda durur: { islemler: [{ id, yon, giris, stop, hedef, cikis, t?, neden? }], baslangic? }
+// (t: giriş mumunun açılışı, neden: stop | hedef | elle, baslangic: oturumun ilk mumunun açılışı; üçü Tur 7'de
+// eklendi, eski kayıtta yoktur).
 const OTURUM_ANAHTARI = "backtest-replay-oturum";
 const oturum = (() => {
   const o = kayit.oku(OTURUM_ANAHTARI);
@@ -175,16 +181,17 @@ const oturum = (() => {
 })();
 const oturumKaydet = () => kayit.yaz(OTURUM_ANAHTARI, oturum);
 
-function oturumSifirla() {
+function oturumSifirla(baslangic = null) {
   oturum.islemler = [];
+  if (baslangic != null) oturum.baslangic = baslangic; else delete oturum.baslangic;
   oturumKaydet();
   oturumYaz();
 }
 
-// Pozisyon aracı (js/cizim/araclar/pozisyon.js), işlem kapanıp deftere yazılınca çağırır (islem: deftere yazılan kayıt).
+// Pozisyon aracı (js/cizim/araclar/pozisyon.js), işlem kapanınca çağırır (islem: deftere yazılan kayıt).
 function oturumaEkle(islem) {
-  const { id, yon, giris, stop, hedef, cikis } = islem;
-  oturum.islemler.push({ id, yon, giris, stop, hedef, cikis });
+  const { id, yon, giris, stop, hedef, cikis, girisT, neden } = islem;
+  oturum.islemler.push({ id, yon, giris, stop, hedef, cikis, ...(girisT != null ? { t: girisT } : {}), ...(neden ? { neden } : {}) });
   oturumKaydet();
   oturumYaz();
 }
@@ -192,17 +199,46 @@ function oturumaEkle(islem) {
 function oturumOzeti() {
   const netler = oturum.islemler.map((i) => hesapla(i).net);
   const kazanan = netler.filter((r) => r > 0).length;
-  return { sayi: netler.length, oran: netler.length ? kazanan / netler.length : null, net: netler.reduce((a, r) => a + r, 0) };
+  return { sayi: netler.length, oran: netler.length ? kazanan / netler.length : null, net: netler.reduce((a, r) => a + r, 0), netler };
 }
 
-// Yalnızca oturum değişince (sıfırlama, kapanan işlem) çağrılır, her mumda değil.
+const iki = (n) => String(n).padStart(2, "0");
+// "08.01 12:00" (UTC)
+const kisaZaman = (t) => { const d = new Date(t * 1000); return `${iki(d.getUTCDate())}.${iki(d.getUTCMonth() + 1)} ${iki(d.getUTCHours())}:${iki(d.getUTCMinutes())}`; };
+const rIsaret = (r) => (r > 0.004 ? "arti" : r < -0.004 ? "eksi" : "");
+const OTURUM_NEDEN = { stop: "stop", hedef: "hedef", elle: "elle" };
+
+// Yalnızca oturum değişince (sıfırlama, kapanan işlem, replay açılıp kapanınca, sütun açılınca) çağrılır, her mumda değil.
 function oturumYaz() {
   const o = oturumOzeti(), el = (ad) => document.querySelector(`[data-oturum="${ad}"]`);
-  metinYaz(el("sayi"), `${o.sayi} işlem`);
-  metinYaz(el("oran"), fmtYuzde(o.oran));
-  metinYaz(el("net"), o.sayi ? fmtR(o.net) : "—");
-  const r = o.sayi ? renk(o.net) : "";
-  for (const s of ["text-success", "text-error"]) el("net").classList.toggle(s, s === r);
+  metinYaz(el("sayi"), String(o.sayi));
+  metinYaz(el("oran"), o.oran == null ? "yok" : fmtYuzde(o.oran));
+  metinYaz(el("net"), o.sayi ? fmtR(o.net) : "0,00R");
+  el("net").dataset.isaret = o.sayi ? rIsaret(o.net) : "";
+  metinYaz($("#oturum-baslangic"), oturum.baslangic != null && durum.replay ? `Başlangıç ${kisaZaman(oturum.baslangic)}` : durum.replay ? "" : "Başlamadı");
+  // Eğri: birikimli net R; kesikli sıfır çizgisi; her işlem bir nokta (kâr yeşil, zarar kırmızı).
+  const svg = $("#egri"), W = Math.max(60, Math.round(svg.getBoundingClientRect().width) || 150), H = 34, pay = 4;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const nok = [0];
+  for (const r of o.netler) nok.push(nok[nok.length - 1] + r);
+  const lo = Math.min(0, ...nok), hi = Math.max(0, ...nok), aralik = hi - lo || 1;
+  const px = (k) => pay + (W - 2 * pay) * (nok.length > 1 ? k / (nok.length - 1) : 0);
+  const py = (v) => pay + (H - 2 * pay) * (1 - (v - lo) / aralik);
+  let s = `<line x1="0" x2="${W}" y1="${py(0)}" y2="${py(0)}" stroke="var(--m-cizgi)" stroke-width="1" stroke-dasharray="2 3"/>`;
+  if (nok.length > 1) {
+    s += `<polyline points="${nok.map((v, k) => px(k) + "," + py(v)).join(" ")}" fill="none" stroke="var(--m-yazi2)" stroke-width="1.5" stroke-linejoin="round"/>`;
+    s += nok.slice(1).map((v, k) => `<circle cx="${px(k + 1)}" cy="${py(v)}" r="2.6" fill="var(--m-${o.netler[k] > 0 ? "kazanc" : "zarar"})"/>`).join("");
+  }
+  svg.innerHTML = s;
+  // Liste: en yeni üstte.
+  const ul = $("#islem-liste");
+  ul.innerHTML = o.sayi ? oturum.islemler.map((x, k) => {
+    const net = o.netler[k], long = x.yon === "long";
+    const tarih = [x.t != null ? kisaZaman(x.t) : "", OTURUM_NEDEN[x.neden] || ""].filter(Boolean).join(" ");
+    return `<li class="islem-satir"><span class="yon-y ${long ? "arti" : "eksi"}">${long ? "Long" : "Short"}</span>` +
+      `<span class="tarih">${kacis(tarih)}</span><span class="r ${rIsaret(net)}">${fmtR(net)}</span></li>`;
+  }).reverse().join("")
+    : `<li class="bos">${durum.replay ? "Henüz kapanan işlem yok." : "Replay açılınca bu oturumun işlemleri burada listelenir."}</li>`;
 }
 
 // Seçim sırasında çizim araçları devre dışı (js/cizim/fare.js durum.secim'e bakar); bu dinleyiciler yakalama
@@ -259,6 +295,7 @@ function ilerle() {
   if (!durum.replay) return bildir("Önce Replay'e bas ve başlangıç mumunu seç.", "info");
   if (durum.i >= durum.mumlar.length - 1) {
     durdur();
+    if (typeof olayEkle === "function") olayEkle({ baslik: "Verinin sonu", ayrinti: "Bu parite ve zaman diliminde açılacak mum kalmadı" });
     bildir("Verinin sonuna gelindi.", "info");
     return;
   }
@@ -295,20 +332,32 @@ function geri() {
 }
 
 // ─── Oynatma ─────────────────────────────────────────────────────────────────
-// Hız #hiz seçicisinden: değeri 1× = HIZ_BIR_KAT milisaniyelik mum aralığının katıdır (0,5× 2× 4× 8×).
+// Hız alt şeritteki #hiz kaydırıcısından: değeri HIZ_KADEMELERI'nin sırasıdır (0 → 0,5×, 1 → 1×, … 4 → 8×); kat,
+// 1× = HIZ_BIR_KAT milisaniyelik mum aralığının katıdır.
 // Döngü requestAnimationFrame'dedir (setInterval değil): mum bir karenin başında açılır ve o karede çizilir; bir
 // sonraki mumun anı bir öncekinin hedef anına aralık eklenerek bulunur, yani gecikme birikmez (sapma yalnızca kare
 // sınırına yuvarlamadır, ortalama tam aralıktır). Geride kalınca (sekme arkadaydı, uzun bir iş) birikmiş adımlar art
 // arda açılmaz: tek mum açılır, saat yeniden kurulur. Sekme arkadayken tarayıcı kare üretmez; oynatma o sürece bekler
 // (eskiden setInterval arkada saniyede bir mum açıp ekranda görülmeden ilerliyordu) ve öne dönünce kaldığı yerden sürer.
 const HIZ_BIR_KAT = 400; // ms / mum (1×)
-const hizAraligi = () => HIZ_BIR_KAT / (Number($("#hiz").value) || 1);
+const HIZ_KADEMELERI = [0.5, 1, 2, 4, 8];
+const hizKat = () => HIZ_KADEMELERI[Math.max(0, Math.min(HIZ_KADEMELERI.length - 1, Math.round(Number($("#hiz").value) || 0)))];
+const hizAraligi = () => HIZ_BIR_KAT / hizKat();
+// "0,5×", "2×"
+const hizMetni = (k) => k.toLocaleString("tr-TR") + "×";
+function hizYaz() {
+  const m = hizMetni(hizKat());
+  metinYaz($("#hiz-yazi"), m);
+  if ($("#hiz").getAttribute("aria-valuetext") !== m) $("#hiz").setAttribute("aria-valuetext", m);
+}
 
 // Oynat düğmesi oynatma sürerken durdur simgesini gösterir: CSS data-oynuyor'a bakar. Öznitelik yalnızca
 // değişince yazılır (durdur her → basışında da çağrılıyor).
 function oynatmaSimgesi(oynuyor) {
   const b = $("#oynat"), d = oynuyor ? "1" : "0";
-  if (b.dataset.oynuyor !== d) b.dataset.oynuyor = d;
+  if (b.dataset.oynuyor === d) return;
+  b.dataset.oynuyor = d;
+  b.setAttribute("aria-label", oynuyor ? "Durdur" : "Oynat");
 }
 
 // durum.zamanlayici oynatma sürerken { kare, hedef } (son istenen karenin kimliği, sonraki mumun anı), yoksa null.
@@ -339,11 +388,13 @@ function durdur() {
 
 const oynatDurdur = () => (durum.zamanlayici ? durdur() : oynat());
 
-// + / − tuşları: hızı bir kademe değiştirir (seçicinin sırasıyla; uçlarda kalır). Oynuyorsa yeni hızla sürer.
+// + / − tuşları: hızı bir kademe değiştirir (kaydırıcının sırasıyla; uçlarda kalır). Oynuyorsa yeni hızla sürer.
 function hizKademe(yon) {
-  const h = $("#hiz"), k = Math.max(0, Math.min(h.options.length - 1, h.selectedIndex + yon));
-  if (k === h.selectedIndex) return;
-  h.selectedIndex = k;
+  const h = $("#hiz"), once = Math.round(Number(h.value) || 0);
+  const k = Math.max(0, Math.min(HIZ_KADEMELERI.length - 1, once + yon));
+  if (k === once) return;
+  h.value = String(k);
+  hizYaz();
   if (durum.zamanlayici) oynat();
 }
 
@@ -361,18 +412,66 @@ function metinYaz(el, metin) {
   if (el.textContent !== metin) el.textContent = metin;
 }
 
-// Her mumda çağrılır. classList.toggle(ad, zorla) sınıf zaten istenen hâldeyse özniteliğe hiç yazmaz.
+// Her mumda çağrılır. classList.toggle(ad, zorla) sınıf zaten istenen hâldeyse özniteliğe hiç yazmaz; öbür
+// yazımlar da yalnızca değer değişince yapılır.
+let sonReplay = null;
 function durumYaz() {
   if (!durum.mumlar) return;
   metinYaz($("#anlik-zaman"), durum.replay ? zamanYaz(durum.mumlar[durum.i][0]) : "");
-  // Replay düğmesi replay açıkken (ve başlangıç seçilirken) mavi durur: TradingView'deki gibi etkin kip.
+  // Replay düğmesi replay açıkken (ve başlangıç seçilirken) vurgulu durur: TradingView'deki gibi etkin kip.
   $("#replay-sec").classList.toggle("aktif", durum.replay || durum.secim);
-  $("#replay-kontrol").classList.toggle("hidden", !durum.replay);
-  $("#replay-kontrol").classList.toggle("flex", durum.replay);
-  document.querySelectorAll("#zd-secici input").forEach((el) => (el.checked = el.value === durum.zd));
-  $("#parite").value = durum.parite;
+  if (sonReplay !== durum.replay) {
+    sonReplay = durum.replay;
+    // Alt şerit: replay kapalıyken oynatma düğmeleri pasif, Başlangıç seç öne çıkar.
+    $("#serit").dataset.durum = durum.replay ? "acik" : "kapali";
+    for (const s of ["#geri", "#oynat", "#sonraki", "#hiz", "#replay-bitir"]) $(s).disabled = !durum.replay;
+    $("#baslangic-sec").classList.toggle("dolu", !durum.replay);
+    oturumYaz();
+  }
+  ilerlemeYaz();
+  document.querySelectorAll("#zd-secici input").forEach((el) => { if (el.checked !== (el.value === durum.zd)) el.checked = el.value === durum.zd; });
+  if ($("#parite").value !== durum.parite) $("#parite").value = durum.parite;
   // Konum hatırlanamazsa sorun değil (kayit.yaz dolu depoda hata vermez).
   kayit.yaz(KONUM_ANAHTARI, { parite: durum.parite, zd: durum.zd, replay: durum.replay, saat: replaySaati() });
+}
+
+// Şeritteki konum çubuğu: verinin başından sonuna; dolu kısım açılmış mumlar, vurgulu kısım bu oturum
+// (başlangıç mumundan son açık muma), uç son açık mum. Replay kapalıyken bütün veri açık, uç ve oturum yok.
+const ilerlemeOnce = {};
+function stilYazDegisirse(el, ad, deger) {
+  const k = el.id + ad;
+  if (ilerlemeOnce[k] === deger) return;
+  ilerlemeOnce[k] = deger;
+  el.style[ad] = deger;
+}
+function ilerlemeYaz() {
+  const m = durum.mumlar, son = m.length - 1, oran = (j) => (son > 0 ? (Math.max(0, Math.min(son, j)) / son) * 100 : 0);
+  const yuzde = (v) => v.toFixed(3) + "%";
+  stilYazDegisirse($("#yol-dolu"), "width", yuzde(oran(durum.i)));
+  stilYazDegisirse($("#yol-uc"), "left", yuzde(oran(durum.i)));
+  stilYazDegisirse($("#yol-uc"), "display", durum.replay ? "" : "none");
+  const ob = $("#yol-oturum"), bas = durum.replay && oturum.baslangic != null ? zamanIndeksiBul(oturum.baslangic) : null;
+  stilYazDegisirse(ob, "display", bas == null ? "none" : "");
+  if (bas != null) {
+    stilYazDegisirse(ob, "left", yuzde(oran(bas)));
+    stilYazDegisirse(ob, "width", yuzde(Math.max(0, oran(durum.i) - oran(bas))));
+  }
+  const y = Math.round(oran(durum.i)), yol = $("#yol");
+  if (yol.getAttribute("aria-valuenow") !== String(y)) {
+    yol.setAttribute("aria-valuenow", String(y));
+    yol.setAttribute("aria-valuetext", durum.replay ? `Verinin %${y}'i açık` : "Bütün veri açık");
+  }
+  const yil = (t) => String(new Date(t * 1000).getUTCFullYear());
+  metinYaz($("#yil-bas"), yil(m[0][0]));
+  metinYaz($("#yil-son"), yil(m[son][0]));
+}
+// Açılış anı t'ye ya da öncesine düşen son mumun indeksi (ikili arama).
+function zamanIndeksiBul(t) {
+  const m = durum.mumlar;
+  let lo = 0, hi = m.length - 1;
+  if (t <= m[0][0]) return 0;
+  while (lo < hi) { const o = (lo + hi + 1) >> 1; if (m[o][0] <= t) lo = o; else hi = o - 1; }
+  return lo;
 }
 
 function tarihSiniri() {
@@ -386,8 +485,7 @@ function tarihSiniri() {
 function mesajGoster(html) {
   const k = $("#grafik-mesaj");
   k.innerHTML = html;
-  k.classList.toggle("hidden", !html);
-  k.classList.toggle("grid", !!html);
+  k.hidden = !html;
 }
 
 $("#parite").innerHTML = VARSAYILAN_PARITELER.map((p) => `<option value="${p}">${p}</option>`).join("");
@@ -424,15 +522,36 @@ dinle("#git", "click", () => {
 }, "replay");
 dinle("#baslangic", "keydown", (e) => { if (e.key === "Enter") $("#git").click(); }, "replay");
 
-// Üst çubuktaki Replay ve yüzen çubuktaki "Başlangıç seç" aynı işi yapar: seçimi başlatır ya da (seçim
-// sürüyorsa) iptal eder. Replay kapalıyken yüzen çubuk görünmez, yalnızca üstteki düğme vardır.
+// Üst çubuktaki Replay, alt şeritteki "Başlangıç seç" ve Emir bölümündeki "Başlangıç seç" aynı işi yapar: seçimi
+// başlatır ya da (seçim sürüyorsa) iptal eder.
 const replayDugmesi = () => (durum.secim ? secimIptal() : replaySec());
 dinle("#replay-sec", "click", replayDugmesi, "replay");
 dinle("#baslangic-sec", "click", replayDugmesi, "replay");
 dinle("#replay-bitir", "click", replayBitir, "replay");
 dinle("#oynat", "click", oynatDurdur, "replay");
 dinle("#sonraki", "click", () => { durdur(); ilerle(); }, "replay");
-dinle("#hiz", "change", () => { if (durum.zamanlayici) oynat(); }, "replay");
+dinle("#geri", "click", geri, "replay");
+dinle("#hiz", "input", () => { hizYaz(); if (durum.zamanlayici) oynat(); }, "replay");
+// Hız kaydırıcısı odaktayken oklar onundur (sayfanın → / ← kısayoluna gitmez). Boşluk her yerde oynat/durdurdur.
+dinle("#hiz", "keydown", (e) => { if (e.key.startsWith("Arrow")) e.stopPropagation(); }, "replay");
+
+// ─── Sağ sütun ───────────────────────────────────────────────────────────────
+// Üst çubuğun sağındaki düğme açar/kapatır; tercih ayar.sagSutun'da hatırlanır. Tercih yoksa 1000 pikselden dar
+// ekranda kapalı başlar. Kapalıyken açık işlem/emir alt şeritte kısa özet olarak görünür (pozisyon aracı yazar).
+// Grafik kendini yeni genişliğe göre yeniden boyutlar (kütüphanenin autoSize'ı); çizimler zamana ve fiyata bağlı
+// olduğu için yerinde kalır.
+function sagSutun(acik, kaydet = false) {
+  $("#masa").classList.toggle("sag-kapali", !acik);
+  const d = $("#sag-dugme"), yazi = acik ? "Sağ sütunu kapat" : "Sağ sütunu aç";
+  d.setAttribute("aria-pressed", String(acik));
+  d.setAttribute("aria-label", yazi);
+  d.dataset.ipucu = yazi;
+  if (kaydet) { ayar.sagSutun = acik; ayarKaydet(); }
+  if (acik && durum.mumlar) oturumYaz(); // eğri sütunun genişliğine göre çizilir
+}
+const sagSutunAcik = () => !$("#masa").classList.contains("sag-kapali");
+dinle("#sag-dugme", "click", () => sagSutun(!sagSutunAcik(), true), "replay");
+sagSutun(typeof ayar.sagSutun === "boolean" ? ayar.sagSutun : window.innerWidth >= 1000);
 
 // Klavye: → sonraki mum, ← bir mum geri, Boşluk oynat/durdur, + / − hız, R Replay, Esc başlangıç seçimini bırakır.
 // Yazı kutusundayken ve açık bir bileşen (açılır kutu, pencere) varken çalışmaz: tuş oraya aittir.
@@ -456,6 +575,7 @@ dinle(document, "keydown", (e) => {
 // yok; o sürüm hep replay'deydi, o yüzden yoksa açık sayılır (yarım kalmış bir işlem kaybolmasın).
 function baslat() {
   temaUygula();
+  hizYaz();
   oturumYaz();
   const k = kayit.oku(KONUM_ANAHTARI);
   if (k && ZD[k.zd] && VARSAYILAN_PARITELER.includes(k.parite)) {

@@ -21,8 +21,26 @@ kalan aşama oradadır: ya tamamlanır ya `git checkout -- .` ile son sağlam h�
 | A8 | Long/Short pozisyon = işlem | ✅ |
 | A9 | Deftere yazma + README + vault notu | ✅ |
 
-**Sıradaki:** Tur 6 (hız) bitti (2026-11-15); replay.html Masa tasarımına taşınacak. Tur 5 bitti (2026-10-04). Osman'ın denemesi bekleniyor: bulduğu sorunlar ve aşağıdaki "Kararlar"daki
-onay bekleyen iki ayrıntı. İleride: rastgele başlangıç tarihi.
+**Sıradaki:** Tur 7 (Masa) — aşama tablosu aşağıda; ✅ olmayan ilk aşamadan devam edilir. Sonra Osman'ın denemesi:
+bulduğu sorunlar ve "Kararlar"daki onay bekleyen iki ayrıntı. İleride: rastgele başlangıç tarihi.
+
+## Tur 7 — Masa (2026-11-15)
+
+İş: replay ekranını onaylanan "Masa" taslağına (`taslak/masa.html`, `taslak/cikti/`) taşımak; taslağın sahte mantığı
+yerine gerçek mantık. Defter ve Günlük zaten Masa dilindeydi; üst gezinme üç sayfada aynı yapıldı. Tailwind ve DaisyUI
+replay'den tamamen kalktı (düz CSS). Davranış (emir/dolum/stop kuralları, kayıt biçimi, depo anahtarları, çizim
+araçları, kısayollar, geleceğin gizlenmesi) değişmedi; istenen küçük düzeltmeler aşağıda.
+
+**Kesinti olursa:** tabloda ✅ olmayan ilk aşamaya bakılır; `git status` temiz değilse o aşama yarımdır:
+`node test/kos.js` geçiyorsa commit edilir, geçmiyorsa düzeltilir.
+
+| # | Aşama | Bitti sayılması için | Durum |
+| --- | --- | --- | --- |
+| M0 | Önce ölçüm (hız, açılış, oynatma) | sayılar aşağıda | ✅ (`e16b5f7`'nin kopyasında) |
+| M1 | Masa yerleşimi, düz CSS, bildirim hedefi, Emir/Oturum/Olaylar, alt şerit, sağ sütun, yuvalı ayar paneli, renkler, Türkçe sayılar, arşiv/bozuk defter/yeni alanlar, takımlar | `node test/kos.js` 0 hata | ✅ M1 commit (kimliği M2 commit'inde yazıldı) |
+| M2 | Görsel doğrulama: bakis.js ile koyu/açık, 1366×768, 1920×1080, 960; taslakla yan yana, en az üç tur bak-düzelt | farklar giderildi ya da gerekçeli | @@M2@@ |
+| M3 | Sonra ölçüm, belgeler (README, GELISTIRME, ILERLEME), `taslak/readme-ekleri.md` silindi | 0 hata, kötüleşme yok | @@M3@@ |
+
 
 ## Tur 6 — hız (2026-11-15)
 

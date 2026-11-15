@@ -37,7 +37,7 @@ cizim.turEkle("polyline", {
   sira: 20,
   ipucuEk: "Her tıklama bir köşe; çift tık, Enter ya da sağ tık bitirir, ilk köşeye tıklamak şekli kapatır. Backspace son köşeyi geri alır",
   nokta: "cok",
-  varsayilanStil: { renk: "#2962ff", kalinlik: 1.5, cizgi: "duz", dolgu: "#2962ff", dolguSaydamlik: 0.1 },
+  varsayilanStil: { renk: "var(--m-cizim)", kalinlik: 1.5, cizgi: "duz", dolgu: "var(--m-cizim)", dolguSaydamlik: 0.1 },
   stilAlanlari: [
     { alan: "renk", tip: "renk", ad: "Çizgi" },
     { alan: "dolgu", tip: "dolgu", ad: "Dolgu", saydamlik: "dolguSaydamlik" },
