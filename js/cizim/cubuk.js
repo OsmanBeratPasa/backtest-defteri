@@ -10,6 +10,8 @@ const CUBUK_IKON = {
   imlec: '<path d="M5.5 3.5l9.5 6.3-4.2.9 2.5 4.8-1.8.9-2.5-4.8-3.5 2.6z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>',
   birak: '<path d="M5.5 5.5l9 9M14.5 5.5l-9 9" stroke="currentColor" stroke-width="1.5"/>',
   sil: '<path d="M5 6h10M8 6V4.5h4V6M6.5 6l.7 10h5.6l.7-10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>',
+  gizle: '<path d="M2.5 10s2.8-5 7.5-5 7.5 5 7.5 5-2.8 5-7.5 5-7.5-5-7.5-5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="10" cy="10" r="2.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4 16L16 4" stroke="currentColor" stroke-width="1.4"/>',
+  kilit: '<rect x="5" y="9" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M7 9V6.5a3 3 0 016 0V9" fill="none" stroke="currentColor" stroke-width="1.4"/>',
   ayar: '<path d="M8.9 4.5L9.2 2.7L10.8 2.7L11.1 4.5L13.1 5.3L14.6 4.3L15.7 5.4L14.7 6.9L15.5 8.9L17.3 9.2L17.3 10.8L15.5 11.1L14.7 13.1L15.7 14.6L14.6 15.7L13.1 14.7L11.1 15.5L10.8 17.3L9.2 17.3L8.9 15.5L6.9 14.7L5.4 15.7L4.3 14.6L5.3 13.1L4.5 11.1L2.7 10.8L2.7 9.2L4.5 8.9L5.3 6.9L4.3 5.4L5.4 4.3L6.9 5.3z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><circle cx="10" cy="10" r="2.2" fill="none" stroke="currentColor" stroke-width="1.3"/>',
 };
 const ikonSvg = (icerik) => `<svg viewBox="0 0 20 20" aria-hidden="true">${icerik}</svg>`;
@@ -36,7 +38,12 @@ function aracCubugu() {
     aracDugmesi("imlec", "İmleç", "Esc", "", CUBUK_IKON.imlec) + `<div class="arac-ayrac"></div>` +
     cizimAraclari.map(dugme).join("") +
     (islemAraclari.length ? `<div class="arac-ayrac"></div>` + islemAraclari.map(dugme).join("") : "") +
-    `<button type="button" class="arac arac-alt" id="hepsini-sil" data-ipucu="Bu paritedeki çizimleri sil"
+    // Gizle / kilitle aç-kapa düğmeleri (Tur 8): durum ayar.cizimGizli / ayar.cizimKilitli; "aktif" = açık.
+    `<button type="button" class="arac arac-alt${cizimlerGizli() ? " aktif" : ""}" id="cizim-gizle" aria-pressed="${cizimlerGizli()}" data-ipucu="Çizimleri gizle" data-tus="Ctrl+Alt+H"
+       data-ek="Long/Short pozisyonları gizlenmez" aria-label="Çizimleri gizle" aria-keyshortcuts="Control+Alt+H">${ikonSvg(CUBUK_IKON.gizle)}</button>` +
+    `<button type="button" class="arac${cizimlerKilitli() ? " aktif" : ""}" id="cizim-kilit" aria-pressed="${cizimlerKilitli()}" data-ipucu="Çizimleri kilitle"
+       data-ek="Taşınmaz ve silinmez; pozisyonlar etkilenmez" aria-label="Çizimleri kilitle">${ikonSvg(CUBUK_IKON.kilit)}</button>` +
+    `<button type="button" class="arac" id="hepsini-sil" data-ipucu="Bu paritedeki çizimleri sil"
        data-ek="Açık işlem silinmez" aria-label="Bu paritedeki çizimleri sil">${ikonSvg(CUBUK_IKON.sil)}</button>`;
   // Seçili aracın düğmesi işaretlenir (araç değişmez).
   document.querySelectorAll("#araclar [data-arac]").forEach((b) => b.classList.toggle("aktif", b.dataset.arac === cizim.arac));
@@ -58,12 +65,16 @@ dinle("#araclar", "click", (e) => {
     const tur = cizim.turler[b.dataset.arac];
     if (typeof tur?.secilince === "function") guvenli(tur.kimlik, () => tur.secilince())();
   }
+  if (e.target.closest("#cizim-gizle")) cizimGizle(!cizimlerGizli());
+  if (e.target.closest("#cizim-kilit")) cizimKilitle(!cizimlerKilitli());
   if (e.target.closest("#hepsini-sil")) {
     // Açık işlem korunur; kapanmış pozisyon kutuları silinebilir (defterdeki kayıt yerinde kalır).
-    const silinecek = cizimler().filter((c) => c.durum !== "acik");
-    if (!silinecek.length) return;
+    // Genel kilit açıkken "cizim" grubu silinmez.
+    const korunur = (c) => c.durum === "acik" || (cizimlerKilitli() && cizimGrubuMu(c));
+    const silinecek = cizimler().filter((c) => !korunur(c));
+    if (!silinecek.length) { if (cizimlerKilitli() && cizimler().length) bildir("Çizimler kilitli: önce kilidi aç.", "warning"); return; }
     if (!confirm(`${durum.parite} üzerindeki ${silinecek.length} çizim silinsin mi?`)) return;
-    cizim.depo[durum.parite] = cizimler().filter((c) => c.durum === "acik");
+    cizim.depo[durum.parite] = cizimler().filter(korunur);
     cizim.secili = null;
     cizimKaydet();
     for (const c of silinecek) turCagir(c, "silinince");
@@ -85,6 +96,15 @@ dinle(document, "keydown", (e) => {
   $(`#araclar [data-arac="${tur.kimlik}"]`)?.click();
 }, "cubuk");
 
+// Ctrl+Alt+H: çizimleri gizle / göster. Tek harfli kısayolların aksine Ctrl+Alt ile çalışır (kisayolaKapali
+// Ctrl/Alt'ı elediği için kendi denetimi: yazı kutusu, açık pencere ve bileşen yine engeller).
+dinle(document, "keydown", (e) => {
+  if (!(e.ctrlKey && e.altKey) || e.metaKey || e.shiftKey || e.code !== "KeyH") return;
+  if (e.target.closest?.("input, select, textarea, [contenteditable]") || document.querySelector("dialog[open]") || bilesenAcik()) return;
+  e.preventDefault();
+  cizimGizle(!cizimlerGizli());
+}, "cubuk");
+
 // Yardımdaki kısayol listesi: araçlarınki kayıttan, öbürleri sabit. Tek yerden üretilir ki ipucuyla aynı kalsın.
 function kisayolListesi() {
   const el = $("#kisayollar");
@@ -95,7 +115,7 @@ function kisayolListesi() {
     ["Esc", "İmleç / vazgeç"], ["R", "Replay: başlangıç seç"], ["→", "Sonraki mum"], ["←", "Bir mum geri"],
     ["Boşluk", "Oynat / durdur"], ["+ / −", "Oynatma hızı"],
     ...araclar.filter((t) => t.nokta === "cok").slice(0, 1).map((t) => ["Enter", `${t.ad}'ı bitir`]),
-    ["Delete", "Seçili çizimi sil"],
+    ["Delete", "Seçili çizimi sil"], ["Ctrl+Alt+H", "Çizimleri gizle / göster"],
   ].map(([tus, ad]) => `<div class="kisayol"><kbd>${kacis(tus)}</kbd><span>${kacis(ad)}</span></div>`).join("");
 }
 

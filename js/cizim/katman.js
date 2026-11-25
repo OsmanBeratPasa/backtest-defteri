@@ -46,6 +46,7 @@ const cizimKatmani = {
           for (const c of hepsi) {
             const tur = cizim.turler[c.tur];
             if (!tur || cizimKapali.has(c.id)) continue;
+            if (c !== cizim.yapim?.c && cizimGizliMi(c)) continue; // gizli: yalnız "cizim" grubu; yarım çizim görünür
             const secili = c.id === cizim.secili;
             // Her çizim ayrı korunur: hata veren bu karede atlanır, art arda hata verirse kapatılır.
             ctx.save();
@@ -56,7 +57,7 @@ const cizimKatmani = {
               cizimHatasi(c, "ciz", e);
             }
             ctx.restore();
-            if (!c.kilitli && (secili || c.id === cizim.uzerinde)) tutamaklariCiz(ctx, c, secili);
+            if (!cizimKilitliMi(c) && (secili || c.id === cizim.uzerinde)) tutamaklariCiz(ctx, c, secili);
           }
         })),
       }),
@@ -69,7 +70,7 @@ const cizimKatmani = {
     // Sürüklenen çizimin sürükleme başındaki hâli kullanılır: yoksa ölçek tutamağın peşine düşer,
     // tutamak ekranın kenarına çekildikçe ölçek büyür ve çizgi fareden kaçar.
     const s = cizim.surukle;
-    const fiyatlar = cizimler().flatMap((c) =>
+    const fiyatlar = cizimler().filter((c) => !cizimGizliMi(c)).flatMap((c) =>
       turCagir(s?.c === c ? { ...c, n: s.kopya } : c, "olcek", null) || []).filter(Number.isFinite);
     if (!fiyatlar.length) return null;
     return { priceRange: { minValue: Math.min(...fiyatlar), maxValue: Math.max(...fiyatlar) } };
@@ -79,6 +80,7 @@ const cizimKatmani = {
     if (!durum.mumlar) return [];
     const etiketler = [];
     for (const c of cizimler()) {
+      if (cizimGizliMi(c)) continue;
       const e = turCagir(c, "eksen", null);
       if (!e) continue;
       for (const { p, renk } of [].concat(e)) {

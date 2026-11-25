@@ -1,5 +1,41 @@
 "use strict";
 
-// Tur 8 yer tutucusu: bu dosyayı sahibi (ILERLEME.md Tur 8) dolduracak.
+// Ekran görüntüsü (Tur 8): üst araçlardaki kamera düğmesi grafiği PNG olarak indirir.
+// Çizimler grafik kütüphanesinin "primitive" katmanında çizildiği için (js/cizim/katman.js) kütüphanenin
+// takeScreenshot()'ı mumları, eksenleri, göstergeleri ve çizimleri zaten tek tuvalde verir; ayrı bir
+// katman tuvali yoktur, üst üste birleştirilecek bir şey de yok. Gizli çizimler görüntüde de gizlidir.
+// Dosya adı: replay-<parite>-<zd>-<yyyy-aa-gg-ss-dd>.png (şu anki yerel saat, grafikteki son mum değil).
+
+const EKRAN_IKON = '<path d="M3.5 7h2.3l1.2-2h6l1.2 2h2.3a1 1 0 011 1v7a1 1 0 01-1 1h-13a1 1 0 01-1-1V8a1 1 0 011-1z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="10" cy="11.2" r="2.7" fill="none" stroke="currentColor" stroke-width="1.4"/>';
+
+function ekranDosyaAdi(simdi = new Date()) {
+  const iki = (n) => String(n).padStart(2, "0");
+  const zaman = `${simdi.getFullYear()}-${iki(simdi.getMonth() + 1)}-${iki(simdi.getDate())}-${iki(simdi.getHours())}-${iki(simdi.getMinutes())}`;
+  return `replay-${durum.parite}-${durum.zd}-${zaman}.png`;
+}
+
+function ekranGoruntusuAl() {
+  if (!durum.mumlar) { bildir("Grafik henüz hazır değil.", "warning"); return; }
+  const tuval = grafik.takeScreenshot();
+  const ad = ekranDosyaAdi();
+  tuval.toBlob((blob) => {
+    if (!blob) { bildir("Ekran görüntüsü alınamadı.", "error"); return; }
+    const adres = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = adres;
+    a.download = ad;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(adres), 10000);
+    bildir(`Ekran görüntüsü indirildi: ${ad}`, "success");
+  }, "image/png");
+}
+
+$("#ust-araclar")?.insertAdjacentHTML("beforeend",
+  `<button type="button" id="ekran-goruntusu" class="d kare" data-ipucu="Ekran görüntüsü" aria-label="Ekran görüntüsü">` +
+  `<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">${EKRAN_IKON}</svg></button>`);
+
+dinle("#ekran-goruntusu", "click", guvenli("ekran-goruntusu", ekranGoruntusuAl), "ekran-goruntusu");
 
 modulHazir("ekran-goruntusu");

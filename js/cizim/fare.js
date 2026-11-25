@@ -76,7 +76,7 @@ const alanYuksekligi = () => kap.clientHeight - grafik.timeScale().height();
 // çizimden başlayarak her çizimin tutamakları ve kendisi. Böylece seçmeden de köşeden tutulabilir.
 function isabetBul(x, y) {
   const tutamakta = (c) => {
-    if (c.kilitli) return null;
+    if (cizimKilitliMi(c)) return null;
     const h = tutamakKonumlari(c).find((h) => h.x != null && h.y != null && uzaklik(x, y, h.x, h.y) <= TUTAMAK_YAKINLIK);
     return h ? { c, tutamak: { ti: h.ti, pi: h.pi } } : null;
   };
@@ -86,7 +86,7 @@ function isabetBul(x, y) {
   const liste = cizimler();
   for (let k = liste.length - 1; k >= 0; k--) {
     const c = liste[k];
-    if (!cizim.turler[c.tur] || cizimKapali.has(c.id)) continue;
+    if (!cizim.turler[c.tur] || cizimKapali.has(c.id) || cizimGizliMi(c)) continue; // gizli çizim tıklanmaz
     const hit = c === s ? null : tutamakta(c); // seçilinin tutamaklarına yukarıda bakıldı
     if (hit) return hit;
     const i = turCagir(c, "isabet", null, x, y);
@@ -98,7 +98,7 @@ function isabetBul(x, y) {
 // Tutulan yere göre imleç: köşe çapraz ok, kenar yatay ya da dikey ok, gövde dört yönlü ok.
 function imlecSekli(hit) {
   if (!hit) return "";
-  if (hit.c.kilitli) return "pointer";
+  if (cizimKilitliMi(hit.c)) return "pointer";
   const h = hit.tutamak;
   if (h === "govde") return cizim.turler[hit.c.tur].govdeSabit ? "pointer" : "move";
   if (cizim.turler[hit.c.tur].tutamakImleci) return cizim.turler[hit.c.tur].tutamakImleci;
@@ -114,6 +114,11 @@ function aracSec(ad) {
   // Köşe köşe çizim sürerken aynı araç yeniden seçilirse (kısayoluna yeniden basmak) yarım çizim atılmaz.
   const suruyor = ad === cizim.arac && !!cizim.yapim?.cok;
   if (ad !== "imlec") secimIptal();
+  // Gizliyken bir çizim aracı seçilirse çizimler yeniden görünür (yeni çizim görünmez kalmasın).
+  if (ad !== "imlec" && cizimlerGizli() && cizim.turler[ad].grup !== "islem") {
+    cizimGizle(false);
+    bildir("Çizimler yeniden gösterildi.", "info");
+  }
   cizim.arac = ad;
   if (!suruyor) yapimiBirak();
   cokBasis = null;
@@ -178,7 +183,7 @@ dinle(kap, "pointerdown", (e) => {
   const hit = isabetBul(x, y);
   if (hit) {
     cizim.secili = hit.c.id;
-    if (hit.c.kilitli || (hit.tutamak === "govde" && cizim.turler[hit.c.tur].govdeSabit)) { yenidenCiz(); return; }
+    if (cizimKilitliMi(hit.c) || (hit.tutamak === "govde" && cizim.turler[hit.c.tur].govdeSabit)) { yenidenCiz(); return; }
     cizim.surukle = { c: hit.c, tutamak: hit.tutamak, bas: n, kopya: hit.c.n.map((p) => ({ ...p })), isaretci: e.pointerId };
     etkilesimiAyarla();
     kap.setPointerCapture(e.pointerId);
@@ -435,7 +440,7 @@ dinle(document, "keydown", (e) => {
     if (cok || koseSilindi) return;
     const c = seciliCizim(), ust = uzerindekiIsabet;
     // Fare seçili çizimin bir tutamağının üstünde: tür o köşeyi silebiliyorsa yalnızca köşe silinir.
-    if (c && !c.kilitli && ust?.c === c && ust.tutamak !== "govde" && turCagir(c, "tutamakSil", false, ust.tutamak) === true) {
+    if (c && !cizimKilitliMi(c) && ust?.c === c && ust.tutamak !== "govde" && turCagir(c, "tutamakSil", false, ust.tutamak) === true) {
       koseSilindi = true;
       uzerindekiIsabet = null;
       cizimKaydet();
@@ -451,6 +456,8 @@ dinle(document, "keydown", (e) => {
 // silmeOnayi(c) → soru metni (onay istenir) ya da null; silinince(c) → temizlik (pozisyon aracı).
 function cizimSil(c) {
   if (!c) return;
+  // Genel kilit (ya da çizimin kendi kilidi): "cizim" grubu silinmez; pozisyonlar etkilenmez.
+  if (cizimlerKilitli() && cizimGrubuMu(c)) { bildir("Çizimler kilitli: önce kilidi aç.", "warning"); return; }
   const soru = turCagir(c, "silmeOnayi", null);
   if (soru && !confirm(soru)) return;
   cizim.depo[durum.parite] = cizimler().filter((x) => x.id !== c.id);
@@ -479,7 +486,7 @@ dinle(kap, "dblclick", (e) => {
   const { x, y } = fareKonumu(e);
   const hit = durum.mumlar && isabetBul(x, y);
   if (!hit) return;
-  if (!hit.c.kilitli && turCagir(hit.c, "ciftTik", false, x, y, hit.tutamak) === true) {
+  if (!cizimKilitliMi(hit.c) && turCagir(hit.c, "ciftTik", false, x, y, hit.tutamak) === true) {
     cizim.secili = hit.c.id;
     cizimKaydet();
     yenidenCiz();

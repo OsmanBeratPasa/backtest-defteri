@@ -92,6 +92,48 @@ const cizimKaydet = () => kayit.yaz(CIZIM_ANAHTARI, cizim.depo);
 const cizimler = () => (Array.isArray(cizim.depo[durum.parite]) ? cizim.depo[durum.parite] : (cizim.depo[durum.parite] = []));
 const seciliCizim = () => cizimler().find((c) => c.id === cizim.secili) || null;
 
+// ─── Gizle / kilitle (Tur 8) ─────────────────────────────────────────────────
+// ayar.cizimGizli ve ayar.cizimKilitli: yalnızca "cizim" grubundaki çizimleri etkiler; "islem" grubu
+// (Long/Short) her zaman görünür ve çalışır. Alanlar yoksa kapalı sayılır (eski depo); kapatılınca silinir.
+// Çizimin kendi `kilitli` alanı ayrıdır ve her zaman geçerlidir.
+const cizimGrubuMu = (c) => cizim.turler[c?.tur]?.grup !== "islem";
+const cizimlerGizli = () => ayar.cizimGizli === true;
+const cizimlerKilitli = () => ayar.cizimKilitli === true;
+const cizimGizliMi = (c) => cizimlerGizli() && cizimGrubuMu(c);
+// Taşınamaz/boyutlandırılamaz: çizimin kendi kilidi ya da genel kilit.
+const cizimKilitliMi = (c) => !!c?.kilitli || (cizimlerKilitli() && cizimGrubuMu(c));
+
+function cizimDugmeleriniGuncelle() {
+  for (const [kimlik, acik] of [["#cizim-gizle", cizimlerGizli()], ["#cizim-kilit", cizimlerKilitli()]]) {
+    const b = document.querySelector(kimlik);
+    if (!b) continue;
+    b.classList.toggle("aktif", acik);
+    b.setAttribute("aria-pressed", String(acik));
+  }
+}
+function cizimGizle(acik) {
+  acik = !!acik;
+  if (cizimlerGizli() === acik) return;
+  if (acik) ayar.cizimGizli = true; else delete ayar.cizimGizli;
+  ayarKaydet();
+  if (acik) {
+    // Gizlenen çizim seçili kalmasın; üzerinde durulan da bırakılır.
+    const s = seciliCizim();
+    if (s && cizimGrubuMu(s)) cizim.secili = null;
+    cizim.uzerinde = null;
+  }
+  cizimDugmeleriniGuncelle();
+  yenidenCiz();
+}
+function cizimKilitle(acik) {
+  acik = !!acik;
+  if (cizimlerKilitli() === acik) return;
+  if (acik) ayar.cizimKilitli = true; else delete ayar.cizimKilitli;
+  ayarKaydet();
+  cizimDugmeleriniGuncelle();
+  yenidenCiz();
+}
+
 // ─── Doğrulama ───────────────────────────────────────────────────────────────
 // Depodan okunan çizim geçerli mi: türü kayıtlı, kimliği var, noktaları sonlu { t, p }. Tür kendi
 // kuralını dogrula(c) ile verebilir (pozisyon: üç nokta).
