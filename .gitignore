@@ -1,3 +1,5 @@
 veri/
 __pycache__/
 test/cikti/
+dist/
+.wrangler/
