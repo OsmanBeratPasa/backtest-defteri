@@ -1,0 +1,44 @@
+/* Pozisyon / risk hesaplayıcı paneli (js/risk-panel.js).
+   Renkler ve ölçüler yalnızca css/masa.css değişkenlerinden okunur; sınıflar rk- ile başlar. */
+
+.rk-panel { display: flex; flex-direction: column; gap: 8px; }
+.rk-iki { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rk-alan { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.rk-etiket { color: var(--m-yazi2); font-size: 12px; line-height: 1.3; }
+.rk-girdi {
+  width: 100%; height: 28px; min-width: 0; padding: 0 8px; border: 1px solid var(--m-cizgi);
+  border-radius: var(--m-kose); background: var(--m-kutu); color: var(--m-yazi);
+  font-size: 13px; font-variant-numeric: tabular-nums; text-align: right; outline: none;
+}
+.rk-girdi::placeholder { color: var(--m-yazi2); opacity: .75; text-align: left; }
+.rk-girdi:hover { border-color: color-mix(in srgb, var(--m-yazi2) 55%, var(--m-cizgi)); }
+.rk-girdi:focus { border-color: var(--m-vurgu); }
+.rk-alan[data-rk-alan="stop"] .rk-girdi { border-left: 3px solid var(--m-zarar); }
+.rk-alan[data-rk-alan="hedef"] .rk-girdi { border-left: 3px solid var(--m-kazanc); }
+
+.rk-ayrac { height: 1px; margin: 2px 0; background: var(--m-cizgi); }
+
+.rk-mesaj { margin: 0; font-size: 12px; line-height: 1.45; }
+.rk-ipucu { color: var(--m-yazi2); }
+.rk-hata { color: var(--m-zarar); }
+
+.rk-sonuc { display: flex; flex-direction: column; gap: 6px; }
+.rk-sonuc[hidden] { display: none; }
+.rk-ozet {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 10px; border: 1px solid var(--m-cizgi); border-radius: var(--m-kose-kutu); background: var(--m-kutu);
+}
+.rk-yon {
+  display: inline-flex; align-items: center; height: 22px; padding: 0 8px;
+  border-radius: var(--m-kose); font-size: 12px; font-weight: 600; flex: none;
+}
+.rk-yon[data-yon="long"] { background: var(--m-kazanc); color: var(--m-kazanc-yazi); }
+.rk-yon[data-yon="short"] { background: var(--m-zarar); color: var(--m-zarar-yazi); }
+.rk-miktar { font-size: 15px; font-weight: 650; color: var(--m-yazi); text-align: right; min-width: 0; overflow-wrap: anywhere; }
+
+.rk-satir { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12px; }
+.rk-satir[hidden] { display: none; }
+.rk-satir > span { color: var(--m-yazi2); }
+.rk-deger { color: var(--m-yazi); font-weight: 600; text-align: right; white-space: nowrap; }
+.rk-deger[data-isaret="arti"] { color: var(--m-kazanc); }
+.rk-deger[data-isaret="eksi"] { color: var(--m-zarar); }
