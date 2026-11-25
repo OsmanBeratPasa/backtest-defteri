@@ -23,11 +23,31 @@ function olcumYuzde(p1, p2) {
   return ((p2 - p1) / p1) * 100;
 }
 
-function olcumMumSayisi(t1, t2, zdSuresi) {
+// Mum sayısı = iki zamanın dizi indeksleri arasındaki fark (diziBul: zaman → kesirli dizi indeksi). Veride boşluk
+// varsa (ör. 24.03.2023 12:30–14:00 UTC) zaman farkı ÷ süre fazla sayardı; indeks farkı yalnızca gerçek mumları
+// sayar. diziBul verilmezse (ya da sonlu sonuç vermezse) zaman farkı ÷ zaman diliminin süresi.
+function olcumMumSayisi(t1, t2, zdSuresi, diziBul) {
+  if (!Number.isFinite(t1) || !Number.isFinite(t2)) return 0;
+  if (typeof diziBul === "function") {
+    const j1 = diziBul(t1), j2 = diziBul(t2);
+    if (Number.isFinite(j1) && Number.isFinite(j2)) return Math.round(Math.abs(j2 - j1));
+  }
   const sure = typeof zdSuresi === "string" ? ZD[zdSuresi] : zdSuresi;
-  if (!Number.isFinite(t1) || !Number.isFinite(t2) || !Number.isFinite(sure) || sure <= 0) return 0;
+  if (!Number.isFinite(sure) || sure <= 0) return 0;
   return Math.round(Math.abs(t2 - t1) / sure);
 }
+
+// Grafikteki zaman → dizi indeksi (js/cizim/cekirdek.js zamandanDizi). Replay'de açılmış son mumdan (durum.i)
+// sonraki zamanlar gelecekteki mumların zaman damgalarına bakılmadan süreyle ileri sayılır: oradaki veri
+// boşlukları ölçüme sızmaz.
+function olcumDizi(t) {
+  const m = durum.mumlar, i = durum.i;
+  if (Number.isInteger(i) && i >= 0 && i < m.length && t > m[i][0]) return i + (t - m[i][0]) / ZD[durum.zd];
+  return zamandanDizi(t);
+}
+// Sayfada (mumlar yüklüyken) olcumDizi, tarayıcısız saf hesapta yok (zaman farkı ÷ süre).
+const olcumVarsayilanDizi = () =>
+  typeof zamandanDizi === "function" && typeof durum === "object" && durum?.mumlar?.length ? olcumDizi : null;
 
 function olcumSureMetni(saniye) {
   if (!Number.isFinite(saniye)) return "0dk";
@@ -59,10 +79,10 @@ function olcumYuzdeMetni(yuzde) {
   return (yuzde > 0 ? "+%" : "\u2212%") + bicimli;
 }
 
-function olcumHesapla(n0, n1, zdSuresi) {
+function olcumHesapla(n0, n1, zdSuresi, diziBul = olcumVarsayilanDizi()) {
   const fark = olcumFiyatFarki(n0?.p, n1?.p);
   const yuzde = olcumYuzde(n0?.p, n1?.p);
-  const mum = olcumMumSayisi(n0?.t, n1?.t, zdSuresi);
+  const mum = olcumMumSayisi(n0?.t, n1?.t, zdSuresi, diziBul);
   const sureSn = Number.isFinite(n0?.t) && Number.isFinite(n1?.t) ? Math.abs(n1.t - n0.t) : 0;
   const sure = olcumSureMetni(sureSn);
   const yukselis = fark >= 0;

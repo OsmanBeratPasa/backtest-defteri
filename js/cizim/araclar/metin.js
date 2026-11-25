@@ -183,7 +183,7 @@ cizim.turEkle("metin", {
   ],
   ayarCubukta: false,
   ayarlar(c) {
-    if (!c || c.kilitli) return;
+    if (!c || cizimKilitliMi(c)) return;   // çizimin kendi kilidi ya da genel kilit: metin düzenlenmez
     metinDuzenleAc(c, { yeni: false });
   },
   baslat(n, x, y) {

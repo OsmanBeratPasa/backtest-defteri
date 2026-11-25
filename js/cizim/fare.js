@@ -456,8 +456,12 @@ dinle(document, "keydown", (e) => {
 // silmeOnayi(c) → soru metni (onay istenir) ya da null; silinince(c) → temizlik (pozisyon aracı).
 function cizimSil(c) {
   if (!c) return;
-  // Genel kilit (ya da çizimin kendi kilidi): "cizim" grubu silinmez; pozisyonlar etkilenmez.
-  if (cizimlerKilitli() && cizimGrubuMu(c)) { bildir("Çizimler kilitli: önce kilidi aç.", "warning"); return; }
+  // Genel kilit ya da çizimin kendi kilidi (cizimKilitliMi): "cizim" grubu silinmez. Pozisyonlar etkilenmez:
+  // kapanmış Long/Short'un kendi `kilitli` alanı taşınmasını engeller, silinmesini değil (defter kaydı kalır).
+  if (cizimGrubuMu(c) && cizimKilitliMi(c)) {
+    bildir(cizimlerKilitli() ? "Çizimler kilitli: önce kilidi aç." : "Bu çizim kilitli: silinemez.", "warning");
+    return;
+  }
   const soru = turCagir(c, "silmeOnayi", null);
   if (soru && !confirm(soru)) return;
   cizim.depo[durum.parite] = cizimler().filter((x) => x.id !== c.id);

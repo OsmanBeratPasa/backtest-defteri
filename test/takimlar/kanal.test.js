@@ -132,6 +132,28 @@ module.exports = async (t) => {
   let k1Pos = await bul(K1.id);
   t.yakin(k1Pos.kayma, k1Alt.kayma + dpPos, 1e-4, "kayma tekrar pozitife sürüklenir");
 
+  // Sürükleme yarıdayken bir parça hata verirse (toparlama) kayma sürükleme başındaki değerine döner.
+  const bellekKanal = () => s.calistir((id) => {
+    const c = cizim.depo.BTCUSDT.find((x) => x.id === id);
+    return { kayma: c.kayma, n: c.n.map((k) => ({ ...k })), surukle: !!cizim.surukle };
+  }, K1.id);
+  const pHata = await nokta(s, (await zamanIndeksi(s, k1Pos.n[0].t) + await zamanIndeksi(s, k1Pos.n[1].t)) / 2, (k1Pos.n[0].p + k1Pos.n[1].p) / 2 + k1Pos.kayma);
+  await s.fare("mouseMoved", pHata.x, pHata.y);
+  await s.fare("mousePressed", pHata.x, pHata.y, { button: "left", buttons: 1, clickCount: 1 });
+  for (let k = 1; k <= 6; k++) await s.fare("mouseMoved", pHata.x, pHata.y - 5 * k, { button: "left", buttons: 1 });
+  await s.kare(2);
+  const yarida = await bellekKanal();
+  t.dogru(yarida.surukle && Math.abs(yarida.kayma - k1Pos.kayma) > 1e-6, "sürükleme yarıda: kayma bellekte değişti");
+  await s.calistir(() => olay.yay("hata", "deneme", new Error("deneme")));
+  await s.kare(2);
+  const toparlandi = await bellekKanal();
+  t.esit(toparlandi.surukle, false, "hata olayında sürükleme bırakıldı");
+  t.yakin(toparlandi.kayma, k1Pos.kayma, 1e-12, "hata toparlamasında kayma sürükleme başındaki değerine döner");
+  t.dogru(noktalarEsit(toparlandi.n, k1Pos.n), "hata toparlamasında taban noktaları da yerinde");
+  await s.fare("mouseReleased", pHata.x, pHata.y - 30, { button: "left", buttons: 0, clickCount: 1 });
+  await s.kare(2);
+  t.yakin((await bellekKanal()).kayma, k1Pos.kayma, 1e-12, "toparlamadan sonra bırakış kaymayı değiştirmez");
+
   // Taban ikinci ucunu sürükle: yalnızca n[1] değişir, n[0] ve kayma korunur.
   const u1Yeri = await noktaYeri(k1Pos.n[1]);
   const u1Hedef = await yer(s, i0 - 60, 0.44);

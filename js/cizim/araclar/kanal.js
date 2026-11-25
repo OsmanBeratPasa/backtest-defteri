@@ -42,6 +42,11 @@ function kanalVarsayilanKayma(c) {
   return Number.isFinite(p0) && p0 !== 0 ? Math.abs(p0) * 0.02 : 1;
 }
 
+// Paralel tutamak sürüklenirken kaymanın sürükleme başındaki değeri (id → { s: cizim.surukle, c, kayma: c.kayma'nın
+// kendisi (yoksa undefined), baz: hesaplanan kayma }). Bırakınca silinir; sürükleme bir hatayla yarıda kalırsa
+// ("hata" olayı, fare.js noktaları geri alır) kayma da buradan geri alınır.
+const kanalSurukleBasi = new Map();
+
 // Negatif ve 0 kayma geçerlidir (paralel çizgi tabanın altına sürüklenebilir); eski kayıtta yoksa varsayılan hesaplanır.
 const kanalKayma = (c) => (Number.isFinite(c?.kayma) ? c.kayma : kanalVarsayilanKayma(c));
 
@@ -100,9 +105,13 @@ cizim.turEkle(KANAL_TUR, {
     if (s.tutamak.ti == null && s.tutamak.pi === 0) {
       const fareP = c.n[0].p;
       c.n[0].p = s.kopya[0].p;
-      if (s.kanalKayma === undefined) s.kanalKayma = kanalKayma(c);
-      c.kayma = s.kanalKayma + (fareP - s.bas.p);
+      let b = kanalSurukleBasi.get(c.id);
+      if (!b || b.s !== s) kanalSurukleBasi.set(c.id, (b = { s, c, kayma: c.kayma, baz: kanalKayma(c) }));
+      c.kayma = b.baz + (fareP - s.bas.p);
     }
+  },
+  birakinca(c) {
+    kanalSurukleBasi.delete(c.id);
   },
   ciz(ctx, c, boyut, secili, stil) {
     const k = kanalNoktalari(c);
@@ -169,6 +178,17 @@ olay.dinle("cizim", () => {
   if (c && c.tur === KANAL_TUR && !Number.isFinite(c.kayma)) {
     c.kayma = kanalVarsayilanKayma(c);
   }
+}, KANAL_TUR);
+
+// Hata toparlaması: fare.js yarım sürüklemenin noktalarını geri alır (dinleyicisi bundan önce eklenir); kayma da
+// sürükleme başındaki değerine döner.
+olay.dinle("hata", () => {
+  if (!kanalSurukleBasi.size) return;
+  for (const { c, kayma } of kanalSurukleBasi.values()) {
+    if (kayma === undefined) delete c.kayma; else c.kayma = kayma;
+  }
+  kanalSurukleBasi.clear();
+  yenidenCiz();
 }, KANAL_TUR);
 
 modulHazir("kanal");

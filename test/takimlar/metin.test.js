@@ -262,6 +262,22 @@ module.exports = async (t) => {
   await s.kare(2);
   const M3 = (await liste()).at(-1);
   const k3 = await kutuOlcusu(M3.id);
+
+  // Genel kilit açıkken çift tık metni düzenlemez (cizimKilitliMi); kilit kalkınca yine düzenler.
+  await s.ogeyeTikla("#cizim-kilit");
+  await s.kare(2);
+  await s.ciftTikla(k3.sayfaOrtaX, k3.sayfaOrtaY);
+  await s.kare(3);
+  t.esit([(await hal()).duzenleyici, (await bul(M3.id)).metin], [false, "Silinecek"], "genel kilitte çift tık metin düzenleyiciyi açmaz");
+  await s.ogeyeTikla("#cizim-kilit");
+  await s.kare(2);
+  await s.ciftTikla(k3.sayfaOrtaX, k3.sayfaOrtaY);
+  await s.bekleKosul(() => !!document.querySelector(".metin-duzenle-girdi"), { ad: "kilit kalkınca düzenleyici" });
+  t.esit((await hal()).duzenleyici, true, "kilit kalkınca çift tık düzenleyiciyi açar");
+  await s.tus("Escape");
+  await s.kare(2);
+  t.esit((await bul(M3.id))?.metin, "Silinecek", "Esc düzenlemeyi bırakır, metin aynı");
+
   await s.sagTikla(k3.sayfaOrtaX, k3.sayfaOrtaY);
   await s.kare(2);
   t.esit((await liste()).length, 0, "sağ tık metin çizimini siler");

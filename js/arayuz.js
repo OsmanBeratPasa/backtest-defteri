@@ -68,14 +68,16 @@ dinle(document, "keydown", ipucuGizle, "arayuz", true);
 dinle(window, "blur", ipucuGizle, "arayuz");
 
 // ─── Simge şeridi (sağ kenar, hep görünür) ───────────────────────────────────
-// Emir, Oturum, Olaylar simgeleri. Sütun kapalıyken simge sütunu açar ve o bölüme kaydırır; açıkken başka simge o
-// bölüme kaydırır, seçili bölümün simgesi sütunu kapatır. Açılış ve kapanış js/replay.js sagSutun'la (tercih
-// ayar.sagSutun'a yazılır). Sütun açılınca seçili bölüm Emir'dir (en üstteki). En alttaki #sag-dugme'yi replay.js dinler.
+// Emir, Oturum, Olaylar simgeleri (modüller kendi bölümlerinin simgesini ekleyebilir: Risk, js/risk-panel.js). Sütun
+// kapalıyken simge sütunu açar ve o bölüme kaydırır; açıkken başka simge o bölüme kaydırır, seçili bölümün simgesi
+// sütunu kapatır. Açılış ve kapanış js/replay.js sagSutun'la (tercih ayar.sagSutun'a yazılır). Sütun açılınca seçili
+// bölüm Emir'dir (en üstteki); seçili bölüm gizlenirse (hidden) seçim Emir'e döner. En alttaki #sag-dugme'yi replay.js
+// dinler. Ortak: simgeSeritSec(bolum), simgeSeritYaz().
 const simgeSerit = { etkin: null, zamanlayici: 0 };
 function simgeSeritYaz() {
   const acik = sagSutunAcik();
   if (!acik) simgeSerit.etkin = null;
-  else if (!simgeSerit.etkin) simgeSerit.etkin = "emir";
+  else if (!simgeSerit.etkin || document.getElementById(simgeSerit.etkin)?.hidden) simgeSerit.etkin = "emir";
   for (const d of document.querySelectorAll("#simge-serit [data-bolum]")) {
     d.setAttribute("aria-pressed", String(acik && d.dataset.bolum === simgeSerit.etkin));
   }
@@ -92,7 +94,7 @@ function simgeSeritSec(bolum) {
   for (const x of document.querySelectorAll("#sag .bolum.isaretli")) x.classList.remove("isaretli");
   b.classList.add("isaretli");
   clearTimeout(simgeSerit.zamanlayici);
-  simgeSerit.zamanlayici = setTimeout(() => b.classList.remove("isaretli"), 180);
+  simgeSerit.zamanlayici = setTimeout(guvenli("arayuz", () => b.classList.remove("isaretli")), 180);
 }
 dinle("#simge-serit", "click", (e) => {
   const d = e.target.closest?.("[data-bolum]");

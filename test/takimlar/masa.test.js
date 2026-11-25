@@ -177,14 +177,15 @@ module.exports = async (t) => {
     kapali: document.querySelector("#masa").classList.contains("sag-kapali"),
     basili: [...document.querySelectorAll("#simge-serit [data-bolum]")].map((d) => [d.dataset.bolum, d.getAttribute("aria-pressed")]),
   }));
-  const basili = (b) => [["emir", String(b === "emir")], ["oturum", String(b === "oturum")], ["olaylar", String(b === "olaylar")]];
+  // Risk simgesi js/risk-panel.js'ten (Emir'in altında; kendi takımı risk.test.js).
+  const basili = (b) => ["emir", "risk", "oturum", "olaylar"].map((x) => [x, String(b === x)]);
   const seritKutu = await kutuOf("#simge-serit"), gAcik = await kutuOf("#grafik");
   t.dogru(!!seritKutu && Math.abs(seritKutu.w - 40) <= 1 && Math.abs(seritKutu.r - 1366) <= 0.5, `şerit sağ kenarda, ~40 px (${JSON.stringify(seritKutu)})`);
   t.dogru(sag.r <= seritKutu.x + 0.5, "sağ sütun şeridin solunda");
   t.esit(await serit(), { kapali: false, basili: basili("emir") }, "sütun açıkken Emir simgesi seçili (en üstteki bölüm)");
   const vurguRgb = await s.calistir(() => { const h = masaRengi("vurgu"); const n = parseInt(h.slice(1), 16); return `rgb(${n >> 16}, ${(n >> 8) & 255}, ${n & 255})`; });
   const renkOf = () => s.calistir(() => [...document.querySelectorAll("#simge-serit [data-bolum]")].map((d) => getComputedStyle(d).color));
-  t.esit(await renkOf(), [vurguRgb, vurguRgb, vurguRgb], "açık sütunun simgeleri vurgu renginde (altın)");
+  t.esit(await renkOf(), [vurguRgb, vurguRgb, vurguRgb, vurguRgb], "açık sütunun simgeleri vurgu renginde (altın)");
   await s.ogeyeTikla('#simge-serit [data-bolum="oturum"]');
   await s.kare(2);
   t.esit(await serit(), { kapali: false, basili: basili("oturum") }, "açıkken başka simge: sütun açık kalır, o bölüm seçilir");

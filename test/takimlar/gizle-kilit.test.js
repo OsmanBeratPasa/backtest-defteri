@@ -157,6 +157,27 @@ module.exports = async (t) => {
   await s.ogeyeTikla("#cizim-kilit");
   const kapali = await depoOku(s, DEPO.ayar);
   t.esit([kapali.cizimGizli, kapali.cizimKilitli], [undefined, undefined], "kapatınca alanlar depodan kalkar (yokluk = kapalı)");
+
+  // ─── Çizimin kendi kilidi (genel kilit kapalıyken) ─────────────────────────
+  await s.calistir(() => { cizim.depo.BTCUSDT.find((c) => c.id === "k1").kilitli = true; cizimKaydet(); yenidenCiz(); });
+  await s.kare(2);
+  y = await s.calistir(() => {   // Long az önce silindi: yalnızca dikdörtgenin üst kenarının ortası
+    const r = document.querySelector("#grafik").getBoundingClientRect(), k = cizim.depo.BTCUSDT.find((c) => c.id === "k1");
+    return { kutu: { x: Math.round(r.left + (xHesapla(k.n[0].t) + xHesapla(k.n[1].t)) / 2), y: Math.round(r.top + yHesapla(Math.max(k.n[0].p, k.n[1].p))) } };
+  });
+  await s.tikla(y.kutu.x, y.kutu.y);
+  t.esit((await durumu()).secili, "k1", "kendi kilidi olan dikdörtgen seçilir");
+  await s.tus("Delete");
+  await s.kare(2);
+  t.dogru((await cizimListesi(s)).some((c) => c.id === "k1"), "kendi kilidi: Delete silmedi");
+  await s.sagTikla(y.kutu.x, y.kutu.y);
+  await s.kare(2);
+  t.dogru((await cizimListesi(s)).some((c) => c.id === "k1"), "kendi kilidi: sağ tık silmedi");
+  t.dogru((await bildirimler(s)).some((m) => m.includes("Bu çizim kilitli")), "kendi kilidi: silinemediği bildirildi");
+  await s.calistir(() => { delete cizim.depo.BTCUSDT.find((c) => c.id === "k1").kilitli; cizimKaydet(); });
+  await s.sagTikla(y.kutu.x, y.kutu.y);
+  await s.kare(2);
+  t.dogru(!(await cizimListesi(s)).some((c) => c.id === "k1"), "kilit kalkınca sağ tık siler");
   t.esit(s.hatalar, [], "gizle/kilitle: sayfada hata yok");
 
   // ─── Ekran görüntüsü ───────────────────────────────────────────────────────

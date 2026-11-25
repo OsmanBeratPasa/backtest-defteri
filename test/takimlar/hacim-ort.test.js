@@ -212,12 +212,14 @@ module.exports = async (t) => {
   // ─── 6. Tema değişimi ──────────────────────────────────────────────────────
   await s.tema(true);
   await s.kare(2);
-  const koyuRenk = await s.calistir(() => [hacimOrtSerisi.options().color, masaRengi("gosterge-3")]);
-  t.esit(koyuRenk[0], koyuRenk[1], "koyu temada seri rengi --m-gosterge-3");
+  const koyuRenk = await s.calistir(() => [hacimOrtSerisi.options().color, masaRengi("gosterge-4"), masaRengi("gosterge-3")]);
+  t.esit(koyuRenk.slice(0, 2), ["#56c6dc", "#56c6dc"], "koyu temada seri rengi --m-gosterge-4");
+  t.dogru(koyuRenk[0] !== koyuRenk[2], "koyu temada çapalı VWAP'ın rengiyle (--m-gosterge-3) aynı değil");
   await s.tema(false);
   await s.kare(2);
-  const acikRenk = await s.calistir(() => [hacimOrtSerisi.options().color, masaRengi("gosterge-3")]);
-  t.esit(acikRenk[0], acikRenk[1], "açık temada seri rengi --m-gosterge-3");
+  const acikRenk = await s.calistir(() => [hacimOrtSerisi.options().color, masaRengi("gosterge-4"), masaRengi("gosterge-3")]);
+  t.esit(acikRenk.slice(0, 2), ["#1188a8", "#1188a8"], "açık temada seri rengi --m-gosterge-4");
+  t.dogru(acikRenk[0] !== acikRenk[2], "açık temada çapalı VWAP'ın rengiyle aynı değil");
   t.dogru(koyuRenk[0] !== acikRenk[0], "tema değişince hacim ortalaması rengi güncellenir");
 
   // ─── 7. Kapama ve kalıcılık ────────────────────────────────────────────────

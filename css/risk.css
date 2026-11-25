@@ -1,10 +1,26 @@
-/* Pozisyon / risk hesaplayıcı paneli (js/risk-panel.js).
-   Renkler ve ölçüler yalnızca css/masa.css değişkenlerinden okunur; sınıflar rk- ile başlar. */
+/* Pozisyon / risk hesaplayıcı: sağ sütunda Emir'in altındaki bölüm (#risk, js/risk-panel.js).
+   Renkler ve ölçüler yalnızca css/masa.css değişkenlerinden okunur; sınıflar rk- ile başlar. Sütun dar kalırsa
+   bölüm küçülür ve içi kendi içinde kayar (Oturum ve Olaylar görünür kalır). */
 
-.rk-panel { display: flex; flex-direction: column; gap: 8px; }
+.bolum.risk { flex: 0 1 auto; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.bolum.risk[hidden] { display: none; }
+.bolum-bas .d.kare.rk-kapat { margin-left: auto; width: 22px; height: 22px; color: var(--m-yazi2); }
+.bolum-bas .d.kare.rk-kapat:hover { color: var(--m-yazi); }
+.rk-kapat svg { width: 14px; height: 14px; }
+
+.rk-panel { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .rk-iki { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rk-uc { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
 .rk-alan { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.rk-etiket { color: var(--m-yazi2); font-size: 12px; line-height: 1.3; }
+.rk-etiket-satir { display: flex; align-items: center; justify-content: space-between; gap: 4px; height: 16px; }
+.rk-etiket { color: var(--m-yazi2); font-size: 12px; line-height: 1.3; white-space: nowrap; }
+.rk-son-fiyat {
+  display: inline-grid; place-items: center; width: 16px; height: 16px; padding: 0; border: 0; border-radius: var(--m-kose);
+  background: none; color: var(--m-yazi2); cursor: pointer;
+}
+.rk-son-fiyat:hover { color: var(--m-vurgu); background: var(--m-hover); }
+.rk-son-fiyat svg { width: 13px; height: 13px; }
+.rk-uc .rk-girdi { padding: 0 6px; }
 .rk-girdi {
   width: 100%; height: 28px; min-width: 0; padding: 0 8px; border: 1px solid var(--m-cizgi);
   border-radius: var(--m-kose); background: var(--m-kutu); color: var(--m-yazi);
@@ -21,6 +37,12 @@
 .rk-mesaj { margin: 0; font-size: 12px; line-height: 1.45; }
 .rk-ipucu { color: var(--m-yazi2); }
 .rk-hata { color: var(--m-zarar); }
+/* Uyarı (pozisyon değeri ya da teminat bakiyeyi aşıyor): sonuç yine gösterilir, üstünde sarı satır. */
+.rk-uyari {
+  margin: 0; padding: 5px 8px; border-left: 3px solid var(--m-uyari); border-radius: var(--m-kose);
+  background: color-mix(in srgb, var(--m-uyari) 12%, transparent); color: var(--m-uyari); font-size: 12px; line-height: 1.4;
+}
+.rk-uyari[hidden] { display: none; }
 
 .rk-sonuc { display: flex; flex-direction: column; gap: 6px; }
 .rk-sonuc[hidden] { display: none; }

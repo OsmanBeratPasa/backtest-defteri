@@ -38,8 +38,10 @@ js/bilgi-satiri.js          ikinci satırdaki bilgi satırı (farenin üstündek
 js/bilesen/…                kontroller, renk seçici, pencere, şablon menüsü (arayüzü js/bilesen/OKU.md)
 js/hesap/hacim-profili.js   saf hesap (DOM'a ve grafiğe dokunmaz): hacmi fiyat satırlarına dağıtma, POC, VAH, VAL
 js/hesap/emir.js            saf hesap: Long/Short emrinin mum mum değerlendirilmesi (dolum, stop, hedef, sınırlar)
+js/hesap/risk.js            saf hesap (Tur 8): pozisyon / risk hesaplayıcı (riskHesapla, RISK_KOMISYON_VARSAYILAN)
 js/gosterge/cekirdek.js     gösterge kaydı + Göstergeler menüsü + göstergelerin ortak hesabı (tipik)
 js/gosterge/vwap.js  rvwap.js  hacim-profili.js (görünen aralık profili + sabit aralık aracının da kullandığı hpVeri, hpSatirlariCiz)
+                            hacim-ort.js (Tur 8: hacmin basit hareketli ortalaması, hacim ölçeğinde)
 js/cizim/cekirdek.js        çizim deposu + doğrulama, tür kaydı, tür çağrılarının yalıtımı, koordinat çevirileri, stil ve şablon modeli
 js/cizim/katman.js          çizimleri grafiğe çizen katman, tutamaklar, eksen etiketleri, ölçek; yenidenCiz()
 js/cizim/fare.js            fare ve klavye: araç seçme, yeni çizim oluşturma (tek tık, iki nokta, köşe köşe), seçme, sürükleme, silme, toparlama
@@ -47,6 +49,9 @@ js/cizim/cubuk.js           sol araç sütunu, araç kısayolları, yardımdaki 
 js/cizim/stil.js            stil düzenleme arayüzü (ikinci satırdaki kontroller), şablon menüsü
 js/cizim/araclar/           yatay.js  polyline.js  kutu.js  fib.js (+ ayar paneli)  avwap.js
                             pozisyon.js (Long/Short, bekleyen emir, Emir bölümü, strateji seçici, deftere yazma)  hacim-araligi.js (+ ayar paneli)
+                            Tur 8: trend.js (trend çizgisi T, ışın, uzatılmış çizgi)  kanal.js (paralel kanal)  olcum.js (ölçüm M)  metin.js (metin X)
+js/risk-panel.js            Tur 8: pozisyon / risk hesaplayıcının arayüzü: sağ sütunda #risk bölümü, şeritte Risk simgesi, #ust-araclar düğmesi (css/risk.css)
+js/ekran-goruntusu.js       Tur 8: #ust-araclar'daki #ekran-goruntusu düğmesi; grafiği (çizimlerle) PNG indirir
 test/kos.js                 test koşucusu
 test/takimlar/*.test.js     test takımları (Defter ve Günlük'ünkiler dahil)
 test/olcum/                 elle çalıştırılır: hiz.js, polyline-hiz.js, acilis.js, oynatma.js (hız), gorunus.js + karsilastir.js
@@ -117,8 +122,11 @@ diliminde çizilen bir nokta kaba dilimde mumunun içinde, orantılı yerde duru
 `js/replay.js`: `replaySaati()`, `veriYukle(parite, zd)`, `engeller`, `ilerle()`, `geri()`, `oynat()`, `durdur()`,
 `HIZ_BIR_KAT` (1× = 400 ms/mum), `HIZ_KADEMELERI` ([0.5, 1, 2, 4, 8]; `#hiz` kaydırıcısının değeri bu dizinin sırası),
 `hizAraligi()`, `hizKademe(±1)`, `oturumaEkle(islem)`, `oturumYaz()`, `replayDugmesi()`, `replayBaslat(j)`, `secimIptal()`,
-`sagSutun(acik, kaydet)`, `metinYaz(el, metin)`, `baslat()`. `durum.zamanlayici` oynatma sürerken `{ kare, hedef }`, yoksa `null`.
-`js/arayuz.js`: `kisayolaKapali(e)`, `bilesenAcik()`.
+`sagSutun(acik, kaydet)`, `sagSutunAcik()` (sağ sütun açık mı; `js/arayuz.js` simge şeridi kullanır), `metinYaz(el, metin)`,
+`baslat()`. `durum.zamanlayici` oynatma sürerken `{ kare, hedef }`, yoksa `null`.
+`js/arayuz.js`: `kisayolaKapali(e)`, `bilesenAcik()`, `simgeSeritSec(bolum)` (sağ sütunu `#<bolum>`'e açar/kaydırır; seçili bölümse
+sütunu kapatır), `simgeSeritYaz()` (şeridin basılı simgesini yeniden yazar; gizli `hidden` bölüm seçili kalmaz). Bir modül kendi bölümünü
+sağ sütuna, simgesini `#simge-serit`'e `data-bolum="<id>"` ile ekleyebilir (örnek `js/risk-panel.js`); seçme ve kaydırma ortaktır.
 `js/olaylar.js`: `olayEkle({ baslik, ayrinti?, tur?: "olay"|"uyari"|"hata", isaret?: "arti"|"eksi", uzun?, dugme?: { yazi, tikla } })`,
 `seritMesaji(metin, tur, sure, anahtar)`, `seritMesajiKaldir(anahtar)`, `bildirimHedefi(mesaj, tur)`.
 `js/cizim/araclar/pozisyon.js`: `emirPaneli()`, `emirIpucu(metin)`, `stratejileriDoldur()`, `pozBekleyenler`.
@@ -187,6 +195,26 @@ ekleyebilir; eski kayıtlarda bu alanlar yoktur, kod yokluğunu da karşılar:
   `girisMumu` (deftere yazılan tarih), kapanınca `cikis`, `cikisT`, `neden`, `islemId`, `ayniMumda`; ayrıca `zd`,
   `stratejiId`, `not`. Kuralların kendisi `js/hesap/emir.js`'in başında yazılıdır; pozisyon aracı yalnızca çağırır
   (`emirOlustur`, `emirSinirla`, `emirDegerlendir`, `emirElleKapat`, `emirKaydi`).
+- **Paralel kanal (`kanal`, Tur 8):** `n[0]`, `n[1]` taban çizgisinin uçları; `kayma` paralel çizginin fiyat farkı
+  (eski kayıtta yoksa görünen aralığın ~%10'u). Paralel tutamağın sürükleme başındaki kayma `kanal.js`'in kendi
+  Map'inde durur; sürükleme hatayla yarıda kalırsa ("hata" olayı) geri alınır.
+- **Metin (`metin`, Tur 8):** `metin` (çok satırlı yazı); çift tık düzenler (kilitliyken düzenlemez).
+- **Trend / ışın / uzatılmış (`trend`, `isin`, `uzatilmis`), ölçüm (`olcum`) (Tur 8):** yalnızca iki nokta.
+  Ölçümün mum sayısı zaman farkından değil dizi indeksi farkından (`zamandanDizi`; veri boşluğu sayılmaz); replay'de
+  açılmış son mumdan sonrası süreyle sayılır, gelecekteki mumların zaman damgalarına bakılmaz.
+
+Koordinat çevirileri (`js/cizim/cekirdek.js`): `zamandanDizi(t)` zaman → kesirli dizi indeksi (bütün diziye bakar;
+veri boşluğunda oran 1'de kesilir), `dizidenZamana(j)` tersi, `xHesapla(t)`, `yHesapla(p)`, `noktaBul(x, y)`. Mum
+sayısı, "N mum sağa" gibi her şey zaman farkıyla değil bunlarla hesaplanır.
+
+**Gizle / kilitle (Tur 8, G8).** Genel durum `ayar.cizimGizli` ve `ayar.cizimKilitli` (alan yoksa kapalı; kapatınca
+silinir), yalnızca `"cizim"` grubunu etkiler; `"islem"` grubu (Long/Short) hep görünür ve çalışır. `js/cizim/cekirdek.js`:
+`cizimlerGizli()`, `cizimlerKilitli()` (genel durum), `cizimGizliMi(c)`, `cizimKilitliMi(c)` (çizimin kendi `kilitli`
+alanı ya da genel kilit), `cizimGrubuMu(c)`, `cizimGizle(bool)`, `cizimKilitle(bool)`. Düğmeler sol araç sütununda
+`#cizim-gizle` (Ctrl+Alt+H) ve `#cizim-kilit`. Gizli çizim çizilmez ve tıklanmaz; kilitli çizim seçilir ama taşınmaz,
+boyutlanmaz, silinmez (Delete, sağ tık, çubuktaki Sil), çift tıkla düzenlenmez; yeni çizim yapılabilir. **Kural:** yeni
+araç yazan "kilitli mi" sorusunu `c.kilitli` ile değil `cizimKilitliMi(c)` ile sorar (genel kilit de sayılsın).
+Pozisyonun kendi `kilitli` alanı (kapanmış işlem) taşımayı engeller, silmeyi değil.
 
 Oluşturma ve sürükleme akışı (`js/cizim/fare.js`): araç seçiliyken grafiğe basınca `baslat` varsa o çağrılır; yoksa
 `nokta`'ya göre çizim oluşur (1: hemen eklenir; 2: `cizim.yapim = { c, basX, basY }`, sürükle-bırak ya da ikinci tık
@@ -263,6 +291,24 @@ Hacim profili göstergesi (`js/gosterge/hacim-profili.js`) iki ortak parça da v
 yerdedir) ve `hpSatirlariCiz(ctx, profil, o)`. Göstergenin ayarı `ayar.hacimProfili`'nde (`satir`, `degerAlani`,
 `genislik`, `ayrim`).
 
+Hacim ortalaması (`js/gosterge/hacim-ort.js`, Tur 8, kimlik `hacim-ort`, varsayılan kapalı): son N mumun hacminin basit
+ortalaması, hacim çubuklarının ölçeğinde, `--m-gosterge-4` renginde. Uzunluk `ayar.hacimOrtUzunluk` (1–500, yoksa 20).
+Replay'de yalnızca `0 … durum.i`'ye bakar.
+
+### Pozisyon / risk hesaplayıcı (Tur 8)
+
+Saf hesap `js/hesap/risk.js` `riskHesapla({ bakiye, riskYuzde, giris, stop, hedef?, kaldirac?, komisyonYuzde? })` →
+`{ yon, riskTutari, fiyatMesafesi, mesafeYuzde, miktar, pozisyonDegeri, gerekenTeminat, komisyonTutari, hedefKazanc, rr,
+maliyetR, netRR, uyari }` ya da `{ hata }`. Formüller dosyanın başında. Miktar, stopta kapanan işlemin bütün zararı
+(fiyat + giriş komisyonu + **stop fiyatından** çıkış komisyonu) risk tutarına eşit olacak şekilde. R, Defter'le
+(`ortak.js` `hesapla`) aynı tanımdır: 1R = yalnızca fiyat mesafesi; `rr` brüt, `maliyetR` = 2 × komisyon × giriş ÷ 1R,
+`netRR` = `rr` − `maliyetR`. Varsayılan tek yön komisyon `RISK_KOMISYON_VARSAYILAN` = `MALIYET / 2` (%0,5): bu değerde
+`netRR` Defter'in net R'siyle birebir aynıdır (100 / 99 / 103 → 3R, maliyet 1R, net 2R). `uyari`: kaldıraçsız pozisyon
+değeri ya da kaldıraçla gereken teminat bakiyeyi aşınca (sonuç yine hesaplanır). Arayüz `js/risk-panel.js`: sağ
+sütunda `#risk` bölümü (pencere değil: replay sürerken açık kalır, kısayollar ve grafiğe tık çalışır), şeritte Risk
+simgesi, `#ust-araclar`'da aç/kapa düğmesi. Giriş, elle değiştirilmedikçe son fiyatı (`durum.i`'nin kapanışı) izler.
+Ayar `ayar.risk`.
+
 ### Masa düzeni (Tur 7)
 
 Taslak: `taslak/masa.html` ve `taslak/cikti/` (ölçü, yerleşim, metin ve durumlar için kaynak). `#masa` dört satır
@@ -282,8 +328,12 @@ sağ sütun `--m-sag-g`). Kurallar:
 - **Ayar pencereleri** (`pencere.ac`): sayfada `[data-pencere-yuva]` varsa (replay: `#sag-panel`) pencere yüzmez, sağ
   sütunun yerinde panel olarak açılır (perde yok, sürüklenmez; Esc, dışarı tık, ✕ ve odak tuzağı aynı). Sütun açıksa
   grafik yeniden boyutlanmaz; kapalıysa panel için açılır.
+- **Üst araçlar (Tur 8):** üst çubuktaki `#ust-araclar` kabı; modüller kendi `d kare` düğmelerini `insertAdjacentHTML`
+  ile ekler (`#risk-dugme`, `#ekran-goruntusu`). Ekran görüntüsü kütüphanenin `takeScreenshot()`'ıyla çizimler dahil
+  PNG indirir (`replay-<parite>-<zd>-<yyyy-aa-gg-ss-dd>.png`).
 - **Renkler** yalnızca `css/masa.css` değişkenleri. Kırmızı/yeşil (`--m-zarar`/`--m-kazanc`) yalnızca kâr/zarar,
-  stop/hedef, Long/Short. Mumlar `--m-mum-yukari`/`--m-mum-asagi`; göstergeler `--m-gosterge-1/2/3`; çizimlerin
+  stop/hedef, Long/Short. Mumlar `--m-mum-yukari`/`--m-mum-asagi`; göstergeler `--m-gosterge-1/2/3/4` (4: hacim
+  ortalaması); uyarı satırları `--m-uyari`; çizimlerin
   varsayılanı `--m-cizim` (yatay çizgi `--m-uyari`). Çizim türünün `varsayilanStil`'inde renk `"var(--m-…)"` yazılır;
   `cizimStili` o anki temada `#rrggbb`'ye çevirir. Kullanıcının kaydettiği renkler (`c.stil`, `ayar.stil`, şablonlar)
   hep `#rrggbb`'dir ve değişmez.
@@ -419,7 +469,7 @@ eski kayıt açılışta yeni biçime çevrilir (`ayar.fib` → `ayar.stil.fib`,
 | --- | --- |
 | `backtest-defteri-v1` | stratejiler ve işlemler (defterle ortak). İşlemde isteğe bağlı `neden` ("stop" \| "hedef" \| "elle"), `girisT` (giriş mumunun açılışı), `cikisT` (çıkış mumunun kapanışı), saniye; replay Tur 7'den beri yazar. Stratejide isteğe bağlı `kural`, `arsiv` (arşivdeki strateji replay'in seçicisinde görünmez). Replay bu kaydı `dfDepoOku` ile okur: JSON bozuksa **yazmaz**, kapanan işlem bellekte bekler |
 | `backtest-replay-cizimler` | çizimler, parite başına |
-| `backtest-replay-ayar` | `gosterge` (açık/kapalı), `capa`, `rvwapPencere`, `hacimProfili`, `stil` (tür başına varsayılan; `stil.fib` Fibonacci varsayılanı), `sablon` (tür başına), `stratejiId`, `sagSutun` (Tur 7), `kartKucuk` (Tur 7'den beri kullanılmıyor, dokunulmaz) |
+| `backtest-replay-ayar` | `gosterge` (açık/kapalı), `capa`, `rvwapPencere`, `hacimProfili`, `stil` (tür başına varsayılan; `stil.fib` Fibonacci varsayılanı), `sablon` (tür başına), `stratejiId`, `sagSutun` (Tur 7), `kartKucuk` (Tur 7'den beri kullanılmıyor, dokunulmaz); Tur 8: `risk` (`{ bakiye, riskYuzde, kaldirac, komisyonYuzde, acik }`), `hacimOrtUzunluk`, `cizimGizli`, `cizimKilitli` (son ikisi yalnızca açıkken `true`; yoksa kapalı) |
 | `backtest-replay-konum` | parite, zaman dilimi, replay saati |
 | `backtest-replay-oturum` | oturum: `{ islemler: [{ id, yon, giris, stop, hedef, cikis, t?, neden? }], baslangic? }` (`t`, `neden`, `baslangic` Tur 7'de eklendi) |
 | `backtest-replay-cizimler-bozuk` | yalnızca gerekirse: depodan ayıklanan geçersiz çizimler (silinmesin diye) |

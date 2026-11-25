@@ -8,17 +8,29 @@
 //   riskTutari     = bakiye × (riskYuzde / 100)
 //   fiyatMesafesi  = |giris − stop|
 //   mesafeYuzde    = (fiyatMesafesi / giris) × 100
-//   c              = (komisyonYuzde ?? 0) / 100       (tek yön komisyon oranı)
+//   c              = (komisyonYuzde ?? 0) / 100       (tek yön komisyon oranı; verilmezse komisyonsuz)
 //
-// Komisyon giriş ve çıkış için (pozisyon değeri × 2 × c) hesaplanıp toplam riske dahil edilir:
-//   komisyonTutari = miktar × giris × 2 × c
+// Miktar: stopta kapanan işlemin bütün zararı (fiyat + giriş komisyonu + stop fiyatından çıkış komisyonu)
+// riskTutari'na eşit olsun:
+//   komisyonTutari = miktar × c × (giris + stop)        (stopta: giriş ve çıkış komisyonu)
 //   riskTutari     = fiyatMesafesi × miktar + komisyonTutari
-//                  = miktar × (fiyatMesafesi + 2 × giris × c)
-//   miktar         = riskTutari / (fiyatMesafesi + 2 × giris × c)
+//                  = miktar × (fiyatMesafesi + c × (giris + stop))
+//   miktar         = riskTutari / (fiyatMesafesi + c × (giris + stop))
 //   pozisyonDegeri = miktar × giris
 //   gerekenTeminat = kaldirac varsa pozisyonDegeri / kaldirac, yoksa null
-//   hedefKazanc    = hedef varsa |hedef − giris| × miktar − komisyonTutari, yoksa null
-//   rr             = hedef varsa hedefKazanc / riskTutari, yoksa null
+//   hedefKazanc    = hedef varsa (|hedef − giris| − c × (giris + hedef)) × miktar, yoksa null  (hedefte, komisyon düşülmüş)
+//
+// R: Defter'le (ortak.js hesapla) aynı tanım. 1R = yalnızca fiyat mesafesi (× miktar); maliyet ayrı:
+//   rr       = hedef varsa |hedef − giris| / fiyatMesafesi, yoksa null       (brüt, Defter'in planRR'si)
+//   maliyetR = 2 × c × giris / fiyatMesafesi                                  (Defter: MALIYET × giris ÷ 1R; 2c = gidiş-dönüş)
+//   netRR    = hedef varsa rr − maliyetR, yoksa null                          (Defter'in hedefte kapanan işlemdeki net R'si)
+// Komisyon %'si ortak.js'teki MALIYET'in yarısıyken (RISK_KOMISYON_VARSAYILAN) netRR Defter'in net R'siyle birebir aynıdır.
+//
+// Uyarı (hata değil, sonuç yine hesaplanır): kaldıraç yoksa pozisyon değeri bakiyeyi aşıyorsa, kaldıraç varsa
+// gereken teminat bakiyeyi aşıyorsa `uyari` metni; yoksa null.
+
+// Hesaplayıcının varsayılan tek yön komisyonu (%): projenin gidiş-dönüş maliyetinin (ortak.js MALIYET, %1) yarısı.
+const RISK_KOMISYON_VARSAYILAN = ((typeof MALIYET === "number" ? MALIYET : 0.01) / 2) * 100;
 
 function riskHata(mesaj) {
   return { hata: mesaj };
@@ -71,13 +83,24 @@ function riskHesapla(girdi) {
   const mesafeYuzde = (fiyatMesafesi / giris) * 100;
   const komisyonOrani = (komisyonVar ? komisyonYuzde : 0) / 100;
 
-  // riskTutari = miktar * (fiyatMesafesi + 2 * giris * komisyonOrani)
-  const miktar = riskTutari / (fiyatMesafesi + 2 * giris * komisyonOrani);
+  // riskTutari = miktar * (fiyatMesafesi + komisyonOrani * (giris + stop))
+  const stopKomisyonu = komisyonOrani * (giris + stop);
+  const miktar = riskTutari / (fiyatMesafesi + stopKomisyonu);
   const pozisyonDegeri = miktar * giris;
-  const komisyonTutari = pozisyonDegeri * 2 * komisyonOrani;
+  const komisyonTutari = miktar * stopKomisyonu;
   const gerekenTeminat = kaldiracVar ? pozisyonDegeri / kaldirac : null;
-  const hedefKazanc = hedefVar ? Math.abs(hedef - giris) * miktar - komisyonTutari : null;
-  const rr = hedefVar ? hedefKazanc / riskTutari : null;
+  const hedefMesafesi = hedefVar ? Math.abs(hedef - giris) : null;
+  const hedefKazanc = hedefVar ? (hedefMesafesi - komisyonOrani * (giris + hedef)) * miktar : null;
+  const rr = hedefVar ? hedefMesafesi / fiyatMesafesi : null;
+  const maliyetR = (2 * komisyonOrani * giris) / fiyatMesafesi;
+  const netRR = hedefVar ? rr - maliyetR : null;
+
+  let uyari = null;
+  if (!kaldiracVar && pozisyonDegeri > bakiye) {
+    uyari = "Pozisyon değeri bakiyeyi aşıyor: kaldıraçsız bu miktar alınamaz.";
+  } else if (kaldiracVar && gerekenTeminat > bakiye) {
+    uyari = "Gereken teminat bakiyeyi aşıyor: kaldıracı artır ya da riski azalt.";
+  }
 
   return {
     yon,
@@ -88,8 +111,11 @@ function riskHesapla(girdi) {
     pozisyonDegeri,
     gerekenTeminat,
     rr,
+    maliyetR,
+    netRR,
     hedefKazanc,
     komisyonTutari,
+    uyari,
   };
 }
 

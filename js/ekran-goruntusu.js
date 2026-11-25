@@ -18,7 +18,7 @@ function ekranGoruntusuAl() {
   if (!durum.mumlar) { bildir("Grafik henüz hazır değil.", "warning"); return; }
   const tuval = grafik.takeScreenshot();
   const ad = ekranDosyaAdi();
-  tuval.toBlob((blob) => {
+  tuval.toBlob(guvenli("ekran-goruntusu", (blob) => {
     if (!blob) { bildir("Ekran görüntüsü alınamadı.", "error"); return; }
     const adres = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -27,9 +27,9 @@ function ekranGoruntusuAl() {
     document.body.appendChild(a);
     a.click();
     a.remove();
-    setTimeout(() => URL.revokeObjectURL(adres), 10000);
+    setTimeout(guvenli("ekran-goruntusu", () => URL.revokeObjectURL(adres)), 10000);
     bildir(`Ekran görüntüsü indirildi: ${ad}`, "success");
-  }, "image/png");
+  }), "image/png");
 }
 
 $("#ust-araclar")?.insertAdjacentHTML("beforeend",

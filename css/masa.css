@@ -26,6 +26,7 @@
   --m-gosterge-1: #5ea1f2;   /* VWAP, hacim profilinin değer alanı */
   --m-gosterge-2: #b48cf2;   /* Rolling VWAP, hacim profilinde satış */
   --m-gosterge-3: #ec7fb6;   /* çapalı VWAP */
+  --m-gosterge-4: #56c6dc;   /* hacim ortalaması (camgöbeği: mavi VWAP'tan ve yeşil mumdan ayrı) */
   --m-kose: 3px;             /* düğme, girdi */
   --m-kose-kutu: 4px;        /* kutu, karo */
   --m-ust-h: 38px;           /* üst çubuk (üç sayfada aynı) */
@@ -56,6 +57,7 @@
   --m-gosterge-1: #2a6fd6;
   --m-gosterge-2: #7b4cc4;
   --m-gosterge-3: #c2407f;
+  --m-gosterge-4: #1188a8;
 }
 .m-sayi { font-variant-numeric: tabular-nums; }
 

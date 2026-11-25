@@ -9,7 +9,7 @@ const HO_KIMLIK = "hacim-ort";
 const HO_VARSAYILAN = 20;
 const HO_MIN = 1;
 const HO_MAX = 500;
-const HO_RENK = "gosterge-3";
+const HO_RENK = "gosterge-4";   // çapalı VWAP'ın gosterge-3'ünden ayrı
 
 // ─── Saf hesap ───────────────────────────────────────────────────────────────
 function hacimOrtUzunlukSinirla(uzunluk) {

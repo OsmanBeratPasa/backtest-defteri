@@ -56,6 +56,12 @@ module.exports = async (t) => {
   t.esit(saf.olcumMumSayisi(0, 14400, "4h"), 1, "saf: 4sa = 4h'de 1 mum");
   t.esit(saf.olcumMumSayisi(10800, 0, "15m"), 12, "saf: ters zaman sırasında 15m'de 12 mum");
   t.esit(saf.olcumMumSayisi(5000, 5000, "15m"), 0, "saf: aynı zamanda 0 mum");
+  // Veri boşluğu: 15m'de 0, 900, [boşluk: 1800, 2700 yok], 3600, 4500 açılışlı dört mum → 0 ile 4500 arası 3 mum
+  // (zaman farkı ÷ süre 5 derdi). diziBul zaman → dizi indeksi.
+  const boslukluDizi = (tt) => ({ 0: 0, 900: 1, 3600: 2, 4500: 3 })[tt];
+  t.esit(saf.olcumMumSayisi(0, 4500, 900, boslukluDizi), 3, "saf: veri boşluğunda mum sayısı dizi indeksi farkı (3, 5 değil)");
+  t.esit(saf.olcumMumSayisi(4500, 0, 900, boslukluDizi), 3, "saf: boşlukta ters sıra da 3 mum");
+  t.esit(saf.olcumMumSayisi(0, 4500, 900, () => NaN), 5, "saf: diziBul sonlu değer vermezse zaman farkı ÷ süre");
 
   // Süre metni
   t.esit(saf.olcumSureMetni(0), "0dk", "saf: 0 sn süre");
@@ -239,19 +245,34 @@ module.exports = async (t) => {
   await s.tikla(e1.x, e1.y);
   await s.tikla(e2.x, e2.y);
   const M3 = (await liste()).at(-1);
-  const sizinti = await s.calistir((id) => {
-    const c = cizim.depo[durum.parite].find((x) => x.id === id);
-    const once = olcumHesapla(c.n[0], c.n[1], ZD[durum.zd]);
-    for (let j = durum.i + 1; j < durum.mumlar.length; j++) {
-      durum.mumlar[j][1] *= 3;
-      durum.mumlar[j][2] *= 3;
-      durum.mumlar[j][3] *= 3;
-      durum.mumlar[j][4] *= 3;
-    }
-    const sonra = olcumHesapla(c.n[0], c.n[1], ZD[durum.zd]);
-    return { once, sonra };
-  }, M3.id);
-  t.esit(sizinti.sonra, sizinti.once, "gelecekteki mumlar değişse de ölçüm hesabı etkilenmez");
+  t.esit((await cizdir(M3.id)).hesap.mum, 15, "geçmişteki ölçüm: 15 mum (dizi indeksi farkı)");
+
+  // Veri boşluğu (geçmişte): durum.i − 50'den eski mumların zamanı 3 mum geri kaydırılır, araya 3 mumluk boşluk
+  // girer. Boşluğun iki yanındaki 4 mumluk ölçüm 4 mum gösterir (zaman farkı ÷ süre 7 derdi). Sonra geri alınır.
+  const bosluk = await s.calistir(() => {
+    const m = durum.mumlar, sure = ZD[durum.zd], k = durum.i - 50;
+    for (let j = 0; j <= k; j++) m[j][0] -= 3 * sure;
+    const n0 = { t: m[k - 1][0], p: m[k - 1][4] }, n1 = { t: m[k + 3][0], p: m[k + 3][4] };
+    const o = olcumHesapla(n0, n1, sure);
+    for (let j = 0; j <= k; j++) m[j][0] += 3 * sure;
+    return { mum: o.mum, zamanla: Math.round((n1.t - n0.t) / sure) };
+  });
+  t.esit(bosluk, { mum: 4, zamanla: 7 }, "veri boşluğunda mum sayısı dizi indeksi farkından (4), zaman farkı ÷ süre değil (7)");
+
+  // Gelecek sızıntısı yok: ölçümün ucu açılmış son mumdan sonraya (geleceğe) uzanınca, mum sayısı gelecekteki
+  // mumların zaman damgalarına bakmaz. Gelecekteki bütün mumlar 5 mum ileri kaydırılsa (boşluk) da sonuç aynı.
+  const sizinti = await s.calistir(() => {
+    const m = durum.mumlar, sure = ZD[durum.zd], i = durum.i;
+    const n0 = { t: m[i - 10][0], p: m[i - 10][4] }, n1 = { t: m[i][0] + 20 * sure, p: m[i][4] };
+    const once = olcumHesapla(n0, n1, sure);
+    for (let j = i + 1; j < m.length; j++) m[j][0] += 5 * sure;
+    const sonra = olcumHesapla(n0, n1, sure);
+    const hamDizi = Math.round(Math.abs(zamandanDizi(n1.t) - zamandanDizi(n0.t)));
+    for (let j = i + 1; j < m.length; j++) m[j][0] -= 5 * sure;
+    return { once: once.mum, sonra: sonra.mum, hamDizi };
+  });
+  t.esit([sizinti.once, sizinti.sonra], [30, 30], "geleceğe uzanan ölçüm: 10 + 20 = 30 mum, gelecekteki zaman damgaları değişse de aynı");
+  t.esit(sizinti.hamDizi, 25, "sınama anlamlı: gelecek kaydırılınca ham zamandanDizi farkı değişirdi (25)");
 
   t.esit(s.hatalar, [], "sayfada hata yok");
 };
