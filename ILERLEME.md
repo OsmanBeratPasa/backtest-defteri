@@ -21,8 +21,7 @@ kalan aşama oradadır: ya tamamlanır ya `git checkout -- .` ile son sağlam h�
 | A8 | Long/Short pozisyon = işlem | ✅ |
 | A9 | Deftere yazma + README + vault notu | ✅ |
 
-**Sıradaki:** Tur 8 (temel araçlar + yeni görünüm) — aşama tablosu aşağıda; ✅ olmayan ilk aşamadan devam edilir.
-Sonra Osman'ın denemesi ve "Kararlar"daki onay bekleyen iki ayrıntı. İleride: ısı haritaları (footprint önce), fırça,
+**Sıradaki:** Tur 8 bitti; Osman'ın denemesi (yeni görünüm ve araçlar) ve "Kararlar"daki onay bekleyen iki ayrıntı. İleride: ısı haritaları (footprint önce), fırça,
 yan yana grafik düzeni, rastgele başlangıç tarihi.
 
 ## Tur 8 — Temel araçlar ve yeni görünüm (2026-11-25)
@@ -49,16 +48,16 @@ satırlarını `replay.html`'e lider (Alfred) ekler, işçi eklemez. Üst çubu�
 
 | # | Aşama | Dosyalar (sahip) | Bitti sayılması için | Durum |
 | --- | --- | --- | --- | --- |
-| G0 | Önce durum: bütün takımlar | — (Alfred) | `node test/kos.js` sonucu kaydedildi | |
-| G1 | Yeni görünüm | `css/masa.css`, `css/replay.css`, `replay.html` (script listesi hariç), `js/arayuz.js`, `test/takimlar/masa.test.js` (isci-usta) | bütün takımlar yeşil, bakis.js koyu/açık bakıldı | |
-| G2 | Trend çizgisi + ışın + uzatılmış çizgi | `js/cizim/araclar/trend.js`, `test/takimlar/trend.test.js` (Gemini) | takım yeşil | |
-| G3 | Paralel kanal | `js/cizim/araclar/kanal.js`, `test/takimlar/kanal.test.js` (Gemini) | takım yeşil | |
-| G4 | Ölçüm aracı | `js/cizim/araclar/olcum.js`, `test/takimlar/olcum.test.js` (Gemini) | takım yeşil | |
-| G5 | Metin aracı | `js/cizim/araclar/metin.js`, `test/takimlar/metin.test.js` (Gemini) | takım yeşil | |
-| G6 | Risk hesaplayıcı | `js/hesap/risk.js`, `js/risk-panel.js`, `css/risk.css`, `test/takimlar/risk.test.js` (Gemini) | takım yeşil, sayılar elle hesaplanan örnekle aynı | |
-| G7 | Hacim hareketli ortalaması | `js/gosterge/hacim-ort.js`, `test/takimlar/hacim-ort.test.js` (Gemini) | takım yeşil | |
-| G8 | Çizimleri gizle / kilitle + ekran görüntüsü | `js/cizim/cekirdek.js`, `js/cizim/katman.js`, `js/cizim/fare.js`, `js/cizim/cubuk.js`, `js/ekran-goruntusu.js`, `test/takimlar/gizle-kilit.test.js` (isci-orta) | takımlar yeşil, eski-depo yeşil | |
-| G9 | Birleştirme, script satırları, belgeler | `replay.html` script listesi, `GELISTIRME.md`, `README.md`, `ILERLEME.md` (Alfred) | `node test/kos.js` 0 hata, eleştirmen bulguları kapandı | |
+| G0 | Önce durum: bütün takımlar | — (Alfred) | `node test/kos.js` sonucu kaydedildi || ✅ `ee33c24` (27 takım, 2857 kontrol, 0 hata) |
+| G1 | Yeni görünüm | `css/masa.css`, `css/replay.css`, `replay.html` (script listesi hariç), `js/arayuz.js`, `test/takimlar/masa.test.js` (isci-usta) | bütün takımlar yeşil, bakis.js koyu/açık bakıldı || ✅ `a63defd` |
+| G2 | Trend çizgisi + ışın + uzatılmış çizgi | `js/cizim/araclar/trend.js`, `test/takimlar/trend.test.js` (Gemini) | takım yeşil || ✅ `51bdd90` |
+| G3 | Paralel kanal | `js/cizim/araclar/kanal.js`, `test/takimlar/kanal.test.js` (Gemini) | takım yeşil || ✅ `1b2d68d` |
+| G4 | Ölçüm aracı | `js/cizim/araclar/olcum.js`, `test/takimlar/olcum.test.js` (Gemini) | takım yeşil || ✅ `9405d01` |
+| G5 | Metin aracı | `js/cizim/araclar/metin.js`, `test/takimlar/metin.test.js` (Gemini) | takım yeşil || ✅ `035aa52` |
+| G6 | Risk hesaplayıcı | `js/hesap/risk.js`, `js/risk-panel.js`, `css/risk.css`, `test/takimlar/risk.test.js` (Gemini) | takım yeşil, sayılar elle hesaplanan örnekle aynı || ✅ `4a8b067` (risk bölümü G9b'de sağ sütuna taşındı) |
+| G7 | Hacim hareketli ortalaması | `js/gosterge/hacim-ort.js`, `test/takimlar/hacim-ort.test.js` (Gemini) | takım yeşil || ✅ `8854e89` |
+| G8 | Çizimleri gizle / kilitle + ekran görüntüsü | `js/cizim/cekirdek.js`, `js/cizim/katman.js`, `js/cizim/fare.js`, `js/cizim/cubuk.js`, `js/ekran-goruntusu.js`, `test/takimlar/gizle-kilit.test.js` (isci-orta) | takımlar yeşil, eski-depo yeşil || ✅ `1019368` |
+| G9 | Birleştirme, script satırları, belgeler | `replay.html` script listesi, `GELISTIRME.md`, `README.md`, `ILERLEME.md` (Alfred) | `node test/kos.js` 0 hata, eleştirmen bulguları kapandı || ✅ `24b096a` `efee4ad` + eleştirmen bulguları (13) G9b'de kapandı; 34 takım, 3337 kontrol, 0 hata |
 
 ## Tur 7 — Masa (2026-11-15)
 
