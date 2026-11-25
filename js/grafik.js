@@ -308,6 +308,21 @@ dinle(window, "pointerup", pencereBirak, "grafik", true);
 dinle(window, "pointercancel", pencereBirak, "grafik", true);
 dinle(window, "blur", pencereBirak, "grafik");
 
+// Grafik ilk kez boyanana kadar fiyat ekseninin genişliği 0'dır; zaman ekseni o arada bütün genişliği (~56 px fazla)
+// kendinin sanır. İlk görünüm o anda kurulursa ekrana sığan mum sayısı ona göre okunur ve yakınlık, verinin grafikten
+// önce mi sonra mı geldiğine göre değişirdi (aralıklı: 219 ↔ 209,7 mum). Veri ilk kez verilmeden önce beklenir.
+// Görünmeyen sekmede kare gelmeyebilir: en çok yarım saniye.
+function grafikYerlesti() {
+  if (grafik.priceScale("right").width() > 0) return Promise.resolve();
+  return new Promise((coz) => {
+    const bitti = setTimeout(coz, 500);
+    const bak = () => {
+      if (grafik.priceScale("right").width() > 0) { clearTimeout(bitti); coz(); } else requestAnimationFrame(bak);
+    };
+    requestAnimationFrame(bak);
+  });
+}
+
 // Ekranda görünen mum sayısı; yakınlaştırma düzeyi korunsun diye (ilk açılışta 165).
 function gorunenGenislik() {
   const r = gorunenDizi();

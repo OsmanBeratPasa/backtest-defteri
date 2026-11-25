@@ -58,12 +58,15 @@ function saatteKonumla(saat) {
 async function yukleVeKonumla(parite, zd, saat, merkez) {
   durdur();
   secimIptal();
+  let mumlar;
   try {
-    durum.mumlar = await veriYukle(parite, zd);
+    mumlar = await veriYukle(parite, zd);
   } catch {
     mesajGoster(`Veri dosyası bulunamadı: veri/${parite}_${zd}.js<br>Proje klasöründe <code>python veri_hazirla.py</code> çalıştır.`);
     return;
   }
+  await grafikYerlesti(); // ilk açılışta görünüm, fiyat ekseni yerleştikten sonra ölçülsün (js/grafik.js)
+  durum.mumlar = mumlar;
   mesajGoster("");
   durum.parite = parite;
   durum.zd = zd;

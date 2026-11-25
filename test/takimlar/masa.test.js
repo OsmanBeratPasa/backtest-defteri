@@ -14,6 +14,12 @@ module.exports = async (t) => {
     [DEPO.konum]: replayKonumu(), [DEPO.defter]: DEFTER, [DEPO.ayar]: { stratejiId: "s1" },
     [DEPO.cizim]: { BTCUSDT: [{ id: "y1", tur: "yatay", n: [{ t: SAAT - 40 * S, p: 43000 }] }, { id: "k1", tur: "kutu", n: [{ t: SAAT - 60 * S, p: 43900 }, { t: SAAT - 30 * S, p: 42800 }] }] },
   });
+  // İlk görünüm grafiğin fiyat ekseni yerleştikten sonra kurulur: yakınlık (mum aralığı) ilk açılışta da yenilemeden
+  // sonra da aynıdır. (Eksen yerleşmeden kurulunca zaman ekseni ~56 px geniş sanılır, aralıklı olarak başka yakınlık.)
+  const gorunum = () => s.calistir(() => ({ alan: grafik.timeScale().width(), eksen: grafik.priceScale("right").width(), aralik: grafik.timeScale().options().barSpacing, x: grafik.timeScale().logicalToCoordinate(dizidenMantiksal(durum.i - 40)) }));
+  const ilkGorunum = await gorunum();
+  await yenile(s);
+  t.esit(await gorunum(), ilkGorunum, "ilk açılıştaki görünüm yenilemeden sonrakiyle aynı (mum aralığı, eksen, mumun x'i)");
   await s.tema(false);
   await s.kare(3);
   const kutuOf = (sc) => s.calistir((sc) => {
@@ -92,9 +98,10 @@ module.exports = async (t) => {
   t.dogru(!!(await kutuOf("#cizim-ayar")) && !(await kutuOf("#bilgi-satiri")), "seçili çizimin ayarları ikinci satırda, bilgi satırının yerinde");
   await binmiyor("seçili çizim");
   // Ayar paneli (Fibonacci) sağ sütunda açılır; grafik daralır, örtülmez.
-  const gOnce = await kutuOf("#grafik");
+  const gOnce = await kutuOf("#grafik"), vOnce = await gorunum();
   await s.calistir(() => { cizim.secili = null; fibAyarAc(null); });
   await s.kare(4);
+  t.esit(await gorunum(), vOnce, "panel açılınca grafiğin zaman ekseni değişmez (alan genişliği, mum aralığı, mumun x'i)");
   const panel = await kutuOf(".bl-pencere");
   t.dogru(!!panel && (await s.calistir(() => !!document.querySelector("#sag-panel .bl-pencere") && !document.querySelector(".bl-perde"))), "ayar paneli sağ sütunun yuvasında, perdesiz");
   t.yakin((await kutuOf("#grafik")).w, gOnce.w, 0.5, "panel sütunun yerinde açılır: sütun açıkken grafik yeniden boyutlanmaz");
@@ -103,6 +110,7 @@ module.exports = async (t) => {
   await s.tus("Escape");
   await s.kare(4);
   t.esit([await s.calistir(() => document.querySelector("#sag-panel").children.length), Math.round((await kutuOf("#grafik")).w)], [0, Math.round(gOnce.w)], "Esc paneli kapatır, grafik eski genişliğine döner");
+  t.esit(await gorunum(), vOnce, "panel kapanınca da grafiğin zaman ekseni aynı");
 
   // ─── 2. Sağ sütun aç/kapa ve yeniden boyutlanma ───────────────────────────
   // Çizimler zamana ve fiyata bağlı: sütun kapanınca grafik genişler, çizim katmanı da genişler; yatay çizginin
