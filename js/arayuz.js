@@ -1,6 +1,6 @@
 "use strict";
 
-// Arayüzün ortak parçaları: kısayol kapısı, açılır menülerde Esc, ipucu. js/replay.js'ten sonra yüklenir.
+// Arayüzün ortak parçaları: kısayol kapısı, açılır menülerde Esc, ipucu, sağ kenardaki simge şeridi. js/replay.js'ten sonra yüklenir.
 
 // ─── Kısayol kapısı ──────────────────────────────────────────────────────────
 // Bileşenler (js/bilesen/): açık her açılır kutu ve pencere data-kisayol-kapali özniteliğini taşır. O sırada
@@ -40,12 +40,15 @@ function ipucuGoster(hedef) {
   el.innerHTML = `<div class="ipucu-bas"><span>${kacis(d.ipucu)}</span>` +
     (d.tus ? `<kbd>${kacis(d.tus)}</kbd>` : "") + `</div>` + (d.ek ? `<div class="ek">${kacis(d.ek)}</div>` : "");
   el.hidden = false;
+  // Ölçmeden önce sol üste: önceki yerinde ekranın kenarına yakınsa kutu daralıp yanlış ölçülür (sağ kenardaki şerit).
+  el.style.left = "0px";
+  el.style.top = "0px";
   const r = hedef.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
-  const yanda = !!hedef.closest("#araclar");
-  // Alt şeritteki düğmelerin ipucu üstünde açılır (altında ekran biter).
-  const ustte = !yanda && !!hedef.closest("#serit");
-  const x = yanda ? r.right + 8 : r.left + r.width / 2 - w / 2;
-  const y = yanda ? r.top + r.height / 2 - h / 2 : ustte ? r.top - h - 6 : r.bottom + 6;
+  const yanda = !!hedef.closest("#araclar"), solda = !yanda && !!hedef.closest("#simge-serit");
+  // Alt şeritteki düğmelerin ipucu üstünde açılır (altında ekran biter); sağ kenardaki simge şeridininki solunda.
+  const ustte = !yanda && !solda && !!hedef.closest("#serit");
+  const x = yanda ? r.right + 8 : solda ? r.left - w - 8 : r.left + r.width / 2 - w / 2;
+  const y = yanda || solda ? r.top + r.height / 2 - h / 2 : ustte ? r.top - h - 6 : r.bottom + 6;
   el.style.left = Math.max(4, Math.min(innerWidth - w - 4, x)) + "px";
   el.style.top = Math.max(4, Math.min(innerHeight - h - 4, y)) + "px";
 }
@@ -63,5 +66,39 @@ dinle(document, "pointerover", (e) => {
 dinle(document, "pointerdown", ipucuGizle, "arayuz", true);
 dinle(document, "keydown", ipucuGizle, "arayuz", true);
 dinle(window, "blur", ipucuGizle, "arayuz");
+
+// ─── Simge şeridi (sağ kenar, hep görünür) ───────────────────────────────────
+// Emir, Oturum, Olaylar simgeleri. Sütun kapalıyken simge sütunu açar ve o bölüme kaydırır; açıkken başka simge o
+// bölüme kaydırır, seçili bölümün simgesi sütunu kapatır. Açılış ve kapanış js/replay.js sagSutun'la (tercih
+// ayar.sagSutun'a yazılır). Sütun açılınca seçili bölüm Emir'dir (en üstteki). En alttaki #sag-dugme'yi replay.js dinler.
+const simgeSerit = { etkin: null, zamanlayici: 0 };
+function simgeSeritYaz() {
+  const acik = sagSutunAcik();
+  if (!acik) simgeSerit.etkin = null;
+  else if (!simgeSerit.etkin) simgeSerit.etkin = "emir";
+  for (const d of document.querySelectorAll("#simge-serit [data-bolum]")) {
+    d.setAttribute("aria-pressed", String(acik && d.dataset.bolum === simgeSerit.etkin));
+  }
+}
+function simgeSeritSec(bolum) {
+  if (sagSutunAcik() && simgeSerit.etkin === bolum) { sagSutun(false, true); simgeSeritYaz(); return; }
+  if (!sagSutunAcik()) sagSutun(true, true);
+  simgeSerit.etkin = bolum;
+  simgeSeritYaz();
+  const b = document.getElementById(bolum);
+  if (!b) return;
+  b.scrollIntoView({ block: "nearest" });
+  // Nereye gelindiği görünsün: bölüm kısa bir an işaretlenir, sonra söner (css: .bolum.isaretli).
+  for (const x of document.querySelectorAll("#sag .bolum.isaretli")) x.classList.remove("isaretli");
+  b.classList.add("isaretli");
+  clearTimeout(simgeSerit.zamanlayici);
+  simgeSerit.zamanlayici = setTimeout(() => b.classList.remove("isaretli"), 180);
+}
+dinle("#simge-serit", "click", (e) => {
+  const d = e.target.closest?.("[data-bolum]");
+  if (d) simgeSeritSec(d.dataset.bolum);
+}, "arayuz");
+dinle("#sag-dugme", "click", simgeSeritYaz, "arayuz");
+simgeSeritYaz();
 
 modulHazir("arayuz");

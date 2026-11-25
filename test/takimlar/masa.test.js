@@ -49,7 +49,7 @@ module.exports = async (t) => {
     }
     return yabanci;
   });
-  const PANELLER = [".ust", "#araclar", "#satir", "#sag", "#serit"];
+  const PANELLER = [".ust", "#araclar", "#satir", "#sag", "#simge-serit", "#serit"];
   const binmiyor = async (ad) => {
     const g = await kutuOf("#grafik"), carpisan = [];
     for (const p of PANELLER) if (kesisir(await kutuOf(p), g)) carpisan.push(p);
@@ -171,6 +171,61 @@ module.exports = async (t) => {
   // 768 piksel yükseklikte sağ sütun taşmaz: bölümler sütunun içinde.
   const sag = await kutuOf("#sag"), olaylar = await kutuOf("#olaylar");
   t.dogru(olaylar.b <= sag.b + 0.5 && (await s.calistir(() => document.querySelector("#sag").scrollHeight <= document.querySelector("#sag").clientHeight + 1)), "768 px'te sağ sütun taşmıyor");
+
+  // ─── 2b. Simge şeridi (Tur 8): sağ kenarda hep görünür; Emir / Oturum / Olaylar ─
+  const serit = () => s.calistir(() => ({
+    kapali: document.querySelector("#masa").classList.contains("sag-kapali"),
+    basili: [...document.querySelectorAll("#simge-serit [data-bolum]")].map((d) => [d.dataset.bolum, d.getAttribute("aria-pressed")]),
+  }));
+  const basili = (b) => [["emir", String(b === "emir")], ["oturum", String(b === "oturum")], ["olaylar", String(b === "olaylar")]];
+  const seritKutu = await kutuOf("#simge-serit"), gAcik = await kutuOf("#grafik");
+  t.dogru(!!seritKutu && Math.abs(seritKutu.w - 40) <= 1 && Math.abs(seritKutu.r - 1366) <= 0.5, `şerit sağ kenarda, ~40 px (${JSON.stringify(seritKutu)})`);
+  t.dogru(sag.r <= seritKutu.x + 0.5, "sağ sütun şeridin solunda");
+  t.esit(await serit(), { kapali: false, basili: basili("emir") }, "sütun açıkken Emir simgesi seçili (en üstteki bölüm)");
+  const vurguRgb = await s.calistir(() => { const h = masaRengi("vurgu"); const n = parseInt(h.slice(1), 16); return `rgb(${n >> 16}, ${(n >> 8) & 255}, ${n & 255})`; });
+  const renkOf = () => s.calistir(() => [...document.querySelectorAll("#simge-serit [data-bolum]")].map((d) => getComputedStyle(d).color));
+  t.esit(await renkOf(), [vurguRgb, vurguRgb, vurguRgb], "açık sütunun simgeleri vurgu renginde (altın)");
+  await s.ogeyeTikla('#simge-serit [data-bolum="oturum"]');
+  await s.kare(2);
+  t.esit(await serit(), { kapali: false, basili: basili("oturum") }, "açıkken başka simge: sütun açık kalır, o bölüm seçilir");
+  await s.ogeyeTikla('#simge-serit [data-bolum="oturum"]');
+  await s.kare(4);
+  t.esit(await serit(), { kapali: true, basili: basili(null) }, "seçili bölümün simgesi sütunu kapatır");
+  t.esit([await kutuOf("#sag"), (await depoOku(s, DEPO.ayar)).sagSutun, await s.calistir(() => document.querySelector("#sag-dugme").getAttribute("aria-pressed"))],
+    [null, false, "false"], "kapanınca sütun gizli, tercih yazılır, aç/kapa düğmesi de kapalı");
+  t.dogru(!(await renkOf()).includes(vurguRgb), "kapalıyken simgeler altın değil");
+  t.dogru(!!(await kutuOf("#simge-serit")), "sütun kapalıyken şerit görünür");
+  await s.ogeyeTikla('#simge-serit [data-bolum="olaylar"]');
+  await s.kare(4);
+  t.esit(await serit(), { kapali: false, basili: basili("olaylar") }, "kapalıyken simge sütunu o bölüme açar");
+  t.dogru(Math.abs((await kutuOf("#grafik")).w - gAcik.w) <= 1, "açılınca grafik eski genişliğine döner");
+  t.esit((await depoOku(s, DEPO.ayar)).sagSutun, true, "açılış tercihe yazılır");
+  t.dogru(await s.calistir(() => { const o = document.querySelector("#olaylar").getBoundingClientRect(), r = document.querySelector("#sag").getBoundingClientRect(); return o.top >= r.top - 0.5 && o.top < r.bottom; }), "Olaylar bölümü görünür alanda");
+  await s.ogeyeTikla("#sag-dugme");
+  await s.kare(4);
+  t.esit(await serit(), { kapali: true, basili: basili(null) }, "aç/kapa düğmesi de kapatır; simgeler bırakılır");
+  await s.ogeyeTikla("#sag-dugme");
+  await s.kare(4);
+  t.esit(await serit(), { kapali: false, basili: basili("emir") }, "aç/kapa düğmesiyle açılınca Emir seçili");
+  // İpucu şeridin solunda açılır (ekranın dışına taşmaz).
+  const ss = await kutuOf('#simge-serit [data-bolum="emir"]');
+  await s.fare("mouseMoved", Math.round(ss.x + ss.w / 2), Math.round(ss.y + ss.h / 2));
+  await s.kare(2);
+  const ip = await kutuOf("#ipucu");
+  t.dogru(!!ip && ip.r <= ss.x + 0.5 && ip.x >= 0, `şeridin ipucu simgenin solunda (${JSON.stringify(ip)})`);
+  await s.fare("mouseMoved", 5, 300);
+  // #ust-araclar: modüllerin "d kare" düğmeleri üst çubukta, yardımın solunda yatay dizi.
+  const ustA = await s.calistir(() => {
+    const k = document.querySelector("#ust-araclar");
+    k.insertAdjacentHTML("beforeend", '<button type="button" class="d kare" data-deneme>A</button><button type="button" class="d kare" data-deneme>B</button>');
+    const [a, b] = [...k.querySelectorAll("[data-deneme]")].map((x) => x.getBoundingClientRect());
+    const ust = document.querySelector(".ust").getBoundingClientRect(), y = document.querySelector(".yardim-dugme").getBoundingClientRect();
+    const sonuc = { ustte: k.parentElement.classList.contains("ust"), yatay: Math.abs(a.top - b.top) < 0.5 && b.left > a.right, aralik: b.left - a.right,
+                    icinde: a.top >= ust.top && a.bottom <= ust.bottom, yardimSolda: b.right <= y.left, boy: [Math.round(a.width), Math.round(a.height)] };
+    for (const x of k.querySelectorAll("[data-deneme]")) x.remove();
+    return sonuc;
+  });
+  t.esit([ustA.ustte, ustA.yatay, ustA.aralik >= 1, ustA.icinde, ustA.yardimSolda, ustA.boy], [true, true, true, true, true, [26, 26]], `#ust-araclar düğmeleri üst çubukta yan yana (${JSON.stringify(ustA)})`);
 
   // ─── 3. Olaylar listesi ────────────────────────────────────────────────────
   await s.calistir(() => { olaylar.liste.length = 0; olayListesiYaz(); });
@@ -307,7 +362,7 @@ module.exports = async (t) => {
   const df = await gezinme(dfS), gn = await gezinme(gnS);
   t.esit([r.linkler, df.linkler, gn.linkler].map((l) => JSON.stringify(l)), Array(3).fill(JSON.stringify([["Defter", "index.html"], ["Replay", "replay.html"], ["Günlük", "gunluk.html"]])), "üç sayfada aynı bağlantılar");
   t.esit([r.stil, df.stil, gn.stil].map((x) => JSON.stringify(x)), Array(3).fill(JSON.stringify(r.stil)), "bağlantıların yazı boyu, kalınlığı ve boşlukları aynı");
-  t.esit([r.cubukY, df.cubukY, gn.cubukY, r.sol, df.sol, gn.sol], [40, 40, 40, r.sol, r.sol, r.sol], "üst çubuk üçünde 40 px, gezinme aynı yerden başlar");
+  t.esit([r.cubukY, df.cubukY, gn.cubukY, r.sol, df.sol, gn.sol], [38, 38, 38, r.sol, r.sol, r.sol], "üst çubuk üçünde 38 px (Tur 8), gezinme aynı yerden başlar");
   t.esit([r.secili, df.secili, gn.secili], ["Replay", "Defter", "Günlük"], "bulunulan sayfa işaretli");
 
   t.esit(s.hatalar, [], "sayfada hata yok");

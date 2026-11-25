@@ -1,59 +1,61 @@
 /* Masa tasarımının ortak renk ve ölçü değişkenleri. Bütün sayfalar (replay, defter, günlük) buradan okur.
    Sayfa sistemin açık/koyu temasını izler: <html data-theme="dark|light">. Koyu tema asıl tasarımdır.
    Kural: hiçbir panel grafiğin ya da içeriğin üstüne binmez; paneller sabit yerinde durur (dock). */
+/* Tur 8 (G1): nötr, neredeyse siyah zemin; tek vurgu altın/bej; mumlar ve kâr/zarar yeşil/kırmızı aynı aileden.
+   Ölçüler sıkı: üst çubuk 38, ikinci satır 30, araç sütunu ve simge şeridi 40 px; 1 px ayırıcı, köşe 3–4 px, gölge yok. */
 :root, :root[data-theme="dark"] {
-  --m-zemin: #0e1a2b;        /* ana çalışma alanı (grafik, tablo) */
-  --m-panel: #0b1524;        /* sabit paneller: sol araçlar, sağ sütun, alt şerit, üst çubuk */
-  --m-kutu: #12233a;         /* panel içindeki kutu, girdi, istatistik karosu */
-  --m-cizgi: #1d2e47;        /* ayırıcı çizgi, kenarlık */
-  --m-yazi: #e8eef6;         /* ana yazı */
-  --m-yazi2: #6f8bb0;        /* ikincil yazı, etiket */
-  --m-vurgu: #7cc4ff;        /* tek vurgu rengi: etkin düğme, oynatma, seçili sekme */
-  --m-vurgu-yazi: #06213a;   /* vurgu zemininin üstündeki yazı */
-  --m-kazanc: #3fbf8f;       /* yalnızca kâr, hedef, Long */
-  --m-kazanc-yazi: #06281c;
-  --m-zarar: #ef6461;        /* yalnızca zarar, stop, Short */
-  --m-zarar-yazi: #2e0808;
-  --m-uyari: #e8b04a;
-  --m-mum-yukari: #e8eef6;   /* yükselen mum: beyaz */
-  --m-mum-asagi: #5f86b3;    /* düşen mum: çelik mavisi (renk körlüğüne dayanıklı) */
-  --m-hover: #16294a;
-  --m-izgara: #12223a;       /* grafiğin ızgara çizgisi: zeminden bir ton açık, çizgiden sönük */
-  --m-cizim: #9fb3cc;        /* kullanıcı çizimlerinin varsayılan rengi (vurgu değil: vurgu arayüzündür) */
-  /* Göstergelerin varsayılan çizgileri: mumlardan ve birbirinden ayrılsın, iki temada da okunsun. */
-  --m-gosterge-1: #8fb4ff;   /* VWAP, hacim profilinin değer alanı */
-  --m-gosterge-2: #c3a6f2;   /* Rolling VWAP, hacim profilinde satış */
-  --m-gosterge-3: #f0a35e;   /* çapalı VWAP */
-  --m-kose: 4px;             /* düğme, girdi */
-  --m-kose-kutu: 6px;        /* kutu, karo */
-  --m-ust-h: 40px;           /* üst çubuk (üç sayfada aynı) */
-  --m-satir-h: 32px;         /* replay: ikinci satır (bilgi satırı ya da seçili çizimin ayarları) */
-  --m-serit-h: 52px;         /* replay: alt oynatma şeridi */
+  --m-zemin: #131313;        /* ana çalışma alanı (grafik, tablo) */
+  --m-panel: #161616;        /* sabit paneller: sol araçlar, sağ sütun, alt şerit, üst çubuk */
+  --m-kutu: #1d1d1d;         /* panel içindeki kutu, girdi, istatistik karosu */
+  --m-cizgi: #262626;        /* ayırıcı çizgi, kenarlık */
+  --m-yazi: #d1d1d1;         /* ana yazı */
+  --m-yazi2: #7c7c7c;        /* ikincil yazı, etiket */
+  --m-vurgu: #d6b56d;        /* tek vurgu rengi (altın/bej): etkin düğme, oynatma, seçili sekme */
+  --m-vurgu-yazi: #1a1408;   /* vurgu zemininin üstündeki yazı */
+  --m-kazanc: #26a69a;       /* yalnızca kâr, hedef, Long (yükselen mumla aynı aile) */
+  --m-kazanc-yazi: #04201d;
+  --m-zarar: #ef5350;        /* yalnızca zarar, stop, Short (düşen mumla aynı aile) */
+  --m-zarar-yazi: #2a0707;
+  --m-uyari: #f5a524;        /* uyarı: vurgudan ayrılsın diye turuncuya yakın amber */
+  --m-mum-yukari: #26a69a;   /* yükselen mum: yeşil */
+  --m-mum-asagi: #ef5350;    /* düşen mum: kırmızı */
+  --m-hover: #222222;
+  --m-izgara: #1b1b1b;       /* grafiğin ızgara çizgisi: zeminden bir ton açık, çizgiden sönük */
+  --m-cizim: #a8a8a8;        /* kullanıcı çizimlerinin varsayılan rengi (vurgu değil: vurgu arayüzündür) */
+  /* Göstergelerin varsayılan çizgileri: mumlardan, vurgudan ve birbirinden ayrılsın, iki temada da okunsun. */
+  --m-gosterge-1: #5ea1f2;   /* VWAP, hacim profilinin değer alanı */
+  --m-gosterge-2: #b48cf2;   /* Rolling VWAP, hacim profilinde satış */
+  --m-gosterge-3: #ec7fb6;   /* çapalı VWAP */
+  --m-kose: 3px;             /* düğme, girdi */
+  --m-kose-kutu: 4px;        /* kutu, karo */
+  --m-ust-h: 38px;           /* üst çubuk (üç sayfada aynı) */
+  --m-satir-h: 30px;         /* replay: ikinci satır (bilgi satırı ya da seçili çizimin ayarları) */
+  --m-serit-h: 44px;         /* replay: alt oynatma şeridi */
   --m-sag-g: 280px;          /* replay: sağ sütun */
   --m-yazi-tipi: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
 }
 :root[data-theme="light"] {
-  --m-zemin: #f7f9fc;
-  --m-panel: #edf1f7;
+  --m-zemin: #ffffff;
+  --m-panel: #f7f7f7;
   --m-kutu: #ffffff;
-  --m-cizgi: #d3dbe8;
-  --m-yazi: #0e1a2b;
-  --m-yazi2: #5a6f8f;
-  --m-vurgu: #1f6fc4;
+  --m-cizgi: #e3e3e3;
+  --m-yazi: #1f1f1f;
+  --m-yazi2: #6b6b6b;
+  --m-vurgu: #8c6914;        /* koyu altın: beyaz zeminde okunur */
   --m-vurgu-yazi: #ffffff;
-  --m-kazanc: #1f8f66;
+  --m-kazanc: #089981;
   --m-kazanc-yazi: #ffffff;
-  --m-zarar: #cf3f3c;
+  --m-zarar: #e0393e;
   --m-zarar-yazi: #ffffff;
-  --m-uyari: #a86a00;
-  --m-mum-yukari: #0e1a2b;
-  --m-mum-asagi: #7fa0c8;
-  --m-hover: #e1e8f2;
-  --m-izgara: #edf1f7;
-  --m-cizim: #5a6f8f;
-  --m-gosterge-1: #2f62c9;
-  --m-gosterge-2: #7a4cc4;
-  --m-gosterge-3: #b5600f;
+  --m-uyari: #c25a00;
+  --m-mum-yukari: #089981;
+  --m-mum-asagi: #f23645;
+  --m-hover: #efefef;
+  --m-izgara: #f2f2f2;
+  --m-cizim: #6b6b6b;
+  --m-gosterge-1: #2a6fd6;
+  --m-gosterge-2: #7b4cc4;
+  --m-gosterge-3: #c2407f;
 }
 .m-sayi { font-variant-numeric: tabular-nums; }
 
@@ -62,7 +64,7 @@
 .m-gezinme { display: flex; align-self: stretch; flex: none; height: var(--m-ust-h); margin: 0; padding: 0; }
 .m-gezinme a {
   display: inline-flex; align-items: center; height: 100%; padding: 0 12px; margin-bottom: -1px;
-  color: var(--m-yazi2); font-size: 13px; font-weight: 500; text-decoration: none; white-space: nowrap;
+  color: var(--m-yazi2); font-size: 12px; font-weight: 500; text-decoration: none; white-space: nowrap;
   border-bottom: 2px solid transparent;
 }
 .m-gezinme a:hover { color: var(--m-yazi); }

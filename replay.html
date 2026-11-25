@@ -24,12 +24,12 @@
   <link rel="stylesheet" href="css/risk.css">
 </head>
 <body>
-<!-- Masa: dört satır (üst çubuk, ikinci satır, grafik, alt şerit), üç sütun (araçlar, grafik, sağ sütun).
+<!-- Masa: dört satır (üst çubuk, ikinci satır, grafik, alt şerit), dört sütun (araçlar, grafik, sağ sütun, simge şeridi).
      Hiçbir panel grafiğin üstüne binmez: her şeyin sabit bir yeri var. -->
 <div id="masa" class="masa">
 
   <!-- Üst çubuk: sayfalar arası gezinme (üç sayfada aynı), parite, zaman dilimi, göstergeler, tarihe git, Replay;
-       sağda yardım ve sağ sütunu aç/kapa. Ekran daraldıkça önce yazılar gizlenir, simgeler kalır. -->
+       sağda modüllerin düğmeleri ve yardım (sağ sütunu aç/kapa simge şeridinde). Logo yok. Ekran daraldıkça önce yazılar gizlenir, simgeler kalır. -->
   <header class="ust">
     <nav class="m-gezinme" aria-label="Sayfalar">
       <a href="index.html" data-ipucu="Defter" data-ek="İşlemler ve istatistik">Defter</a>
@@ -67,10 +67,6 @@
     <div id="ust-araclar" class="ust-araclar"></div>
     <button type="button" class="d kare yardim-dugme" popovertarget="yardim" style="anchor-name:--yardim"
             data-ipucu="Nasıl kullanılır" aria-label="Nasıl kullanılır">?</button>
-    <button id="sag-dugme" type="button" class="d kare" aria-controls="sag" aria-pressed="true"
-            data-ipucu="Sağ sütunu kapat" aria-label="Sağ sütunu kapat">
-      <svg viewBox="0 0 20 20"><rect x="2.5" y="4" width="15" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12.5 4v12" stroke="currentColor" stroke-width="1.5"/><path class="sag-dolgu" d="M12.5 4.75h4.25v10.5H12.5z" fill="currentColor" opacity=".55"/></svg>
-    </button>
   </header>
 
   <!-- Sol araç sütunu: düğmeler çizim türü kaydından üretilir (js/cizim/cubuk.js) -->
@@ -114,6 +110,27 @@
     </section>
     <div id="sag-panel" class="sag-panel" data-pencere-yuva></div>
   </aside>
+
+  <!-- Simge şeridi (sağ kenar, hep görünür): bölüm simgesi sağ sütunu o bölüme kaydırarak açar, açıkken aynı simge
+       kapatır (js/arayuz.js). En alttaki düğme sütunu aç/kapa (js/replay.js sagSutun). -->
+  <nav id="simge-serit" class="simge-serit" aria-label="Sağ sütun">
+    <button type="button" class="d kare" data-bolum="emir" aria-controls="sag" aria-pressed="false"
+            data-ipucu="Emir" data-ek="Long/Short, giriş, stop, hedef" aria-label="Emir">
+      <svg viewBox="0 0 20 20"><path d="M6 15.5V5m-3 3l3-3 3 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 4.5V15m-3-3l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <button type="button" class="d kare" data-bolum="oturum" aria-controls="sag" aria-pressed="false"
+            data-ipucu="Oturum" data-ek="Bu replay oturumunun işlemleri ve net R" aria-label="Oturum">
+      <svg viewBox="0 0 20 20"><path d="M3 16.5h14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M4 13l4-4.5 3 2.5 5-6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <button type="button" class="d kare" data-bolum="olaylar" aria-controls="sag" aria-pressed="false"
+            data-ipucu="Olaylar" data-ek="Emir doldu, işlem kapandı, uyarılar" aria-label="Olaylar">
+      <svg viewBox="0 0 20 20"><path d="M5 13.5V9a5 5 0 0 1 10 0v4.5l1.5 1.5h-13z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8.3 17h3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    </button>
+    <button id="sag-dugme" type="button" class="d kare ss-alt" aria-controls="sag" aria-pressed="true"
+            data-ipucu="Sağ sütunu kapat" aria-label="Sağ sütunu kapat">
+      <svg viewBox="0 0 20 20"><rect x="2.5" y="4" width="15" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12.5 4v12" stroke="currentColor" stroke-width="1.5"/><path class="sag-dolgu" d="M12.5 4.75h4.25v10.5H12.5z" fill="currentColor" opacity=".55"/></svg>
+    </button>
+  </nav>
 
   <!-- Alt oynatma şeridi (boydan boya): başlangıç seç, bir mum geri, oynat/durdur, sonraki mum, hız, replay saati,
        verideki konum, Bitir. Replay kapalıyken oynatma düğmeleri pasif, Başlangıç seç öne çıkar. Kısa mesajlar
@@ -187,7 +204,8 @@
   <p><b>Sağ sütun.</b> <b>Emir</b>: Long/Short, strateji, giriş/stop/hedef, R ve <b>Şimdi kapat</b>.
     <b>Oturum</b>: bu replay oturumunda kapanan işlemler, toplam net R (maliyet düşülmüş), kazanma oranı (net R'si
     sıfırdan büyük olanlar). Açık işlem katılmaz; yeni başlangıçta ya da <b>Bitir</b>'de sıfırlanır, sayfayı yenilemek
-    silmez. <b>Olaylar</b>: emir doldu, işlem kapandı, uyarılar. Sütun sağ üstteki düğmeyle daralır; daralmışken açık
+    silmez. <b>Olaylar</b>: emir doldu, işlem kapandı, uyarılar. Sağ kenardaki simge şeridi sütunu o bölüme açar; açıkken aynı
+    simge ya da en alttaki düğme kapatır. Daralmışken açık
     işlem alttaki şeritte kısaca görünür.</p>
   <p><b>İkinci satır.</b> Grafiğin üstünde: farenin üstündeki mumun açılış, yüksek, düşük, kapanış fiyatı, önceki
     kapanışa göre değişimi ve hacmi; fare grafikte değilken son açık mum. Bir çizim seçilince aynı satırda o çizimin
