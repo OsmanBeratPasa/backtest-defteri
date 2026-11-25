@@ -37,22 +37,29 @@ module.exports = async (t) => {
   t.esit(await s.calistir(() => [...document.querySelectorAll("#araclar [data-arac]")].map((b) => [b.dataset.arac, b.dataset.ipucu, b.dataset.tus, b.dataset.ek ?? null, b.disabled])), [
     ["imlec", "İmleç", "Esc", null, false],
     ["yatay", "Yatay çizgi", "Y", null, false],
+    ["trend", "Trend çizgisi", "T", null, false],
+    ["isin", "Işın", null, null, false],
+    ["uzatilmis", "Uzatılmış çizgi", null, null, false],
+    ["kanal", "Paralel kanal", null, null, false],
     ["polyline", "Polyline", "P", "Her tıklama bir köşe; çift tık, Enter ya da sağ tık bitirir, ilk köşeye tıklamak şekli kapatır. Backspace son köşeyi geri alır", false],
     ["kutu", "Dikdörtgen", "K", null, false],
     ["fib", "Fibonacci düzeltme", "F", "Çift tık: ayarlar", false],
     ["avwap", "Çapalı VWAP", "A", "Başlangıç mumuna tıkla", false],
     ["hacim-araligi", "Hacim profili (sabit aralık)", "H", "İki mum seç: aradaki hacmin dağılımı · Çift tık: ayarlar", false],
+    ["olcum", "Ölçüm", "M", "İki nokta arası fiyat farkı, yüzde, mum ve süre", false],
+    ["metin", "Metin", "X", "Grafiğe tıkla ve yaz · Çift tık: düzenle", false],
     ["long", "Long pozisyon", "L", null, false],
     ["short", "Short pozisyon", "S", null, false],
   ], "araç çubuğu: araçlar, ipuçları, tuşlar");
   t.esit(await s.calistir(() => [...document.querySelector("#araclar").children].map((e) => e.dataset.arac || e.id || (e.classList.contains("arac-ayrac") ? "ayrac" : "?"))),
-    ["imlec", "ayrac", "yatay", "polyline", "kutu", "fib", "avwap", "hacim-araligi", "ayrac", "long", "short", "hepsini-sil"], "araç sütununun sırası: imleç, ayraç, çizimler, ayraç, Long/Short, çöp");
+    ["imlec", "ayrac", "yatay", "trend", "isin", "uzatilmis", "kanal", "polyline", "kutu", "fib", "avwap", "hacim-araligi", "olcum", "metin", "ayrac", "long", "short", "cizim-gizle", "cizim-kilit", "hepsini-sil"], "araç sütununun sırası: imleç, ayraç, çizimler, ayraç, Long/Short, gizle, kilit, çöp");
   t.esit(await s.calistir(() => { const a = document.querySelector("#araclar"), c = document.querySelector("#hepsini-sil"); return Math.round(a.getBoundingClientRect().bottom - c.getBoundingClientRect().bottom) <= 8; }), true, "çöp sütunun en altında");
   t.esit(await s.calistir(() => [...document.querySelectorAll("#araclar [data-arac]")].map((b) => !!b.querySelector("svg") && b.getAttribute("aria-label") === b.dataset.ipucu).every(Boolean)), true, "her araç düğmesinde simge ve erişilebilir ad");
   t.esit(await s.calistir(() => [...document.querySelectorAll("#kisayollar > div")].map((d) => [d.querySelector("kbd").textContent, d.querySelector("span").textContent])), [
-    ["Y", "Yatay çizgi"], ["P", "Polyline"], ["K", "Dikdörtgen"], ["F", "Fibonacci düzeltme"], ["A", "Çapalı VWAP"], ["H", "Hacim profili (sabit aralık)"],
+    ["Y", "Yatay çizgi"], ["T", "Trend çizgisi"], ["P", "Polyline"], ["K", "Dikdörtgen"], ["F", "Fibonacci düzeltme"], ["A", "Çapalı VWAP"], ["H", "Hacim profili (sabit aralık)"], ["M", "Ölçüm"], ["X", "Metin"],
     ["L", "Long pozisyon"], ["S", "Short pozisyon"], ["Esc", "İmleç / vazgeç"], ["R", "Replay: başlangıç seç"],
     ["→", "Sonraki mum"], ["←", "Bir mum geri"], ["Boşluk", "Oynat / durdur"], ["+ / −", "Oynatma hızı"], ["Enter", "Polyline'ı bitir"], ["Delete", "Seçili çizimi sil"],
+    ["Ctrl+Alt+H", "Çizimleri gizle / göster"],
   ], "yardımdaki kısayol listesi");
   let h = await hal();
   t.esit([h.arac, h.kaydirma, await aracDugmesi("imlec")], ["imlec", true, true], "açılışta imleç seçili, grafik kaydırılabilir");
