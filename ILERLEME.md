@@ -21,8 +21,19 @@ kalan aşama oradadır: ya tamamlanır ya `git checkout -- .` ile son sağlam h�
 | A8 | Long/Short pozisyon = işlem | ✅ |
 | A9 | Deftere yazma + README + vault notu | ✅ |
 
-**Sıradaki:** Tur 8 bitti; Osman'ın denemesi (yeni görünüm ve araçlar) ve "Kararlar"daki onay bekleyen iki ayrıntı. İleride: ısı haritaları (footprint önce), fırça,
-yan yana grafik düzeni, rastgele başlangıç tarihi.
+**Sıradaki:** Tur 9'dan başla (aşağıdaki sıra). Uygulama yayında: https://backtest-defteri.backtest-defteri.workers.dev
+(Cloudflare Workers statik dosyalar; güncellemek için `.\yayinla.ps1`). Çalışma biçimi: limit dar, tur başına tek özellik;
+kodu Gemini işçisi (yalnız kendi takımını koşar), Claude plan + birleştirme + kısa denetim. Her turun sonunda yayınla.
+
+1. **Tur 9 — Canlı mod.** Açılışta son dosya mumundan bu ana kadarki eksik mumlar Binance REST'ten (tarayıcıdan, anahtarsız);
+   ardından `kline` WebSocket ile canlı akış. Canlı/Replay modu ayrımı (canlıda grafik şimdiye kilitli; replay mevcut
+   davranış). Çizimler iki modda ortak. Önce Binance'in tarayıcıdan (CORS) erişime izin verdiği doğrulanır.
+2. **Tur 10 — Veri taşıma.** Eski adresteki (file://) çizim, defter, günlük verisini yeni adrese yedek dışa/içe aktarmayla taşıma.
+3. **Tur 11 — Footprint / delta / CVD.** Canlıda `aggTrade` akışı; geçmişte `data.binance.vision` aggTrades (replay'de de çalışır).
+4. **Tur 12 — Likidasyon.** Gerçekleşen tasfiyeler (vadeli `forceOrder`, eksik örneklem) + açık pozisyon (OI) ile tahmini ısı haritası.
+5. Sonra (Osman isterse): erişim kapısı (Cloudflare Access), emir defteri ısı haritası (canlı; geçmiş için toplayıcı/VPS ~4–5 €/ay),
+   cihazlar arası eşitleme, alarm, fırça, yan yana grafik, rastgele başlangıç, "Kararlar"daki iki onay, Tur 8'in iki küçük eksiği
+   ("bu paritedeki çizimleri sil" çizimin kendi kilidine bakmıyor; 768 px'te risk sonuçları kayıyor).
 
 ## Tur 8 — Temel araçlar ve yeni görünüm (2026-11-25)
 
