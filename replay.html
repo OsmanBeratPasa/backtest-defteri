@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="css/fib.css">
   <link rel="stylesheet" href="css/pozisyon.css">
   <link rel="stylesheet" href="css/hacim.css">
+  <link rel="stylesheet" href="css/risk.css">
 </head>
 <body>
 <!-- Masa: dört satır (üst çubuk, ikinci satır, grafik, alt şerit), üç sütun (araçlar, grafik, sağ sütun).
@@ -62,6 +63,8 @@
       <span>Replay</span>
     </button>
     <div class="bosluk"></div>
+    <!-- Tur 8: modüllerin kendi düğmeleri (risk hesaplayıcı, ekran görüntüsü) buraya eklenir. -->
+    <div id="ust-araclar" class="ust-araclar"></div>
     <button type="button" class="d kare yardim-dugme" popovertarget="yardim" style="anchor-name:--yardim"
             data-ipucu="Nasıl kullanılır" aria-label="Nasıl kullanılır">?</button>
     <button id="sag-dugme" type="button" class="d kare" aria-controls="sag" aria-pressed="true"
@@ -244,10 +247,12 @@
 <script src="js/bilesen/sablon-menu.js" data-modul="sablon-menu"></script>
 <script src="js/hesap/hacim-profili.js" data-modul="hacim-profili-hesap"></script>
 <script src="js/hesap/emir.js" data-modul="emir-hesap"></script>
+<script src="js/hesap/risk.js" data-modul="risk-hesap"></script>
 <script src="js/gosterge/cekirdek.js" data-modul="gosterge"></script>
 <script src="js/gosterge/vwap.js" data-modul="vwap"></script>
 <script src="js/gosterge/rvwap.js" data-modul="rvwap"></script>
 <script src="js/gosterge/hacim-profili.js" data-modul="hacim-profili"></script>
+<script src="js/gosterge/hacim-ort.js" data-modul="hacim-ort"></script>
 <script src="js/cizim/cekirdek.js" data-modul="cizim"></script>
 <script src="js/cizim/katman.js" data-modul="katman"></script>
 <script src="js/cizim/fare.js" data-modul="fare"></script>
@@ -260,6 +265,12 @@
 <script src="js/cizim/araclar/avwap.js" data-modul="avwap"></script>
 <script src="js/cizim/araclar/pozisyon.js" data-modul="pozisyon"></script>
 <script src="js/cizim/araclar/hacim-araligi.js" data-modul="hacim-araligi"></script>
+<script src="js/cizim/araclar/trend.js" data-modul="trend"></script>
+<script src="js/cizim/araclar/kanal.js" data-modul="kanal"></script>
+<script src="js/cizim/araclar/olcum.js" data-modul="olcum"></script>
+<script src="js/cizim/araclar/metin.js" data-modul="metin"></script>
+<script src="js/risk-panel.js" data-modul="risk-panel"></script>
+<script src="js/ekran-goruntusu.js" data-modul="ekran-goruntusu"></script>
 <script>
   // Bütün dosyalar yüklendi. Önce eksik modül denetimi: dosyası bulunamayan ya da yüklenirken patlayan
   // modül "hazır" olamamıştır. Çekirdek (data-cekirdek) eksikse sayfa çalışamaz: açık bir mesaj gösterilir.

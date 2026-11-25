@@ -21,8 +21,44 @@ kalan aşama oradadır: ya tamamlanır ya `git checkout -- .` ile son sağlam h�
 | A8 | Long/Short pozisyon = işlem | ✅ |
 | A9 | Deftere yazma + README + vault notu | ✅ |
 
-**Sıradaki:** Tur 7 (Masa) — aşama tablosu aşağıda; ✅ olmayan ilk aşamadan devam edilir. Sonra Osman'ın denemesi:
-bulduğu sorunlar ve "Kararlar"daki onay bekleyen iki ayrıntı. İleride: rastgele başlangıç tarihi.
+**Sıradaki:** Tur 8 (temel araçlar + yeni görünüm) — aşama tablosu aşağıda; ✅ olmayan ilk aşamadan devam edilir.
+Sonra Osman'ın denemesi ve "Kararlar"daki onay bekleyen iki ayrıntı. İleride: ısı haritaları (footprint önce), fırça,
+yan yana grafik düzeni, rastgele başlangıç tarihi.
+
+## Tur 8 — Temel araçlar ve yeni görünüm (2026-11-25)
+
+Osman'ın isteği: başka bir grafik sitesinin (inceleme: vault `🏰 300-Projects/backtest-defteri/Wincalgo İnceleme.md`)
+**görünüm dilini** al; logosunu, adını, kodunu, CSS'ini ve verisini alma. Önce temel araçlar, ileri özellikler (ısı
+haritaları) sonra. Kod ve CSS sıfırdan bizim; yalnız yerleşim fikri, yoğunluk ve renk dili benzer.
+
+**Görünüm hedefi (G1):**
+- Renk: nötr, neredeyse siyah zemin (grafik ~#131313, paneller ~#161616, kutu ~#1d1d1d, çizgi ~#262626), yazı açık gri
+  (~#d1d1d1), ikincil yazı ~#7c7c7c, **tek vurgu altın/bej** (~#d6b56d; etkin düğme, seçili sekme). Mumlar
+  yeşil/kırmızı (yükselen ~#26a69a, düşen ~#ef5350); hacim çubukları aynı renklerin soluk hâli. Kâr/zarar renkleri
+  mumlarla aynı aileden. Açık tema da aynı dilde (beyaz zemin, koyu altın vurgu) güncellenir.
+- Yoğunluk: üst çubuk ~38 px, ikinci satır ~30 px, sol araç sütunu ~40 px, simgeler 18 px, yazı 12 px, ince (1 px)
+  ayırıcılar, köşe yarıçapı 3–4 px, gölge yok. Zaman dilimleri metin düğmesi, etkin olan altın.
+- Sağda her zaman görünen ~40 px'lik **dikey simge şeridi**: Emir, Oturum, Olaylar. Simgeye tık sağ sütunu o bölüme
+  kaydırarak açar; sütun açıkken aynı simge kapatır. Açık sütunun simgeleri altın. Sağ sütunun içeriği aynı kalır.
+- Grafik neredeyse tam ekran; "hiçbir şey mumların üstüne binmez" kuralı geçerli. Logo yok; sol üstte yalnız sayfa adı.
+
+**Araç sözleşmesi:** yeni çizim araçları `GELISTIRME.md` "Çizim aracı eklemek" ve "Adım adım: yeni çizim aracı"
+bölümlerine birebir uyar: kendi dosyası, kendi önekli adları, `modulHazir("<ad>")`, kendi test takımı. `<script>`
+satırlarını `replay.html`'e lider (Alfred) ekler, işçi eklemez. Üst çubuğa düğme ekleyen modüller düğmeyi
+`#ust-araclar` kabına (G1 oluşturur, ikinci satırın sağ ucu ya da üst çubuğun sağı) `insertAdjacentHTML` ile ekler.
+
+| # | Aşama | Dosyalar (sahip) | Bitti sayılması için | Durum |
+| --- | --- | --- | --- | --- |
+| G0 | Önce durum: bütün takımlar | — (Alfred) | `node test/kos.js` sonucu kaydedildi | |
+| G1 | Yeni görünüm | `css/masa.css`, `css/replay.css`, `replay.html` (script listesi hariç), `js/arayuz.js`, `test/takimlar/masa.test.js` (isci-usta) | bütün takımlar yeşil, bakis.js koyu/açık bakıldı | |
+| G2 | Trend çizgisi + ışın + uzatılmış çizgi | `js/cizim/araclar/trend.js`, `test/takimlar/trend.test.js` (Gemini) | takım yeşil | |
+| G3 | Paralel kanal | `js/cizim/araclar/kanal.js`, `test/takimlar/kanal.test.js` (Gemini) | takım yeşil | |
+| G4 | Ölçüm aracı | `js/cizim/araclar/olcum.js`, `test/takimlar/olcum.test.js` (Gemini) | takım yeşil | |
+| G5 | Metin aracı | `js/cizim/araclar/metin.js`, `test/takimlar/metin.test.js` (Gemini) | takım yeşil | |
+| G6 | Risk hesaplayıcı | `js/hesap/risk.js`, `js/risk-panel.js`, `css/risk.css`, `test/takimlar/risk.test.js` (Gemini) | takım yeşil, sayılar elle hesaplanan örnekle aynı | |
+| G7 | Hacim hareketli ortalaması | `js/gosterge/hacim-ort.js`, `test/takimlar/hacim-ort.test.js` (Gemini) | takım yeşil | |
+| G8 | Çizimleri gizle / kilitle + ekran görüntüsü | `js/cizim/cekirdek.js`, `js/cizim/katman.js`, `js/cizim/fare.js`, `js/cizim/cubuk.js`, `js/ekran-goruntusu.js`, `test/takimlar/gizle-kilit.test.js` (isci-orta) | takımlar yeşil, eski-depo yeşil | |
+| G9 | Birleştirme, script satırları, belgeler | `replay.html` script listesi, `GELISTIRME.md`, `README.md`, `ILERLEME.md` (Alfred) | `node test/kos.js` 0 hata, eleştirmen bulguları kapandı | |
 
 ## Tur 7 — Masa (2026-11-15)
 
