@@ -484,7 +484,7 @@ module.exports = async (t) => {
     }
     if (koyu) {
       const r = await s.calistir((P) => { const el = document.querySelector(P), st = getComputedStyle(el); return [st.backgroundColor, st.color, getComputedStyle(el.querySelector(".fib-sv-fiyat")).color]; }, P);
-      t.esit(r, ["rgb(11, 21, 36)", "rgb(232, 238, 246)", "rgb(111, 139, 176)"], "koyu tema: panel Masa koyu panel renginde, yazı açık, ikincil yazı --m-yazi2");
+      t.esit(r, await s.calistir(() => { const o = (v) => { const e = document.createElement("i"); e.style.color = `var(--m-${v})`; document.body.append(e); const c = getComputedStyle(e).color; e.remove(); return c; }; return [o("panel"), o("yazi"), o("yazi2")]; }), "koyu tema: panel Masa koyu panel renginde, yazı açık, ikincil yazı --m-yazi2");
       t.dogru((await cizdir(F3.id)).yazilar.every((y) => /^#[0-9a-f]{6}$/.test(y.renk)), "koyu temada etiketler seviye renginde (gri #7b8aa3 iki temada da okunur)");
     }
     await tik("hazir");

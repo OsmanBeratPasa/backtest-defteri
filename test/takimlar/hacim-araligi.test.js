@@ -18,7 +18,7 @@ module.exports = async (t) => {
   await s.tema(false);
   await s.kare(3);
   const HR = await s.calistir(() => ({ alis: masaRengi("gosterge-1"), satis: masaRengi("gosterge-2"), poc: masaRengi("uyari") }));
-  t.esit(HR, { alis: "#2f62c9", satis: "#7a4cc4", poc: "#a86a00" }, "açık temada hacim profili renkleri Masa değişkenlerinden");
+  t.esit(HR, { alis: "#2a6fd6", satis: "#7b4cc4", poc: "#c25a00" }, "açık temada hacim profili renkleri Masa değişkenlerinden");
   const i0 = await s.calistir(() => durum.i);
   let saat = SAAT;      // replay saati: testte bağımsız tutulur (her "sonraki mum"da bir mum süresi artar)
   t.esit(await s.calistir(() => [replaySaati(), durum.replay, durum.zd]), [saat, true, "4h"], "sahne: 4h, replay açık, saat 10.01.2024 00:00");

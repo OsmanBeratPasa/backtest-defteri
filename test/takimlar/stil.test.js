@@ -56,7 +56,7 @@ module.exports = async (t) => {
     short: { kar: "var(--m-kazanc)", zarar: "var(--m-zarar)", giris: "var(--m-yazi2)", dolguSaydamlik: 0.16 },
   }, "türlerin varsayılan stili");
   // Çizimin stili o anki temada "#rrggbb"ye çözülür; tema değişince varsayılan renk de değişir.
-  const M = { koyu: { cizim: "#9fb3cc", uyari: "#e8b04a", g3: "#f0a35e" }, acik: { cizim: "#5a6f8f", uyari: "#a86a00", g3: "#b5600f" } };
+  const M = { koyu: { cizim: "#a8a8a8", uyari: "#f5a524", g3: "#ec7fb6" }, acik: { cizim: "#6b6b6b", uyari: "#c25a00", g3: "#c2407f" } };
   for (const koyu of [false, true]) {
     await s.tema(koyu); await s.bekle(50); await s.kare(2);
     const m = M[koyu ? "koyu" : "acik"];
@@ -144,7 +144,7 @@ module.exports = async (t) => {
   const a3 = await depoOku(s, DEPO.ayar);
   t.esit([a3.gosterge, "vwap" in a3, "rvwap" in a3, a3.capa, a3.kartKucuk], [{ vwap: false, rvwap: true }, false, false, { "4h": "hafta" }, true], "eski gösterge seçimleri ayar.gosterge'ye taşındı; öbür ayarlar aynen");
   t.esit(await s.calistir(() => [vwapSerisi.options().visible, rvwapSerisi.options().visible, gosterge.liste.map((x) => [x.kimlik, x.varsayilanAcik])]),
-    [false, true, [["vwap", true], ["rvwap", true], ["hacim-profili", false]]], "kapalı VWAP kapalı; ilk açılış varsayılanı gösterge kaydında");
+    [false, true, [["vwap", true], ["rvwap", true], ["hacim-profili", false], ["hacim-ort", false]]], "kapalı VWAP kapalı; ilk açılış varsayılanı gösterge kaydında");
 
   // ─── Yenileme: hepsi yerinde ───────────────────────────────────────────────
   await yenile(s);

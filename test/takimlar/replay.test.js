@@ -283,11 +283,11 @@ module.exports = async (t) => {
   const zemin = () => s.calistir(() => [document.documentElement.dataset.theme, grafik.options().layout.background.color, mumSerisi.options().upColor]);
   await s.tema(false);
   await s.kare(3);
-  t.esit(await zemin(), ["light", "#f7f9fc", "#0e1a2b"], "açık tema (Masa: zemin, yükselen mum koyu)");
+  t.esit(await zemin(), ["light", "#ffffff", "#089981"], "açık tema (Masa: zemin, yükselen mum yeşil)");
   await s.tema(true);
   await s.bekle(50);
   await s.kare(3);
-  t.esit(await zemin(), ["dark", "#0e1a2b", "#e8eef6"], "koyu tema grafiğe de uygulanır (yükselen mum beyaz)");
+  t.esit(await zemin(), ["dark", "#131313", "#26a69a"], "koyu tema grafiğe de uygulanır (yükselen mum yeşil)");
   await s.tema(false);
   await s.bekle(50);
   await s.kare(3);

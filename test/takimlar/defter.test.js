@@ -351,7 +351,7 @@ module.exports = async (t) => {
   // Tema: açık.
   await s.tema(false);
   await s.kare(2);
-  t.esit(await s.calistir(() => [document.documentElement.dataset.theme, getComputedStyle(document.body).backgroundColor]), ["light", "rgb(247, 249, 252)"], "açık tema: masa.css açık zemin");
+  t.esit(await s.calistir(() => [document.documentElement.dataset.theme, getComputedStyle(document.body).backgroundColor]), ["light", await s.calistir(() => { const e = document.createElement("i"); e.style.color = "var(--m-zemin)"; document.body.append(e); const r = getComputedStyle(e).color; e.remove(); return r; })], "açık tema: masa.css açık zemin");
   t.esit(s.hatalar, [], "sayfada hata yok");
   await s.kapat();
 

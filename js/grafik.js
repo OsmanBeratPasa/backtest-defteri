@@ -67,7 +67,7 @@ function renkler() {
     tema, zemin: m("zemin"), panel: m("panel"), yazi: m("yazi2"), anaYazi: m("yazi"), izgara: m("izgara"), cizgi: m("cizgi"),
     arti: masaRgba(m("yazi2"), 0.6), etiket: m("cizgi"), vurgu: m("vurgu"), kazanc: m("kazanc"), zarar: m("zarar"), uyari: m("uyari"),
     yukari: m("mum-yukari"), asagi: m("mum-asagi"),
-    hacimY: masaRgba(m("mum-yukari"), koyu ? 0.16 : 0.14), hacimA: masaRgba(m("mum-asagi"), koyu ? 0.38 : 0.4),
+    hacimY: masaRgba(m("mum-yukari"), 0.35), hacimA: masaRgba(m("mum-asagi"), 0.35),
   };
   return renkBellek;
 }
@@ -76,7 +76,7 @@ function zemineYazi(zemin) {
   const h = /^#?([0-9a-f]{6})$/i.exec(String(zemin).trim())?.[1];
   if (!h) return "#ffffff";
   const s = parseInt(h, 16), parlaklik = (0.299 * (s >> 16) + 0.587 * ((s >> 8) & 255) + 0.114 * (s & 255)) / 255;
-  return parlaklik > 0.6 ? "#0e1a2b" : "#ffffff";
+  return parlaklik > 0.6 ? "#1f1f1f" : "#ffffff";
 }
 const YAZI_TIPI = getComputedStyle(document.documentElement).getPropertyValue("--m-yazi-tipi").trim() ||
   '"Segoe UI", system-ui, sans-serif';

@@ -161,13 +161,13 @@ module.exports = async (t) => {
   await s.kare(2);
   t.esit([await gorunurMu("#cizim-ayar"), await gorunurMu("#bilgi-satiri")], [false, true], "seçim bırakılınca bilgi satırı geri gelir");
   t.esit(await s.calistir(() => getComputedStyle(document.querySelector('#bilgi-satiri [data-bs="ad"]')).color), await masa("yazi"), "açık temada yazı Masa'nın ana yazı rengi (koyu)");
-  t.esit(await masa("yazi"), "rgb(14, 26, 43)", "açık temada ana yazı koyu lacivert");
+  t.dogru(((c) => (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255 < 0.3)((await masa("yazi")).match(/[0-9]+/g).map(Number)), "açık temada ana yazı koyu");
   await s.ekranGoruntusu(t.cikti("bilgi-satiri-acik.png"));
 
   // ─── Koyu tema ─────────────────────────────────────────────────────────────
   await s.tema(true);
   await s.kare(4);
-  t.esit(await s.calistir(() => getComputedStyle(document.querySelector('#bilgi-satiri [data-bs="ad"]')).color), "rgb(232, 238, 246)", "koyu temada yazı açık renk");
+  t.esit(await s.calistir(() => getComputedStyle(document.querySelector('#bilgi-satiri [data-bs="ad"]')).color), await masa("yazi"), "koyu temada yazı Masa ana yazı rengi");
   await s.ekranGoruntusu(t.cikti("bilgi-satiri-koyu.png"));
   await s.tema(false);
 
