@@ -35,7 +35,7 @@ const pencere = {
 
     const ad = blOge("h2", "bl-pencere-ad", { id: kimlik + "-ad", yazi: baslik });
     const bas = blOge("div", "bl-pencere-baslik", null,
-      [ad, ikonDugme({ ikon: BL_IKON.kapat, baslik: "Kapat", sinif: "bl-pencere-kapat", tikla: () => p.kapat() })]);
+      [ad, ikonDugme({ ikon: BL_IKON.kapat, baslik: "Kapat", sinif: "bl-pencere-kapat", tikla: () => pencere.kapat() })]);   // p değil: yuvalı açılış ac()'tan p kurulmadan döner
     const govde = blOge("div", "bl-pencere-govde");
     const pen = blOge("div", "bl-pencere", { role: "dialog", "aria-modal": "true", "aria-labelledby": kimlik + "-ad", tabindex: "-1" }, [bas]);
     pen.style.setProperty("--bl-genislik", genislik + "px");

@@ -533,5 +533,11 @@ module.exports = async (t) => {
   await s.yenile();
   await hazirBekle(s);
   t.esit([(await cizimi("e1")).stil, (await cizimi("e2")).stil ?? null, await bellekteki(), (await cizdir("e2")).seviyeler.length], [e1.stil, null, ESKI, 3], "yenilemede hepsi yerinde");
+
+  // Sağ sütunda (yuvada) açılan pencerenin ✕ düğmesi kapatır (Tur 8'e kadar yuvalı açılışta ✕ hata veriyordu).
+  await s.calistir(() => document.querySelector('#araclar [data-arac="fib"]').dispatchEvent(new MouseEvent("dblclick", { bubbles: true })));
+  t.esit(await s.calistir(() => [!!document.querySelector(".bl-pencere.bl-yuvada"), pencere.acik]), [true, true], "araç düğmesine çift tık ayar penceresini sağ sütunda açar");
+  await s.ogeyeTikla(".bl-pencere .bl-pencere-kapat");
+  t.esit(await s.calistir(() => [!!document.querySelector(".bl-pencere"), pencere.acik]), [false, false], "yuvadaki pencerenin ✕ düğmesi pencereyi kapatır");
   t.esit(s.hatalar, [], "eski depoyla ve eski dialog olmadan sayfada hata yok");
 };
