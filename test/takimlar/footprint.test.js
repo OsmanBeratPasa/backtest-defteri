@@ -649,13 +649,24 @@ module.exports = async (t) => {
 
   await menuAc();
   t.esit(await metin(s, "#fp-durum"), "Kapalı", "menüde ilk durum Kapalı");
+  const ilkGenislik = await s.calistir(() => fpMumGenisligi());
+  t.dogru(ilkGenislik < 40, `varsayılan görünümde mum genişliği < 40 px (${ilkGenislik.toFixed(1)})`);
   await s.ogeyeTikla("#footprint-ac");
   await s.bekleKosul(() => fpDurum.yuklendi && canliTest.fpWsler.length === 1 && fpDurum.bagli, { ad: "footprint yüklendi ve WS bağlandı" });
   await s.kare(3);
 
-  // Varsayılan geniş görünüm (< 40 px): hiçbir şey çizilmez, ipucu görünür
+  // Açılınca mumlar çok darsa son mumlara kendiliğinden yakınlaşılır; grafikteki satır durumu gösterir.
+  const acilis = await s.calistir(() => ({ g: fpDurum.mumGenisligi, son: gorunenDizi().to >= durum.i }));
+  t.dogru(acilis.g >= 40 && acilis.son, `açılınca son mumlara yakınlaşır (mum ${acilis.g.toFixed(1)} px ≥ 40, son mum görünür)`);
+  t.dogru((await metin(s, '.gl-satir[data-gosterge="footprint"]')).includes("yüklendi"),
+    `grafikteki FP satırında durum (${await metin(s, '.gl-satir[data-gosterge="footprint"]')})`);
+
+  // Uzaklaşınca (< 40 px): hiçbir şey çizilmez, ipucu hem satırda hem panelde görünür
+  await s.calistir(() => gorunumuKur(Math.max(0, durum.i - 400), durum.i + 2));
+  await s.kare(3);
   t.esit(await s.calistir(() => fpDurum.sonCizim.cizildi), false, "mum < 40 px iken footprint çizilmez");
-  t.dogru(await s.calistir(() => fpDurum.mumGenisligi < 40), "varsayılan görünümde mum genişliği < 40 px");
+  t.dogru(await s.calistir(() => fpDurum.mumGenisligi < 40), "uzaklaşınca mum genişliği < 40 px");
+  t.dogru((await metin(s, '.gl-satir[data-gosterge="footprint"]')).includes("Yakınlaştır (mum ≥ 40 px)"), "grafikteki FP satırında 'Yakınlaştır' ipucu");
   await s.calistir(() => gosterge.ayarAc("footprint")); // ipucu ayar panelinde
   await s.kare(2);
   t.esit(await gorunur(s, "#fp-yakinlastir"), true, "mum < 40 px iken 'Yakınlaştır (mum ≥ 40 px)' ipucu görünür");

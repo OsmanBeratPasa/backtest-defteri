@@ -30,6 +30,7 @@ const FP_418_EN_AZ_SN = 300;     // 418 (IP yasağı): en az 5 dk REST'e gidilme
 const FP_429_VARSAYILAN_SN = 60; // 429 ikinci kez gelirse ve Retry-After yoksa
 const FP_EN_COK_MUM = 500;
 const FP_MIN_GENISLIK = 40;
+const FP_ACILIS_GENISLIK = 80; // açılınca kendiliğinden yakınlaşmada hedef mum genişliği (px): sayılar rahat okunur
 const FP_DENGESIZLIK_KATI = 3;
 const FP_ELLE_ADIMLAR = [1, 5, 10, 25, 50, 100];
 
@@ -1325,6 +1326,7 @@ if (typeof mumSerisi !== "undefined" && mumSerisi && typeof mumSerisi.attachPrim
 // ─── Menü ve gösterge kaydı ──────────────────────────────────────────────────
 function fpBilgiYaz() {
   if (typeof document === "undefined") return;
+  if (typeof gostergeLejantYaz === "function") gostergeLejantYaz();
   const durumEl = document.querySelector("#fp-durum");
   if (durumEl) {
     const metin = typeof gosterge !== "undefined" && gosterge.acik(FP_KIMLIK) ? fpDurum.durumMetni : "Kapalı";
@@ -1378,7 +1380,18 @@ if (typeof gosterge !== "undefined" && gosterge && typeof gosterge.ekle === "fun
     ad: "Footprint",
     kod: "FP",
     tur: "akis",
-    ozet: () => (ayar.footprintAdim && ayar.footprintAdim !== "oto" ? `${ayar.footprintAdim} USD` : "Otomatik"),
+    // Grafikteki satırda durum: yükleniyor / yakınlaştır / canlı. Önceden yalnız menüdeydi; Göstergeler penceresi
+    // gelince ayar paneline gizlenmişti ve footprint "çalışmıyor" görünüyordu (mumlar dar, uyarı görünmez).
+    ozet: () => (!fpDurum.yakinYeterli ? `Yakınlaştır (mum ≥ ${FP_MIN_GENISLIK} px)` : fpDurum.durumMetni || ""),
+    // Kullanıcı ekleyince mumlar footprint için çok darsa son mumlara yakınlaşılır (mum ~80 px); veri son 6 saattir.
+    acildi() {
+      if (typeof gorunumuKur !== "function" || durum.i < 0) return;
+      if (fpMumGenisligi() >= FP_MIN_GENISLIK) return;
+      const gen = document.querySelector("#grafik")?.clientWidth || 800;
+      const n = Math.max(6, Math.min(30, Math.floor(gen / FP_ACILIS_GENISLIK)));
+      gorunumuKur(Math.max(0, durum.i - n + 2), durum.i + 2);
+      fpMenuYaz();
+    },
     sira: FP_SIRA,
     varsayilanAcik: false,
     kur: fpKur,

@@ -9,6 +9,7 @@
 //   kod, tur                kısa kod (pencerede sağda, grafikteki satırda; örn. "VWAP") ve tür (GOSTERGE_TURLERI)
 //   ozet()                  grafikteki satırda kodun yanındaki kısa özet (örn. "Gün", "20")
 //   bolmeSerisi()           ayrı bölmede çiziliyorsa o bölmedeki bir seri: satır o bölmenin üstüne konur
+//   acildi()                kullanıcı göstergeyi grafiğe ekledi (kur()'dan sonra; sayfa açılışında çağrılmaz)
 //   varsayilanAcik          ilk açılışta açık mı (kullanıcı hiç dokunmadıysa)
 //   kur()                   veri baştan kuruldu ya da gösterge açıldı/kapandı: hesapla, pencerenin dilimini
 //                           grafiğe ver (kapalıysa grafikten boşalt)
@@ -84,10 +85,13 @@ const gosterge = {
   // Ekleme/kaldırma: kaldırılan gösterge grafikten boşaltılır, eklenen hesaplanıp verilir (göstergenin kur()'u).
   // Eklenen gösterge gizli kalmaz.
   acKapat(kimlik, acik) {
+    const onceden = gosterge.acik(kimlik);
     ayar.gosterge[kimlik] = !!acik;
     if (ayar.gostergeGizli) delete ayar.gostergeGizli[kimlik];
     ayarKaydet();
     gostergeYenidenKur(kimlik);
+    const g = gosterge.bul(kimlik);
+    if (acik && !onceden && g && durum.mumlar) gostergeCagir(g, "acildi");
   },
 
   // Gözle gizle / göster: seçim değişmez, yalnız çizim durur ya da geri gelir.
