@@ -11,7 +11,7 @@ if (Test-Path $dist) { Remove-Item -Recurse -Force $dist }
 New-Item -ItemType Directory $dist | Out-Null
 git -C $kok archive --format=tar -o $arsiv HEAD index.html replay.html gunluk.html favicon.svg ortak.js veri.js css js vendor
 # Windows'un kendi tar'ı: Git Bash'in tar'ı "C:\..." yolunu uzak makine sanar ve sessizce boş dist bırakır.
-& (Join-Path $env:SystemRoot 'System32	ar.exe') -xf $arsiv -C $dist
+& (Join-Path $env:SystemRoot 'System32\tar.exe') -xf $arsiv -C $dist
 Remove-Item $arsiv
 Copy-Item -Recurse (Join-Path $kok 'veri') (Join-Path $dist 'veri')
 # Güvenlik: sayfalar çıkmadıysa yayınlama (boş site yüklenmesin).
