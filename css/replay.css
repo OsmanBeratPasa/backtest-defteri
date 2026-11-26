@@ -97,6 +97,18 @@ kbd {
 .zd:checked { color: var(--m-vurgu); background: var(--m-kutu); }
 .zd:focus-visible { outline: 2px solid var(--m-vurgu); outline-offset: 1px; }
 .yardim-dugme { font-size: 13px; font-weight: 650; }
+/* Canlı mod rozeti (Tur 9, js/replay.js rozetYaz): küçük nokta + yazı; renk yalnız Masa değişkenlerinden */
+.canli-rozet {
+  display: inline-flex; align-items: center; gap: 5px; height: 20px; margin-left: 6px; padding: 0 7px; flex: none;
+  border: 1px solid var(--m-cizgi); border-radius: 10px; color: var(--m-yazi2); font-size: 11px; white-space: nowrap; cursor: default;
+}
+.canli-rozet .nokta { width: 6px; height: 6px; border-radius: 50%; background: var(--m-yazi2); flex: none; }
+.canli-rozet[data-durum="canli"] { color: var(--m-yazi); }
+.canli-rozet[data-durum="canli"] .nokta { background: var(--m-kazanc); }
+.canli-rozet[data-durum="yok"] { color: var(--m-uyari); }
+.canli-rozet[data-durum="yok"] .nokta { background: var(--m-uyari); }
+.canli-rozet[data-durum="replay"] { color: var(--m-vurgu); }
+.canli-rozet[data-durum="replay"] .nokta { background: var(--m-vurgu); }
 /* Modüllerin üst çubuğa eklediği düğmeler (risk hesaplayıcı, ekran görüntüsü): yardımın solunda yatay dizi */
 .ust-araclar { display: flex; align-items: center; gap: 2px; flex: none; }
 .ust-araclar:not(:empty) { margin-right: 2px; padding-right: 6px; border-right: 1px solid var(--m-cizgi); }

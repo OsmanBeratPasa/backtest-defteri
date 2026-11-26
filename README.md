@@ -129,6 +129,13 @@ temasını izler. Kural: **hiçbir şey mumların üstüne binmez**. Her parçan
    bir hata ve **Yeniden dene** çıkar. Sayfayı kapatmadan Defter'i aç, yedekten onar; onarılınca bekleyen işlem
    kendiliğinden (ya da düğmeyle) yazılır.
 
+**Canlı mod.** Replay kapalıyken grafik canlıdır: açılışta dosyadaki son mumdan bu ana kadarki eksik mumlar Binance'ten
+(tarayıcıdan, anahtarsız) eklenir, sonra mumlar canlı akışla gelir; son mum fiyat değiştikçe güncellenir, kapanınca yenisi
+başlar. Geri kaydırmadıysan grafik sağa yaslı kalır. Üst çubuktaki rozet durumu söyler: **Canlı** (bağlı), **Bağlanıyor**,
+**Bağlantı yok** (grafik dosyadaki veriyle çalışır; Olaylar'da bir kez uyarı çıkar, bağlantı gelince eksikler eklenir),
+**Replay** (replay açıkken akış sürer ama yeni mumlar gizli kalır; **Bitir**'den sonra görünür). Canlı mumlar yalnız o
+sayfa açıkken bellekte durur; kalıcı veri için `veri_hazirla.py` yine çalıştırılır.
+
 ### Long / Short ve bekleyen emir
 
 Pozisyon kutusu gerçek bir emir gibi çalışır. Üç çizgisi var: giriş, stop, hedef.

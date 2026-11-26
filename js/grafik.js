@@ -180,6 +180,15 @@ function yeniMumuGoster() {
   hacimSerisi.update(hacimNoktasi(m));
 }
 
+// Canlı mod (js/replay.js): açılmış son mumun (durum.i) değerleri değişti (henüz kapanmamış mum ya da kapanınca kesin
+// değeri). Pencere son açık mumda bitiyorsa grafikteki son mum yerinde güncellenir (aynı zamanlı update yeni mum eklemez).
+function sonMumuYenile() {
+  if (durum.bitis !== durum.i) return;
+  const m = durum.mumlar[durum.i];
+  mumSerisi.update(mumNoktasi(m));
+  hacimSerisi.update(hacimNoktasi(m));
+}
+
 // yeniMumuGoster'in tersi (replay'de bir mum geri, js/replay.js geri()): açılmış son mum (durum.i) kapanır. Pencere
 // son açık mumda bitiyorsa mum grafikten de çıkar; pencere başka yerdeyse (çok geriye kaydırılmış) grafiğe dokunulmaz,
 // bitis zaten yeni i'den küçük ya da eşittir.

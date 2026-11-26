@@ -66,10 +66,14 @@ async function yukleVeKonumla(parite, zd, saat, merkez) {
     return;
   }
   await grafikYerlesti(); // ilk açılışta görünüm, fiyat ekseni yerleştikten sonra ölçülsün (js/grafik.js)
-  durum.mumlar = mumlar;
+  // Canlı mod bu parite/zaman dilimine daha önce mum eklediyse onun dizisi (dosya + Binance); window.VERI'ye dokunulmaz.
+  durum.mumlar = canli.diziler.get(`${parite}_${zd}`) || mumlar;
   mesajGoster("");
   durum.parite = parite;
   durum.zd = zd;
+  // Eski akış kapanır, yenisi açılır (aynı parite/zaman diliminde açık akış sürer). Eksik mumlar ve akış arkada
+  // gelir: buradan sonra await yok, konumlama bitmeden işlenmezler.
+  guvenli("canli", canliBaslat)(parite, zd);
   if (!durum.replay) {
     durum.i = durum.mumlar.length - 1;
     const hedef = merkez != null ? saatteKonumla(merkez) : null;
@@ -302,13 +306,19 @@ function ilerle() {
     bildir("Verinin sonuna gelindi.", "info");
     return;
   }
+  mumAc();
+  pencereyiDenetle(); // oynattıkça solda biriken fazlalık atılır
+  durumYaz();
+}
+
+// Sıradaki mumu (durum.i + 1) açar: grafiğe eklenir, "mum" yayılır (göstergeler, pozisyon, bilgi satırı, risk).
+// Replay'in ilerle()'si ve canlı modda kapanıp yenisi başlayan mum aynı yoldan geçer.
+function mumAc() {
   durum.i++;
   kilitli(() => {
     yeniMumuGoster(); // pencere son açık mumda bitiyorsa mum grafiğe eklenir (js/grafik.js)
     olay.yay("mum");
   });
-  pencereyiDenetle(); // oynattıkça solda biriken fazlalık atılır
-  durumYaz();
 }
 
 // ─── Bir mum geri ────────────────────────────────────────────────────────────
@@ -432,6 +442,7 @@ function durumYaz() {
     oturumYaz();
   }
   ilerlemeYaz();
+  rozetYaz();
   document.querySelectorAll("#zd-secici input").forEach((el) => { if (el.checked !== (el.value === durum.zd)) el.checked = el.value === durum.zd; });
   if ($("#parite").value !== durum.parite) $("#parite").value = durum.parite;
   // Konum hatırlanamazsa sorun değil (kayit.yaz dolu depoda hata vermez).
@@ -537,6 +548,242 @@ dinle("#geri", "click", geri, "replay");
 dinle("#hiz", "input", () => { hizYaz(); if (durum.zamanlayici) oynat(); }, "replay");
 // Hız kaydırıcısı odaktayken oklar onundur (sayfanın → / ← kısayoluna gitmez). Boşluk her yerde oynat/durdurdur.
 dinle("#hiz", "keydown", (e) => { if (e.key.startsWith("Arrow")) e.stopPropagation(); }, "replay");
+
+// ─── Canlı mod (Tur 9) ───────────────────────────────────────────────────────
+// Dosyadan yüklenen mumların sonuna Binance'ten eksikler eklenir (bnEksikMumlar), sonra kline akışı açılır (bnAkis);
+// ağ ayrıntısı js/canli/binance.js'tedir, burada yalnız sözleşmedeki üç işlev kullanılır. binance.js yoksa ya da
+// patladıysa sayfa dosya verisiyle eskisi gibi çalışır.
+//  - Mumlar parite/zaman dilimi başına canli.diziler'de durur: dosya dizisinin üstüne katılmış, her değişimde YENİ dizi
+//    (window.VERI'deki dizi hiç değişmez; dizinin kimliğiyle önbellek tutan modüller, ör. Rolling VWAP, değişimi görür).
+//    Aynı parite/zaman dilimi yeniden yüklenince bu dizi kullanılır; gelen mumlar zamanına göre katıldığı için hiçbir
+//    mum iki kez eklenmez.
+//  - Dizinin son mumu kapanmamış (açık) mum olabilir. Akıştan aynı zamanlı mum gelince son mum yerinde güncellenir
+//    (grafikte update, açık göstergeler yeniden kurulur, "sonMum" yayılır); yeni zamanlı mum gelince önceki kapanmış
+//    sayılır ve yeni mum replay'in ilerle()'siyle aynı yoldan (mumAc) açılır.
+//  - Eksikler hep BİR MUM GERİDEN istenir (sonZaman = sondan ikinci mumun açılışı): dosyanın (ya da dizinin) son mumu
+//    yazıldığı anda kapanmamış olabilir; böylece kesin değeri de gelir ve yerine geçer. Zaten kapanmışsa aynı değerle
+//    değişir; maliyeti tek fazla mum.
+//  - Replay açıkken akış sürer ama dizinin yalnız durum.i'den sonrası yenilenir: replay'in gösterdiği, durum.i ve emir
+//    değerlendirmesi değişmez (gelecek gizli). Bitir'de görünüm canlı diziye döner.
+//  - Binance'e ulaşılamazsa Olaylar'a sayfa boyunca tek uyarı; her "baglandi"da (ilk ve yeniden bağlanma) aradaki boşluk
+//    bnEksikMumlar ile doldurulur. Akış bir mumu atlarsa (zaman boşluğu) da öyle.
+// Test kapısı: window.canliTest = { kapali: true } canlı modu kapatır (test/kos.js her sayfaya koyar);
+// { eksikMumlar, akis } verilirse bnEksikMumlar / bnAkis yerine onlar kullanılır (test/takimlar/canli.test.js).
+const CANLI_TOPLU = 50; // bir seferde bundan çok yeni mum gelirse (uzun kopukluk) mum mum değil, baştan kurulur
+
+const canli = {
+  diziler: new Map(), // "PARITE_ZD" → dosya + Binance mumları
+  anahtar: null,      // akışı açık (ya da açılmakta) olan "PARITE_ZD"
+  akis: null,         // akışın { kapat() }'ı
+  kusak: 0,           // her açma/kapamada artar: eski akışın ve isteğin geç gelen cevabı atılır
+  bagli: false,
+  baglaniyor: false,
+  dolduruluyor: 0,    // eksik mum isteği süren kuşak (0: yok)
+  tekrarDoldur: false,
+  uyarildi: false,    // "Binance'e ulaşılamadı" uyarısı sayfa boyunca bir kez
+};
+
+function canliKaynak() {
+  const t = window.canliTest;
+  if (t?.kapali) return null;
+  if (t && typeof t.eksikMumlar === "function" && typeof t.akis === "function") return t;
+  if (typeof bnEksikMumlar === "function" && typeof bnAkis === "function") return { eksikMumlar: bnEksikMumlar, akis: bnAkis };
+  return null;
+}
+
+const canliAnahtar = (parite, zd) => `${parite}_${zd}`;
+const canliTaban = (anahtar) => canli.diziler.get(anahtar) || window.VERI?.[anahtar] || null;
+const canliGecerli = (m) => Array.isArray(m) && m.length >= 6 && m.slice(0, 6).every((v) => Number.isFinite(v));
+
+// Gelen mumları dizi'ye zamanına göre katar: aynı zamanlı mum yerine geçer, sondakinden yenisi eklenir, daha eskisi
+// (dizide karşılığı yoksa) yok sayılır. dizi değişmez. Değişiklik yoksa null; varsa { dizi (yeni dizi), ilk (yerine
+// geçen ilk eski mumun indeksi; yoksa Infinity), eklenen }.
+function canliBirlestir(dizi, gelen) {
+  const n0 = dizi.length;
+  let yeni = null, ilk = Infinity, eklenen = 0;
+  for (const g of gelen || []) {
+    if (!canliGecerli(g)) continue;
+    const m = g.slice(0, 6), d = yeni || dizi;
+    if (!d.length || m[0] > d[d.length - 1][0]) { (yeni ||= dizi.slice()).push(m); eklenen++; continue; }
+    let k = d.length - 1;
+    while (k > 0 && d[k][0] > m[0]) k--;
+    if (d[k][0] !== m[0] || d[k].every((v, j) => v === m[j])) continue;
+    (yeni ||= dizi.slice())[k] = m;
+    if (k < n0) ilk = Math.min(ilk, k);
+  }
+  return yeni && { dizi: yeni, ilk, eklenen };
+}
+
+function canliEkle(anahtar, gelen) {
+  const taban = canliTaban(anahtar);
+  if (!taban) return;
+  const s = canliBirlestir(taban, gelen);
+  if (!s) return;
+  canli.diziler.set(anahtar, s.dizi);
+  if (durum.mumlar && anahtar === canliAnahtar(durum.parite, durum.zd)) canliUygula(taban, s);
+}
+
+// Değişen diziyi ekrana yansıtır. Görünüm diziyle eşleşmiyorsa (ör. replay bitip yeniden yükleniyor) yalnız saklanır;
+// yükleme bitince canli.diziler'den okunur.
+function canliUygula(taban, s) {
+  const n0 = taban.length;
+  if (durum.replay) {
+    if (durum.mumlar.length !== n0) return;
+    durum.mumlar = durum.mumlar.slice(0, durum.i + 1).concat(s.dizi.slice(durum.i + 1));
+    if (s.eklenen) durumYaz(); // konum çubuğu verinin yeni sonuna göre
+    return;
+  }
+  if (durum.mumlar !== taban || durum.i !== n0 - 1) return;
+  if (s.ilk < n0 - 1 || s.eklenen > CANLI_TOPLU) return canliBastanKur(s.dizi);
+  durum.mumlar = s.dizi;
+  if (s.ilk === n0 - 1) {
+    kilitli(() => {
+      sonMumuYenile(); // js/grafik.js
+      canliGostergeleriYenile();
+      olay.yay("sonMum");
+    });
+  }
+  for (let k = 0; k < s.eklenen; k++) mumAc();
+  if (s.eklenen) {
+    $("#baslangic").max = new Date(durum.mumlar[durum.i][0] * 1000).toISOString().slice(0, 10);
+    pencereyiDenetle();
+    durumYaz();
+  }
+}
+
+// Son mum yerinde değişti: göstergelerin mum() adımı yeni mum içindir (aynı mumu iki kez eklerdi); açık göstergeler
+// kur()'la yeniden hesaplanır (gösterge kaydının ortak tanımı, GELISTIRME "Gösterge eklemek").
+function canliGostergeleriYenile() {
+  if (typeof gosterge === "undefined") return;
+  for (const g of gosterge.liste) {
+    if (typeof g.kur === "function" && gosterge.acik(g.kimlik)) guvenli(g.kimlik, () => g.kur())();
+  }
+}
+
+// Çok mum birden ya da sondan önceki bir mum değişti: veri baştan kurulur. Kullanıcı geri kaydırmadıysa görünüm sağa
+// yaslanır, kaydırdıysa aynı yerde kalır.
+function canliBastanKur(dizi) {
+  const r = gorunenDizi(), sagda = !r || !isFinite(r.to) || r.to >= durum.i - 0.5;
+  durum.mumlar = dizi;
+  durum.i = dizi.length - 1;
+  kilitli(() => {
+    if (sagda) sagaYasla(true);
+    else { pencereKur(r.from, r.to); diziyiGoster(r.from, r.to); }
+    tarihSiniri();
+    olay.yay("kurulum");
+  });
+  durumYaz();
+}
+
+// yukleVeKonumla çağırır. Aynı parite/zaman diliminin akışı açıksa sürer.
+async function canliBaslat(parite, zd) {
+  const anahtar = canliAnahtar(parite, zd);
+  if (canli.anahtar === anahtar) return rozetYaz();
+  canliKapat();
+  const kaynak = canliKaynak();
+  if (!kaynak) return rozetYaz();
+  const kusak = canli.kusak;
+  canli.anahtar = anahtar;
+  canli.baglaniyor = true;
+  rozetYaz();
+  await canliDoldur(kusak, kaynak, parite, zd);
+  if (kusak !== canli.kusak) return;
+  const sarili = (f) => guvenli("canli", (...a) => { if (kusak === canli.kusak) f(...a); });
+  try {
+    const akis = kaynak.akis(parite, zd, {
+      mum: sarili((m) => canliMum(kaynak, parite, zd, m)),
+      durum: sarili((ad) => canliDurum(kaynak, parite, zd, ad)),
+    });
+    if (kusak !== canli.kusak) guvenli("canli", () => akis?.kapat())();
+    else canli.akis = akis;
+  } catch (e) {
+    canliUlasilamadi(e);
+  }
+}
+
+function canliKapat() {
+  canli.kusak++;
+  const akis = canli.akis;
+  Object.assign(canli, { anahtar: null, akis: null, bagli: false, baglaniyor: false, dolduruluyor: 0, tekrarDoldur: false });
+  if (akis) guvenli("canli", () => akis.kapat())();
+}
+
+// Eksik mumları ister ve katar. Bir istek sürerken yenisi istenirse o bitince bir kez daha istenir.
+async function canliDoldur(kusak, kaynak, parite, zd) {
+  if (canli.dolduruluyor === kusak) { canli.tekrarDoldur = true; return; }
+  canli.dolduruluyor = kusak;
+  try {
+    do {
+      canli.tekrarDoldur = false;
+      const anahtar = canliAnahtar(parite, zd), taban = canliTaban(anahtar);
+      if (!taban?.length) return;
+      const sonZaman = taban.length > 1 ? taban[taban.length - 2][0] : taban[0][0] - 1; // bir mum geriden (yukarıda)
+      let sonuc;
+      try {
+        sonuc = await kaynak.eksikMumlar(parite, zd, sonZaman);
+      } catch (e) {
+        if (kusak === canli.kusak) canliUlasilamadi(e);
+        return;
+      }
+      if (kusak !== canli.kusak) return;
+      canliEkle(anahtar, [...(sonuc?.kapali || []), ...(sonuc?.acik ? [sonuc.acik] : [])]);
+    } while (canli.tekrarDoldur && kusak === canli.kusak);
+  } finally {
+    if (canli.dolduruluyor === kusak) canli.dolduruluyor = 0;
+  }
+}
+
+function canliMum(kaynak, parite, zd, m) {
+  if (!canliGecerli(m)) return;
+  const anahtar = canliAnahtar(parite, zd), taban = canliTaban(anahtar);
+  if (!taban?.length) return;
+  // Akış bir mumu atladıysa arası istenir; o cevap bu mumu da getirir.
+  if (m[0] > taban[taban.length - 1][0] + ZD[zd]) return void canliDoldur(canli.kusak, kaynak, parite, zd);
+  canliEkle(anahtar, [m]);
+}
+
+function canliDurum(kaynak, parite, zd, ad) {
+  if (ad === "baglandi") {
+    canli.bagli = true;
+    canli.baglaniyor = false;
+    // Bağlanana kadar kapanan mum (ilk bağlantıda REST cevabından sonra, yeniden bağlanınca kopukluk boyunca) akışta
+    // yeniden gelmez: boşluk ve son mumun kesin değeri REST'ten.
+    canliDoldur(canli.kusak, kaynak, parite, zd);
+  } else {
+    canli.bagli = false;
+    canli.baglaniyor = false;
+  }
+  rozetYaz();
+}
+
+function canliUlasilamadi(e) {
+  canli.baglaniyor = false;
+  if (!canli.uyarildi) {
+    canli.uyarildi = true;
+    bildir(`Binance'e ulaşılamadı${e?.message ? ` (${e.message})` : ""}. Grafik dosyadaki veriyle çalışıyor; ` +
+      "bağlantı gelince eksik mumlar eklenir.", "warning");
+  }
+  rozetYaz();
+}
+
+// Üst çubuktaki durum rozeti (#canli-rozet): Canlı (akış bağlı), Bağlanıyor, Bağlantı yok, Replay (replay açıkken).
+const CANLI_ROZET = {
+  canli: ["Canlı", "Binance'ten canlı akış"],
+  baglaniyor: ["Bağlanıyor", "Binance'e bağlanılıyor"],
+  yok: ["Bağlantı yok", "Binance'e bağlanılamadı: grafik dosyadaki veriyle"],
+  replay: ["Replay", "Replay açık: canlı mumlar verinin sonuna eklenir, gösterilmez"],
+};
+function rozetYaz() {
+  const el = $("#canli-rozet");
+  if (!el) return;
+  const d = durum.replay ? "replay" : canli.bagli ? "canli" : canli.baglaniyor ? "baglaniyor" : "yok";
+  if (el.dataset.durum === d) return;
+  el.dataset.durum = d;
+  const [yazi, ipucu] = CANLI_ROZET[d];
+  metinYaz(el.querySelector(".canli-yazi") || el, yazi);
+  el.dataset.ipucu = ipucu;
+  el.setAttribute("aria-label", `Bağlantı: ${yazi}`);
+}
 
 // ─── Sağ sütun ───────────────────────────────────────────────────────────────
 // Üst çubuğun sağındaki düğme açar/kapatır; tercih ayar.sagSutun'da hatırlanır. Tercih yoksa 1000 pikselden dar

@@ -62,6 +62,8 @@
       <svg viewBox="0 0 20 20"><path d="M4.5 4v12" stroke="currentColor" stroke-width="1.7"/><path d="M16 4.5v11L7.5 10z" fill="currentColor"/></svg>
       <span>Replay</span>
     </button>
+    <!-- Tur 9: canlı mod durumu (js/replay.js rozetYaz): Canlı · Bağlanıyor · Bağlantı yok · Replay -->
+    <span id="canli-rozet" class="canli-rozet" data-durum="yok" role="status" aria-label="Bağlantı: Bağlantı yok" data-ipucu="Binance'e bağlanılamadı: grafik dosyadaki veriyle"><span class="nokta" aria-hidden="true"></span><span class="canli-yazi yazi-orta">Bağlantı yok</span></span>
     <div class="bosluk"></div>
     <!-- Tur 8: modüllerin kendi düğmeleri (risk hesaplayıcı, ekran görüntüsü) buraya eklenir. -->
     <div id="ust-araclar" class="ust-araclar"></div>
@@ -272,6 +274,7 @@
 <script src="js/gosterge/rvwap.js" data-modul="rvwap"></script>
 <script src="js/gosterge/hacim-profili.js" data-modul="hacim-profili"></script>
 <script src="js/gosterge/hacim-ort.js" data-modul="hacim-ort"></script>
+<script src="js/gosterge/cvd.js" data-modul="cvd"></script>
 <script src="js/cizim/cekirdek.js" data-modul="cizim"></script>
 <script src="js/cizim/katman.js" data-modul="katman"></script>
 <script src="js/cizim/fare.js" data-modul="fare"></script>

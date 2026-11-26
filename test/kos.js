@@ -23,6 +23,10 @@
 // Her takım kendi tarayıcı bağlamında çalışır: tarayıcı deposu (localStorage) boş başlar ve takımlar
 // birbirinin verisini görmez. Aynı takımın açtığı sayfalar depoyu paylaşır (yenileme, defter ↔ replay).
 // Kapı numarası tarayıcıya bırakılır (0), profil klasörü her koşuda yenidir: birkaç koşu aynı anda çalışabilir.
+//
+// Ağ yok (Tur 9): her sayfaya, betiklerinden önce AG_KAPALI eklenir: canlı mod kapalı (window.canliTest = { kapali: true })
+// ve dış adreslere fetch/WebSocket açılamaz. Takımlar çevrimdışı ve belirlenimci koşar. Canlı modu sınayan takım
+// (canli.test.js) sayfayı about:blank'te açıp kendi betiğini s.cdp("Page.addScriptToEvaluateOnNewDocument") ile ekler.
 
 const { spawn } = require("node:child_process");
 const fs = require("node:fs");
@@ -99,6 +103,35 @@ async function tarayiciAc() {
 }
 
 // ─── Sayfa ───────────────────────────────────────────────────────────────────
+// Her sayfaya yüklenmeden önce eklenen betik (bkz. sayfaAc). Yerel adresler (file:, data:, blob:, about:) serbest;
+// gerisine fetch hemen reddedilir, WebSocket hemen error + close verir. Böylece bütün takımlar çevrimdışı ve
+// belirlenimci koşar; bir modül yanlışlıkla ağa çıkmaya kalkarsa bile gerçek istek gitmez.
+const AG_KAPALI = `(() => {
+  window.canliTest = { kapali: true };
+  const yerel = (u) => { try { return /^(file|data|blob|about):/i.test(new URL(String(u), location.href).protocol); } catch { return true; } };
+  const asilFetch = window.fetch;
+  window.fetch = function (girdi, secenek) {
+    const u = typeof girdi === "string" ? girdi : girdi && girdi.url;
+    if (!yerel(u)) return Promise.reject(new TypeError("Test: ağ kapalı (" + u + ")"));
+    return asilFetch.call(this, girdi, secenek);
+  };
+  class KapaliSoket extends EventTarget {
+    constructor(url) {
+      super();
+      this.url = String(url); this.readyState = 0; this.onopen = this.onmessage = this.onerror = this.onclose = null;
+      setTimeout(() => {
+        this.readyState = 3;
+        const h = new Event("error"); this.onerror?.(h); this.dispatchEvent(h);
+        const k = new CloseEvent("close", { code: 1006, reason: "Test: ağ kapalı" }); this.onclose?.(k); this.dispatchEvent(k);
+      }, 0);
+    }
+    send() {}
+    close() { this.readyState = 3; }
+  }
+  Object.assign(KapaliSoket, { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 });
+  window.WebSocket = KapaliSoket;
+})();`;
+
 const TUS_KODU = { Enter: 13, Escape: 27, Delete: 46, Backspace: 8, Tab: 9, " ": 32,
   ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Home: 36, End: 35 };
 
@@ -127,6 +160,10 @@ async function sayfaAc(tarayici, baglam, url, { genislik = 1400, yukseklik = 900
   await g("Page.enable");
   await g("Runtime.enable");
   await g("Emulation.setDeviceMetricsOverride", { width: genislik, height: yukseklik, deviceScaleFactor: 1, mobile: false });
+  // Testler gerçek ağa çıkmaz (Tur 9). Her belgede, sayfanın betiklerinden önce: canlı mod kapalı (canliTest.kapali)
+  // ve dışarıya fetch/WebSocket açılamaz. Canlı modu sınayan takım kendi betiğini sonradan ekler (s.cdp ile
+  // Page.addScriptToEvaluateOnNewDocument; sırayla çalışır) ve window.canliTest'i sahte kaynakla değiştirir.
+  await g("Page.addScriptToEvaluateOnNewDocument", { source: AG_KAPALI });
 
   async function git(adres) {
     const y = new Promise((coz) => { yuklendi = coz; });

@@ -97,7 +97,8 @@ Olaylar:
 | --- | --- | --- |
 | `kurulum` | Parite/zaman dilimi değişti, replay başladı ya da bitti: veri ve pencere baştan kuruldu | göstergeler, çizimler (ilkinde depo doğrulaması; seçim bırakılır), Emir bölümü, bilgi satırı |
 | `pencere` | Grafiğe verilen mum dilimi kaydı (kaydırma) | göstergeler |
-| `mum` | Replay'de yeni bir mum açıldı | göstergeler, pozisyon (stop/hedef kontrolü) |
+| `mum` | Replay'de yeni bir mum açıldı; canlı modda kapanan mumun ardından yeni mum başladı (aynı yol: `mumAc()`) | göstergeler, pozisyon (stop/hedef kontrolü), bilgi satırı, risk |
+| `sonMum` | Canlı mod: açılmış son mum (`durum.i`) yerinde güncellendi (kapanmamış mum); açık göstergelerin `kur()`'u çağrılmıştır | henüz kimse (bilgi satırı ve risk için hazır kanca) |
 | `tema` | Açık/koyu tema değişti `(renkler)` | göstergeler (`tema(r)`) |
 | `cizim` | Çizimlerde ya da seçimde bir şey değişti; `yenidenCiz()` her çağrıldığında (sürüklerken her fare hareketinde) | seçili çizimin ayarları (ikinci satır; kendi karşılaştırmasını yapar), Emir'in Long/Short düğmeleri (dinleyen ucuz olmalı) |
 | `cubuk` | Seçili çizimin ayarları (ikinci satır, `#cizim-ayar`; adı eskisinden kaldı) yeniden yazıldı `(c, kap)`; `kap` içindeki `[data-cubuk-ek]` | stil arayüzü (kontrollerini `kap`'a koyar) |
@@ -113,13 +114,13 @@ kazanc, zarar, uyari, yukari/asagi (mumlar), hacimY/hacimA), `masaRengi(ad)` (`"
 o anki temadaki `#rrggbb`), `temaRengi(v)` (`"var(--m-…)"` ise çözer, değilse aynen), `masaRgba(hex, a)`,
 `zemineYazi(zemin)` (renkli zeminde okunur yazı rengi), `YAZI_TIPI`, `fiyatBicimle(p)` (Türkçe, 46.615,99; eksen ve
 `mumSerisi.priceFormatter()` da bunu kullanır), `diziX(j)`, `xtenDizi(x)`, `gorunenDizi()`, `gorunumuKur(a, b)`,
-`kilitli(f)`, `sonMumuGeriAl()`, `temaUygula()`.
+`kilitli(f)`, `sonMumuGeriAl()`, `sonMumuYenile()` (canlı mod: son mumu grafikte yerinde günceller), `temaUygula()`.
 
 `diziX(j)`: dizi indeksi → ekrandaki x (piksel). Tam indeks o mumun ortasıdır. Kesirli indeks iki komşu mumun ortası
 arasında doğrusal bulunur (kütüphane kesirli indekste 0 döndürür; ara değeri `diziX` hesaplar). Böylece ince zaman
 diliminde çizilen bir nokta kaba dilimde mumunun içinde, orantılı yerde durur. Sonlu olmayan indekste `null` döner.
 `xtenDizi(x)`: x'in üstünde durduğu mumun **tam** indeksi (tıklamalar bu yüzden muma yapışır).
-`js/replay.js`: `replaySaati()`, `veriYukle(parite, zd)`, `engeller`, `ilerle()`, `geri()`, `oynat()`, `durdur()`,
+`js/replay.js`: `replaySaati()`, `veriYukle(parite, zd)`, `engeller`, `ilerle()`, `mumAc()` (sıradaki mumu açar: replay ve canlı mod ortak), `geri()`, `oynat()`, `durdur()`,
 `HIZ_BIR_KAT` (1× = 400 ms/mum), `HIZ_KADEMELERI` ([0.5, 1, 2, 4, 8]; `#hiz` kaydırıcısının değeri bu dizinin sırası),
 `hizAraligi()`, `hizKademe(±1)`, `oturumaEkle(islem)`, `oturumYaz()`, `replayDugmesi()`, `replayBaslat(j)`, `secimIptal()`,
 `sagSutun(acik, kaydet)`, `sagSutunAcik()` (sağ sütun açık mı; `js/arayuz.js` simge şeridi kullanır), `metinYaz(el, metin)`,
@@ -141,6 +142,31 @@ yalnızca kapanışı `replaySaati()`'nden önce olan mumları alır. Her yeni �
 **Kural (kısayollar):** tek harfli kısayol `kisayolaKapali(e)`'ye bakar; ona bakmayan klavye dinleyicileri
 (→, Boşluk, Delete, Esc…) `bilesenAcik()`'a bakar: açık bir açılır kutu ya da pencere (bileşenlerin
 `data-kisayol-kapali` işareti) varken sayfanın hiçbir kısayolu çalışmaz.
+
+### Canlı mod (Tur 9)
+
+Veri katmanı `js/canli/binance.js`'tedir (önek `bn`, sözleşme `ILERLEME.md` "Tur 9 ve 10"; ağ ayrıntısı yalnız orada).
+Bütünleştirme `js/replay.js` "Canlı mod" bölümünde; yalnız `bnEksikMumlar` ve `bnAkis` kullanılır, `typeof` ile korunur
+(binance.js yoksa ya da patladıysa sayfa dosya verisiyle çalışır).
+
+- Replay kapalıyken sayfa canlıdır: `yukleVeKonumla` dosya mumlarını yükler, sonra `canliBaslat(parite, zd)` eksikleri ister
+  ve akışı açar. Mumlar `canli.diziler`'de (`"PARITE_ZD"` başına) durur: **`window.VERI`'deki dizi hiç değişmez**, her
+  değişimde yeni dizi atanır (dizinin kimliğiyle önbellek tutan modüller değişimi görür). Aynı parite/zaman dilimi yeniden
+  yüklenince bu dizi kullanılır; gelen mumlar zamanına göre katıldığı için hiçbir mum iki kez eklenmez.
+- Eksikler hep **bir mum geriden** istenir (`sonZaman` = sondan ikinci mumun açılışı): dosyanın son mumu kapanmadan
+  yazılmış olabilir; kesin değeri gelir ve yerine geçer.
+- Akıştan aynı zamanlı mum: son mum yerinde güncellenir (`sonMumuYenile`, açık göstergelerin `kur()`'u, `sonMum` olayı).
+  Yeni zamanlı mum: önceki kapanmış sayılır, yeni mum `mumAc()` ile açılır (`mum` olayı; göstergelerin `mum()`'u yeni mum
+  içindir, aynı mumu iki kez eklemesin diye yerinde güncellemede çağrılmaz). 50'den çok mum birden gelirse ya da sondan önceki
+  bir mum değişirse veri baştan kurulur (`kurulum`). Görünüm kullanıcı geri kaydırmadıysa sağa yaslı kalır.
+- Replay açıkken akış sürer ama `durum.mumlar`'ın yalnız `durum.i`'den sonrası yenilenir: açılmış mumlar, `durum.i`,
+  grafik ve emir değerlendirmesi değişmez (geleceği gizleme kuralı). Bitir'de veri canlı diziye döner.
+- Parite/zaman dilimi değişince eski akış kapanır (`canli.kusak`: geç gelen cevap atılır). Her `"baglandi"`da ve akış bir
+  mumu atlayınca boşluk `bnEksikMumlar` ile doldurulur. Ulaşılamazsa Olaylar'a sayfa boyunca **tek** uyarı.
+- Üst çubukta `#canli-rozet` (`data-durum`: `canli` · `baglaniyor` · `yok` · `replay`), renkleri `css/replay.css`'te
+  yalnız Masa değişkenlerinden.
+- Test kapısı: `window.canliTest = { kapali: true }` canlı modu kapatır; `{ eksikMumlar, akis }` verilirse `bn` işlevleri
+  yerine onlar kullanılır (aşağıda "Test").
 
 ### Çizim aracı eklemek (`cizim.turEkle`)
 
@@ -451,6 +477,12 @@ Kurallar:
 - Her takım `t.esit(s.hatalar, [], "sayfada hata yok")` ile biter (bilerek hata üreten `dayaniklilik` takımı hariç).
 - Sayı üreten her hesap, elle ya da kaba kuvvetle hesaplanmış bir örnekle karşılaştırılır.
 - `eski-depo` takımı önceki sürümlerin tarayıcı deposuyla sayfanın aynen açıldığını sınar; geçmeye devam etmelidir.
+- **Testler gerçek ağa çıkmaz** (Tur 9). `test/kos.js` her sayfaya, betiklerinden önce canlı modu kapatan
+  (`window.canliTest = { kapali: true }`) ve dış adreslere `fetch`/`WebSocket`'i engelleyen betiği koyar; bütün takımlar
+  çevrimdışı ve belirlenimci koşar. Canlı modu sınayan takım sayfayı `about:blank`'te açar, kendi betiğini
+  `s.cdp("Page.addScriptToEvaluateOnNewDocument", { source })` ile ekler (kos.js'inkinden sonra çalışır), `window.canliTest`'i
+  sahte kaynakla değiştirir ve `s.git(s.adres("replay.html"))` der (örnek `canli.test.js`). `binance.js` kendi takımında
+  `secenek.fetch` / `secenek.WebSocket` ile sahtelenir.
 
 Görünüşü ya da hızı değiştirmemesi gereken bir işten önce ve sonra: `test/olcum/gorunus.js` + `karsilastir.js`
 (28 sahnenin ekran görüntüsü, bayt bayt) ve `test/olcum/hiz.js` (1400×900 pencerede; önce/sonra hep aynı pencerede
