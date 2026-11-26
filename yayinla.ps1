@@ -9,7 +9,7 @@ $dist = Join-Path $kok 'dist'
 $arsiv = Join-Path $kok 'dist-arsiv.tar'
 if (Test-Path $dist) { Remove-Item -Recurse -Force $dist }
 New-Item -ItemType Directory $dist | Out-Null
-git -C $kok archive --format=tar -o $arsiv HEAD index.html replay.html gunluk.html ortak.js veri.js css js vendor
+git -C $kok archive --format=tar -o $arsiv HEAD index.html replay.html gunluk.html favicon.svg ortak.js veri.js css js vendor
 tar -xf $arsiv -C $dist
 Remove-Item $arsiv
 Copy-Item -Recurse (Join-Path $kok 'veri') (Join-Path $dist 'veri')
