@@ -16,6 +16,15 @@
 //    Girdi (yalnız vadeli pariteler, LK_VADELI): /futures/data/openInterestHist (sumOpenInterest, baz birim),
 //    /futures/data/takerlongshortRatio (buyVol, sellVol), /fapi/v1/klines; üçü aynı periyotta (LK_PERIYOT: zaman
 //    dilimine göre) ve en çok son 30 gün (Binance OI'yi yalnız bu kadar veriyor).
+//    OI zaman damgası (ÖLÇÜLDÜ 2026-11-26, BTCUSDT 1h ve 5m): openInterestHist damgası T, T anındaki ANLIK görüntüdür,
+//    yani [T − ps, T] periyodunun SONUNDAKİ değerdir; periyodun başını göstermez. Kanıt: (1) saat 3013 sn ilerlemişken
+//    en yeni 1h kaydın damgası içinde bulunulan saatin başıydı (1795654800) ve ~50 dakika boyunca değeri değişmedi
+//    (kapanmamış periyodun birikimi olsaydı değişirdi); (2) 1h kaydın değeri aynı damgalı 5m kaydıyla birebir aynıydı
+//    (96900,739 @1795651200; 96346,487 @1795654800). takerlongshortRatio ve klines ise PERİYODUN BAŞINI damgalar
+//    (buyVol 1752,364 / 3011,379 / 9366,200, klines taker-buy alanı 1752,364 / 3011,379 / 9366,201 ile aynı damgada).
+//    Karar: lkModelKur OI damgasını t − ps'e çeker; böylece OI(t) "t açılışlı mumun kapanışındaki OI" olur, ΔOI o mumun
+//    içindeki değişimdir ve mumun fiyatıyla (ve oranıyla) eşleşir. Çekilmezse ΔOI bir önceki mumun değişimi olup yanlış
+//    mumun fiyatına yazılırdı.
 //    Model (lkModelKur), periyot periyot, zaman sırasıyla:
 //      1. Tasfiye: önceki periyotlarda kurulmuş düzeylerden fiyatın bu periyotta ulaştıkları silinir
 //         (long düzeyi: periyodun dibi ≤ düzey; short düzeyi: tepe ≥ düzey). Bu periyotta kurulan düzey
@@ -57,6 +66,7 @@ const LK_OLAY_ANAHTARI = "backtest-likidasyon-olaylar";
 const LK_OLAY_SN = 7 * 86400;
 const LK_OLAY_EN_COK = 5000;
 const LK_KALP_MS = 60000;
+const LK_KURMA_MS = 250; // replayde modelin en sık yeniden kurulma aralığı
 const LK_ILK_BEKLEME_MS = 1000;
 const LK_EN_COK_BEKLEME_MS = 30000;
 const LK_ZAMAN_ASIMI_MS = 15000;
@@ -109,7 +119,7 @@ function lkDus(canli, miktar, P, i, segmentler) {
 }
 
 // Modeli kurar. oiSerisi [[t, oi]], fiyatSerisi [[t, a, y, d, k]], oranlar [[t, longPayi]] (t: periyodun açılışı,
-// saniye). secenek: { periyot (sn), kaldiraclar [[L, w]], bakim, fiyat: "tipik" | "kapanis", bitis (sn) }.
+// saniye; OI için t damgası periyodun SONUdur, model bunu t − periyot'a çeker, bkz. dosya başı). secenek: { periyot (sn), kaldiraclar [[L, w]], bakim, fiyat: "tipik" | "kapanis", bitis (sn) }.
 // bitis verilirse kapanışı (t + periyot) bitis'ten sonra olan periyotlar hiç okunmaz.
 // Dönen: { periyot, zamanlar [t], segmentler [{ p, yon, n, i0, i1 }] (düzey i0 … i1−1 sütunlarında n notional'la
 // yaşadı), canli [{ p, yon, n, i0 }] (son sütunda yaşayanlar) }.
@@ -123,7 +133,7 @@ function lkModelKur(oiSerisi, fiyatSerisi, oranlar, secenek = {}) {
   for (const k of fiyatSerisi || []) if (Array.isArray(k) && k.length >= 5 && k.every(Number.isFinite)) mumlar.set(k[0], k);
   const oranMap = new Map();
   for (const o of oranlar || []) if (Array.isArray(o) && Number.isFinite(o[0]) && o[1] >= 0 && o[1] <= 1) oranMap.set(o[0], o[1]);
-  const oi = [...new Map((oiSerisi || []).filter((o) => Array.isArray(o) && Number.isFinite(o[0]) && Number.isFinite(o[1])).map((o) => [o[0], o[1]]))]
+  const oi = [...new Map((oiSerisi || []).filter((o) => Array.isArray(o) && Number.isFinite(o[0]) && Number.isFinite(o[1])).map((o) => [o[0] - ps, o[1]]))]
     .sort((a, b) => a[0] - b[0]);
 
   const zamanlar = [], segmentler = [];
@@ -610,6 +620,8 @@ const lkH = {
   surum: 0,
   zamanlayici: null,
   model: null, modelAnahtar: "",
+  modelBitis: 0, modelZaman: 0, // son modelin replay sınırı ve kurulma anı (ms); replayde kurmayı sıklaştırmamak için
+  bekleyen: null,               // geciken kurma için zamanlayıcı (son istek kazanır)
   matris: null, matrisAnahtar: "",
   mesaj: "",             // menüdeki ve çizimdeki durum metni
   modelSayisi: 0,        // kurulan model sayısı (test)
@@ -690,10 +702,22 @@ function lkhModel() {
   const bitis = Number.isFinite(sinir) ? Math.floor(sinir / ps) * ps : Infinity;
   const mAnahtar = `${anahtar}|${v.surum}|${bitis}`;
   if (mAnahtar !== lkH.modelAnahtar) {
-    lkH.model = lkModelKur(v.oi, v.kline, v.oran, { periyot: ps, bitis });
-    lkH.modelAnahtar = mAnahtar;
-    lkH.matrisAnahtar = "";
-    lkH.modelSayisi++;
+    // Replay oynarken her yeni periyotta modeli baştan kurmak (1440 periyotta ~21 ms) akıcılığı bozar: aynı veriyle ve
+    // ileriye doğru değişen sınırda en çok LK_KURMA_MS'de bir kurulur; arada eski (daha az bilen) model gösterilir,
+    // gecikmiş yeniden çizim son sınırla kurar. Geri sarmada ya da veri değişince hemen kurulur (gelecek sızmaz).
+    const simdiMs = Date.now(), bekle = LK_KURMA_MS - (simdiMs - lkH.modelZaman);
+    const gecik = lkH.model && lkH.modelAnahtar.startsWith(`${anahtar}|${v.surum}|`) && bitis >= lkH.modelBitis && bekle > 0;
+    if (gecik) {
+      if (lkH.bekleyen == null) lkH.bekleyen = setTimeout(() => { lkH.bekleyen = null; lkhKatmani.guncelle(); }, bekle);
+    } else {
+      if (lkH.bekleyen != null) { clearTimeout(lkH.bekleyen); lkH.bekleyen = null; }
+      lkH.model = lkModelKur(v.oi, v.kline, v.oran, { periyot: ps, bitis });
+      lkH.modelAnahtar = mAnahtar;
+      lkH.modelBitis = bitis;
+      lkH.modelZaman = simdiMs;
+      lkH.matrisAnahtar = "";
+      lkH.modelSayisi++;
+    }
   }
   const model = lkH.model;
   if (!model.zamanlar.length) return { mesaj: durum.replay ? LKH_ESKI : "Veri yok" };

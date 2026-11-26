@@ -224,6 +224,36 @@ module.exports = async (t) => {
   }));
   t.esit(artimli, bastan, "mum() artımlı güncelleme = cvdKur() baştan hesap (bit bit)");
 
+  // Canlı mod: sonMum() yolu (yalnız son mum) baştan hesapla aynı sonucu verir; Gün ve Hiç kipinde.
+  for (const sif of ["gun", "hic"]) {
+    const sonuc = await s.calistir((sif) => {
+      ayar.cvdSifirlama = sif;
+      const g = gosterge.bul("cvd");
+      g.kur();
+      // Toplama sırası farklı olduğundan son bitlerde kayan nokta farkı olabilir: 6 basamağa yuvarlanır.
+      const yv = (v) => Math.round(v * 1e6) / 1e6;
+      const oku = () => ({ d: cvdDeltaSerisi.data().slice(-5).map((x) => [x.time, yv(x.value)]), c: cvdCizgiSerisi.data().slice(-5).map((x) => [x.time, yv(x.value), x.color || null]) });
+      const m = durum.mumlar[durum.i];
+      const eski = m[6];
+      const sonlar = [];
+      for (const v of [eski + 7, eski * 0.5, eski + 3]) {
+        m[6] = v;
+        g.sonMum();
+        const hizli = oku();
+        const hizliCvd = cvdSon.cvd;
+        g.kur();
+        sonlar.push([hizli, oku(), Math.abs(hizliCvd - cvdSon.cvd) < 1e-6]);
+      }
+      m[6] = eski;
+      g.kur();
+      return sonlar;
+    }, sif);
+    t.esit(sonuc.map((x) => x[0]), sonuc.map((x) => x[1]), `sonMum (${sif}): değer tam hesapla aynı`);
+    t.esit(sonuc.map((x) => x[2]), [true, true, true], `sonMum (${sif}): cvdSon tam hesapla aynı`);
+  }
+  await s.calistir(() => { ayar.cvdSifirlama = "gun"; gosterge.bul("cvd").kur(); });
+  await s.kare(2);
+
   // Bir mum geri (←)
   await s.tus("ArrowLeft");
   await s.kare(2);
@@ -281,6 +311,29 @@ module.exports = async (t) => {
     document.querySelector("#cvd-ac").checked,
     document.querySelector('[name="cvd-sifirlama"][value="hafta"]').checked,
   ]), [true, "hafta", true, true], "yenilemede açık durumu ve Hafta sıfırlama seçimi korunur");
+
+  // ─── 8. 1D: günlük sıfırlama anlamsız; haftalığa geçilir, çizgi görünür ────
+  await menuAc();
+  await s.ogeyeTikla('[name="cvd-sifirlama"][value="gun"]');
+  await s.ogeyeTikla('#zd-secici input[value="1D"]');
+  await s.kare(4);
+  const gunluk = await s.calistir(() => {
+    const veri = cvdCizgiSerisi.data();
+    return {
+      etkin: cvdEtkinSifirlama(),
+      secim: ayar.cvdSifirlama,
+      gorunen: veri.filter((x) => x.color !== "transparent").length,
+      adet: veri.length,
+      not: document.querySelector("#cvd-bilgi").textContent,
+      gizli: document.querySelector("#cvd-bilgi").hidden,
+    };
+  });
+  t.esit([gunluk.etkin, gunluk.secim], ["hafta", "gun"], "1D'de Gün seçimi haftalığa çevrilir, ayardaki seçim değişmez");
+  t.dogru(gunluk.adet > 1 && gunluk.gorunen > gunluk.adet / 2, `1D'de CVD çizgisinin görünür noktaları var (${gunluk.gorunen}/${gunluk.adet})`);
+  t.esit([gunluk.gizli, gunluk.not], [false, "1D'de günlük sıfırlama anlamsız; haftalık kullanılıyor"], "1D'de menüde kısa not görünür");
+  const kaba1D = await kabaCvd("hafta", await s.calistir(() => durum.ofset), await s.calistir(() => durum.bitis));
+  t.esit(await s.calistir(() => cvdCizgiSerisi.data().map((x) => [x.time, x.value])), kaba1D.map((x) => [x.time, x.cvd]), "1D: CVD haftalık kaba kuvvetle aynı");
+  await menuKapat();
 
   t.esit(s.hatalar, [], "sayfada hata yok");
 };

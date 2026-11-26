@@ -7,6 +7,39 @@
 //   - Bozuk dosya (bayt sayısı tutmuyor) ve bilinmeyen sürüm hata verir.
 const fs = require("node:fs");
 const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+
+// Çapraz sınama (5): veri_hazirla.py'nin kodla() fonksiyonu sentetik mumlarla çağrılır; çıkan nesne veri.js ile çözülür.
+// ESKI çözücü aynı yazarın kopyası olduğundan tek başına döngüsel kalırdı; yazıcı (Python) ile çözücü (JS) ayrı kodlardır.
+const PY_BETIK = `
+import sys, json, random
+from decimal import Decimal as D
+sys.path.insert(0, sys.argv[1])
+import veri_hazirla as v
+random.seed(3)
+m = []; k = D('90000.00'); t = 1000
+for i in range(3000):
+    a = k
+    k = max(D('0.01'), k + D(random.randint(-200000, 200000)) / 100)
+    y = max(a, k) + D(random.randint(0, 5000)) / 100
+    d = min(a, k) - D(random.randint(0, 5000)) / 100
+    h = (D(random.randint(0, 9 * 10 ** 15)) / 10 ** 6).quantize(D('0.000001'))
+    al = (h * D(random.random()).quantize(D('0.000001'))).quantize(D('0.000001'))
+    m.append([t, a, y, d, k, h, al])
+    t += 900 if i != 50 else 9000
+n = v.kodla(m, 900)
+assert v.coz(n) == [[r[0]] + r[1:] for r in m]
+print(json.dumps({"n": n, "m": [[r[0]] + [str(x) for x in r[1:]] for r in m]}))
+`;
+
+function pythonCalistir(kok) {
+  for (const [exe, on] of [["py", ["-3"]], ["python3", []], ["python", []]]) {
+    const r = spawnSync(exe, [...on, "-I", "-c", PY_BETIK, kok], { encoding: "utf8", maxBuffer: 1 << 26, timeout: 60000 });
+    if (!r.error && r.status === 0) return JSON.parse(r.stdout);
+    if (!r.error && r.status !== 0 && !/not found|bulunamad|No installed Python/i.test(r.stderr || "")) throw new Error(`${exe}: ${r.stderr}`);
+  }
+  return null;
+}
 
 const ESKI = `function eskiCoz(p) {
   const b = veriBase64Bayt(p.veri);
@@ -117,6 +150,24 @@ module.exports = async (t) => {
     veri: Buffer.from(bayt2).toString("base64") };
   t.esit(b.calistir((p) => veriCoz(p), nesne2), MUMLAR_V2, "sürüm 2 elle örnek: 7 alanlı mumlar, boşluk, büyük alıcı hacmi");
   t.esit(b.calistir((p) => JSON.stringify(eskiCoz(p)) === JSON.stringify(veriCoz(p)), nesne2), true, "sürüm 2 elle örnek: bağımsız çözücüyle aynı");
+
+  // 3b. Python yazıcı → JS çözücü (çapraz): 3000 mum, boşluk, 2^32'yi aşan hacim, alıcı hacmi.
+  const py = pythonCalistir(t.kok);
+  if (!py) console.log("    (atlandı: Python bulunamadı; veri_hazirla.py → veri.js çapraz sınaması çalışmadı)");
+  else {
+    const cozulen = b.calistir((p) => veriCoz(p), py.n);
+    let fark = null;
+    if (cozulen.length !== py.m.length) fark = `adet ${cozulen.length} / ${py.m.length}`;
+    for (let i = 0; !fark && i < py.m.length; i++) {
+      if (cozulen[i].length !== 7) { fark = `alan sayısı ${cozulen[i].length}`; break; }
+      for (let j = 0; j < 7; j++) {
+        const beklenen = j ? Number(py.m[i][j]) : py.m[i][j];
+        if (!Object.is(cozulen[i][j], beklenen)) { fark = `mum ${i} alan ${j}: ${py.m[i][j]} / ${cozulen[i][j]}`; break; }
+      }
+    }
+    t.esit(fark, null, `Python kodla() → JS veriCoz: ${py.m.length} mum, 7 alan, değerler birebir`);
+    t.dogru(py.n.bosluklar.length === 1 && py.m.some((m) => Number(m[5]) > 2 ** 32), "çapraz örnekte boşluk ve 2^32'yi aşan hacim var");
+  }
 
   // 4. Hatalar
   const hata = (p) => b.calistir((p) => { try { veriCoz(p); return null; } catch (e) { return e.message; } }, p);

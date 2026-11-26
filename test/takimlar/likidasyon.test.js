@@ -38,7 +38,7 @@ const sahte = (simdiMs) => `(() => {
     }
     let veri;
     if (u.pathname.includes("openInterestHist")) {
-      veri = ts.map((t) => { const j = t / ps; const oi = (50000 + 3000 * Math.sin(j / 5) + 2 * (j % 97)) * (boz(t) ? 3 : 1);
+      veri = ts.map((t) => { const j = t / ps; const oi = (50000 + 3000 * Math.sin(j / 5) + 2 * (j % 97)) * (boz(t - ps) ? 3 : 1);
         return { symbol: sembol, sumOpenInterest: String(oi), sumOpenInterestValue: "0", timestamp: t * 1000 }; });
     } else if (u.pathname.includes("takerlongshortRatio")) {
       veri = ts.map((t) => { const b = 1 + 0.5 * Math.sin(t / ps / 3); return { buySellRatio: String(b), buyVol: String(b), sellVol: "1", timestamp: t * 1000 }; });
@@ -74,7 +74,8 @@ module.exports = async (t) => {
     return { zamanlar: r.sutunlar.map((s) => s.t), sutunlar: r.sutunlar.map((s) => s.kovalar.map(([p, v]) => [yuv(p), yuv(v)])),
       segmentler: r.segmentler.map((g) => ({ ...g, p: yuv(g.p), n: yuv(g.n) })).sort((a, c) => a.p - c.p || a.i0 - c.i0) };
   }, oi, kline, oran, secenek);
-  const OI2 = [[0, 100], [3600, 110]];
+  // OI damgası periyodun SONUdur (t açılışlı mumun OI'si t + periyot damgasında); bkz. likidasyon.js başı.
+  const OI2 = [[3600, 100], [7200, 110]];
   const K2 = [[0, 1000, 1010, 990, 1000], [3600, 1000, 1005, 995, 1000]];
   let r = kur(OI2, K2, [[3600, 0.6]], SADE);
   t.esit(r.zamanlar, [0, 3600], "model: iki periyot iki sütun");
@@ -90,23 +91,23 @@ module.exports = async (t) => {
     "varsayılan dört kademe: 10x 0,35 · 25x 0,30 · 50x 0,20 · 100x 0,15");
 
   // Düzey fiyat ulaşınca silinir (sonraki periyotta); kurulduğu periyodun mumu silmez.
-  r = kur([...OI2, [7200, 110]], [...K2, [7200, 1000, 1001, 900, 950]], [[3600, 0.6]], SADE);
+  r = kur([...OI2, [10800, 110]], [...K2, [7200, 1000, 1001, 900, 950]], [[3600, 0.6]], SADE);
   t.esit(r.sutunlar[2], [[1090, 4000]], "dip 900 ≤ 905: long düzeyi silindi, short kaldı");
   t.esit(r.segmentler.find((g) => g.yon === "long"), { p: 905, yon: "long", n: 6000, i0: 1, i1: 2 }, "long düzeyi yalnız 2. sütunda yaşadı");
-  r = kur([...OI2, [7200, 110]], [...K2, [7200, 1000, 1100, 999, 1050]], [[3600, 0.6]], SADE);
+  r = kur([...OI2, [10800, 110]], [...K2, [7200, 1000, 1100, 999, 1050]], [[3600, 0.6]], SADE);
   t.esit(r.sutunlar[2], [[900, 6000]], "tepe 1100 ≥ 1095: short düzeyi silindi");
   r = kur(OI2, [K2[0], [3600, 1000, 1100, 900, 1000]], [[3600, 0.6]], SADE);
   t.esit(r.sutunlar[1], [[900, 6000], [1090, 4000]], "düzey kurulduğu periyodun mumuyla silinmez");
 
   // ΔOI < 0: en yakın düzeylerden düşülür.
-  r = kur([...OI2, [7200, 105]], [...K2, [7200, 1000, 1001, 999, 1000]], [[3600, 0.6]], SADE);
+  r = kur([...OI2, [10800, 105]], [...K2, [7200, 1000, 1001, 999, 1000]], [[3600, 0.6]], SADE);
   t.esit(r.sutunlar[2], [[900, 3000], [1090, 2000]], "ΔOI −5 · 1000 = 5000: eşit uzaklıktaki iki düzeyden orantılı (6000→3000, 4000→2000)");
-  r = kur([...OI2, [7200, 105]], [...K2, [7200, 1050, 1051, 1049, 1050]], [[3600, 0.6]], SADE);
+  r = kur([...OI2, [10800, 105]], [...K2, [7200, 1050, 1051, 1049, 1050]], [[3600, 0.6]], SADE);
   t.esit(r.sutunlar[2], [[900, 4750]], "ΔOI −5 · 1050 = 5250: önce en yakın short (4000) biter, kalan 1250 long'dan");
   t.esit(r.segmentler.filter((g) => g.yon === "long").map((g) => [g.n, g.i0, g.i1]), [[6000, 1, 2], [4750, 2, 3]], "long düzeyinin notional'ı 2. periyottan itibaren 4750");
 
   // Gelecek gizli (saf): bitis'ten sonra kapanan periyotlar okunmaz.
-  const ileri = [...OI2, [7200, 400]], ileriK = [...K2, [7200, 1000, 5000, 1, 3000]];
+  const ileri = [...OI2, [10800, 400]], ileriK = [...K2, [7200, 1000, 5000, 1, 3000]];
   const a1 = kur(OI2, K2, [[3600, 0.6]], { ...SADE, bitis: 7200 }), a2 = kur(ileri, ileriK, [[3600, 0.6], [7200, 0.1]], { ...SADE, bitis: 7200 });
   t.esit(a2, a1, "bitis = 7200: 7200'de açılan periyodun verisi sonucu değiştirmez");
   t.esit(kur(ileri, ileriK, [[3600, 0.6]], { ...SADE, bitis: 10799 }).zamanlar, [0, 3600], "kapanışı bitis'i geçen periyot hiç sütun olmaz");
@@ -258,6 +259,24 @@ module.exports = async (t) => {
   t.esit([rp2.boz, rp2.seg === rp.seg], [true, true], "gelecekteki OI ve fiyat değişince replay modeli değişmez");
   t.esit(await f.calistir(() => lkA.cizilen), 1, "replay saatinden önceki tasfiye çizilir, sonraki çizilmez");
   await f.calistir(() => { window.canliTest.likidasyon.boz = null; });
+
+  // Replay'de model kurma sıklığı: ileri giderken en çok LK_KURMA_MS'de bir kurulur (son istek kazanır); geri sarmada hemen.
+  const ks = await f.calistir(async () => {
+    const n0 = lkH.modelSayisi, i0 = durum.i, b0 = lkH.modelBitis;
+    lkH.modelZaman = Date.now();
+    durum.i = i0 + 1;
+    const hemen = lkhModel().model === lkH.model;
+    lkhModel(); lkhModel();
+    const sayiHemen = lkH.modelSayisi, bekleyenVar = lkH.bekleyen != null;
+    await new Promise((r) => setTimeout(r, LK_KURMA_MS + 150));
+    const sayiSonra = lkH.modelSayisi, bitisIleri = lkH.modelBitis;
+    durum.i = i0;
+    lkhModel();
+    return { n0, hemen, sayiHemen, bekleyenVar, sayiSonra, ileriBitis: bitisIleri > b0, geriBitis: lkH.modelBitis === b0, geriSayi: lkH.modelSayisi, bekleyenSonra: lkH.bekleyen };
+  });
+  t.esit([ks.sayiHemen - ks.n0, ks.bekleyenVar], [0, true], "replay ileri: sık değişen sınırda model hemen kurulmaz, tek zamanlayıcı bekler");
+  t.esit([ks.sayiSonra - ks.n0, ks.ileriBitis], [1, true], "gecikmiş yeniden çizimde model son sınırla bir kez kurulur");
+  t.esit([ks.geriBitis, ks.geriSayi - ks.sayiSonra, ks.bekleyenSonra], [true, 1, null], "replay geri: eski (gelecek bilen) model gösterilmez, hemen kurulur");
 
   // 30 günden eski replay: istek yok, mesaj.
   await depoYaz(f, { [DEPO.konum]: { parite: "BTCUSDT", zd: "4h", replay: true, saat: SAAT } });

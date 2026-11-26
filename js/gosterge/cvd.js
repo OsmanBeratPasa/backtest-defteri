@@ -10,6 +10,10 @@
 // - Kapalıyken bölme hiç oluşmaz (ya da kapatınca kaldırılır); ana grafik bozulmaz.
 // - Replay'de geleceği hesaba katmaz: yalnızca durum.i'ye (ve pencere dilimi için durum.bitis'e) kadar bakar.
 // - Ayarlar: ayar.gosterge["cvd"] (varsayılan kapalı) ve ayar.cvdSifirlama ("gun" | "hafta" | "hic").
+// - Etkin sıfırlama (cvdEtkinSifirlama): zaman dilimi sıfırlama döneminden büyük ya da eşitse bir üst döneme geçilir
+//   (1D'de "gün" → "hafta"); yoksa her mum yeni dönem sayılır ve bütün çizgi saydam kalırdı. Seçim ayarda değişmez;
+//   menüde kısa not gösterilir.
+// - Canlı mod: sonMum() yalnız son mumun delta'sını ve CVD'sini yeniden hesaplar (ön toplam cvdSon'da).
 
 const CVD_KIMLIK = "cvd";
 const CVD_RENK = "gosterge-4";
@@ -24,6 +28,14 @@ const CVD_DONEM = {
 };
 
 const cvdSifirlamaSecim = () => (CVD_SIFIRLAMALAR.includes(ayar.cvdSifirlama) ? ayar.cvdSifirlama : "gun");
+const CVD_DONEM_SN = { gun: 86400, hafta: 604800 };
+
+/** Seçilen sıfırlamayı zaman dilimine göre etkin sıfırlamaya çevirir (mum süresi dönemden küçük olmalı). */
+function cvdEtkinSifirlama(secim = cvdSifirlamaSecim(), mumSn = typeof ZD === "object" && durum ? ZD[durum.zd] : 0) {
+  if (secim === "gun" && mumSn >= CVD_DONEM_SN.gun) return "hafta";
+  if (secim === "hafta" && mumSn >= CVD_DONEM_SN.hafta) return "hic";
+  return secim;
+}
 const cvdAliciVar = (m) => Array.isArray(m) && m.length >= 7 && Number.isFinite(m[5]) && Number.isFinite(m[6]);
 
 // ─── Saf hesap ───────────────────────────────────────────────────────────────
@@ -179,11 +191,11 @@ function cvdOnToplam(mumlar, bas) {
 function cvdSonHesapla() {
   const m = durum.mumlar;
   if (!m || durum.i < 0) return null;
-  const sif = cvdSifirlamaSecim();
+  const sif = cvdEtkinSifirlama();
   const s = cvdDonemBasi(m, durum.i, sif);
   const liste = cvdHesapla(m, durum.i, sif, s);
   for (let k = liste.length - 1; k >= 0; k--) {
-    if (liste[k]) return { zaman: m[s + k][0], cvd: liste[k].cvd };
+    if (liste[k]) return { zaman: m[s + k][0], cvd: liste[k].cvd, delta: liste[k].delta, yeniDonem: liste[k].yeniDonem };
   }
   return null;
 }
@@ -194,7 +206,7 @@ function cvdDilimi() {
   const m = durum.mumlar;
   const bas = durum.ofset;
   const bit = Math.min(durum.bitis, durum.i);
-  const sif = cvdSifirlamaSecim();
+  const sif = cvdEtkinSifirlama();
 
   let liste;
   let kayma;
@@ -224,7 +236,7 @@ function cvdDilimi() {
   if (bit === durum.i) {
     for (let k = liste.length - 1; k >= 0; k--) {
       if (liste[k]) {
-        cvdSon = { zaman: m[bit][0], cvd: liste[k].cvd };
+        cvdSon = { zaman: m[bit][0], cvd: liste[k].cvd, delta: liste[k].delta, yeniDonem: liste[k].yeniDonem };
         break;
       }
     }
@@ -255,16 +267,33 @@ function cvdIlerle() {
     cvdKur();
     return;
   }
-  const sif = cvdSifirlamaSecim();
+  const sif = cvdEtkinSifirlama();
   const anahtar = CVD_DONEM[sif] || CVD_DONEM.gun;
   const yeniDonem = durum.i > 0 && anahtar(m[0]) !== anahtar(durum.mumlar[durum.i - 1][0]);
   const cvd = (yeniDonem ? 0 : cvdSon.cvd) + delta;
-  cvdSon = { zaman: m[0], cvd };
-  if (durum.bitis === durum.i) {
-    const rk = cvdRenkler();
-    cvdDeltaSerisi.update({ time: m[0], value: delta, color: delta >= 0 ? rk.arti : rk.eksi });
-    cvdCizgiSerisi.update({ time: m[0], value: cvd, ...(yeniDonem ? { color: "transparent" } : {}) });
+  cvdSon = { zaman: m[0], cvd, delta, yeniDonem };
+  cvdSonYaz(m, cvdSon);
+}
+
+function cvdSonYaz(m, o) {
+  if (durum.bitis !== durum.i) return;
+  const rk = cvdRenkler();
+  cvdDeltaSerisi.update({ time: m[0], value: o.delta, color: o.delta >= 0 ? rk.arti : rk.eksi });
+  cvdCizgiSerisi.update({ time: m[0], value: o.cvd, ...(o.yeniDonem ? { color: "transparent" } : {}) });
+}
+
+// Canlı mod: son mum (durum.i) yerinde değişti. Önceki mumların birikimi cvdSon'dan (cvd - delta) alınır; yalnız son mum
+// yeniden hesaplanır. Sonuç cvdKur'unkiyle aynıdır. Ön durum yoksa ya da son mumda alıcı hacmi yoksa cvdKur'a düşer.
+function cvdSonMum() {
+  if (!gosterge.acik(CVD_KIMLIK) || !durum.mumlar || durum.i < 0) return;
+  const m = durum.mumlar[durum.i];
+  const delta = cvdDelta(m);
+  if (delta == null || !cvdBolme || !cvdSon || cvdSon.zaman !== m[0]) {
+    cvdKur();
+    return;
   }
+  cvdSon = { zaman: m[0], cvd: cvdSon.cvd - cvdSon.delta + delta, delta, yeniDonem: cvdSon.yeniDonem };
+  cvdSonYaz(m, cvdSon);
 }
 
 function cvdTema() {
@@ -286,8 +315,12 @@ function cvdMenuYaz() {
   const bilgi = document.querySelector("#cvd-bilgi");
   if (!bilgi) return;
   const veriYok = !!durum.mumlar && !cvdVeriVar();
-  bilgi.textContent = veriYok ? "Bu veride alıcı hacmi yok" : "";
-  bilgi.hidden = !veriYok;
+  const etkin = cvdEtkinSifirlama(sif);
+  const not = veriYok ? "Bu veride alıcı hacmi yok"
+    : etkin !== sif ? `${durum.zd}'de ${sif === "gun" ? "günlük" : "haftalık"} sıfırlama anlamsız; ${etkin === "hafta" ? "haftalık" : "sıfırlamasız"} kullanılıyor`
+    : "";
+  bilgi.textContent = not;
+  bilgi.hidden = !not;
 }
 
 // ─── Kayıt ───────────────────────────────────────────────────────────────────
@@ -299,6 +332,7 @@ gosterge.ekle({
   kur: cvdKur,
   pencere: cvdDilimi,
   mum: cvdIlerle,
+  sonMum: cvdSonMum,
   tema: cvdTema,
   menu(kap) {
     kap.innerHTML = `<div class="gosterge-bas">
