@@ -268,7 +268,11 @@ function pencereyiDegistir(bas, bit) {
     durum.bitis = bit;
     goster();
     olay.yay("pencere");
-    if (sagDegisti && once) diziyiGoster(once.from, once.to);
+    // Sürükleme sürmüyorsa görünüm her durumda açıkça eski dizi aralığına geri konur. Yalnız sağ uç değişince
+    // yapılıyordu ("sol uç değişince kütüphane görünümü kendisi korur" varsayımıyla); tekerlekle yakınlaştırırken bu
+    // tutmadı: canlı modda geriye kaydırılmış grafikte uzaklaştırınca görünüm binlerce mum öteye sıçrıyordu.
+    // Sürükleme sürerken yalnız sol uç değişir ve kütüphane sürüklemeyi kendi tuttuğu yerden sürdürür (dokunulmaz).
+    if (once && (sagDegisti || !pencereDurumu.basili)) diziyiGoster(once.from, once.to);
   });
 }
 
@@ -289,7 +293,15 @@ function pencereyiDenetle() {
   const yeni = pencereSiniri(r.from, r.to);
   pencereyiDegistir(Math.min(yeni.bas, sag ? yeni.bit : durum.bitis), sag ? yeni.bit : durum.bitis);
 }
-grafik.timeScale().subscribeVisibleLogicalRangeChange(guvenli("grafik", () => pencereyiDenetle()));
+// Denetim görünüm olayının içinde değil, hemen ardından (mikro görev) yapılır: kütüphane tekerlekle yakınlaştırmayı iki
+// adımda yapar (önce ölçek, sonra farenin altındaki mumu yerinde tutan kaydırma); olayın içinde pencere değişirse ikinci
+// adım boşa gider ve görünüm sağ uca göre yakınlaşmış olarak kayardı. Bir karedeki olaylar tek denetime iner.
+let pencereDenetimSirada = false;
+grafik.timeScale().subscribeVisibleLogicalRangeChange(() => {
+  if (pencereDenetimSirada) return;
+  pencereDenetimSirada = true;
+  queueMicrotask(guvenli("grafik", () => { pencereDenetimSirada = false; pencereyiDenetle(); }));
+});
 
 // Pencerenin dışına düşebilecek bir yeri göstermek (Git, son muma dönüş, yeni pozisyon kutusu): pencere
 // oraya yetmiyorsa önce oraya kurulur. (diziyiGoster'e doğrudan pencerenin dışı verilmez: kütüphane hiç mum
