@@ -21,8 +21,8 @@ kalan aşama oradadır: ya tamamlanır ya `git checkout -- .` ile son sağlam h�
 | A8 | Long/Short pozisyon = işlem | ✅ |
 | A9 | Deftere yazma + README + vault notu | ✅ |
 
-**Sıradaki (2026-11-26 öğle):** Tur 13 (Göstergeler wincalgo düzeninde + 8 klasik gösterge) bitti ve yayında (41 takım,
-3828 kontrol, 0 hata). Tur 9–12 de yayında (her tur eleştirmenden geçti). Sırada Osman'ın denemesi; sonra 5. maddedeki isteğe bağlı işler. Eski sıra kayıt için aşağıda. Uygulama yayında: https://backtest-defteri.backtest-defteri.workers.dev
+**Sıradaki (2026-11-26 öğle):** Tur 13 (Göstergeler wincalgo düzeninde + 8 klasik gösterge) ve Tur 14 (footprint yeni
+görünüm) bitti ve yayında (41 takım, 3841 kontrol, 0 hata). Tur 9–12 de yayında (her tur eleştirmenden geçti). Sırada Osman'ın denemesi; sonra 5. maddedeki isteğe bağlı işler. Eski sıra kayıt için aşağıda. Uygulama yayında: https://backtest-defteri.backtest-defteri.workers.dev
 (Cloudflare Workers statik dosyalar; güncellemek için `.\yayinla.ps1`). Çalışma biçimi: limit dar, tur başına tek özellik;
 kodu Gemini işçisi (yalnız kendi takımını koşar), Claude plan + birleştirme + kısa denetim. Her turun sonunda yayınla.
 
@@ -35,6 +35,22 @@ kodu Gemini işçisi (yalnız kendi takımını koşar), Claude plan + birleşti
 5. Sonra (Osman isterse): erişim kapısı (Cloudflare Access), emir defteri ısı haritası (canlı; geçmiş için toplayıcı/VPS ~4–5 €/ay),
    cihazlar arası eşitleme, alarm, fırça, yan yana grafik, rastgele başlangıç. ("Kararlar"daki iki emir kuralı 2026-11-26'da onaylandı.) (Tur 8'in iki küçük eksiği 2026-11-26'da kapandı: "bu paritedeki
    çizimleri sil" çizimin kendi kilidini korur; 1366×768'de risk sonuçları görünür.)
+
+## Tur 14 — Footprint yeni görünüm (2026-11-26)
+
+Osman: "footprint çalışmıyor" → kök neden: veri geliyordu (~1 dk, ~250 istek) ama varsayılan görünümde mum < 40 px
+olduğu için çizilmiyordu ve uyarı Tur 13'te ayar paneline gizlenmişti. Düzeltme: açılınca son mumlara yakınlaşır,
+durum grafikteki FP satırında. Ardından "sayılar sıkışıyor, eşiği yükselt, muadillere bak": TradingView, LuxAlgo ve
+ATAS'ın belgeleri okundu (kod/görsel alınmadı), yaygın düzen uygulandı:
+
+- Eşik 40 → 64 px; açılışta hedef mum ~120 px ve fiyat ekseni görünen mumlara oturtulur (VWAP gibi uzak çizgiler
+  satırları ezmesin); footprint kapanınca eksen otomatiğe döner. Otomatik adım satır ~18 px olacak şekilde.
+- Solda ince mum (gövde + fitil), sağda hücreler. Hücrede: Satış × Alış (satış çubuğu ortadan sola, alış sağa; mumun
+  en büyük tarafına oranlı), Delta (zemin işaret ve büyüklükle) ya da Hacim (soldan hacim çubuğu); `ayar.footprintStil`.
+- Sayılar sığmazsa hiç yazılmaz (kırpılmış sayı yok); binler/milyonlar kısa (12,3k, 1,3M).
+- POC vurgu çerçevesi, değer alanı (%70) sağ kenarda çizgi, dengesizlik kenar işareti (art arda 3+ kalın),
+  altta delta + toplam hacim kutusu.
+- Testler: footprint takımı 84 kontrol; toplam 41 takım, 3841 kontrol, 0 hata.
 
 ## Tur 13 — Göstergeler wincalgo düzeninde (2026-11-26)
 

@@ -2,14 +2,21 @@
 
 // Footprint göstergesi (Tur 11, parça 11b). js/gosterge/cekirdek.js'ten sonra yüklenir.
 // Canlıda aggTrade WebSocket + açılışta/yeniden bağlanmada REST aggTrades (şimdiden geriye, en çok son 6 saat,
-// 400 istek) ile mum başına fiyat kovalarındaki alış/satış hacmini hesaplar ve yeterince yakınlaşınca (mum ≥ 40 px)
+// 400 istek) ile mum başına fiyat kovalarındaki alış/satış hacmini hesaplar ve yeterince yakınlaşınca (mum ≥ 64 px)
 // mumun gövde alanında footprint hücrelerini (satış × alış, çapraz dengesizlik, POC, altta delta, kısmi etiketi) çizer.
 // İşlemler aggTrade kimliğiyle (a) model başına tekilleştirilir: hiçbir işlem iki kez sayılmaz.
 //
+// Görünüm (Tur 14; TradingView, LuxAlgo ve ATAS'taki yaygın düzenden esinlenildi, kod ya da görsel alınmadı): solda ince mum,
+// sağında hücreler. Satış × Alış'ta satış çubuğu ortadan sola, alış sağa uzar (mumun en büyük tarafına oranlı); Delta'da
+// zemin deltanın işareti ve büyüklüğüyle, Hacim'de soldan hacim çubuğu. Sayılar sığmazsa hiç yazılmaz (kırpılmış sayı yok).
+// POC vurgu çerçevesi, değer alanı (%70) sağ kenarda çizgi, dengesizlik kenar işareti (art arda 3+ ise kalın), altta delta
+// ve toplam hacim kutusu.
+//
 // Kurallar:
-// - Yalnız 40 px ve üstü mum genişliğinde çizilir; küçükse hiçbir şey çizmez ve menüde ipucu gösterir.
+// - Yalnız 64 px ve üstü mum genişliğinde çizilir; küçükse hiçbir şey çizmez, grafikteki satırda ipucu gösterir.
 // - Replay'de yalnız replay saatinden önce kapanmış mumlar çizilir (gelecek gizli); replay için veri çekilmez.
-// - Ayarlar: ayar.gosterge["footprint"] (varsayılan kapalı) ve ayar.footprintAdim ("oto" | 1 | 5 | 10 | 25 | 50 | 100).
+// - Ayarlar: ayar.gosterge["footprint"] (varsayılan kapalı), ayar.footprintAdim ("oto" | 1 | 5 | 10 | 25 | 50 | 100) ve
+//   ayar.footprintStil ("satisAlis" | "delta" | "hacim").
 // - Üst düzey adlar fp / FP_ önekli; renkler Masa değişkenlerinden (css/masa.css).
 
 const FP_KIMLIK = "footprint";
@@ -29,8 +36,13 @@ const FP_EN_COK_RETRY_SN = 120;
 const FP_418_EN_AZ_SN = 300;     // 418 (IP yasağı): en az 5 dk REST'e gidilmez (canlı modla aynı kural)
 const FP_429_VARSAYILAN_SN = 60; // 429 ikinci kez gelirse ve Retry-After yoksa
 const FP_EN_COK_MUM = 500;
-const FP_MIN_GENISLIK = 40;
-const FP_ACILIS_GENISLIK = 80; // açılınca kendiliğinden yakınlaşmada hedef mum genişliği (px): sayılar rahat okunur
+const FP_MIN_GENISLIK = 64;      // bundan dar mumda footprint çizilmez (normal mum kalır); 40 px'te sayılar sıkışıyordu
+const FP_ACILIS_GENISLIK = 120; // açılınca kendiliğinden yakınlaşmada hedef mum genişliği (px): satış × alış rahat okunur
+const FP_YAZI_EN_AZ_SATIR = 12; // satır bundan alçaksa sayı yazılmaz, yalnız profil çubukları
+const FP_SATIR_HEDEF_PX = 18;   // otomatik fiyat adımında hedef satır yüksekliği
+const FP_DEGER_ALANI = 0.7;     // değer alanı: POC'tan dışa doğru toplam hacmin %70'i
+const FP_YIGIN = 3;             // art arda bu kadar dengesiz satır "yığılmış" sayılır (kalın kenar)
+const FP_STILLER = { satisAlis: "Satış × Alış", delta: "Delta", hacim: "Hacim" };
 const FP_DENGESIZLIK_KATI = 3;
 const FP_ELLE_ADIMLAR = [1, 5, 10, 25, 50, 100];
 
@@ -46,6 +58,40 @@ function fpSayiBicimle(v) {
   if (m >= 100) return FP_TAM_BICIM.format(v);
   if (m >= 0.05) return FP_TEK_BICIM.format(v);
   return FP_IKI_BICIM.format(v);
+}
+
+// Kısa biçim: binler "k", milyonlar "M" (12,3k); küçük sayılar fpSayiBicimle ile.
+function fpKisaBicimle(v) {
+  if (!Number.isFinite(v)) return "0";
+  const m = Math.abs(v);
+  if (m >= 1e6) return FP_TEK_BICIM.format(v / 1e6) + "M";
+  if (m >= 1e4) return FP_TAM_BICIM.format(v / 1e3) + "k";
+  if (m >= 1e3) return FP_TEK_BICIM.format(v / 1e3) + "k";
+  return fpSayiBicimle(v);
+}
+
+// Hücrede yazılacaklar: Satış × Alış'ta iki sayı, öbürlerinde tek sayı (sol).
+function fpHucreYazisi(s, stil) {
+  if (stil === "delta") return { sol: fpDeltaBicimle(s.delta), sag: "" };
+  if (stil === "hacim") return { sol: fpKisaBicimle(s.toplam), sag: "" };
+  return { sol: fpKisaBicimle(s.satis), sag: fpKisaBicimle(s.alis) };
+}
+
+// Değer alanı: POC'tan başlayıp her adımda komşu iki satırdan hacmi büyük olanı ekleyerek toplamın oran'ına ulaşana kadar
+// genişler. Satır indeksleri { alt, ust } (fiyata göre artan sırada).
+function fpDegerAlani(satirlar, oran) {
+  const n = satirlar.length;
+  if (!n) return { alt: 0, ust: -1 };
+  let poc = 0;
+  for (let i = 1; i < n; i++) if (satirlar[i].toplam > satirlar[poc].toplam) poc = i;
+  const toplam = satirlar.reduce((t, s) => t + s.toplam, 0);
+  let alt = poc, ust = poc, top = satirlar[poc].toplam;
+  while (top < toplam * oran && (alt > 0 || ust < n - 1)) {
+    const asagi = alt > 0 ? satirlar[alt - 1].toplam : -1;
+    const yukari = ust < n - 1 ? satirlar[ust + 1].toplam : -1;
+    if (yukari >= asagi) top += satirlar[++ust].toplam; else top += satirlar[--alt].toplam;
+  }
+  return { alt, ust };
 }
 
 function fpDeltaBicimle(d) {
@@ -66,9 +112,11 @@ function fpKova(fiyat, adim) {
   return fpYuvarla(indeks * adim);
 }
 
-function fpOtomatikAdim(fiyatAraligi) {
+// yukseklik verilirse satırlar ~FP_SATIR_HEDEF_PX yüksekliğinde olacak şekilde; verilmezse görünen aralığın 1/40'ı.
+function fpOtomatikAdim(fiyatAraligi, yukseklik) {
   if (!Number.isFinite(fiyatAraligi) || fiyatAraligi <= 0) return 10;
-  const hedef = fiyatAraligi / 40;
+  const satirSayisi = Number.isFinite(yukseklik) && yukseklik > 0 ? Math.max(8, Math.floor(yukseklik / FP_SATIR_HEDEF_PX)) : 40;
+  const hedef = fiyatAraligi / satirSayisi;
   const us = Math.floor(Math.log10(hedef));
   const taban = Math.pow(10, us);
   const adaylar = [1, 2, 2.5, 5, 10];
@@ -773,6 +821,10 @@ const fpDurum = {
   restYasakMs: 0,
 };
 
+function fpStilSecim() {
+  return Object.hasOwn(FP_STILLER, ayar.footprintStil) ? ayar.footprintStil : "satisAlis";
+}
+
 function fpAdimSecim() {
   if (typeof ayar !== "object" || !ayar) return "oto";
   const v = ayar.footprintAdim;
@@ -1143,16 +1195,21 @@ function fpGostergeCiz(ctx, boyut) {
   if (bas > bit) return;
 
   const secim = fpAdimSecim();
-  const istenen = secim === "oto" ? fpOtomatikAdim(fpGorunenFiyatAraligi(boyut.height)) : secim;
+  const istenen = secim === "oto" ? fpOtomatikAdim(fpGorunenFiyatAraligi(boyut.height), boyut.height) : secim;
   // Model taban adımda tutulur; daha ince bir adım boş satırlar üretirdi: taban adımın katına yuvarlanır.
   const adim = fpYuvarla(Math.max(1, Math.round(istenen / model.adim)) * model.adim);
   const rk = renkler();
   const zdSn = ZD[durum.zd];
   const saatSiniri = durum.replay && typeof replaySaati === "function" ? replaySaati() : Infinity;
-  const kutuG = Math.max(FP_MIN_GENISLIK - 4, Math.floor(mumG * 0.88));
+  const stil = fpStilSecim();
+  // Bir mumun alanı: solda ince mum (gövde + fitil), sağında hücreler. Mumlar arasında boşluk kalır.
+  const alanG = Math.max(FP_MIN_GENISLIK - 6, Math.floor(mumG * 0.9));
+  const mumSeridi = Math.max(5, Math.min(9, Math.round(alanG * 0.09)));
+  const hucreG = alanG - mumSeridi - 3;
   const cizilenMumlar = [];
   const kismiMumlar = [];
   let toplamSatir = 0;
+  let yaziliSatir = 0;
 
   ctx.textBaseline = "middle";
   for (let j = bas; j <= bit; j++) {
@@ -1165,117 +1222,160 @@ function fpGostergeCiz(ctx, boyut) {
     if (!veri || !veri.satirlar.length) continue;
 
     const cx = diziX(j);
-    if (cx == null || cx + kutuG / 2 < 0 || cx - kutuG / 2 > boyut.width) continue;
-    const solX = Math.round(cx - kutuG / 2);
+    if (cx == null || cx + alanG / 2 < 0 || cx - alanG / 2 > boyut.width) continue;
+    const solX = Math.round(cx - alanG / 2);
+    const hucreX = solX + mumSeridi + 3;
+    const hucreOrta = hucreX + hucreG / 2;
 
-    // Mod açıkken modeli olan mumlarda alttaki mumu soluklaştır/ört:
+    // Alttaki normal mum örtülür; yerine solda ince mum çizilir (yön ve fitil görünür kalır).
     const yHigh = mumSerisi.priceToCoordinate(m[2]);
     const yLow = mumSerisi.priceToCoordinate(m[3]);
+    const yOpen = mumSerisi.priceToCoordinate(m[1]);
+    const yClose = mumSerisi.priceToCoordinate(m[4]);
     if (yHigh != null && yLow != null) {
-      const govdeUst = Math.round(Math.min(yHigh, yLow));
-      const govdeAlt = Math.round(Math.max(yHigh, yLow));
-      ctx.fillStyle = masaRgba(rk.zemin, 0.82);
-      ctx.fillRect(solX, govdeUst, kutuG, Math.max(1, govdeAlt - govdeUst));
-      // Mumun yönünü sol kenarda ince bir çizgiyle bırak.
-      const yOpen = mumSerisi.priceToCoordinate(m[1]);
-      const yClose = mumSerisi.priceToCoordinate(m[4]);
+      const ust = Math.round(Math.min(yHigh, yLow)), alt = Math.round(Math.max(yHigh, yLow));
+      ctx.fillStyle = rk.zemin;
+      ctx.fillRect(solX - 1, ust - 1, alanG + 2, Math.max(1, alt - ust) + 2);
+      const renk = m[4] >= m[1] ? rk.yukari : rk.asagi;
+      const fitilX = solX + Math.floor(mumSeridi / 2);
+      ctx.fillStyle = renk;
+      ctx.fillRect(fitilX, ust, 1, Math.max(1, alt - ust));
       if (yOpen != null && yClose != null) {
-        const y1 = Math.round(Math.min(yOpen, yClose));
-        const y2 = Math.round(Math.max(yOpen, yClose));
-        ctx.fillStyle = masaRgba(m[4] >= m[1] ? rk.yukari : rk.asagi, 0.45);
-        ctx.fillRect(solX, y1, 2, Math.max(2, y2 - y1));
+        const y1 = Math.round(Math.min(yOpen, yClose)), y2 = Math.round(Math.max(yOpen, yClose));
+        ctx.fillRect(solX, y1, mumSeridi, Math.max(1, y2 - y1));
       }
     }
 
-    let enAltKovaY = yLow != null ? yLow : 0;
-    const yaziBoy = Math.max(9, Math.min(11, Math.floor(kutuG / 7)));
-    ctx.font = `500 ${yaziBoy}px ${YAZI_TIPI}`;
+    // Satır geometrisi, en büyük taraf (profil çubuklarının ölçeği), değer alanı (%70, POC'tan dışa doğru).
+    const satirlar = veri.satirlar;
+    const enBuyukTaraf = satirlar.reduce((e, s) => Math.max(e, s.alis, s.satis), 0) || 1;
+    const enBuyukToplam = satirlar.reduce((e, s) => Math.max(e, s.toplam), 0) || 1;
+    const enBuyukDelta = satirlar.reduce((e, s) => Math.max(e, Math.abs(s.delta)), 0) || 1;
+    const va = fpDegerAlani(satirlar, FP_DEGER_ALANI);
 
-    for (const s of veri.satirlar) {
+    // Yazı boyu satır yüksekliğinden; sayılar sığmazsa hiç yazılmaz (yarım sayı yerine yalnız çubuklar).
+    const y0 = mumSerisi.priceToCoordinate(satirlar[0].fiyat);
+    const y1 = mumSerisi.priceToCoordinate(satirlar[0].fiyat + veri.adim);
+    const satirH = y0 != null && y1 != null ? Math.abs(y0 - y1) : 0;
+    const yaziBoy = Math.max(9, Math.min(12, Math.floor(satirH * 0.62)));
+    ctx.font = `500 ${yaziBoy}px ${YAZI_TIPI}`;
+    const yazilar = satirlar.map((s) => fpHucreYazisi(s, stil));
+    const enGenisYazi = yazilar.reduce((e, y) => Math.max(e, ctx.measureText(y.sol).width, ctx.measureText(y.sag).width), 0);
+    const yaziSigar = satirH >= FP_YAZI_EN_AZ_SATIR &&
+      (stil === "satisAlis" ? enGenisYazi * 2 + 14 <= hucreG : enGenisYazi + 8 <= hucreG);
+
+    let enAltY = yLow != null ? yLow : 0;
+    let ardAlis = 0, ardSatis = 0;
+    for (let k = 0; k < satirlar.length; k++) {
+      const s = satirlar[k];
       const yUst = mumSerisi.priceToCoordinate(s.fiyat + veri.adim);
       const yAlt = mumSerisi.priceToCoordinate(s.fiyat);
       if (yUst == null || yAlt == null) continue;
-      if (yAlt > enAltKovaY) enAltKovaY = yAlt;
+      if (yAlt > enAltY) enAltY = yAlt;
+      // Art arda dengesizlik (yığılmış): üç ve üstü ardışık satır kenarda kalın çizgiyle.
+      ardAlis = s.alisDengesiz ? ardAlis + 1 : 0;
+      ardSatis = s.satisDengesiz ? ardSatis + 1 : 0;
       if (yUst > boyut.height || yAlt < 0) continue;
-
       const ry = Math.round(yUst);
-      const rh = Math.max(2, Math.round(yAlt) - ry);
+      const rh = Math.max(1, Math.round(yAlt) - ry);
+      const ic = rh >= 4 ? 1 : 0; // satırlar arası ince boşluk
 
-      ctx.fillStyle = masaRgba(rk.zemin, 0.9);
-      ctx.fillRect(solX, ry, kutuG, rh);
-
-      // Çapraz dengesizlik (fpMum): satış solda, alış sağda; her taraf kendi yarısını boyar (ikisi birden olabilir).
-      const yariG = Math.floor(kutuG / 2);
-      if (s.alisDengesiz) {
-        ctx.fillStyle = masaRgba(rk.kazanc, 0.24);
-        ctx.fillRect(solX + yariG, ry, kutuG - yariG, rh);
+      // Zemin ve profil çubukları
+      ctx.fillStyle = masaRgba(rk.panel, 0.96);
+      ctx.fillRect(hucreX, ry, hucreG, rh - ic);
+      if (stil === "satisAlis") {
+        const yari = hucreG / 2 - 1;
+        const sw = Math.round(yari * (s.satis / enBuyukTaraf)), aw = Math.round(yari * (s.alis / enBuyukTaraf));
+        ctx.fillStyle = masaRgba(rk.zarar, s.satisDengesiz ? 0.5 : 0.26);
+        ctx.fillRect(Math.round(hucreOrta) - sw, ry, sw, rh - ic);
+        ctx.fillStyle = masaRgba(rk.kazanc, s.alisDengesiz ? 0.5 : 0.26);
+        ctx.fillRect(Math.round(hucreOrta), ry, aw, rh - ic);
+      } else if (stil === "delta") {
+        const oran = Math.abs(s.delta) / enBuyukDelta;
+        ctx.fillStyle = masaRgba(s.delta >= 0 ? rk.kazanc : rk.zarar, 0.12 + 0.5 * oran);
+        ctx.fillRect(hucreX, ry, hucreG, rh - ic);
+      } else {
+        const w = Math.round(hucreG * (s.toplam / enBuyukToplam));
+        ctx.fillStyle = masaRgba(s.delta >= 0 ? rk.kazanc : rk.zarar, 0.3);
+        ctx.fillRect(hucreX, ry, w, rh - ic);
       }
+
+      // Değer alanı: hücrelerin sağ kenarında ince dikey çizgi
+      if (k >= va.alt && k <= va.ust) {
+        ctx.fillStyle = masaRgba(rk.yazi, 0.55);
+        ctx.fillRect(hucreX + hucreG + 1, ry, 1, rh);
+      }
+      // Dengesizlik: satış sol kenarda, alış sağ kenarda; üç ve üstü art arda ise kalın
       if (s.satisDengesiz) {
-        ctx.fillStyle = masaRgba(rk.zarar, 0.24);
-        ctx.fillRect(solX, ry, yariG, rh);
+        ctx.fillStyle = rk.zarar;
+        ctx.fillRect(hucreX, ry, ardSatis >= FP_YIGIN ? 3 : 2, rh - ic);
       }
-
-      if (rh >= 3) {
-        ctx.strokeStyle = masaRgba(rk.cizgi, 0.7);
-        ctx.lineWidth = 1;
-        ctx.strokeRect(solX + 0.5, ry + 0.5, kutuG - 1, rh - 1);
+      if (s.alisDengesiz) {
+        ctx.fillStyle = rk.kazanc;
+        const w = ardAlis >= FP_YIGIN ? 3 : 2;
+        ctx.fillRect(hucreX + hucreG - w, ry, w, rh - ic);
       }
-
+      // POC: satırın çevresinde vurgu renginde çerçeve
       if (s.poc) {
-        ctx.strokeStyle = rk.uyari;
+        ctx.strokeStyle = rk.vurgu;
         ctx.lineWidth = 1.5;
-        ctx.strokeRect(solX + 0.75, ry + 0.75, kutuG - 1.5, Math.max(1, rh - 1.5));
+        ctx.strokeRect(hucreX + 0.75, ry + 0.75, hucreG - 1.5, Math.max(1, rh - ic - 1.5));
       }
 
-      if (rh >= 10) {
-        const satisYazi = fpSayiBicimle(s.satis);
-        const alisYazi = fpSayiBicimle(s.alis);
-        const ortaY = ry + rh / 2;
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(solX + 2, ry, kutuG - 4, rh);
-        ctx.clip();
-        ctx.textAlign = "center";
-        ctx.fillStyle = masaRgba(rk.yazi, 0.85);
-        ctx.fillText("×", cx, ortaY);
-        ctx.textAlign = "right";
-        ctx.fillStyle = s.satisDengesiz ? rk.zarar : rk.anaYazi;
-        ctx.fillText(satisYazi, cx - 5, ortaY);
-        ctx.textAlign = "left";
-        ctx.fillStyle = s.alisDengesiz ? rk.kazanc : rk.anaYazi;
-        ctx.fillText(alisYazi, cx + 5, ortaY);
-        ctx.restore();
+      if (yaziSigar) {
+        const ortaY = ry + (rh - ic) / 2 + 0.5;
+        const y = yazilar[k];
+        if (stil === "satisAlis") {
+          ctx.textAlign = "right";
+          ctx.fillStyle = s.satisDengesiz ? rk.zarar : rk.anaYazi;
+          ctx.fillText(y.sol, hucreOrta - 4, ortaY);
+          ctx.textAlign = "left";
+          ctx.fillStyle = s.alisDengesiz ? rk.kazanc : rk.anaYazi;
+          ctx.fillText(y.sag, hucreOrta + 4, ortaY);
+        } else {
+          ctx.textAlign = "center";
+          ctx.fillStyle = stil === "delta" ? (s.delta > 0 ? rk.kazanc : s.delta < 0 ? rk.zarar : rk.anaYazi) : rk.anaYazi;
+          ctx.fillText(y.sol, hucreOrta, ortaY);
+        }
+        yaziliSatir++;
       }
       toplamSatir++;
     }
 
-    // Mumun altında delta
-    const deltaY = Math.min(boyut.height - 16, Math.round(enAltKovaY) + 3);
-    if (deltaY >= 0 && deltaY + 14 <= boyut.height) {
-      ctx.fillStyle = masaRgba(rk.panel, 0.92);
-      ctx.fillRect(solX, deltaY, kutuG, 14);
-      ctx.strokeStyle = masaRgba(rk.cizgi, 0.9);
+    // Mumun altında özet kutusu: delta ve toplam hacim (yer yoksa yalnız delta)
+    const ikiSatir = hucreG >= 44;
+    const kutuH = ikiSatir ? 26 : 14;
+    const deltaY = Math.min(boyut.height - kutuH - 1, Math.round(enAltY) + 4);
+    if (deltaY >= 0) {
+      ctx.fillStyle = masaRgba(rk.panel, 0.96);
+      ctx.fillRect(hucreX, deltaY, hucreG, kutuH);
+      ctx.strokeStyle = masaRgba(veri.delta >= 0 ? rk.kazanc : rk.zarar, 0.55);
       ctx.lineWidth = 1;
-      ctx.strokeRect(solX + 0.5, deltaY + 0.5, kutuG - 1, 13);
-      ctx.font = `600 10px ${YAZI_TIPI}`;
+      ctx.strokeRect(hucreX + 0.5, deltaY + 0.5, hucreG - 1, kutuH - 1);
       ctx.textAlign = "center";
+      ctx.font = `600 10px ${YAZI_TIPI}`;
       ctx.fillStyle = veri.delta > 0 ? rk.kazanc : veri.delta < 0 ? rk.zarar : rk.yazi;
-      ctx.fillText(fpDeltaBicimle(veri.delta), cx, deltaY + 7);
+      ctx.fillText(fpDeltaBicimle(veri.delta), hucreOrta, deltaY + 7);
+      if (ikiSatir) {
+        ctx.font = `500 10px ${YAZI_TIPI}`;
+        ctx.fillStyle = rk.yazi;
+        ctx.fillText(fpKisaBicimle(veri.toplamHacim), hucreOrta, deltaY + 19);
+      }
     }
 
-    // Kısmi mum (başından beri veri yok: 6 saat sınırı, 400 istek sınırı, 1D ya da yalnız akış): deltanın altında etiket.
+    // Kısmi mum (başından beri veri yok: 6 saat sınırı, 400 istek sınırı, 1D ya da yalnız akış): özetin altında etiket.
     if (veri.kismi) {
-      const kY = Math.min(boyut.height - 14, deltaY + 15);
+      const kY = Math.min(boyut.height - 14, deltaY + kutuH + 2);
       if (kY >= 0 && kY + 13 <= boyut.height) {
         ctx.fillStyle = masaRgba(rk.panel, 0.92);
-        ctx.fillRect(solX, kY, kutuG, 13);
+        ctx.fillRect(hucreX, kY, hucreG, 13);
         ctx.strokeStyle = masaRgba(rk.uyari, 0.8);
         ctx.lineWidth = 1;
-        ctx.strokeRect(solX + 0.5, kY + 0.5, kutuG - 1, 12);
+        ctx.strokeRect(hucreX + 0.5, kY + 0.5, hucreG - 1, 12);
         ctx.font = `500 9px ${YAZI_TIPI}`;
         ctx.textAlign = "center";
         ctx.fillStyle = rk.uyari;
-        ctx.fillText("kısmi", cx, kY + 6.5);
+        ctx.fillText("kısmi", hucreOrta, kY + 6.5);
       }
       kismiMumlar.push(m[0]);
     }
@@ -1290,6 +1390,8 @@ function fpGostergeCiz(ctx, boyut) {
     mumGenisligi: mumG,
     adim,
     satirSayisi: toplamSatir,
+    yaziliSatir,
+    stil,
   };
 }
 
@@ -1359,6 +1461,8 @@ function fpMenuYaz() {
   if (typeof document === "undefined") return;
   const adimEl = document.querySelector("#fp-adim");
   if (adimEl) adimEl.value = String(fpAdimSecim());
+  const stilEl = document.querySelector("#fp-stil");
+  if (stilEl) stilEl.value = fpStilSecim();
   if (typeof gosterge !== "undefined" && gosterge.acik(FP_KIMLIK)) {
     const mumG = fpMumGenisligi();
     fpDurum.mumGenisligi = mumG;
@@ -1369,6 +1473,11 @@ function fpMenuYaz() {
 
 function fpKur() {
   fpDurum.bozuk = false;
+  // Açılışta oturtulan fiyat ekseni footprint kapanınca otomatiğe döner.
+  if (fpDurum.olcekSabit && !gosterge.acik(FP_KIMLIK)) {
+    fpDurum.olcekSabit = false;
+    mumSerisi.priceScale().setAutoScale?.(true);
+  }
   fpBaglantiKur();
   fpMenuYaz();
   fpKatmani.guncelle();
@@ -1389,7 +1498,17 @@ if (typeof gosterge !== "undefined" && gosterge && typeof gosterge.ekle === "fun
       if (fpMumGenisligi() >= FP_MIN_GENISLIK) return;
       const gen = document.querySelector("#grafik")?.clientWidth || 800;
       const n = Math.max(6, Math.min(30, Math.floor(gen / FP_ACILIS_GENISLIK)));
-      gorunumuKur(Math.max(0, durum.i - n + 2), durum.i + 2);
+      const ilk = Math.max(0, durum.i - n + 2);
+      gorunumuKur(ilk, durum.i + 2);
+      // Fiyat ekseni de görünen mumlara oturtulur (VWAP gibi uzak çizgiler ekseni genişletip satırları ezmesin): mum başına
+      // ~10 satır. Eksen elle ayarlı kalır; footprint kapanınca otomatiğe döner (eksene çift tık da döndürür).
+      let lo = Infinity, hi = -Infinity;
+      for (let j = ilk; j <= durum.i; j++) { lo = Math.min(lo, durum.mumlar[j][3]); hi = Math.max(hi, durum.mumlar[j][2]); }
+      if (hi > lo && typeof mumSerisi.priceScale().setVisibleRange === "function") {
+        const pay = (hi - lo) * 0.1;
+        mumSerisi.priceScale().setVisibleRange({ from: lo - pay, to: hi + pay });
+        fpDurum.olcekSabit = true;
+      }
       fpMenuYaz();
     },
     sira: FP_SIRA,
@@ -1409,11 +1528,20 @@ if (typeof gosterge !== "undefined" && gosterge && typeof gosterge.ekle === "fun
           <span id="fp-durum" class="gosterge-not">Kapalı</span>
         </div>
         <div class="gosterge-bas" style="margin-top:8px">
+          <label for="fp-stil" class="ikincil">Hücrede</label>
+          <select id="fp-stil" class="girdi">${Object.entries(FP_STILLER).map(([k, ad]) => `<option value="${k}">${ad}</option>`).join("")}</select>
+        </div>
+        <div class="gosterge-bas" style="margin-top:8px">
           <label for="fp-adim" class="ikincil">Kova adımı</label>
           <select id="fp-adim" class="girdi kucuk">${secenekler}</select>
         </div>
-        <p id="fp-yakinlastir" class="gosterge-not" hidden>Yakınlaştır (mum ≥ 40 px)</p>
+        <p id="fp-yakinlastir" class="gosterge-not" hidden>Yakınlaştır (mum ≥ ${FP_MIN_GENISLIK} px)</p>
         <p id="fp-kismi-not" class="gosterge-not" hidden></p>`;
+      dinle(kap.querySelector("#fp-stil"), "change", (e) => {
+        ayar.footprintStil = e.target.value;
+        ayarKaydet();
+        fpKatmani.guncelle();
+      }, FP_KIMLIK);
       dinle(kap.querySelector("#fp-adim"), "change", (e) => {
         const ham = e.target.value;
         ayar.footprintAdim = ham === "oto" ? "oto" : Number(ham);

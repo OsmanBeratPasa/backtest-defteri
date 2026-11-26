@@ -3,8 +3,8 @@
 // Footprint göstergesi (Tur 11, parça 11b):
 // 1) Tarayıcısız (t.betik): kovalama, alış/satış (m bayrağı), POC, delta, dengesizlik, 500 mum sınırı,
 //    REST aggTrades sayfalama + 6 saat / 400 istek / 60 ms / 429-418 / 15 sn AbortController, WebSocket aggTrade.
-// 2) Tarayıcı (sahte canliTest.footprint): varsayılan kapalı, ağ yok, mum < 40 px çizilmez + ipucu,
-//    mum ≥ 40 px çizilir, yeniden bağlanınca doldurma, ayar kalıcılığı, replay'de gelecek gizli.
+// 2) Tarayıcı (sahte canliTest.footprint): varsayılan kapalı, ağ yok, mum < 64 px çizilmez + ipucu,
+//    mum ≥ 64 px çizilir, yeniden bağlanınca doldurma, ayar kalıcılığı, replay'de gelecek gizli.
 const { PENCERE, hazirBekle, sec, metin, gorunur } = require("./_yardimci");
 
 function sahteSaat() {
@@ -650,28 +650,28 @@ module.exports = async (t) => {
   await menuAc();
   t.esit(await metin(s, "#fp-durum"), "Kapalı", "menüde ilk durum Kapalı");
   const ilkGenislik = await s.calistir(() => fpMumGenisligi());
-  t.dogru(ilkGenislik < 40, `varsayılan görünümde mum genişliği < 40 px (${ilkGenislik.toFixed(1)})`);
+  t.dogru(ilkGenislik < 64, `varsayılan görünümde mum genişliği < 64 px (${ilkGenislik.toFixed(1)})`);
   await s.ogeyeTikla("#footprint-ac");
   await s.bekleKosul(() => fpDurum.yuklendi && canliTest.fpWsler.length === 1 && fpDurum.bagli, { ad: "footprint yüklendi ve WS bağlandı" });
   await s.kare(3);
 
   // Açılınca mumlar çok darsa son mumlara kendiliğinden yakınlaşılır; grafikteki satır durumu gösterir.
   const acilis = await s.calistir(() => ({ g: fpDurum.mumGenisligi, son: gorunenDizi().to >= durum.i }));
-  t.dogru(acilis.g >= 40 && acilis.son, `açılınca son mumlara yakınlaşır (mum ${acilis.g.toFixed(1)} px ≥ 40, son mum görünür)`);
+  t.dogru(acilis.g >= 64 && acilis.son, `açılınca son mumlara yakınlaşır (mum ${acilis.g.toFixed(1)} px ≥ 64, son mum görünür)`);
   t.dogru((await metin(s, '.gl-satir[data-gosterge="footprint"]')).includes("yüklendi"),
     `grafikteki FP satırında durum (${await metin(s, '.gl-satir[data-gosterge="footprint"]')})`);
 
-  // Uzaklaşınca (< 40 px): hiçbir şey çizilmez, ipucu hem satırda hem panelde görünür
+  // Uzaklaşınca (< 64 px): hiçbir şey çizilmez, ipucu hem satırda hem panelde görünür
   await s.calistir(() => gorunumuKur(Math.max(0, durum.i - 400), durum.i + 2));
   await s.kare(3);
-  t.esit(await s.calistir(() => fpDurum.sonCizim.cizildi), false, "mum < 40 px iken footprint çizilmez");
-  t.dogru(await s.calistir(() => fpDurum.mumGenisligi < 40), "uzaklaşınca mum genişliği < 40 px");
-  t.dogru((await metin(s, '.gl-satir[data-gosterge="footprint"]')).includes("Yakınlaştır (mum ≥ 40 px)"), "grafikteki FP satırında 'Yakınlaştır' ipucu");
+  t.esit(await s.calistir(() => fpDurum.sonCizim.cizildi), false, "mum < 64 px iken footprint çizilmez");
+  t.dogru(await s.calistir(() => fpDurum.mumGenisligi < 64), "uzaklaşınca mum genişliği < 64 px");
+  t.dogru((await metin(s, '.gl-satir[data-gosterge="footprint"]')).includes("Yakınlaştır (mum ≥ 64 px)"), "grafikteki FP satırında 'Yakınlaştır' ipucu");
   await s.calistir(() => gosterge.ayarAc("footprint")); // ipucu ayar panelinde
   await s.kare(2);
-  t.esit(await gorunur(s, "#fp-yakinlastir"), true, "mum < 40 px iken 'Yakınlaştır (mum ≥ 40 px)' ipucu görünür");
+  t.esit(await gorunur(s, "#fp-yakinlastir"), true, "mum < 64 px iken 'Yakınlaştır (mum ≥ 64 px)' ipucu görünür");
   await s.calistir(() => pencere.kapat());
-  t.esit(await metin(s, "#fp-yakinlastir"), "Yakınlaştır (mum ≥ 40 px)", "ipucu metni doğru");
+  t.esit(await metin(s, "#fp-yakinlastir"), "Yakınlaştır (mum ≥ 64 px)", "ipucu metni doğru");
   t.dogru((await metin(s, "#fp-durum")).includes("yüklendi"), `durum metni güncellendi (${await metin(s, "#fp-durum")})`);
 
   // Canlı WS aggTrade mesajı gelir ve modele eklenir
@@ -686,7 +686,7 @@ module.exports = async (t) => {
   await s.calistir(() => { canliTest.fpWsler[0].kop(); });
   await s.bekleKosul((n) => canliTest.fpRestIstekleri.length > n && fpDurum.bagli, { ad: "yeniden bağlanınca doldurma" }, istekOnce);
 
-  // Yakınlaştır (mum ≥ 40 px): footprint çizilir, ipucu gizlenir
+  // Yakınlaştır (mum ≥ 64 px): footprint çizilir, ipucu gizlenir
   await menuKapat();
   // Çizimdeki her renk Masa renklerinden (renkler()) gelmeli: tanımsız anahtar fillStyle'ı sessizce eski renkte bırakır.
   await s.calistir(() => {
@@ -709,10 +709,27 @@ module.exports = async (t) => {
   await s.kare(4);
   t.esit(await s.calistir(() => window.fpGecersizRenk), [], "footprint çiziminde tanımsız renk yok (hepsi renkler()'den)");
   const cizim = await s.calistir(() => ({ ...fpDurum.sonCizim, yakin: fpDurum.yakinYeterli }));
-  t.dogru(cizim.mumGenisligi >= 40 && cizim.cizildi && cizim.yakin, `yakınlaşınca (mum=${cizim.mumGenisligi.toFixed(1)} px >= 40) footprint çizilir`);
+  t.dogru(cizim.mumGenisligi >= 64 && cizim.cizildi && cizim.yakin, `yakınlaşınca (mum=${cizim.mumGenisligi.toFixed(1)} px >= 64) footprint çizilir`);
   t.dogru(cizim.cizilenMumlar.includes(sonMumT), "son mum footprint olarak çizildi");
   await menuAc();
-  t.esit(await gorunur(s, "#fp-yakinlastir"), false, "mum ≥ 40 px iken yakınlaştır ipucu gizlenir");
+  t.esit(await gorunur(s, "#fp-yakinlastir"), false, "mum ≥ 64 px iken yakınlaştır ipucu gizlenir");
+
+  // Görünüm (Tur 14): varsayılan Satış × Alış; hücre içeriği seçilir.
+  t.esit(cizim.stil, "satisAlis", "varsayılan hücre içeriği Satış × Alış");
+  for (const stil of ["delta", "hacim", "satisAlis"]) {
+    await sec(s, "#fp-stil", stil);
+    await s.kare(3);
+    t.esit(await s.calistir(() => [ayar.footprintStil, fpDurum.sonCizim.stil, fpDurum.sonCizim.cizildi]), [stil, stil, true], `hücre içeriği: ${stil}`);
+  }
+  t.esit(await s.calistir(() => window.fpGecersizRenk), [], "üç görünümde de tanımsız renk yok");
+  // Saf yardımcılar
+  t.esit(await s.calistir(() => [fpKisaBicimle(12.34), fpKisaBicimle(1234), fpKisaBicimle(23456), fpKisaBicimle(1250000)]),
+    ["12,3", "1,2k", "23k", "1,3M"], "kısa sayı biçimi (k, M)");
+  t.esit(await s.calistir(() => fpDegerAlani([5, 10, 40, 30, 10, 5].map((toplam) => ({ toplam })), 0.7)), { alt: 2, ust: 3 },
+    "değer alanı: POC'tan dışa, toplamın %70'i (40+30 = 70/100)");
+  t.esit(await s.calistir(() => fpDegerAlani([10, 10, 10, 10].map((toplam) => ({ toplam })), 0.7)), { alt: 0, ust: 2 },
+    "değer alanı eşitlikte yukarı genişler");
+  t.dogru(await s.calistir(() => fpOtomatikAdim(1000, 720) < fpOtomatikAdim(1000, 360)), "otomatik adım satır yüksekliğine göre (yüksek grafikte ince adım)");
 
   // Adım seçimi ve yenilemede kalıcılık
   await sec(s, "#fp-adim", "25");
