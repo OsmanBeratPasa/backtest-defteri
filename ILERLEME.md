@@ -70,10 +70,25 @@ Günlük'te `.m-gezinme` çubuğunun sonu. Biçim sürümlü (`{ tur: "backtest-
 
 | # | Aşama | Dosyalar (sahip) | Durum |
 | --- | --- | --- | --- |
-| 9a | Binance veri katmanı | `js/canli/binance.js`, `test/takimlar/binance.test.js` (Gemini) | |
-| 9b | Canlı mod bütünleştirme | `js/replay.js`, `js/grafik.js`, `js/arayuz.js`, `css/replay.css`, `test/takimlar/canli.test.js` (isci-usta) | |
-| 10 | Bütün verinin yedeği | `js/yedek.js`, `css/yedek.css` (gerekirse), `test/takimlar/yedek.test.js` (Gemini) | |
-| 9c | Birleştirme, denetim, yayın | (Alfred) | |
+| 9a | Binance veri katmanı | `js/canli/binance.js`, `test/takimlar/binance.test.js` (Gemini) | ✅ 9a + 9e (418, Retry-After, zaman aşımı, kalp atışı) |
+| 9b | Canlı mod bütünleştirme | `js/replay.js`, `js/grafik.js`, `js/arayuz.js`, `css/replay.css`, `test/takimlar/canli.test.js` (isci-usta) | ✅ 9b + 9c (sonMum) + 9d (eleştirmen: replay kapanmamış muma geçmez, dolum beklemesi, görünürlük, hafif güncelleme) |
+| 10 | Bütün verinin yedeği | `js/yedek.js`, `css/yedek.css` (gerekirse), `test/takimlar/yedek.test.js` (Gemini) | ✅ 10 + 10b (IndexedDB önceki kopya, kota geri alma, bayrak kimliği, önek süzgeci) |
+| 9c | Birleştirme, denetim, yayın | (Alfred) | ✅ eleştirmen 11 bulgu kapandı; 38 takım 3616 kontrol 0 hata; yayında (canlı akış başsız Chrome'da doğrulandı); veri dosyaları sürüm 2'ye yeniden üretildi; yayın artık son commit'ten |
+
+## Tur 11 — Delta / CVD ve footprint (plan, 2026-11-26)
+
+Ölçüldü (2026-11-26): `data.binance.vision` aggTrades zip'leri CORS başlığı vermiyor (tarayıcı indiremez; BTC günde ~18 MB).
+REST `aggTrades` CORS açık, istek başı 1000 işlem ≈ BTC'de ~1 dk, ağırlık 4 (dakikada 6000 sınır). Klines satırının 10.
+alanı (indeks 9) alıcı taraflı (taker buy) hacim: mum başına delta = 2·alıcı − hacim, geçmişte de bedava.
+
+- **11a — Delta / CVD (geçmiş dahil):** `veri_hazirla.py` ve `veri.js` biçimi sürüm 2: her muma 6. değer olarak alıcı hacmi
+  (sürüm 1 dosyalar aynen okunur; 6. değer yoksa gösterge "veri yok" der). `bnEksikMumlar`/`bnAkis` de 7. alanı (indeks 6)
+  döndürür (WebSocket `k.V`). Gösterge `js/gosterge/cvd.js`: ayrı bölmede (LWC v5 pane) mum başına delta çubukları + CVD
+  çizgisi; sıfırlama: oturum/gün/hiç. Replay'de gelecek gizli.
+- **11b — Footprint (canlı + son birkaç saat):** `js/canli/footprint.js`: `aggTrade` WebSocket + REST `aggTrades` ile görünen
+  son mumların doldurulması (en çok ~6 saat). Mum başına fiyat kovası (ayarlanabilir adım) × alış/satış hacmi; yeterince
+  yakınlaşınca mumların yerine footprint hücreleri çizilir (bu, "mumların üstüne binmez" kuralının bilinçli istisnası:
+  mod açıkken mumun kendisi footprint'tir). Replay'de yalnız elde biriken aralık.
 
 ## Tur 8 — Temel araçlar ve yeni görünüm (2026-11-25)
 
