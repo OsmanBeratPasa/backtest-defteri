@@ -32,8 +32,8 @@ kodu Gemini işçisi (yalnız kendi takımını koşar), Claude plan + birleşti
 3. **Tur 11 — Footprint / delta / CVD.** Canlıda `aggTrade` akışı; geçmişte `data.binance.vision` aggTrades (replay'de de çalışır).
 4. **Tur 12 — Likidasyon.** Gerçekleşen tasfiyeler (vadeli `forceOrder`, eksik örneklem) + açık pozisyon (OI) ile tahmini ısı haritası.
 5. Sonra (Osman isterse): erişim kapısı (Cloudflare Access), emir defteri ısı haritası (canlı; geçmiş için toplayıcı/VPS ~4–5 €/ay),
-   cihazlar arası eşitleme, alarm, fırça, yan yana grafik, rastgele başlangıç, "Kararlar"daki iki onay, Tur 8'in iki küçük eksiği
-   ("bu paritedeki çizimleri sil" çizimin kendi kilidine bakmıyor; 768 px'te risk sonuçları kayıyor).
+   cihazlar arası eşitleme, alarm, fırça, yan yana grafik, rastgele başlangıç, "Kararlar"daki iki onay. (Tur 8'in iki küçük eksiği 2026-11-26'da kapandı: "bu paritedeki
+   çizimleri sil" çizimin kendi kilidini korur; 1366×768'de risk sonuçları görünür.)
 
 ## Tur 9 ve 10 — Canlı mod, bütün verinin yedeği (2026-11-26)
 
