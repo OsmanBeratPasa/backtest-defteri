@@ -39,7 +39,8 @@ js/bilesen/…                kontroller, renk seçici, pencere, şablon menüs�
 js/hesap/hacim-profili.js   saf hesap (DOM'a ve grafiğe dokunmaz): hacmi fiyat satırlarına dağıtma, POC, VAH, VAL
 js/hesap/emir.js            saf hesap: Long/Short emrinin mum mum değerlendirilmesi (dolum, stop, hedef, sınırlar)
 js/hesap/risk.js            saf hesap (Tur 8): pozisyon / risk hesaplayıcı (riskHesapla, RISK_KOMISYON_VARSAYILAN)
-js/gosterge/cekirdek.js     gösterge kaydı + Göstergeler menüsü + göstergelerin ortak hesabı (tipik)
+js/gosterge/cekirdek.js     gösterge kaydı + Göstergeler penceresi + grafikteki gösterge satırları + ayar paneli + ortak hesap (tipik)
+js/gosterge/klasik.js      klasik göstergeler tek kalıptan (Tur 13): SMA, EMA, Bollinger, Supertrend, RSI, MACD, Stokastik RSI, ATR
 js/gosterge/vwap.js  rvwap.js  hacim-profili.js (görünen aralık profili + sabit aralık aracının da kullandığı hpVeri, hpSatirlariCiz)
                             hacim-ort.js (Tur 8: hacmin basit hareketli ortalaması, hacim ölçeğinde)
 js/cizim/cekirdek.js        çizim deposu + doğrulama, tür kaydı, tür çağrılarının yalıtımı, koordinat çevirileri, stil ve şablon modeli
@@ -358,21 +359,30 @@ varsayılanı düzenler; her değişiklik anında yazılır, "Tamam" yalnızca k
 
 ```js
 gosterge.ekle({
-  kimlik: "vwap", ad: "VWAP", sira: 10, varsayilanAcik: true,
+  kimlik: "vwap", ad: "Hacim Ağırlıklı Ortalama Fiyat", kod: "VWAP", tur: "hacim", sira: 10, varsayilanAcik: true,
+  ozet() {},       // grafikteki satırda kodun yanındaki kısa özet ("Gün", "20")
+  bolmeSerisi() {},// ayrı bölmede çiziliyorsa o bölmedeki bir seri: satır o bölmenin üstüne konur
   kur() {},        // veri baştan kuruldu ya da gösterge açıldı/kapandı: hesapla, pencerenin dilimini grafiğe ver (kapalıysa boşalt)
   pencere() {},    // grafiğe verilen dilim kaydı (yalnızca açıkken çağrılır)
   mum() {},        // yeni mum açıldı (yalnızca açıkken çağrılır)
   sonMum() {},     // canlı mod: son mum yerinde değişti (yalnızca açıkken); yoksa yerine kur() çağrılır (pahalı)
-  menu(kap) {},    // Göstergeler menüsündeki kendi bölümünü kap'ın içine kurar
+  menu(kap) {},    // ayar bölümünü kap'ın içine kurar (sağ sütundaki ayar panelinde gösterilir)
   menuYaz() {},    // kontrolleri ayardan yeniden yazar (zaman dilimi değişince)
   tema(r) {},      // tema değişti
 });
 ```
 
-Açık/kapalı durumu `ayar.gosterge[kimlik]`'te; `gosterge.acik(kimlik)` okur (kayıt yoksa `varsayilanAcik`),
-`gosterge.acKapat(kimlik, acik)` yazar ve `kur()`'u çağırır. Gizli gösterge hesaplanmaz. Menüdeki açma/kapama
-anahtarı ortak: gösterge bölümüne `gosterge.anahtar(kimlik, renk, ad)`'ın döndürdüğü HTML'i koyar, değişimi çekirdek
-işler. Her göstergenin her çağrısı ayrı korunur; hata göstergenin `kimlik`'i adına bildirilir. Eski `ayar.vwap` /
+Seçim `ayar.gosterge[kimlik]`'te (`gosterge.secili`; kayıt yoksa `varsayilanAcik`), gözle gizleme
+`ayar.gostergeGizli[kimlik]`'te; `gosterge.acik(kimlik)` = seçili ve gizli değil. Göstergeler yalnız `acik`'a bakar;
+`gosterge.acKapat(kimlik, acik)` ve `gosterge.gizle(kimlik, gizli)` yazar ve `kur()`'u çağırır. Kapalı ya da gizli
+gösterge hesaplanmaz. **Göstergeler penceresi** (Tur 13, wincalgo düzeni): arama, Favoriler (`ayar.gostergeFavori`) /
+Bütün göstergeler / Grafikteki, türler (`GOSTERGE_TURLERI`) ve türlere ayrılmış liste; satırda yıldız, ad, kod, dişli
+ve ekleme anahtarı (`#<kimlik>-ac`). **Grafikteki satırlar** (`#gosterge-lejant`): seçili her gösterge için kod +
+özet; üstüne gelince gizle, ayarlar, kaldır. **Ayar paneli**: göstergenin `menu(kap)` bölümü gizli bir saklama yerinde
+(`#gosterge-ayarlar`) kurulur, `gosterge.ayarAc(kimlik)` onu sağ sütundaki panelde gösterir (denetimler hep sayfada).
+`gosterge.anahtar(kimlik, renk, ad)` artık yalnız ad satırını verir ve rengi kaydeder (pencere ve grafikteki satır
+kullanır). Klasik göstergeler `klasikGosterge({...})` kalıbıyla yazılır (`js/gosterge/klasik.js`): parametreler,
+çizgiler, isteğe bağlı ayrı bölme ve seviye çizgileri; hesap `KG_HESAP[kimlik]`'te saf işlevdir. Her göstergenin her çağrısı ayrı korunur; hata göstergenin `kimlik`'i adına bildirilir. Eski `ayar.vwap` /
 `ayar.rvwap` açılışta `ayar.gosterge`'ye taşınır.
 
 Hacim profili göstergesi (`js/gosterge/hacim-profili.js`) iki ortak parça da verir; sabit aralık aracı bunları kullanır:

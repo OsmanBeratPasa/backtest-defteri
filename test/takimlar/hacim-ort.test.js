@@ -13,7 +13,7 @@ module.exports = async (t) => {
   };
   const menuKapat = async () => {
     if (await s.calistir(() => document.querySelector("#gosterge-menu").matches(":popover-open"))) await s.tus("Escape");
-    await s.calistir(() => document.activeElement.blur());
+    await s.calistir(() => { if (typeof pencere !== "undefined") pencere.kapat(); document.activeElement.blur(); });
   };
 
   // Bağımsız kaba kuvvet hesap: k. mumdaki N mumluk hacim ortalaması.

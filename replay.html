@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="css/pozisyon.css">
   <link rel="stylesheet" href="css/hacim.css">
   <link rel="stylesheet" href="css/risk.css">
+  <link rel="stylesheet" href="css/gosterge.css">
 </head>
 <body>
 <!-- Masa: dört satır (üst çubuk, ikinci satır, grafik, alt şerit), dört sütun (araçlar, grafik, sağ sütun, simge şeridi).
@@ -45,8 +46,8 @@
     <div class="ayrac"></div>
     <div id="zd-secici" class="zd-grup" role="radiogroup" aria-label="Zaman dilimi"></div>
     <div class="ayrac"></div>
-    <!-- Göstergeler menüsü: tarayıcının popover'ı; dışarı tıklayınca ve Esc ile kendiliğinden kapanır -->
-    <button id="gostergeler" type="button" class="d" popovertarget="gosterge-menu" style="anchor-name:--gosterge-menu"
+    <!-- Göstergeler penceresi: tarayıcının popover'ı; dışarı tıklayınca ve Esc ile kendiliğinden kapanır -->
+    <button id="gostergeler" type="button" class="d" popovertarget="gosterge-menu"
             data-ipucu="Göstergeler" aria-label="Göstergeler">
       <svg viewBox="0 0 20 20"><path d="M2.5 14.5l4-5 3 3 4-6.5 4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg>
       <span class="yazi-orta">Göstergeler</span>
@@ -181,9 +182,9 @@
   </footer>
 </div>
 
-<!-- Göstergeler menüsü: içi gösterge kaydından üretilir (js/gosterge/cekirdek.js; her gösterge kendi bölümünü
-     kurar). Açılır menüler düğmelerine CSS "anchor" ile bağlı; ekranın kenarına taşacaksa ters yöne açılır. -->
-<div id="gosterge-menu" popover class="acilir-menu" style="position-anchor:--gosterge-menu"></div>
+<!-- Göstergeler penceresi: ortada açılır; arama, türler, favoriler ve liste gösterge kaydından üretilir
+     (js/gosterge/cekirdek.js). Göstergenin kendi ayarları sağ sütundaki ayar panelinde açılır. -->
+<div id="gosterge-menu" popover class="gosterge-pencere" role="dialog" aria-label="Göstergeler"></div>
 
 <!-- Tarihe git: grafiği o güne kaydırır (js/replay.js). Kutudayken Enter da Git'e basar. -->
 <div id="tarih-menu" popover class="acilir-menu tarih-menu" style="position-anchor:--tarih-menu">
@@ -239,10 +240,13 @@
     <kbd>Enter</kbd>, sağ tık ya da son köşeye yeniden tıklamak bitirir; ilk köşeye tıklamak şekli
     kapatır. <kbd>Backspace</kbd> son köşeyi geri alır, <kbd>Esc</kbd> çizimi atar.
     Bittikten sonra: kenara çift tık köşe ekler; fare bir köşenin üstündeyken <kbd>Delete</kbd> o köşeyi siler.</p>
-  <p><b>Hacim profili.</b> Hacmin hangi fiyatlarda döndüğünü yatay çubuklarla gösterir. <b>Göstergeler</b> menüsünden
+  <p><b>Hacim profili.</b> Hacmin hangi fiyatlarda döndüğünü yatay çubuklarla gösterir. <b>Göstergeler</b> penceresinden
     açılan ekranda görünen mumları, <kbd>H</kbd> aracı seçtiğin iki mumun arasını hesaplar.
     <b>POC</b> hacmin en çok döndüğü fiyat; <b>VAH</b> ve <b>VAL</b> hacmin çoğunu (varsayılan %70) taşıyan değer
     alanının üst ve alt sınırı.</p>
+  <p><b>Göstergeler.</b> Üstteki <b>Göstergeler</b> penceresinde ara, türe göre süz, yıldızla favorilere ekle; satıra tıklamak
+    göstergeyi grafiğe ekler. Grafiğin sol üstündeki satırın üstüne gelince göz gizler, dişli ayarları sağ sütunda açar,
+    çöp kaldırır. RSI, MACD, Stokastik RSI ve ATR kendi bölmelerinde çizilir.</p>
   <h3>Kısayollar</h3>
   <p class="menu-not">Yazı kutusundayken çalışmaz. Araç düğmelerinin üstüne gelince de görünür.</p>
   <div id="kisayollar" class="kisayollar"></div>
@@ -276,6 +280,7 @@
 <script src="js/gosterge/hacim-profili.js" data-modul="hacim-profili"></script>
 <script src="js/gosterge/hacim-ort.js" data-modul="hacim-ort"></script>
 <script src="js/gosterge/cvd.js" data-modul="cvd"></script>
+<script src="js/gosterge/klasik.js" data-modul="klasik"></script>
 <script src="js/canli/footprint.js" data-modul="footprint"></script>
 <script src="js/canli/likidasyon.js" data-modul="likidasyon"></script>
 <script src="js/cizim/cekirdek.js" data-modul="cizim"></script>

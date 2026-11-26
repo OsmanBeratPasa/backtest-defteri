@@ -64,7 +64,7 @@ module.exports = async (t) => {
   };
   const menuKapat = async () => {
     if (await s.calistir(() => document.querySelector("#gosterge-menu").matches(":popover-open"))) await s.tus("Escape");
-    await s.calistir(() => document.activeElement.blur());
+    await s.calistir(() => { if (typeof pencere !== "undefined") pencere.kapat(); document.activeElement.blur(); });
   };
   const secili = (ad) => s.calistir((ad) => document.querySelector(`[name="${ad}"]:checked`)?.value ?? null, ad);
 
@@ -192,7 +192,7 @@ module.exports = async (t) => {
   const zdSec = async (zd) => {
     await s.ogeyeTikla(`#zd-secici input[value="${zd}"]`);
     await veriBekle(s, "BTCUSDT", zd);
-    await s.calistir(() => document.activeElement.blur());
+    await s.calistir(() => { if (typeof pencere !== "undefined") pencere.kapat(); document.activeElement.blur(); });
   };
   await zdSec("1h");
   t.esit([await secili("vwap-capa"), await secili("rvwap-pencere")], ["gun", "7"], "1h: dönem bu zaman diliminin varsayılanı (Gün); pencere seçimi ortak");

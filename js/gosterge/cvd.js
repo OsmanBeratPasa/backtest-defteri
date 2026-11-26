@@ -326,7 +326,11 @@ function cvdMenuYaz() {
 // ─── Kayıt ───────────────────────────────────────────────────────────────────
 gosterge.ekle({
   kimlik: CVD_KIMLIK,
-  ad: "Delta / CVD",
+  ad: "Birikimli Hacim Deltası (Delta / CVD)",
+  kod: "CVD",
+  tur: "hacim",
+  ozet: () => ({ gun: "Gün", hafta: "Hafta", hic: "Sıfırlamasız" })[cvdEtkinSifirlama()],
+  bolmeSerisi: () => cvdCizgiSerisi,
   sira: 50,
   varsayilanAcik: false,
   kur: cvdKur,

@@ -147,7 +147,8 @@ function rvwapIlerle() {
 }
 
 gosterge.ekle({
-  kimlik: "rvwap", ad: "Rolling VWAP", sira: 20, varsayilanAcik: true,
+  kimlik: "rvwap", ad: "Kayan VWAP (Rolling)", kod: "RVWAP", tur: "hacim", sira: 20, varsayilanAcik: true,
+  ozet: () => `${(rvwapPencere() / RVWAP_GUN).toLocaleString("tr-TR", { maximumFractionDigits: 2 })}g`,
   kur: rvwapKur,
   pencere: rvwapDilimi,
   mum: rvwapIlerle,

@@ -12,7 +12,7 @@ module.exports = async (t) => {
   };
   const menuKapat = async () => {
     if (await s.calistir(() => document.querySelector("#gosterge-menu").matches(":popover-open"))) await s.tus("Escape");
-    await s.calistir(() => document.activeElement.blur());
+    await s.calistir(() => { if (typeof pencere !== "undefined") pencere.kapat(); document.activeElement.blur(); });
   };
   // Göstergenin sayfada tuttuğu son hesap (diziler düz diziye çevrilir).
   const durumu = () => s.calistir(() => {
@@ -47,7 +47,7 @@ module.exports = async (t) => {
     document.querySelector("#hp-deger").value, document.querySelector("#hp-genislik").value, document.querySelector("#hp-ayrim").checked]),
     [false, "24", "70", "30", true], "menü: kapalı, 24 satır, %70, genişlik %30, ayrım açık");
   t.esit(await metin(s, "#hp-bilgi"), "Kapalı", "bilgi satırı: Kapalı");
-  t.esit(await s.calistir(() => [...document.querySelectorAll("#gosterge-menu [data-gosterge]")].map((e) => e.dataset.gosterge)), ["vwap", "rvwap", "hacim-profili", "hacim-ort", "cvd", "footprint", "likidasyon", "likidasyon-harita"], "menüde üçüncü bölüm");
+  t.esit(await s.calistir(() => [...document.querySelectorAll("#gosterge-menu [data-gosterge]")].map((e) => e.dataset.gosterge)), ["sma", "ema", "boll", "supertrend", "vwap", "rvwap", "hacim-profili", "hacim-ort", "cvd", "rsi", "macd", "stochrsi", "atr", "footprint", "likidasyon", "likidasyon-harita"], "pencerede türüne göre (Hacim ve VWAP'ın üçüncüsü)");
 
   // ─── Aç: önce grafiğin kendi mumlarıyla, 15m gelince yenilenir ─────────────
   await s.ogeyeTikla("#hacim-profili-ac");
@@ -182,7 +182,7 @@ module.exports = async (t) => {
   const zdSec = async (zd) => {
     await s.ogeyeTikla(`#zd-secici input[value="${zd}"]`);
     await veriBekle(s, "BTCUSDT", zd);
-    await s.calistir(() => document.activeElement.blur());
+    await s.calistir(() => { if (typeof pencere !== "undefined") pencere.kapat(); document.activeElement.blur(); });
     await s.bekleKosul(() => !!hpGosterge.profil && !hpGosterge.bekliyor, { ad: `${zd} profili` });
   };
   await zdSec("1h");

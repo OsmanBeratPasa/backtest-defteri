@@ -1376,6 +1376,9 @@ if (typeof gosterge !== "undefined" && gosterge && typeof gosterge.ekle === "fun
   gosterge.ekle({
     kimlik: FP_KIMLIK,
     ad: "Footprint",
+    kod: "FP",
+    tur: "akis",
+    ozet: () => (ayar.footprintAdim && ayar.footprintAdim !== "oto" ? `${ayar.footprintAdim} USD` : "Otomatik"),
     sira: FP_SIRA,
     varsayilanAcik: false,
     kur: fpKur,

@@ -144,7 +144,7 @@ module.exports = async (t) => {
   };
   const menuKapat = async () => {
     if (await s.calistir(() => document.querySelector("#gosterge-menu").matches(":popover-open"))) await s.tus("Escape");
-    await s.calistir(() => document.activeElement.blur());
+    await s.calistir(() => { if (typeof pencere !== "undefined") pencere.kapat(); document.activeElement.blur(); });
   };
   const anahtarTikla = async (id) => {
     await menuAc();
@@ -157,7 +157,7 @@ module.exports = async (t) => {
   await menuAc();
   const bolumler = await s.calistir(() => [...document.querySelectorAll("#gosterge-menu [data-gosterge]")].map((e) => e.dataset.gosterge));
   t.esit(bolumler.slice(-2), ["likidasyon", "likidasyon-harita"], "Göstergeler menüsünde iki ayrı bölüm (sonda)");
-  t.dogru((await metin(s, '[data-gosterge="likidasyon"]')).includes("Yalnız sayfa açıkken toplanır; Binance saniyede bir olay gönderir"), "menü: olaylar yalnız sayfa açıkken toplanır");
+  t.dogru((await metin(s, '[data-gosterge-ayar="likidasyon"]')).includes("Yalnız sayfa açıkken toplanır; Binance saniyede bir olay gönderir"), "menü: olaylar yalnız sayfa açıkken toplanır");
   t.dogru((await metin(s, '[data-gosterge="likidasyon-harita"]')).includes("tahmin"), "menü: ısı haritası 'tahmin' yazar");
   t.esit([await metin(s, "#lk-bilgi"), await metin(s, "#lkh-bilgi")], ["Kapalı", "Kapalı"], "bilgi satırları: Kapalı");
   await menuKapat();

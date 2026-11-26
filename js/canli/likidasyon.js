@@ -845,7 +845,7 @@ if (lkSayfada) {
   dinle(window, "pagehide", () => lkOlaylariKaydet(), LK_KIMLIK);
 
   gosterge.ekle({
-    kimlik: LK_KIMLIK, ad: "Likidasyonlar", sira: 70, varsayilanAcik: false,
+    kimlik: LK_KIMLIK, ad: "Likidasyonlar (gerçekleşen)", kod: "LIQ", tur: "akis", sira: 70, varsayilanAcik: false,
     kur() {
       lkA.bozuk = false;
       lkAkisKur();
@@ -868,7 +868,7 @@ if (lkSayfada) {
   });
 
   gosterge.ekle({
-    kimlik: LKH_KIMLIK, ad: "Likidasyon ısı haritası", sira: 71, varsayilanAcik: false,
+    kimlik: LKH_KIMLIK, ad: "Likidasyon Isı Haritası (tahmin)", kod: "LIQ HM", tur: "akis", sira: 71, varsayilanAcik: false,
     kur() {
       lkH.bozuk = false;
       const acik = gosterge.acik(LKH_KIMLIK);

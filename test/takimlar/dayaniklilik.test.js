@@ -146,8 +146,8 @@ module.exports = async (t) => {
       kur() { gSayac.kur++; }, mum() { gSayac.mum++; throw new Error("mum patladı"); },
       menu(kap) { kap.innerHTML = gosterge.anahtar("patlakg", "#000000", "Patlak gösterge"); } });
   });
-  t.esit(await s.calistir(() => [gSayac.kur, !!document.querySelector("#patlakg-ac"), document.querySelector("#patlakg-ac").checked, document.querySelector("#gosterge-menu").firstElementChild.dataset.gosterge]),
-    [1, true, true, "patlakg"], "kaydolan gösterge kurulur, menüde sırasına göre yerini alır");
+  t.esit(await s.calistir(() => [gSayac.kur, !!document.querySelector("#patlakg-ac"), document.querySelector("#patlakg-ac").checked, (() => { const l = [...document.querySelectorAll("#gp-liste [data-gosterge]")].map((e) => e.dataset.gosterge); return l.indexOf("vwap") - l.indexOf("patlakg"); })()]),
+    [1, true, true, 1], "kaydolan gösterge kurulur, pencerede türünün içinde sırasına göre yerini alır (VWAP'tan önce)");
   const j0 = await s.calistir(() => durum.i);
   await s.tus("ArrowRight");
   await s.kare(2);

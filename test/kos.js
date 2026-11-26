@@ -242,6 +242,19 @@ async function sayfaAc(tarayici, baglam, url, { genislik = 1400, yukseklik = 900
     return { x: r.left, y: r.top, w: r.width, h: r.height, ox: r.left + r.width / 2, oy: r.top + r.height / 2 };
   }, secici);
   async function ogeyeTikla(secici, secenek) {
+    // Göstergeler (js/gosterge/cekirdek.js): öğe Göstergeler penceresindeyse ve pencere kapalıysa önce o açılır; bir
+    // göstergenin ayar bölümündeyse ve bölüm saklıysa önce o göstergenin ayar paneli açılır (kullanıcı da böyle yapar).
+    const acildi = await calistir((sec) => {
+      const el = document.querySelector(sec);
+      if (!el || typeof gosterge === "undefined") return false;
+      const menu = el.closest("#gosterge-menu");
+      if (menu && !menu.matches(":popover-open")) { menu.showPopover(); el.scrollIntoView({ block: "nearest" }); return true; }
+      if (menu) { el.scrollIntoView({ block: "nearest" }); return false; }
+      const bolum = el.closest("[data-gosterge-ayar]");
+      if (bolum && bolum.hidden) { gosterge.ayarAc(bolum.dataset.gostergeAyar); return true; }
+      return false;
+    }, secici).catch(() => false);
+    if (acildi) await kare(2);
     const k = await kutu(secici);
     if (!k) throw new Error(`Öğe yok: ${secici}`);
     await tikla(k.ox, k.oy, secenek);

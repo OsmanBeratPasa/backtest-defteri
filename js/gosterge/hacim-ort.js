@@ -82,7 +82,10 @@ function hacimOrtIlerle() {
 
 gosterge.ekle({
   kimlik: HO_KIMLIK,
-  ad: "Hacim ortalaması",
+  ad: "Hacim Ortalaması",
+  kod: "VOL MA",
+  tur: "hacim",
+  ozet: () => String(hacimOrtUzunluk()),
   sira: 40,
   varsayilanAcik: false,
   kur: hacimOrtKur,

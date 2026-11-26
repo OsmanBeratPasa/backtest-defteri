@@ -644,7 +644,7 @@ module.exports = async (t) => {
     if (await s.calistir(() => document.querySelector("#gosterge-menu").matches(":popover-open"))) {
       await s.tus("Escape");
     }
-    await s.calistir(() => document.activeElement.blur());
+    await s.calistir(() => { if (typeof pencere !== "undefined") pencere.kapat(); document.activeElement.blur(); });
   };
 
   await menuAc();
@@ -656,7 +656,10 @@ module.exports = async (t) => {
   // Varsayılan geniş görünüm (< 40 px): hiçbir şey çizilmez, ipucu görünür
   t.esit(await s.calistir(() => fpDurum.sonCizim.cizildi), false, "mum < 40 px iken footprint çizilmez");
   t.dogru(await s.calistir(() => fpDurum.mumGenisligi < 40), "varsayılan görünümde mum genişliği < 40 px");
+  await s.calistir(() => gosterge.ayarAc("footprint")); // ipucu ayar panelinde
+  await s.kare(2);
   t.esit(await gorunur(s, "#fp-yakinlastir"), true, "mum < 40 px iken 'Yakınlaştır (mum ≥ 40 px)' ipucu görünür");
+  await s.calistir(() => pencere.kapat());
   t.esit(await metin(s, "#fp-yakinlastir"), "Yakınlaştır (mum ≥ 40 px)", "ipucu metni doğru");
   t.dogru((await metin(s, "#fp-durum")).includes("yüklendi"), `durum metni güncellendi (${await metin(s, "#fp-durum")})`);
 

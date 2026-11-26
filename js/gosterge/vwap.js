@@ -108,7 +108,8 @@ function vwapSonMum() {
 }
 
 gosterge.ekle({
-  kimlik: "vwap", ad: "VWAP", sira: 10, varsayilanAcik: true,
+  kimlik: "vwap", ad: "Hacim Ağırlıklı Ortalama Fiyat", kod: "VWAP", tur: "hacim", sira: 10, varsayilanAcik: true,
+  ozet: () => ({ gun: "Gün", hafta: "Hafta", ay: "Ay" })[vwapCapa()],
   kur: vwapKur,
   pencere: vwapDilimi,
   mum: vwapIlerle,

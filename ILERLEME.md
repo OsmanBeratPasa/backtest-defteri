@@ -21,7 +21,8 @@ kalan aşama oradadır: ya tamamlanır ya `git checkout -- .` ile son sağlam h�
 | A8 | Long/Short pozisyon = işlem | ✅ |
 | A9 | Deftere yazma + README + vault notu | ✅ |
 
-**Sıradaki (2026-11-26 sabah):** Tur 9–12 bitti ve yayında (40 takım, 3746 kontrol, 0 hata; her tur eleştirmenden geçti). Sırada Osman'ın denemesi; sonra 5. maddedeki isteğe bağlı işler. Eski sıra kayıt için aşağıda. Uygulama yayında: https://backtest-defteri.backtest-defteri.workers.dev
+**Sıradaki (2026-11-26 öğle):** Tur 13 (Göstergeler wincalgo düzeninde + 8 klasik gösterge) bitti ve yayında (41 takım,
+3828 kontrol, 0 hata). Tur 9–12 de yayında (her tur eleştirmenden geçti). Sırada Osman'ın denemesi; sonra 5. maddedeki isteğe bağlı işler. Eski sıra kayıt için aşağıda. Uygulama yayında: https://backtest-defteri.backtest-defteri.workers.dev
 (Cloudflare Workers statik dosyalar; güncellemek için `.\yayinla.ps1`). Çalışma biçimi: limit dar, tur başına tek özellik;
 kodu Gemini işçisi (yalnız kendi takımını koşar), Claude plan + birleştirme + kısa denetim. Her turun sonunda yayınla.
 
@@ -34,6 +35,26 @@ kodu Gemini işçisi (yalnız kendi takımını koşar), Claude plan + birleşti
 5. Sonra (Osman isterse): erişim kapısı (Cloudflare Access), emir defteri ısı haritası (canlı; geçmiş için toplayıcı/VPS ~4–5 €/ay),
    cihazlar arası eşitleme, alarm, fırça, yan yana grafik, rastgele başlangıç. ("Kararlar"daki iki emir kuralı 2026-11-26'da onaylandı.) (Tur 8'in iki küçük eksiği 2026-11-26'da kapandı: "bu paritedeki
    çizimleri sil" çizimin kendi kilidini korur; 1366×768'de risk sonuçları görünür.)
+
+## Tur 13 — Göstergeler wincalgo düzeninde (2026-11-26)
+
+Osman: "göstergeler kısmını değiştir, wincalgodaki gibi olsun". Wincalgo'nun gösterge penceresi Osman'ın oturumuyla
+yalnız bakılarak incelendi (hiçbir ayar değiştirilmedi; kod, ad, logo alınmadı). Uygulanan:
+
+- **Göstergeler penceresi** (`#gosterge-menu`, ortada): başlık + "n açık" sayacı, arama (Türkçe ı/i eşit), solda
+  Favoriler / Bütün göstergeler / Grafikteki ve sayılarıyla türler, sağda türlere ayrılmış liste. Satır: yıldız, renk,
+  ad, kısa kod, dişli (grafikteyse), ekleme anahtarı; satıra tıklamak da ekler/kaldırır. Esc ve dışarı tık kapatır.
+- **Grafikteki satırlar**: sol üstte seçili her gösterge için kod + özet ("VWAP Gün", "RSI 14"); ayrı bölmedekinin
+  satırı kendi bölmesinin üstünde. Üstüne gelince göz (gizle/göster), dişli (ayar paneli), çöp (kaldır). Liste daraltılabilir.
+- **Ayar paneli**: göstergenin ayarları sağ sütunda (Fibonacci gibi; grafik örtülmez), "Tamam" kapatır.
+- **8 klasik gösterge** (`js/gosterge/klasik.js`, tek kalıp): SMA, EMA, Bollinger, Supertrend (ana grafikte);
+  RSI, MACD, Stokastik RSI, ATR (ayrı bölmede, RSI 70/30 ve Stokastik 80/20 seviyeleri). Değerler bütün geçmişten
+  yapılan kaba kuvvet hesapla aynı (üstel olanlarda en az 300 mumluk ısınma; fark < 1e-6 oran); replay'de artımlı =
+  baştan; gelecek sızıntısı yok.
+- Bulunan iki hata da kapandı: aramada "RSI" → "rsı" (Türkçe küçük harf), grafik satırlarının her fare bırakışında
+  yeniden yazılıp tıkı yutması.
+- Testler: yeni `klasik.test.js` (79 kontrol); eski takımlar yeni pencereye uyarlandı (`ogeyeTikla` öğe Göstergeler
+  penceresinde ya da ayar bölümündeyse önce onu açar).
 
 ## Tur 9 ve 10 — Canlı mod, bütün verinin yedeği (2026-11-26)
 

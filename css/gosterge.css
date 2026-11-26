@@ -1,0 +1,120 @@
+/* Göstergeler penceresi (#gosterge-menu), grafikteki gösterge satırları (#gosterge-lejant) ve ayar bölümleri.
+   js/gosterge/cekirdek.js. Renkler ve ölçüler yalnızca css/masa.css değişkenlerinden; sınıflar gp-, gl- ile başlar. */
+
+/* ─── Pencere: ortada, solda listeler, sağda göstergeler ─────────────────── */
+.gosterge-pencere {
+  position: fixed; inset: 0; margin: auto; padding: 0;
+  width: min(760px, calc(100vw - 32px)); height: min(560px, calc(100vh - 64px));
+  flex-direction: column; overflow: hidden;
+  border: 1px solid var(--m-cizgi); border-radius: 8px; background: var(--m-panel); color: var(--m-yazi);
+  box-shadow: 0 18px 48px rgb(0 0 0 / .45);
+}
+.gosterge-pencere:popover-open { display: flex; }
+.gosterge-pencere::backdrop { background: rgb(0 0 0 / .45); }
+
+.gp-bas { display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 10px 0 18px; flex: none; }
+.gp-baslik { font-size: 15px; font-weight: 600; }
+.gp-sayac {
+  margin-left: auto; padding: 2px 8px; border: 1px solid var(--m-cizgi); border-radius: 999px;
+  color: var(--m-yazi2); font-size: 11px; font-variant-numeric: tabular-nums;
+}
+.gp-kapat { width: 28px; height: 28px; color: var(--m-yazi2); }
+.gp-kapat:hover { color: var(--m-yazi); }
+.gp-kapat svg { width: 14px; height: 14px; }
+
+.gp-ara-kap { padding: 0 18px 12px; flex: none; }
+.gp-ara { width: 100%; height: 34px; padding: 0 12px; font-size: 13px; }
+.gp-ara:focus { border-color: var(--m-vurgu); box-shadow: 0 0 0 1px var(--m-vurgu); }
+
+.gp-govde { display: grid; grid-template-columns: 200px 1fr; flex: 1; min-height: 0; border-top: 1px solid var(--m-cizgi); }
+
+.gp-yan { display: flex; flex-direction: column; gap: 1px; padding: 10px 8px; overflow-y: auto; border-right: 1px solid var(--m-cizgi); }
+.gp-yan-baslik {
+  margin: 10px 8px 4px; color: var(--m-yazi2); font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+}
+.gp-yan-baslik:first-child { margin-top: 0; }
+.gp-filtre {
+  display: flex; align-items: center; gap: 8px; width: 100%; height: 30px; padding: 0 8px; flex: none;
+  border: 0; border-radius: var(--m-kose-kutu); background: none; color: var(--m-yazi); font-size: 12.5px; text-align: left; cursor: pointer;
+}
+.gp-filtre:hover { background: var(--m-hover); }
+.gp-filtre.secili { background: var(--m-kutu); color: var(--m-vurgu); font-weight: 600; }
+.gp-filtre:focus-visible { outline: 2px solid var(--m-vurgu); outline-offset: -2px; }
+.gp-filtre-ikon { display: inline-grid; place-items: center; width: 16px; height: 16px; flex: none; }
+.gp-filtre-ikon svg { width: 15px; height: 15px; }
+.gp-filtre-ad { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gp-filtre-sayi { color: var(--m-yazi2); font-size: 11px; font-weight: 400; font-variant-numeric: tabular-nums; }
+
+.gp-sag { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.gp-sutunlar {
+  display: flex; align-items: center; height: 30px; padding: 0 16px; flex: none; border-bottom: 1px solid var(--m-cizgi);
+  color: var(--m-yazi2); font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+}
+.gp-liste { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 0 12px; overscroll-behavior: contain; }
+.gp-grup-baslik {
+  padding: 12px 16px 4px; color: var(--m-yazi2); font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+}
+.gp-satir { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 12px 0 10px; cursor: pointer; user-select: none; }
+.gp-satir:hover { background: var(--m-hover); }
+.gp-satir.secili .gp-ad { font-weight: 600; }
+.gp-ad { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--m-yazi); font-size: 13px; }
+.gp-kod { color: var(--m-yazi2); font-size: 11px; font-weight: 600; letter-spacing: .04em; white-space: nowrap; }
+.gp-satir .cizgi-ornek { width: 12px; }
+.gp-yildiz, .gp-ayar {
+  display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; flex: none;
+  border: 0; border-radius: var(--m-kose); background: none; color: var(--m-yazi2); cursor: pointer;
+}
+.gp-yildiz svg { width: 14px; height: 14px; fill-opacity: 0; }
+.gp-yildiz:hover { color: var(--m-yazi); }
+.gp-yildiz.favori { color: var(--m-vurgu); }
+.gp-yildiz.favori svg { fill-opacity: 1; }
+.gp-ayar svg { width: 16px; height: 16px; }
+.gp-ayar:hover { color: var(--m-yazi); background: var(--m-kutu); }
+.gp-ayar[hidden] { display: none; }
+:is(.gp-yildiz, .gp-ayar):focus-visible { outline: 2px solid var(--m-vurgu); outline-offset: 1px; }
+.gp-bos { padding: 24px 16px; color: var(--m-yazi2); font-size: 12.5px; }
+
+@media (max-width: 560px) {
+  .gp-govde { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .gp-yan { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--m-cizgi); }
+  .gp-yan-baslik { display: none; }
+  .gp-filtre { width: auto; }
+}
+
+/* ─── Grafikteki gösterge satırları ──────────────────────────────────────── */
+.gosterge-lejant { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.gl-ana { position: absolute; top: 6px; left: 8px; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
+.gl-bolme { position: absolute; left: 8px; }
+.gl-satir {
+  display: flex; align-items: center; gap: 6px; height: 22px; padding: 0 4px; border: 1px solid transparent; border-radius: var(--m-kose);
+  color: var(--m-yazi); font-size: 12px; white-space: nowrap; pointer-events: auto;
+}
+.gl-satir:hover { border-color: var(--m-cizgi); background: color-mix(in srgb, var(--m-zemin) 88%, transparent); }
+.gl-satir .cizgi-ornek { width: 10px; }
+.gl-kod { font-weight: 600; }
+.gl-ozet { color: var(--m-yazi2); font-variant-numeric: tabular-nums; }
+.gl-satir.gizli :is(.gl-kod, .cizgi-ornek) { opacity: .4; }
+.gl-dugmeler { display: none; align-items: center; gap: 1px; }
+.gl-satir:is(:hover, :focus-within) .gl-dugmeler, .gl-satir.gizli .gl-dugmeler { display: inline-flex; }
+.gl-satir.gizli:not(:hover, :focus-within) .gl-dugme:not([data-gl="goz"]) { display: none; }
+.gl-dugme, .gl-daralt {
+  display: inline-grid; place-items: center; width: 20px; height: 20px; padding: 0;
+  border: 0; border-radius: var(--m-kose); background: none; color: var(--m-yazi2); cursor: pointer; pointer-events: auto;
+}
+.gl-dugme svg { width: 14px; height: 14px; }
+.gl-dugme:hover { color: var(--m-yazi); background: var(--m-hover); }
+.gl-dugme[data-gl="kaldir"]:hover { color: var(--m-zarar); }
+:is(.gl-dugme, .gl-daralt):focus-visible { outline: 2px solid var(--m-vurgu); outline-offset: 0; }
+.gl-daralt {
+  display: inline-flex; align-items: center; width: auto; min-width: 20px; gap: 3px; padding: 0 4px;
+  border: 1px solid var(--m-cizgi); background: var(--m-zemin); font-size: 11px;
+}
+.gl-daralt svg { width: 12px; height: 12px; }
+.gl-daralt:hover { color: var(--m-yazi); }
+
+/* ─── Ayar paneli: göstergenin ayar bölümü ───────────────────────────────── */
+.gosterge-ayar { display: flex; flex-direction: column; gap: 10px; }
+.gosterge-ayar[hidden] { display: none; }
+.gosterge-ayar .gosterge-bas[style] { margin-top: 0 !important; }
+.kg-cizgiler { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--m-yazi2); font-size: 12px; }
+.kg-cizgi { display: inline-flex; align-items: center; gap: 6px; }

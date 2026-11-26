@@ -13,7 +13,7 @@ module.exports = async (t) => {
   };
   const menuKapat = async () => {
     if (await s.calistir(() => document.querySelector("#gosterge-menu").matches(":popover-open"))) await s.tus("Escape");
-    await s.calistir(() => document.activeElement.blur());
+    await s.calistir(() => { if (typeof pencere !== "undefined") pencere.kapat(); document.activeElement.blur(); });
   };
 
   // Sürüm 2 sentetik alıcı hacmini durum.mumlar üzerine deterministik olarak ekler (gerçek veriyi bozmaz; kopyalar).
@@ -315,6 +315,7 @@ module.exports = async (t) => {
   // ─── 8. 1D: günlük sıfırlama anlamsız; haftalığa geçilir, çizgi görünür ────
   await menuAc();
   await s.ogeyeTikla('[name="cvd-sifirlama"][value="gun"]');
+  await menuKapat(); // ayar paneli açıkken dışarıdaki ilk tık yalnızca paneli kapatır
   await s.ogeyeTikla('#zd-secici input[value="1D"]');
   await s.kare(4);
   const gunluk = await s.calistir(() => {

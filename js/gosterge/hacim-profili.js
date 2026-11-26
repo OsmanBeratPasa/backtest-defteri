@@ -285,7 +285,8 @@ function hpBilgiYaz() {
 }
 
 gosterge.ekle({
-  kimlik: HP_KIMLIK, ad: "Hacim Profili", sira: 30, varsayilanAcik: false,
+  kimlik: HP_KIMLIK, ad: "Görünen Aralığın Hacim Profili", kod: "VRVP", tur: "hacim", sira: 30, varsayilanAcik: false,
+  ozet: () => `${hpAyar().satir} satır · VA %${hpAyar().degerAlani}`,
   // Veri baştan kuruldu ya da gösterge açıldı/kapandı: önbellek bırakılır, bir sonraki çizimde hesaplanır.
   kur() {
     hpGosterge.bozuk = false;
