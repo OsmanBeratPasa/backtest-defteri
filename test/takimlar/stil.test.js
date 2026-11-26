@@ -144,7 +144,7 @@ module.exports = async (t) => {
   const a3 = await depoOku(s, DEPO.ayar);
   t.esit([a3.gosterge, "vwap" in a3, "rvwap" in a3, a3.capa, a3.kartKucuk], [{ vwap: false, rvwap: true }, false, false, { "4h": "hafta" }, true], "eski gösterge seçimleri ayar.gosterge'ye taşındı; öbür ayarlar aynen");
   t.esit(await s.calistir(() => [vwapSerisi.options().visible, rvwapSerisi.options().visible, gosterge.liste.map((x) => [x.kimlik, x.varsayilanAcik])]),
-    [false, true, [["vwap", true], ["rvwap", true], ["hacim-profili", false], ["hacim-ort", false], ["cvd", false]]], "kapalı VWAP kapalı; ilk açılış varsayılanı gösterge kaydında");
+    [false, true, [["vwap", true], ["rvwap", true], ["hacim-profili", false], ["hacim-ort", false], ["cvd", false], ["footprint", false], ["likidasyon", false], ["likidasyon-harita", false]]], "kapalı VWAP kapalı; ilk açılış varsayılanı gösterge kaydında");
 
   // ─── Yenileme: hepsi yerinde ───────────────────────────────────────────────
   await yenile(s);

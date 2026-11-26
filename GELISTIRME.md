@@ -371,7 +371,7 @@ Replay'de yalnızca `0 … durum.i`'ye bakar.
 İki gösterge, ikisi de varsayılan kapalı, Göstergeler menüsünde ayrı bölüm (sira 70, 71). Yalnız vadeli pariteler
 (`LK_VADELI`: BTCUSDT, ETHUSDT, SOLUSDT). Modelin ve ağ kurallarının tamamı dosyanın başında yazılı.
 
-- **`likidasyon` (gerçekleşen tasfiyeler, gerçek ama eksik örneklem):** açıkken `wss://fstream.binance.com/ws/<sembol>@forceOrder`
+- **`likidasyon` (gerçekleşen tasfiyeler, gerçek ama eksik örneklem):** açıkken `wss://fstream.binance.com/market/ws/<sembol>@forceOrder` (eski `/ws` yolu 2026-11-26'da bağlanıp sessiz kaldı)
   (kalp atışı 60 sn, artan bekleme 1–30 sn). S=SELL long tasfiyesi (`--m-zarar`), BUY short (`--m-kazanc`); zamanına ve `ap`
   fiyatına saydam daire, alanı `ap·z` ile orantılı (yarıçap 3–24 px). Depo `backtest-likidasyon-olaylar`
   (`{ PARITE: [[t, fiyat, miktar, ±1], …] }`, son 7 gün, en çok 5000). Yalnız sayfa açıkken toplanır; Binance sembol başına
