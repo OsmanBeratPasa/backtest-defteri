@@ -1,0 +1,15 @@
+/* Kör başlangıç (js/kor.js): kör seansta tarihi ele veren her şey gizlenir. body.kor yalnız seans sürerken var. */
+
+#kor-saat { display: none; }
+body.kor #kor-saat { display: inline; }
+body.kor .saat #anlik-zaman { display: none; }
+body.kor .serit[data-durum="kapali"] #kor-saat { display: none; }
+
+/* Verideki konum (yüzde dolu çubuk ve iki uçtaki yıl) dönemi ele verir: yer korunur, içi boş. */
+body.kor #yol, body.kor #yil-bas, body.kor #yil-son { visibility: hidden; }
+
+/* Tarihe git kutusu, Oturum başlangıcı, işlem ve olay satırlarındaki zaman. */
+body.kor #tarih-ac { display: none; }
+body.kor #oturum-baslangic { visibility: hidden; }
+body.kor #islem-liste .tarih { visibility: hidden; }
+body.kor #olay-liste .zaman { visibility: hidden; }

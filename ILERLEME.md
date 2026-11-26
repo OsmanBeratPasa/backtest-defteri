@@ -21,7 +21,7 @@ kalan aşama oradadır: ya tamamlanır ya `git checkout -- .` ile son sağlam h�
 | A8 | Long/Short pozisyon = işlem | ✅ |
 | A9 | Deftere yazma + README + vault notu | ✅ |
 
-**Sıradaki (2026-11-26 öğle):** Tur 13 (Göstergeler wincalgo düzeninde + 8 klasik gösterge) ve Tur 14 (footprint yeni
+**Sıradaki (2026-11-26 gece):** Tur 15 (kör başlangıç) bitti ve yayında. **Önceki (2026-11-26 öğle):** Tur 13 (Göstergeler wincalgo düzeninde + 8 klasik gösterge) ve Tur 14 (footprint yeni
 görünüm) bitti ve yayında (41 takım, 3841 kontrol, 0 hata). Tur 9–12 de yayında (her tur eleştirmenden geçti). Sırada Osman'ın denemesi; sonra 5. maddedeki isteğe bağlı işler. Eski sıra kayıt için aşağıda. Uygulama yayında: https://backtest-defteri.backtest-defteri.workers.dev
 (Cloudflare Workers statik dosyalar; güncellemek için `.\yayinla.ps1`). Çalışma biçimi: limit dar, tur başına tek özellik;
 kodu Gemini işçisi (yalnız kendi takımını koşar), Claude plan + birleştirme + kısa denetim. Her turun sonunda yayınla.
@@ -35,6 +35,23 @@ kodu Gemini işçisi (yalnız kendi takımını koşar), Claude plan + birleşti
 5. Sonra (Osman isterse): erişim kapısı (Cloudflare Access), emir defteri ısı haritası (canlı; geçmiş için toplayıcı/VPS ~4–5 €/ay),
    cihazlar arası eşitleme, alarm, fırça, yan yana grafik, rastgele başlangıç. ("Kararlar"daki iki emir kuralı 2026-11-26'da onaylandı.) (Tur 8'in iki küçük eksiği 2026-11-26'da kapandı: "bu paritedeki
    çizimleri sil" çizimin kendi kilidini korur; 1366×768'de risk sonuçları görünür.)
+
+## Tur 15 — Kör başlangıç (2026-11-26)
+
+Osman: "kör başlangıçla başla" (Alfred'in önerisi: elle backtest'te sonradan bilgiyi kırmak). `js/kor.js`, `css/kor.css`:
+
+- Üst araçlardaki göz düğmesi replay'i rastgele bir mumda başlatır: solunda en az 300 mum geçmiş, sağında en az 300
+  açılacak mum. Açık işlem ya da bekleyen emir varken başlamaz (replay'in engelleri).
+- Seans boyunca gizli: zaman ekseninin tarihleri (yalnız gün adı ve saat, ör. "Pzt 14:00"; seans saati önemli olduğu için
+  saat kalır), imleç etiketi, alt şeritteki replay saati, konum çubuğu ve yıllar, Tarihe git, Oturum başlangıcı, işlem ve
+  olay satırlarındaki zaman, seanstan önce var olan bütün çizimler. Seansta yapılan çizimler görünür.
+- Göz düğmesi seansı bitirir (onay ister, replay sürer); Bitir ya da yeni başlangıç seçmek de bitirir. Bitince gerçek aralık
+  ve işlem sayısı Olaylar'a ve bildirime yazılır. Sayfa yenilenince seans sürer.
+- Kör seansta kapanan işlem defterde `kor: true`, notunda "kör seans".
+- Gizlenmeyen (bilerek): fiyat ekseni (BTC'de fiyat seviyesi dönemi ele verebilir) ve geriye kaydırınca görünen geçmiş.
+  Sonraki adım adayı: fiyatı ölçekleyerek gösterme.
+- Testler: `kor.test.js` 38 kontrol; toplam 43 takım, 3887 kontrol. `canli` takımındaki "artan bekleme" kontrolü zamana
+  bağlı, makine yüklüyken ara sıra düşüyor (değişiklikten bağımsız; değişiklik geri alınınca da aynı).
 
 ## Tur 14 — Footprint yeni görünüm (2026-11-26)
 

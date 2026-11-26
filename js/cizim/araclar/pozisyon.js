@@ -518,15 +518,18 @@ function pozisyonKapat(c, emir, cikisT) {
   if (emir.ayniMumda) c.ayniMumda = true;
   c.n[1].t = c.n[2].t = Math.max(c.n[1].t, cikisT);
 
+  const korSeansi = typeof korAcik === "function" && korAcik(); // js/kor.js
   const islem = {
     id: yeniId(), olusturma: Date.now(),
     stratejiId: c.stratejiId, parite: durum.parite, zd: c.zd,
     tarih: new Date(c.girisMumu * 1000).toISOString().slice(0, 10),
     ...emirKaydi(emir),
     neden, girisT: c.girisMumu, cikisT,
+    ...(korSeansi ? { kor: true } : {}),
     link: "",
     not: [
       `Replay · ${neden === "hedef" ? "hedef" : neden === "stop" ? "stop" : "elle kapatıldı"}`,
+      korSeansi ? "kör seans" : "",
       emir.tur === "limit" ? "limit emir" : emir.tur === "kirilim" ? "kırılım emri" : "",
       emir.ayniMumda ? "dolduğu mumda" : "",
       emir.stopTasindi ? "stop taşındı" : "",

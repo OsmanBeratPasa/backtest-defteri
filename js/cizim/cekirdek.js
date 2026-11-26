@@ -99,7 +99,8 @@ const seciliCizim = () => cizimler().find((c) => c.id === cizim.secili) || null;
 const cizimGrubuMu = (c) => cizim.turler[c?.tur]?.grup !== "islem";
 const cizimlerGizli = () => ayar.cizimGizli === true;
 const cizimlerKilitli = () => ayar.cizimKilitli === true;
-const cizimGizliMi = (c) => cizimlerGizli() && cizimGrubuMu(c);
+// Kör seans (js/kor.js) başlamadan önce var olan çizimler de gizlidir: eski çizim "burada bulundum" diye ele verir.
+const cizimGizliMi = (c) => (cizimlerGizli() && cizimGrubuMu(c)) || (typeof korGizli === "function" && korGizli(c));
 // Taşınamaz/boyutlandırılamaz: çizimin kendi kilidi ya da genel kilit.
 const cizimKilitliMi = (c) => !!c?.kilitli || (cizimlerKilitli() && cizimGrubuMu(c));
 

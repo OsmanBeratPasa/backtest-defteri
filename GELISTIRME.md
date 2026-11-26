@@ -53,6 +53,8 @@ js/cizim/araclar/           yatay.js  polyline.js  kutu.js  fib.js (+ ayar panel
                             Tur 8: trend.js (trend çizgisi T, ışın, uzatılmış çizgi)  kanal.js (paralel kanal)  olcum.js (ölçüm M)  metin.js (metin X)
 js/risk-panel.js            Tur 8: pozisyon / risk hesaplayıcının arayüzü: sağ sütunda #risk bölümü, şeritte Risk simgesi, #ust-araclar düğmesi (css/risk.css)
 js/ekran-goruntusu.js       Tur 8: #ust-araclar'daki #ekran-goruntusu düğmesi; grafiği (çizimlerle) PNG indirir
+js/kor.js                   Tur 15: kör başlangıç: #ust-araclar'daki #kor-dugme replay'i rastgele mumda başlatır, seans boyunca
+                            tarihi gizler (css/kor.css, body.kor), eski çizimleri gizler, bitince gerçek aralığı Olaylar'a yazar
 test/kos.js                 test koşucusu
 test/takimlar/*.test.js     test takımları (Defter ve Günlük'ünkiler dahil)
 test/olcum/                 elle çalıştırılır: hiz.js, polyline-hiz.js, acilis.js, oynatma.js (hız), gorunus.js + karsilastir.js
@@ -131,6 +133,10 @@ sütunu kapatır), `simgeSeritYaz()` (şeridin basılı simgesini yeniden yazar;
 sağ sütuna, simgesini `#simge-serit`'e `data-bolum="<id>"` ile ekleyebilir (örnek `js/risk-panel.js`); seçme ve kaydırma ortaktır.
 `js/olaylar.js`: `olayEkle({ baslik, ayrinti?, tur?: "olay"|"uyari"|"hata", isaret?: "arti"|"eksi", uzun?, dugme?: { yazi, tikla } })`,
 `seritMesaji(metin, tur, sure, anahtar)`, `seritMesajiKaldir(anahtar)`, `bildirimHedefi(mesaj, tur)`.
+`js/kor.js` (Tur 15): `korAcik()` (kör seans sürüyor mu; pozisyon defter kaydına `kor: true` koyar), `korGizli(c)` (seanstan önceki
+çizim; `cizimGizliMi` buna da bakar), `korBaslat()`, `korBitir()`, `korAralik()`. Zaman ekseninin `tickMarkFormatter`'ı ve
+`localization.timeFormatter` kalıcı olarak burada: kör değilken kütüphanenin kendi biçimi (eksen `null` döndürür, imleç
+"dd.MM.yyyy   HH:mm" üretir). Başka modül bu iki biçimleyiciyi değiştirmez.
 `js/cizim/araclar/pozisyon.js`: `emirPaneli()`, `emirIpucu(metin)`, `stratejileriDoldur()`, `pozBekleyenler`.
 
 **Kural (Tur 3'ten):** dizi indeksi ↔ grafik indeksi çevirisi yalnızca `js/grafik.js`'tedir.
@@ -614,6 +620,7 @@ eski kayıt açılışta yeni biçime çevrilir (`ayar.fib` → `ayar.stil.fib`,
 | `backtest-replay-ayar` | `gosterge` (açık/kapalı), `capa`, `rvwapPencere`, `hacimProfili`, `stil` (tür başına varsayılan; `stil.fib` Fibonacci varsayılanı), `sablon` (tür başına), `stratejiId`, `sagSutun` (Tur 7), `kartKucuk` (Tur 7'den beri kullanılmıyor, dokunulmaz); Tur 8: `risk` (`{ bakiye, riskYuzde, kaldirac, komisyonYuzde, acik }`), `hacimOrtUzunluk`, `cvdSifirlama` (`"gun"` \| `"hafta"` \| `"hic"`; Delta / CVD sıfırlama dönemi), `footprintAdim` (`"oto"` \| 1 \| 5 \| 10 \| 25 \| 50 \| 100; Footprint fiyat adımı), `cizimGizli`, `cizimKilitli` (son ikisi yalnızca açıkken `true`; yoksa kapalı) |
 | `backtest-replay-konum` | parite, zaman dilimi, replay saati |
 | `backtest-replay-oturum` | oturum: `{ islemler: [{ id, yon, giris, stop, hedef, cikis, t?, neden? }], baslangic? }` (`t`, `neden`, `baslangic` Tur 7'de eklendi) |
+| `backtest-replay-kor` | Tur 15: kör seans `{ aktif, basT, sonT, sayi, gizli: [çizim kimlikleri] }`; kapalıyken `{ aktif: false }`. Kör seansta kapanan işlem defterde `kor: true` taşır ve notunda "kör seans" yazar |
 | `backtest-replay-cizimler-bozuk` | yalnızca gerekirse: depodan ayıklanan geçersiz çizimler (silinmesin diye) |
 | `backtest-likidasyon-olaylar` | Tur 12: gerçekleşen tasfiyeler, parite başına `[[t, fiyat, miktar, y], …]` (y: 1 long, −1 short), son 7 gün, en çok 5000 |
 | `backtest-defter-ayar` | Defter sayfasının kendi ayarı: `{ sekme, siralama, sonYedek }` |
