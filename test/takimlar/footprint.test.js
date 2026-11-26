@@ -79,6 +79,37 @@ async function hataFirlatir(fn) {
 
 const mikroBosalt = () => new Promise((coz) => setImmediate(coz));
 
+// Sahte Binance aggTrades ucu: kimlikler ardışık (ilkId…), her işlem q = 1. Parametresiz istek en yeni `limit`
+// işlemi, fromId'li istek o kimlikten başlayan `limit` işlemi döner (gerçek uçla aynı).
+function sahteBorsa(ilkId, adet, basT, aralikMs) {
+  const islemler = [];
+  const ekle = (n) => {
+    for (let k = 0; k < n; k++) {
+      const son = islemler[islemler.length - 1];
+      const a = son ? son.a + 1 : ilkId;
+      const T = son ? son.T + aralikMs : basT;
+      islemler.push({ a, p: String(90000 + (a % 7) * 0.5), q: "1", T, m: a % 2 === 0 });
+    }
+    return islemler[islemler.length - 1];
+  };
+  ekle(adet);
+  const istekler = [];
+  const fetch = async (url) => {
+    istekler.push(url);
+    const u = new URL(url);
+    const limit = Number(u.searchParams.get("limit")) || 500;
+    const fromId = u.searchParams.get("fromId");
+    let body;
+    if (fromId == null) body = islemler.slice(-limit);
+    else {
+      const i = Math.max(0, Number(fromId) - islemler[0].a);
+      body = islemler.slice(i, i + limit);
+    }
+    return yanit({ body: body.map((x) => ({ ...x })) });
+  };
+  return { islemler, istekler, fetch, ekle };
+}
+
 module.exports = async (t) => {
   // ═══ 1. Tarayıcısız saf model ve ağ katmanı ═════════════════════════════════
   const b = t.betik("test/takimlar/_sahte-dom.js", "ortak.js", "js/cekirdek.js", "js/canli/footprint.js");
@@ -91,6 +122,8 @@ module.exports = async (t) => {
   const fpMum = b.calistir("fpMum");
   const fpAggTradesCek = b.calistir("fpAggTradesCek");
   const fpAggAkis = b.calistir("fpAggAkis");
+  const fpKismiMi = b.calistir("fpKismiMi");
+  const fpIdBilinen = b.calistir("fpIdBilinen");
   const VmError = b.calistir("Error");
 
   t.esit(b.calistir(() => moduller.has("footprint")), true, "modül kendini kaydeder");
@@ -120,12 +153,14 @@ module.exports = async (t) => {
     t.esit([o.toplamAlis, o.toplamSatis, o.toplamHacim, o.delta, o.poc, o.pocHacim], [5.5, 5.5, 11, 0, 50010, 5], "elle hesap: toplamlar, delta=0, POC=50010");
     t.esit(
       o.satirlar.map((s) => [s.fiyat, s.satis, s.alis, s.poc, s.dengesizlik]),
+      // Çapraz dengesizlik: 50000 alış 2,5 ≥ 3 × (alt kova yok → 0) ve ≥ eşik (medyan 3 / 2 = 1,5) → alış;
+      // 50010 alış 1 < 3 × 0,5, satış 4 < 3 × 2 → yok; 50020 satış 1 < eşik 1,5 → yok.
       [
         [50000, 0.5, 2.5, false, "alis"],
-        [50010, 4.0, 1.0, true, "satis"],
+        [50010, 4.0, 1.0, true, null],
         [50020, 1.0, 2.0, false, null],
       ],
-      "elle hesap: satırların satış/alış dağılımı, POC işareti ve ≥ 3× dengesizlik"
+      "elle hesap: satırların satış/alış dağılımı, POC işareti ve çapraz dengesizlik"
     );
 
     // Ek satış işlemiyle POC ve delta değişir; yeniden kovalama (adim=25) doğru toplanır.
@@ -138,6 +173,54 @@ module.exports = async (t) => {
       [[50000, 9.0, 5.5]],
       "fpMum hedefAdim=25 ile kovaları doğru birleştirir"
     );
+  }
+
+  // Çapraz dengesizlik (alış[i] ≥ 3 × satış[i−1], satış[i] ≥ 3 × alış[i+1]) ve en az hacim eşiği
+  {
+    const m = fpModelOlustur(10, 500);
+    const t0 = 1700006400;
+    const kova = [[100, 1, 1], [110, 0.5, 6], [120, 9, 3], [130, 1, 2]]; // [fiyat, satış, alış]
+    let k = 0;
+    for (const [p, s, a] of kova) {
+      fpEkle(m, { p: p + 1, q: s, T: t0 * 1000 + ++k, m: true }, 14400);
+      fpEkle(m, { p: p + 1, q: a, T: t0 * 1000 + ++k, m: false }, 14400);
+    }
+    const o = fpMum(m, t0);
+    // toplamlar [2, 6,5, 12, 3] → medyan 4,75, eşik 2,375.
+    // 110: alış 6 ≥ 3 × satış[100] 1 → alış. 120: satış 9 ≥ 3 × alış[130] 2 ve alış 3 ≥ 3 × satış[110] 0,5 → ikisi
+    // (aynı satır karşılaştırması burada yalnız "satış" derdi). 130: satış 1 (üstte alış yok) eşiğin altında → yok.
+    t.esit(o.satirlar.map((s) => [s.fiyat, s.dengesizlik]), [[100, null], [110, "alis"], [120, "ikisi"], [130, null]],
+      "dengesizlik çaprazdır (bir alt/üst kovayla) ve en az hacim eşiği uygulanır");
+  }
+
+  // Tekilleştirme: aynı aggTrade kimliği (a) iki kez eklenmez; geriye gelen sayfalar aralıkları birleştirir
+  {
+    const m = fpModelOlustur(10, 500);
+    const T = 1700006400 * 1000;
+    const ilk = fpEkle(m, { a: 7, p: 50001, q: 2, T, m: false }, 900);
+    const ikinci = fpEkle(m, { a: 7, p: 50001, q: 2, T, m: false }, 900);
+    t.esit([ilk != null, ikinci, fpMum(m, 1700006400).toplamHacim], [true, null, 2], "aynı a kimliği ikinci kez sayılmaz");
+    for (let a = 10; a <= 14; a++) fpEkle(m, { a, p: 50001, q: 1, T: T + a, m: true }, 900);
+    for (let a = 8; a <= 9; a++) fpEkle(m, { a, p: 50001, q: 1, T: T + a, m: true }, 900);
+    fpEkle(m, { a: 15, p: 50001, q: 1, T: T + 15, m: true }, 900);
+    t.esit(m.araliklar.map((x) => [x.lo, x.hi]), [[7, 15]], "eklenen kimlikler tek, birleşik aralıkta tutulur");
+  }
+
+  // fpMum önbelleği: işlem eklenmedikçe aynı sonuç döner; yalnız işlem gelen mumun sürümü artar
+  {
+    const m = fpModelOlustur(0.5, 500, 900);
+    const t0 = 1700006400;
+    const t1 = t0 + 900;
+    fpEkle(m, { a: 1, p: 50000, q: 1, T: t0 * 1000, m: false }, 900);
+    fpEkle(m, { a: 2, p: 50000, q: 1, T: t1 * 1000, m: true }, 900);
+    const o1 = fpMum(m, t0, 10);
+    const ayni = fpMum(m, t0, 10) === o1;
+    fpEkle(m, { a: 3, p: 50000, q: 1, T: t1 * 1000 + 5, m: true }, 900);
+    const baskaMumSonrasi = fpMum(m, t0, 10) === o1;
+    fpEkle(m, { a: 4, p: 50000, q: 2, T: t0 * 1000 + 5, m: false }, 900);
+    const o2 = fpMum(m, t0, 10);
+    t.esit([ayni, baskaMumSonrasi, o2 !== o1, o2.toplamHacim, fpMum(m, t0, 25) !== o2], [true, true, true, 3, true],
+      "fpMum önbelleği: (mum, adım, sürüm) anahtarı; yalnız o muma işlem gelince yeniden hesaplanır");
   }
 
   // 500 mum bellek sınırı
@@ -154,66 +237,83 @@ module.exports = async (t) => {
     t.esit([eski, m.mumlar.size], [null, 500], "500 mum doluyken daha eski mum mevcut 500 mumu silmez");
   }
 
-  // REST aggTrades: sayfalama (1000+1000+25), ≥ 60 ms istek aralığı, 6 saat kesmesi
+  // REST aggTrades: şimdiden geriye sayfalama (önce en yeni 1000, sonra fromId ile daha eskiler), ≥ 60 ms istek
+  // aralığı, 6 saat kesmesi. Borsa: 5000 işlem (kimlik 1000…5999), son 8 saate yayılmış.
   {
     const saat = sahteSaat();
     const bitMs = saat.simdi();
-    const basMs = bitMs - 12 * 3600 * 1000; // 12 saat istenir → 6 saate kesilmeli
-    const kesilmisBas = bitMs - 6 * 3600 * 1000;
-
-    const tum = [];
-    for (let k = 0; k < 2025; k++) {
-      tum.push({
-        a: 1000 + k,
-        p: String(50000 + (k % 5)),
-        q: "1.25",
-        T: kesilmisBas + k * 10,
-        m: k % 2 === 0,
-      });
-    }
-    // Sayfa sınırında (T eşit ama a farklı/aynı) kopya olmamalı: ilk sayfada son eleman k=999 (T = kesilmisBas + 9990)
-    const istekler = [];
-    const s = await fpAggTradesCek("btcusdt", basMs, bitMs, {
-      fetch: async (url) => {
-        istekler.push(url);
-        const n = istekler.length;
-        if (n === 1) return yanit({ body: tum.slice(0, 1000) });
-        if (n === 2) return yanit({ body: tum.slice(999, 1999) }); // sınır çakışmasıyla döner (startTime = son T)
-        return yanit({ body: tum.slice(1998) });
-      },
-      setTimeout: saat.setTimeout,
-      clearTimeout: saat.clearTimeout,
+    const borsa = sahteBorsa(1000, 5000, bitMs - 8 * 3600 * 1000, 5760);
+    const s = await fpAggTradesCek("btcusdt", bitMs - 12 * 3600 * 1000, bitMs, {
+      fetch: borsa.fetch,
       simdi: saat.simdi,
       bekle: async (ms) => { saat.gecikmeler.push(ms); },
     });
-
-    t.esit(istekler.length, 3, "REST aggTrades: 3 sayfada tamamlanır");
-    t.dogru(istekler[0].includes(`startTime=${kesilmisBas}&endTime=${bitMs}&limit=1000`), "12 saatlik istek en çok son 6 saate kesilir");
-    t.esit(s.islemSayisi, 2025, "sınır çakışmasında işlem kaybı ve kopyası olmadan 2025 işlem toplanır");
-    t.esit(saat.gecikmeler.filter((ms) => ms !== 15000), [60, 60], "sayfa istekleri arası en az 60 ms beklenir");
+    const idler = s.islemler.map((x) => x.a);
+    t.esit(borsa.istekler.map((u) => u.replace(/^https:\/\/[^/]+/, "")), [
+      "/api/v3/aggTrades?symbol=BTCUSDT&limit=1000",
+      "/api/v3/aggTrades?symbol=BTCUSDT&fromId=4000&limit=1000",
+      "/api/v3/aggTrades?symbol=BTCUSDT&fromId=3000&limit=1000",
+      "/api/v3/aggTrades?symbol=BTCUSDT&fromId=2000&limit=1000",
+    ], "geriye sayfalama: en yeni sayfa, sonra fromId ile hep daha eski 1000'lik dilimler");
+    t.esit([s.baslangicMs, s.tamamlandi, s.siniraUlasti], [bitMs - 6 * 3600 * 1000, true, false],
+      "12 saatlik istek en çok son 6 saate kesilir; 6 saat öncesine ulaşınca durur");
+    t.esit([s.islemSayisi, new Set(idler).size, Math.max(...idler), Math.min(...idler)], [4000, 4000, 5999, 2000],
+      "sayfa sınırlarında işlem kaybı ve kopyası yok");
+    t.esit(saat.gecikmeler.filter((ms) => ms !== 15000), [60, 60, 60], "sayfa istekleri arası en az 60 ms beklenir");
   }
 
-  // 400 istek güvenlik sınırı
+  // İstek sınırı dolarsa eksik kalan EN ESKİ kısımdır; en yeni saatler doludur ve eski mumlar kısmi işaretlenir.
   {
     const saat = sahteSaat();
     const bitMs = saat.simdi();
-    const basMs = bitMs - 3600 * 1000;
-    let sayac = 0;
-    const s = await fpAggTradesCek("BTCUSDT", basMs, bitMs, {
-      fetch: async () => {
-        sayac++;
-        const sayfa = [];
-        for (let k = 0; k < 1000; k++) {
-          const id = (sayac - 1) * 1000 + k + 1;
-          sayfa.push({ a: id, p: "50000", q: "0.1", T: basMs + sayac * 1000 + k, m: false });
-        }
-        return yanit({ body: sayfa });
-      },
-      bekle: async () => {},
-      simdi: saat.simdi,
-      toplama: false,
+    const borsa = sahteBorsa(1000, 5000, bitMs - 5 * 3600 * 1000, 3600);
+    const model = fpModelOlustur(0.5, 500, 900);
+    const s = await fpAggTradesCek("BTCUSDT", bitMs - 6 * 3600 * 1000, bitMs, {
+      fetch: borsa.fetch, simdi: saat.simdi, bekle: async () => {}, enCokIstek: 3,
+      islem: (isl) => fpEkle(model, isl, 900),
     });
-    t.esit([sayac, s.istekSayisi, s.siniraUlasti, s.islemSayisi], [400, 400, true, 400000], "REST aggTrades en çok 400 istekte durur");
+    const ilkT = borsa.islemler[2000].T; // en eski çekilen işlem (kimlik 3000)
+    const eskiMum = Math.floor(ilkT / 1000 / 900) * 900;
+    const ortaMum = Math.floor(borsa.islemler[4000].T / 1000 / 900) * 900;
+    t.esit([s.istekSayisi, s.siniraUlasti, s.tamamlandi, s.enEskiMs, model.araliklar.map((x) => [x.lo, x.hi])],
+      [3, true, false, ilkT, [[3000, 5999]]], "sınır dolunca en yeni 3000 işlem eksiksiz, eksik kalan en eski kısım");
+    t.esit([fpKismiMi(model, eskiMum), fpKismiMi(model, ortaMum)], [true, false], "sınırın kestiği en eski mum kısmi, ortadaki tam");
+
+    // Modelde olan aralıklar atlanır: aynı pencere yeniden istenince yalnız eksik eski kısım çekilir.
+    borsa.istekler.length = 0;
+    const s2 = await fpAggTradesCek("BTCUSDT", bitMs - 6 * 3600 * 1000, bitMs, {
+      fetch: borsa.fetch, simdi: saat.simdi, bekle: async () => {},
+      bilinen: (a) => fpIdBilinen(model, a),
+      islem: (isl) => fpEkle(model, isl, 900),
+    });
+    t.esit([s2.tamamlandi, borsa.istekler.length, borsa.istekler[1].includes("fromId=2000&limit=1000"), model.araliklar.map((x) => [x.lo, x.hi])],
+      [true, 4, true, [[1000, 5999]]], "bilinen kimlik aralığı yeniden indirilmez; eksik eski kısım tamamlanır");
+  }
+
+  // 400 istek güvenlik sınırı (varsayılan)
+  {
+    const saat = sahteSaat();
+    const bitMs = saat.simdi();
+    const borsa = sahteBorsa(1, 450000, bitMs - 3600 * 1000, 7);
+    const s = await fpAggTradesCek("BTCUSDT", bitMs - 3600 * 1000, bitMs, {
+      fetch: borsa.fetch, bekle: async () => {}, simdi: saat.simdi, toplama: false,
+    });
+    t.esit([borsa.istekler.length, s.istekSayisi, s.siniraUlasti, s.islemSayisi, s.enEskiMs], [400, 400, true, 400000, borsa.islemler[50000].T],
+      "REST aggTrades en çok 400 istekte durur (en yeni 400 bin işlem)");
+  }
+
+  // İleri sayfalama (boşluk doldurma): fromId → bitisId, istek başına en çok 1000
+  {
+    const saat = sahteSaat();
+    const borsa = sahteBorsa(1000, 5000, saat.simdi() - 3600 * 1000, 500);
+    const s = await fpAggTradesCek("BTCUSDT", saat.simdi() - 3600 * 1000, saat.simdi(), {
+      fetch: borsa.fetch, simdi: saat.simdi, bekle: async () => {}, fromId: 2000, bitisId: 4499,
+    });
+    t.esit([borsa.istekler.map((u) => u.split("?")[1]), s.islemSayisi, s.islemler[0].a, s.islemler.at(-1).a], [[
+      "symbol=BTCUSDT&fromId=2000&limit=1000",
+      "symbol=BTCUSDT&fromId=3000&limit=1000",
+      "symbol=BTCUSDT&fromId=4000&limit=500",
+    ], 2500, 2000, 4499], "ileri boşluk doldurma fromId ile tam aralığı çeker");
   }
 
   // Yedek uç, 429 Retry-After, 418, ve 15 sn AbortController zaman aşımı
@@ -350,6 +450,120 @@ module.exports = async (t) => {
     akis.kapat();
     saat.ilerlet(60000);
     t.esit([wsler.length, durumlar.at(-1)], [3, "kapandi"], "kapat() sonrası yeniden bağlanmaz");
+  }
+
+  // Durum yöneticisi (tarayıcısız): kapat-aç, zaman dilimi/parite değişip geri dönme, replay başlat-Bitir aynı
+  // işlemleri modele ikinci kez eklemez (aggTrade kimliğiyle tekilleştirme). Doldurma ilk tam mumun açılışına hizalı;
+  // WS açılınca REST ile akış arasındaki boşluk fromId ile doldurulur; 1D'de geçmiş çekilmez (kısmi).
+  {
+    const b2 = t.betik("test/takimlar/_sahte-dom.js", "ortak.js", "js/cekirdek.js", "js/canli/footprint.js");
+    const SIMDI = 1764100000000;
+    const SAAT6 = 6 * 3600 * 1000;
+    const borsa = sahteBorsa(50000, 3000, SIMDI - 7 * 3600 * 1000, 8400);
+    const wsler = [];
+    class Ws {
+      constructor(url) { this.url = url; this.kapandi = false; wsler.push(this); }
+      close() { this.kapandi = true; }
+      ac() { this.onopen?.(); }
+      mesaj(v) { this.onmessage?.({ data: JSON.stringify({ e: "aggTrade", ...v }) }); }
+    }
+    let acik = true;
+    const D = { mumlar: [[Math.floor(SIMDI / 1000 / 900) * 900, 90000, 90010, 89990, 90000, 1]], i: 0, parite: "BTCUSDT", zd: "15m", replay: false };
+    b2.ata("durum", D);
+    b2.ata("ZD", { "15m": 900, "1h": 3600, "4h": 14400, "1D": 86400 });
+    b2.ata("gosterge", { acik: () => acik });
+    b2.ata("canliTest", { footprint: { fetch: borsa.fetch, WebSocket: Ws, simdi: () => SIMDI } });
+    const bosalt = async () => {
+      for (let i = 0; i < 400; i++) {
+        await mikroBosalt();
+        if (i > 5 && !b2.calistir("fpDurum.dolduruluyor")) break;
+      }
+      for (let i = 0; i < 5; i++) await mikroBosalt();
+    };
+    const kur = async () => { b2.calistir("fpBaglantiKur()"); await bosalt(); };
+    const hacim = (k) => b2.calistir((anahtar) => {
+      const m = fpModeller.get(anahtar);
+      let s = 0;
+      if (m) for (const [, kovalar] of m.mumlar) for (const [, v] of kovalar) s += v.alis + v.satis;
+      return s;
+    }, k);
+    const kismi = (k, tSn) => b2.calistir((anahtar, t0) => fpKismiMi(fpModeller.get(anahtar), t0), k, tSn);
+
+    await kur();
+    const H0 = hacim("BTCUSDT_15m");
+    const d0 = b2.calistir("fpDurum.sonDoldurma");
+    const basBeklenen = Math.ceil((SIMDI - SAAT6) / 900000) * 900000;
+    t.esit([H0, borsa.istekler.length, borsa.istekler[0].includes("fromId"), d0.tamamlandi], [3000, 3, false, true],
+      "açılış: şimdiden geriye 3 sayfa, 3000 işlem bir kez");
+    t.esit([d0.basMs, d0.basMs % 900000, d0.basMs >= SIMDI - SAAT6], [basBeklenen, 0, true],
+      "doldurma başlangıcı 6 saat içindeki ilk tam 15m mumun açılışına hizalı");
+    const ilkCekilenMum = Math.floor(borsa.islemler[0].T / 900000) * 900;
+    const acikMum = Math.floor(SIMDI / 900000) * 900;
+    t.esit([kismi("BTCUSDT_15m", d0.basMs / 1000), kismi("BTCUSDT_15m", ilkCekilenMum), kismi("BTCUSDT_15m", acikMum)], [false, true, true],
+      "hizalı ilk mum tam; başı çekilmeyen mum ve akışsız açık mum kısmi");
+
+    acik = false;
+    await kur();
+    acik = true;
+    const istekKapatAc = borsa.istekler.length;
+    await kur();
+    t.esit([hacim("BTCUSDT_15m"), borsa.istekler.length - istekKapatAc], [H0, 1],
+      "kapat-aç: toplam hacim değişmez (işlemler ikinci kez eklenmez), bilinen saatler yeniden indirilmez");
+
+    D.zd = "1h";
+    await kur();
+    const H1 = hacim("BTCUSDT_1h");
+    D.zd = "15m";
+    await kur();
+    D.zd = "1h";
+    await kur();
+    t.esit([hacim("BTCUSDT_15m"), hacim("BTCUSDT_1h"), H1 > 0], [H0, H1, true], "zaman dilimi 15m → 1h → 15m → 1h: iki modelin toplamı değişmez");
+    D.zd = "15m";
+    await kur();
+
+    D.parite = "ETHUSDT";
+    await kur();
+    D.parite = "BTCUSDT";
+    await kur();
+    t.esit(hacim("BTCUSDT_15m"), H0, "parite değişip geri dönünce toplam hacim değişmez");
+
+    const istekReplay = borsa.istekler.length;
+    D.replay = true;
+    await kur();
+    D.replay = false;
+    await kur();
+    t.esit([hacim("BTCUSDT_15m"), borsa.istekler.length - istekReplay], [H0, 0], "replay başlat-Bitir: toplam hacim değişmez, veri yeniden çekilmez");
+
+    // WS açılır; REST'in son kimliği (52999) ile akışın ilk kimliği (53020) arasındaki 20 işlem fromId ile doldurulur.
+    const ws = wsler[wsler.length - 1];
+    ws.ac();
+    borsa.ekle(20);
+    const istekBosluk = borsa.istekler.length;
+    ws.mesaj(borsa.ekle(1));
+    await bosalt();
+    t.esit([hacim("BTCUSDT_15m"), borsa.istekler.slice(istekBosluk).map((u) => u.split("?")[1])], [H0 + 21, ["symbol=BTCUSDT&fromId=53000&limit=20"]],
+      "WS açılınca REST ile akış arasındaki boşluk fromId ile bir istekte doldurulur");
+    ws.mesaj(borsa.islemler[1000]); // REST'ten gelmiş bir işlem akıştan yeniden gelirse
+    ws.mesaj(borsa.islemler.at(-1));
+    t.esit([hacim("BTCUSDT_15m"), b2.calistir("fpModeller.get('BTCUSDT_15m').araliklar.length"), kismi("BTCUSDT_15m", acikMum)], [H0 + 21, 1, false],
+      "akıştan gelen kopya sayılmaz; aralık kesintisiz, canlı açık mum tam");
+
+    // 1D: 6 saatlik pencere mumun başını kapsamaz → geçmiş çekilmez, yalnız akış, kısmi.
+    D.zd = "1D";
+    const istek1D = borsa.istekler.length;
+    await kur();
+    const ws1D = wsler[wsler.length - 1];
+    ws1D.ac();
+    ws1D.mesaj(borsa.ekle(1));
+    await bosalt();
+    const gun = Math.floor(SIMDI / 86400000) * 86400;
+    t.esit([borsa.istekler.length - istek1D, b2.calistir("fpDurum.sonDoldurma.gecmisYok"), b2.calistir("fpDurum.durumMetni").includes("kısmi"),
+      hacim("BTCUSDT_1D"), kismi("BTCUSDT_1D", gun)], [0, true, true, 1, true], "1D: REST'e gidilmez, akıştan biriken mum kısmi");
+
+    // 4h: 6 saat içinde açılan ilk 4h mumdan doldurulur.
+    D.zd = "4h";
+    await kur();
+    t.esit(b2.calistir("fpDurum.sonDoldurma.basMs"), Math.ceil((SIMDI - SAAT6) / 14400000) * 14400000, "4h: doldurma 6 saat içindeki ilk 4h açılışından");
   }
 
   // ═══ 2. Tarayıcı bütünleştirme testleri (gerçek ağ kapalı) ═════════════════

@@ -192,18 +192,36 @@ Bütünleştirme `js/replay.js` "Canlı mod" bölümünde; yalnız `bnEksikMumla
 Gösterge (kimlik `footprint`, varsayılan kapalı, önek `fp`/`FP_`); ağ ayrıntısı kendi dosyasında (`binance.js`'e dokunmaz).
 Ayar `ayar.footprintAdim` (`"oto"` | 1 | 5 | 10 | 25 | 50 | 100).
 
-- Veri: açılınca REST `aggTrades` (görünen ilk mumdan, en çok son 6 saat; istek başına 1000, en çok 400 istek, istekler
-  arası ≥ 60 ms; önce `data-api.binance.vision`, 5xx/ağ hatasında `api.binance.com`) + `aggTrade` WebSocket. Her istek
+- Veri: açılınca REST `aggTrades` **şimdiden geriye**: önce parametresiz istek (en yeni 1000 işlem), sonra `fromId` ile
+  hep daha eski 1000'lik dilimler; alt sınır görünen ilk mum, en çok son 6 saat, **o zaman dilimindeki ilk tam mumun
+  açılışına yukarı hizalı**. En çok 400 istek; sınır dolarsa eksik kalan en eski kısımdır (en yeni saatler hep dolu),
+  durum "400 istek sınırı doldu · eski mumlar kısmi". Pencerede hiç mum açılışı yoksa (1D) geçmiş çekilmez, yalnız akış
+  biriktirir. İstekler arası ≥ 60 ms; önce `data-api.binance.vision`, 5xx/ağ hatasında `api.binance.com`. Her istek
   `AbortController` ile 15 sn'de kesilir (başlık **ve** gövde). 429: Retry-After (en çok 120 sn) kadar bekleyip bir kez
   yeniden dener; 418 hiç yeniden denemez, yedek uca da geçmez. 418/429 ile biten doldurmadan sonra REST'e sayfa boyunca
   gidilmez (`fpDurum.restYasakMs`; 418'de en az 5 dk ya da Retry-After, 429'da Retry-After ya da 60 sn); yeniden bağlanma
   da bu sürede istek atmaz. Doldurma sürerken gelen sayfalar karede bir çizilir.
+- **Tekilleştirme** (`fpEkle`, model başına): eklenen aggTrade kimlikleri (`a`) sıralı, birleşik aralıklarda tutulur
+  (`model.araliklar`: `{ lo, hi, Tlo, Thi }`); bir kez girmiş kimlik WS, REST, kapat-aç, zaman dilimi/parite dönüşü ya da
+  replay'den sonra ikinci kez eklenmez. Geriye doldurma modelde olan aralıkları atlar (yeniden açınca aynı saatler
+  yeniden indirilmez).
 - Akış: 60 sn mesaj gelmezse (kalp atışı) kapatıp yeniden bağlanır; artan bekleme 1, 2, 4 … en çok 30 sn; açılmadan
-  kopan uçtan yedek uca geçer. Her yeniden bağlanmada boşluk REST'le (son işlemden 5 sn geriden) doldurulur; REST ile WS
-  aynı işlemi (`a` kimliği) iki kez saymaz. `kapat()` zamanlayıcıları ve soketi kapatır, sonra bağlanmaz.
+  kopan uçtan yedek uca geçer. Her yeniden bağlanmada geriye doldurma yeniden çalışır (bilinen aralıklar atlanır). WS
+  (yeniden) açılınca ilk mesajda REST'in son kimliğiyle akışın ilk kimliği arasındaki boşluk `fromId` ile ileri
+  doldurulur (`fpBoslukDoldur`; o sırada doldurma sürüyorsa o bitince). `kapat()` zamanlayıcıları ve soketi kapatır,
+  sonra bağlanmaz.
 - Model `"PARITE_ZD"` başına, mum başına fiyat kovası × { alış, satış } (`m === true` satış agresörü); en çok 500 mum
   (en eskisi atılır). Kovalar paritenin taban adımında tutulur; çizimde seçilen adım taban adımın katına yuvarlanır.
-- Çizim: yalnız mum genişliği ≥ 40 px iken, mumun yerinde hücreler (satış × alış, ≥ 3× dengesizlik, POC çerçevesi,
+  `fpMum` sonucu (mum, adım, mumun sürümü) anahtarıyla önbellektedir; işlem eklenince yalnız o mumun sürümü artar
+  (40 mum × 400 kova, kare başına bir işlem: 17,5 → 0,5 ms/kare; 40 × 2000 kova: 87 → 2,2 ms; ölçüm 2026-11-26, Node).
+- Kısmi mum (`fpKismiMi`): mumun açılışından önceki bir işlemden kapanışından sonraki bir işleme (ya da canlı beslenen
+  en yeni aralıkla açık muma) uzanan kesintisiz kimlik aralığı yoksa mum kısmidir; çizimde deltanın altında "kısmi"
+  etiketi. Menüde `#fp-kismi-not`: 4h'te yalnız son 6 saatte açılan mumlar tam, 1D'de yalnız akıştan biriken işlemler.
+- Dengesizlik **çaprazdır**: kova i'nin alışı bir alt kovanın satışıyla (alış[i] ≥ 3 × satış[i − 1]), satışı bir üst
+  kovanın alışıyla (satış[i] ≥ 3 × alış[i + 1]) karşılaştırılır; komşu yoksa 0. Baskın taraf en az mumdaki kova
+  hacimlerinin medyanının yarısı olmalı. Bir kova iki yönde birden dengesiz olabilir (`dengesizlik: "ikisi"`); çizimde
+  her taraf kendi yarısını boyar (satış solda, alış sağda).
+- Çizim: yalnız mum genişliği ≥ 40 px iken, mumun yerinde hücreler (satış × alış, dengesizlik, POC çerçevesi,
   altta delta); küçükse hiçbir şey çizmez, menüde "Yakınlaştır (mum ≥ 40 px)". Renkler yalnız `renkler()`'den (Masa
   değişkenleri). Replay'de veri çekilmez, aynı parite/zaman diliminin akışı sürer; yalnız `durum.i`'ye kadar ve replay
   saatinden önce kapanmış mumlar çizilir (gelecek gizli). Bitir'de yeniden doldurulmaz.
@@ -365,6 +383,22 @@ yerdedir) ve `hpSatirlariCiz(ctx, profil, o)`. Göstergenin ayarı `ayar.hacimPr
 Hacim ortalaması (`js/gosterge/hacim-ort.js`, Tur 8, kimlik `hacim-ort`, varsayılan kapalı): son N mumun hacminin basit
 ortalaması, hacim çubuklarının ölçeğinde, `--m-gosterge-4` renginde. Uzunluk `ayar.hacimOrtUzunluk` (1–500, yoksa 20).
 Replay'de yalnızca `0 … durum.i`'ye bakar.
+
+Delta / CVD (`js/gosterge/cvd.js`, kimlik `cvd`, önek `cvd`, varsayılan kapalı): mum başına delta (`2·alıcı − hacim`,
+alıcı = 7. alan) histogramı ve birikimli delta (CVD) çizgisi, ayrı alt bölmede. Yalnız 7 alanlı (sürüm 2) veride çizer;
+6 alanlıda bölme açılmaz, menüde "Bu veride alıcı hacmi yok" yazar. Replay'de yalnız `0 … durum.i`'ye bakar.
+- Ayarlar: `ayar.gosterge.cvd` (açık/kapalı) ve `ayar.cvdSifirlama` (`"gun"` | `"hafta"` | `"hic"`, yoksa `"gun"`; UTC,
+  hafta pazartesi başlar). Dönem değişen mumun çizgi noktası saydamdır (dönemler arası dikey sıçrama çizilmez).
+- **1D kuralı:** mum süresi sıfırlama döneminden büyük ya da eşitse her mum yeni dönem olur ve bütün çizgi saydam kalırdı.
+  `cvdEtkinSifirlama()` bu yüzden bir üst döneme geçer: 1D'de "gün" → "hafta" (hafta ≥ mum süresi olmayan bir zaman dili
+  eklenirse "hafta" → "hiç"). `ayar.cvdSifirlama` değişmez (15m'ye dönünce seçim aynen geçerli); menüde kısa not görünür
+  ("1D'de günlük sıfırlama anlamsız; haftalık kullanılıyor"). Saf `cvdHesapla` seçileni aynen uygular, kural yalnız
+  `cvdEtkinSifirlama`'dadır.
+- **Canlı mod:** `sonMum()` var (`cvdSonMum`). `cvdSon` son mumun `{ zaman, cvd, delta, yeniDonem }`'ini tutar; önceki
+  birikim `cvd − delta`'dır, yalnız son mumun delta'sı ve CVD'si yeniden hesaplanıp grafikteki son nokta yerinde
+  güncellenir (318 bin mumlu "hiç" kipinde baştan dolaşılmaz). Ön durum yoksa ya da son mumda alıcı hacmi yoksa `cvdKur()`'a
+  düşer. Sonuç `cvdKur`'unkiyle aynıdır (kayan nokta sırası dışında; test 6 basamağa yuvarlar).
+- Test: `test/takimlar/cvd.test.js` (saf hesap, kaba kuvvet karşılaştırması, sonMum = baştan hesap, 1D'de görünür nokta).
 
 ### Likidasyon (Tur 12, `js/canli/likidasyon.js`, önek `lk` / `lkh`)
 
@@ -567,7 +601,7 @@ eski kayıt açılışta yeni biçime çevrilir (`ayar.fib` → `ayar.stil.fib`,
 | --- | --- |
 | `backtest-defteri-v1` | stratejiler ve işlemler (defterle ortak). İşlemde isteğe bağlı `neden` ("stop" \| "hedef" \| "elle"), `girisT` (giriş mumunun açılışı), `cikisT` (çıkış mumunun kapanışı), saniye; replay Tur 7'den beri yazar. Stratejide isteğe bağlı `kural`, `arsiv` (arşivdeki strateji replay'in seçicisinde görünmez). Replay bu kaydı `dfDepoOku` ile okur: JSON bozuksa **yazmaz**, kapanan işlem bellekte bekler |
 | `backtest-replay-cizimler` | çizimler, parite başına |
-| `backtest-replay-ayar` | `gosterge` (açık/kapalı), `capa`, `rvwapPencere`, `hacimProfili`, `stil` (tür başına varsayılan; `stil.fib` Fibonacci varsayılanı), `sablon` (tür başına), `stratejiId`, `sagSutun` (Tur 7), `kartKucuk` (Tur 7'den beri kullanılmıyor, dokunulmaz); Tur 8: `risk` (`{ bakiye, riskYuzde, kaldirac, komisyonYuzde, acik }`), `hacimOrtUzunluk`, `cizimGizli`, `cizimKilitli` (son ikisi yalnızca açıkken `true`; yoksa kapalı) |
+| `backtest-replay-ayar` | `gosterge` (açık/kapalı), `capa`, `rvwapPencere`, `hacimProfili`, `stil` (tür başına varsayılan; `stil.fib` Fibonacci varsayılanı), `sablon` (tür başına), `stratejiId`, `sagSutun` (Tur 7), `kartKucuk` (Tur 7'den beri kullanılmıyor, dokunulmaz); Tur 8: `risk` (`{ bakiye, riskYuzde, kaldirac, komisyonYuzde, acik }`), `hacimOrtUzunluk`, `cvdSifirlama` (`"gun"` \| `"hafta"` \| `"hic"`; Delta / CVD sıfırlama dönemi), `footprintAdim` (`"oto"` \| 1 \| 5 \| 10 \| 25 \| 50 \| 100; Footprint fiyat adımı), `cizimGizli`, `cizimKilitli` (son ikisi yalnızca açıkken `true`; yoksa kapalı) |
 | `backtest-replay-konum` | parite, zaman dilimi, replay saati |
 | `backtest-replay-oturum` | oturum: `{ islemler: [{ id, yon, giris, stop, hedef, cikis, t?, neden? }], baslangic? }` (`t`, `neden`, `baslangic` Tur 7'de eklendi) |
 | `backtest-replay-cizimler-bozuk` | yalnızca gerekirse: depodan ayıklanan geçersiz çizimler (silinmesin diye) |
