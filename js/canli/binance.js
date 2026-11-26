@@ -1,5 +1,284 @@
 "use strict";
 
-// Tur 9 yer tutucusu: Binance veri katmanı (ILERLEME.md Tur 9, parça 9a).
+// Binance veri ve canlı akış katmanı (Tur 9, parça 9a).
+// Yalnız ağ ve veri çözme ayrıntılarını içerir; grafik/DOM/durum bilmez.
+// Sözleşme: ILERLEME.md "9a sözleşmesi".
+
+const bnRestUclar = ["https://data-api.binance.vision", "https://api.binance.com"];
+const bnWsUclar = ["wss://data-stream.binance.vision/ws", "wss://stream.binance.com:9443/ws"];
+const bnLimit = 1000;
+const bnEnCokSayfa = 50;
+const bnVarsayilanRetryMs = 2000;
+const bnEnCokRetryMs = 10000;
+const bnIlkBeklemeMs = 1000;
+const bnEnCokBeklemeMs = 30000;
+const bnAraliklar = { "15m": "15m", "1h": "1h", "4h": "4h", "1D": "1d" };
+
+function bnGuvenli(f) {
+  return typeof guvenli === "function" ? guvenli("binance", f) : f;
+}
+
+function bnCagir(f, ...args) {
+  if (typeof f === "function") bnGuvenli(f)(...args);
+}
+
+function bnBekle(ms, secenek) {
+  if (secenek && typeof secenek.bekle === "function") return secenek.bekle(ms);
+  const zamanla = (secenek && secenek.setTimeout) || setTimeout;
+  return new Promise((coz) => {
+    zamanla(bnGuvenli(coz), ms);
+  });
+}
+
+function bnRetryBasligi(headers) {
+  if (!headers) return null;
+  if (typeof headers.get === "function") {
+    return headers.get("Retry-After") ?? headers.get("retry-after");
+  }
+  return headers["Retry-After"] ?? headers["retry-after"] ?? null;
+}
+
+function bnRetrySuresiMs(headers, simdi) {
+  const ham = bnRetryBasligi(headers);
+  if (ham == null || String(ham).trim() === "") return bnVarsayilanRetryMs;
+  const sayi = Number(ham);
+  if (Number.isFinite(sayi) && sayi >= 0) {
+    return Math.min(bnEnCokRetryMs, Math.round(sayi * 1000));
+  }
+  const tarihMs = Date.parse(String(ham));
+  if (Number.isFinite(tarihMs)) {
+    return Math.min(bnEnCokRetryMs, Math.max(0, tarihMs - simdi()));
+  }
+  return bnVarsayilanRetryMs;
+}
+
+function bnYanitOkMu(res) {
+  return typeof res.ok === "boolean" ? res.ok : (res.status >= 200 && res.status < 300);
+}
+
+function bnSatirCoz(satir) {
+  if (!Array.isArray(satir) || satir.length < 7) return null;
+  const acilisMs = Number(satir[0]);
+  const t = acilisMs / 1000;
+  const a = Number(satir[1]);
+  const y = Number(satir[2]);
+  const d = Number(satir[3]);
+  const k = Number(satir[4]);
+  const h = Number(satir[5]);
+  const kapanisMs = Number(satir[6]);
+  if (![acilisMs, t, a, y, d, k, h].every(Number.isFinite)) return null;
+  return { acilisMs, kapanisMs, mum: [t, a, y, d, k, h] };
+}
+
+function bnAralik(zd) {
+  const aralik = bnAraliklar[zd];
+  if (!aralik) throw new Error(`Desteklenmeyen zaman dilimi: ${zd}`);
+  return aralik;
+}
+
+function bnAgHatasi(h) {
+  if (h && (h.bnYedekle || h.bnYedekYok)) return h;
+  const ayrinti = h && h.message ? h.message : "ağ hatası";
+  return new Error(`Binance sunucusuna ulaşılamadı: ${ayrinti}`);
+}
+
+async function bnEksikMumlar(parite, zd, sonZaman, secenek = {}) {
+  const aralik = bnAralik(zd);
+  const sembol = String(parite || "").trim().toUpperCase();
+  if (!sembol) throw new Error("Geçersiz parite.");
+  if (typeof sonZaman !== "number" || !Number.isFinite(sonZaman)) {
+    throw new Error("Geçersiz son zaman.");
+  }
+  const istekAt = (secenek && secenek.fetch) || (typeof fetch === "function" ? fetch : null);
+  if (!istekAt) throw new Error("İstek işlevi bulunamadı.");
+  const simdi = (secenek && secenek.simdi) || Date.now;
+
+  async function bnTekUcIstek(uc, yol) {
+    let res = await istekAt(uc + yol);
+    if (res.status === 429 || res.status === 418) {
+      const sure = bnRetrySuresiMs(res.headers, simdi);
+      await bnBekle(sure, secenek);
+      res = await istekAt(uc + yol);
+      if (res.status === 429 || res.status === 418) {
+        const h = new Error(`Binance istek sınırı aşıldı (HTTP ${res.status}).`);
+        h.bnYedekYok = true;
+        throw h;
+      }
+    }
+    if (res.status >= 500 && res.status < 600) {
+      const h = new Error(`Binance sunucu hatası (HTTP ${res.status}).`);
+      h.bnYedekle = true;
+      throw h;
+    }
+    if (!bnYanitOkMu(res)) {
+      const h = new Error(`Binance isteği başarısız (HTTP ${res.status}).`);
+      h.bnYedekYok = true;
+      throw h;
+    }
+    const veri = await res.json();
+    if (!Array.isArray(veri)) {
+      const h = new Error("Binance verisi beklenmeyen biçimde geldi.");
+      h.bnYedekYok = true;
+      throw h;
+    }
+    return veri;
+  }
+
+  async function bnSayfaGetir(yol, ucIndeks) {
+    try {
+      const veri = await bnTekUcIstek(bnRestUclar[ucIndeks], yol);
+      return { veri, ucIndeks };
+    } catch (h) {
+      if (h && h.bnYedekYok) throw h;
+      if (ucIndeks + 1 < bnRestUclar.length) {
+        try {
+          const veri = await bnTekUcIstek(bnRestUclar[ucIndeks + 1], yol);
+          return { veri, ucIndeks: ucIndeks + 1 };
+        } catch (h2) {
+          throw bnAgHatasi(h2);
+        }
+      }
+      throw bnAgHatasi(h);
+    }
+  }
+
+  let baslangicMs = (sonZaman + 1) * 1000;
+  let ucIndeks = 0;
+  const hamSatirlar = [];
+
+  for (let sayfa = 0; sayfa < bnEnCokSayfa; sayfa++) {
+    const yol = `/api/v3/klines?symbol=${encodeURIComponent(sembol)}&interval=${encodeURIComponent(aralik)}&startTime=${Math.trunc(baslangicMs)}&limit=${bnLimit}`;
+    const sonuc = await bnSayfaGetir(yol, ucIndeks);
+    ucIndeks = sonuc.ucIndeks;
+    const satirlar = sonuc.veri;
+    for (const s of satirlar) hamSatirlar.push(s);
+    if (satirlar.length < bnLimit) break;
+    const sonAcilisMs = Number(satirlar[satirlar.length - 1][0]);
+    if (!Number.isFinite(sonAcilisMs) || sonAcilisMs + 1 <= baslangicMs) break;
+    baslangicMs = sonAcilisMs + 1;
+  }
+
+  const anMs = simdi();
+  const map = new Map();
+  for (const s of hamSatirlar) {
+    const c = bnSatirCoz(s);
+    if (!c) continue;
+    const t = c.mum[0];
+    if (!(t > sonZaman)) continue;
+    const acikMi = Number.isFinite(c.kapanisMs) && c.kapanisMs > anMs;
+    map.set(t, { mum: c.mum, acikMi });
+  }
+
+  const sirali = [...map.entries()].sort((a, b) => a[0] - b[0]);
+  const kapali = [];
+  let acik = null;
+  for (const [, kayit] of sirali) {
+    if (kayit.acikMi) acik = kayit.mum;
+    else kapali.push(kayit.mum);
+  }
+  return { kapali, acik };
+}
+
+function bnAkis(parite, zd, geriCagirmalar = {}, secenek = {}) {
+  const aralik = bnAralik(zd);
+  const sembolKucuk = String(parite || "").trim().toLowerCase();
+  if (!sembolKucuk) throw new Error("Geçersiz parite.");
+  const { mum, durum } = geriCagirmalar || {};
+  const WsSinifi = (secenek && secenek.WebSocket) || (typeof WebSocket === "function" ? WebSocket : null);
+  if (!WsSinifi) throw new Error("WebSocket desteklenmiyor.");
+  const zamanla = (secenek && secenek.setTimeout) || setTimeout;
+  const iptalEt = (secenek && secenek.clearTimeout) || clearTimeout;
+
+  let kapali = false;
+  let aktifWs = null;
+  let zamanlayici = null;
+  let beklemeMs = bnIlkBeklemeMs;
+  let ucIndeks = 0;
+
+  function kopmaPlanla(acildi) {
+    if (kapali) return;
+    if (!acildi) ucIndeks = (ucIndeks + 1) % bnWsUclar.length;
+    bnCagir(durum, "koptu");
+    if (kapali) return;
+    const sure = beklemeMs;
+    beklemeMs = Math.min(bnEnCokBeklemeMs, beklemeMs * 2);
+    zamanlayici = zamanla(bnGuvenli(() => {
+      zamanlayici = null;
+      if (!kapali) baglan();
+    }), sure);
+  }
+
+  function baglan() {
+    if (kapali) return;
+    const url = `${bnWsUclar[ucIndeks]}/${encodeURIComponent(sembolKucuk)}@kline_${encodeURIComponent(aralik)}`;
+    let ws;
+    let acildi = false;
+    try {
+      ws = new WsSinifi(url);
+    } catch {
+      kopmaPlanla(false);
+      return;
+    }
+    aktifWs = ws;
+
+    ws.onopen = bnGuvenli(() => {
+      if (kapali || ws !== aktifWs) {
+        try { ws.close(); } catch {}
+        return;
+      }
+      acildi = true;
+      beklemeMs = bnIlkBeklemeMs;
+      bnCagir(durum, "baglandi");
+    });
+
+    ws.onmessage = bnGuvenli((ev) => {
+      if (kapali || ws !== aktifWs) return;
+      let veri;
+      try {
+        veri = JSON.parse(ev && ev.data);
+      } catch {
+        return;
+      }
+      if (!veri || veri.e !== "kline" || !veri.k) return;
+      const k = veri.k;
+      const t = Number(k.t) / 1000;
+      const a = Number(k.o);
+      const y = Number(k.h);
+      const d = Number(k.l);
+      const c = Number(k.c);
+      const h = Number(k.v);
+      if (![t, a, y, d, c, h].every(Number.isFinite)) return;
+      bnCagir(mum, [t, a, y, d, c, h], Boolean(k.x));
+    });
+
+    ws.onerror = bnGuvenli(() => {});
+
+    ws.onclose = bnGuvenli(() => {
+      if (ws !== aktifWs) return;
+      aktifWs = null;
+      if (kapali) return;
+      kopmaPlanla(acildi);
+    });
+  }
+
+  baglan();
+
+  return {
+    kapat() {
+      if (kapali) return;
+      kapali = true;
+      if (zamanlayici != null) {
+        iptalEt(zamanlayici);
+        zamanlayici = null;
+      }
+      if (aktifWs) {
+        const ws = aktifWs;
+        aktifWs = null;
+        try { ws.close(); } catch {}
+      }
+      bnCagir(durum, "kapandi");
+    },
+  };
+}
 
 modulHazir("binance");
