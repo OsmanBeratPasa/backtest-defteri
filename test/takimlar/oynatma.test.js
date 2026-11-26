@@ -179,6 +179,14 @@ module.exports = async (t) => {
   await s.tikla(g.x + g.w * 0.55, g.y + g.h * 0.62);
   await s.bekleKosul(() => cizimler().some((c) => c.tur === "long" && c.durum === "acik"), { ad: "Long kondu" });
   await s.fare("mouseMoved", 5, 5);
+  // Stop tıklanan yerin fiyatından gelir ve o, fiyat ekseninin o anki ölçeğine bağlıdır: bazen sonraki mumun dibinin üstüne
+  // düşüyor, işlem dolduğu mumda stopla kapanıyordu (aralıklı kırık). Burada açık kalan bir işlem gerekiyor: stop ve hedef
+  // sonraki mumun erişemeyeceği yere (girişin %50 altı / üstü) konur.
+  await s.calistir(() => {
+    const c = cizimler().find((x) => x.tur === "long" && x.durum === "acik"), g = c.n[0].p;
+    pozEmirYaz(c, emirOlustur("long", g, g * 0.5, g * 1.5, g));
+    cizimKaydet();
+  });
   await s.tus("ArrowRight");
   t.dogru(await s.calistir(() => cizimler().some((c) => c.tur === "long" && c.durum === "acik" && c.kilit)), "işlem açıldı");
   await geriEngelli("açık işlem");
