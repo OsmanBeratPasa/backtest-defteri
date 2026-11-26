@@ -67,6 +67,23 @@ function rvwapBirikim(mumlar, pencere) {
       const pv = (on ? onPV[bas] : 0) + arkaPV, v = (on ? onV[bas] : 0) + arkaV;
       return v > 0 ? pv / v : tipik(m); // hacimsiz pencerede oturum VWAP'ı gibi tipik fiyat
     },
+    // ekle(i)'nin döndüreceği değer, durumu DEĞİŞTİRMEDEN (i = son + 1). Canlı modda son mum kapanmamış olabilir ve
+    // yerinde değişir; birikime katılmaz, her seferinde buradan bakılır. Sonuç ekle(i)'ninkiyle bit bit aynı: pencere
+    // ön parçada başlıyorsa aynı toplama, çevirme gerekecek kadar kaydıysa cevir'in aynı sırayla (i'den geriye) toplamı.
+    bak(i) {
+      const m = mumlar[i];
+      const aPV = arkaPV + tipik(m) * m[5], aV = arkaV + m[5];
+      let bs = bas;
+      while (i - bs + 1 > RVWAP_MIN_MUM && m[0] - mumlar[bs][0] >= pencere) bs++;
+      let pv, v;
+      if (bs < ayrim) { pv = onPV[bs] + aPV; v = onV[bs] + aV; }
+      else if (bs === ayrim) { pv = aPV; v = aV; }
+      else {
+        pv = 0; v = 0;
+        for (let j = i; j >= bs; j--) { pv += tipik(mumlar[j]) * mumlar[j][5]; v += mumlar[j][5]; }
+      }
+      return v > 0 ? pv / v : tipik(m);
+    },
   };
   return b;
 }
@@ -101,7 +118,10 @@ function rvwapDegerleri(bitis) {
   rvwapBellek.delete(anahtar); // en son kullanılan en sona
   rvwapBellek.set(anahtar, o);
   if (rvwapBellek.size > 4) rvwapBellek.delete(rvwapBellek.keys().next().value);
-  for (let j = o.birikim.son + 1; j <= bitis; j++) o.degerler[j] = o.birikim.ekle(j);
+  // Son mum (bitis) birikime katılmaz, bak()'la bulunur: canlı modda kapanmamış olabilir ve dizi kopyalanmadan yerinde
+  // değişir (js/replay.js, kimlik aynı kalır). Bir sonraki mum açılınca kesin değeriyle katılır.
+  for (let j = o.birikim.son + 1; j < bitis; j++) o.degerler[j] = o.birikim.ekle(j);
+  if (bitis > o.birikim.son) o.degerler[bitis] = o.birikim.bak(bitis);
   return o.degerler;
 }
 
@@ -131,6 +151,7 @@ gosterge.ekle({
   kur: rvwapKur,
   pencere: rvwapDilimi,
   mum: rvwapIlerle,
+  sonMum: rvwapIlerle, // aynı zamanlı update son noktayı yerinde günceller; değer bak()'tan, taze
   tema() { rvwapSerisi.applyOptions({ color: masaRengi("gosterge-2") }); },
   // Menü bölümü: açma/kapama anahtarı, pencere seçimi (Otomatik ya da gün sayısı) ve seçimin açıklaması.
   menu(kap) {

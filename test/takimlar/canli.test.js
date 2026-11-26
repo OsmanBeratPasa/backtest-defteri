@@ -16,7 +16,7 @@ const { PENCERE, hazirBekle, sec, bildirimler } = require("./_yardimci");
 const SAHTE = `(() => {
   const ZDS = { "15m": 900, "1h": 3600, "4h": 14400, "1D": 86400 };
   const k = window.canliTest = {
-    cagri: [], akislar: [], ek: {}, hata: null,
+    cagri: [], akislar: [], ek: {}, hata: null, hataDurum: 0, hataBekleSn: null, gecikme: 5,
     sunucu(p, z) {
       const a = window.VERI[p + "_" + z], L = a[a.length - 1], s = ZDS[z], n = 3 + (k.ek[p + "_" + z] || 0);
       const mum = (j) => { const c = L[4] + j * 10; return [L[0] + j * s, c, c + 20, c - 20, c + 5, 100 + j]; };
@@ -26,8 +26,10 @@ const SAHTE = `(() => {
     },
     async eksikMumlar(p, z, sonZaman) {
       k.cagri.push({ p, z, sonZaman });
-      await new Promise((c) => setTimeout(c, 5));
-      if (k.hata) throw new Error(k.hata);
+      (k.zamanlar ||= []).push(performance.now());
+      await new Promise((c) => setTimeout(c, k.gecikme));
+      // binance.js'in hatası gibi: durum (HTTP kodu; ağ hatasında 0), bekleSn (Retry-After ya da null).
+      if (k.hata) throw Object.assign(new Error(k.hata), { durum: k.hataDurum, bekleSn: k.hataBekleSn });
       const v = k.sunucu(p, z);
       return { kapali: v.kapali.filter((m) => m[0] > sonZaman), acik: v.acik[0] > sonZaman ? v.acik : null };
     },
@@ -123,8 +125,18 @@ module.exports = async (t) => {
   // ─── Açık mum: son mum yerinde güncellenir ─────────────────────────────────
   const A = sunucu.acik, acik2 = [A[0], A[1], A[2] + 50, A[3], A[4] + 40, A[5] + 2];
   const vwapOnce = await s.calistir(() => vwapSerisi.data().at(-1).value);
+  // Açık mum güncellemesi ucuz yoldan: dizi kopyalanmaz (kimlik aynı), VWAP/RVWAP kur()'la baştan kurulmaz (sonMum()).
+  await s.calistir(() => {
+    window.__dizi = durum.mumlar;
+    window.__kur = {};
+    for (const g of gosterge.liste) { const k = g.kur; g.kur = (...a) => { window.__kur[g.kimlik] = (window.__kur[g.kimlik] || 0) + 1; return k(...a); }; }
+  });
   await gonder(acik2, false);
   await s.kare(2);
+  t.esit(await s.calistir(() => [durum.mumlar === window.__dizi, window.__kur.vwap || 0, window.__kur.rvwap || 0]), [true, 0, 0],
+    "açık mum güncellemesinde dizi kopyalanmaz, VWAP ve RVWAP baştan kurulmaz");
+  t.esit(await s.calistir(() => rvwapSerisi.data().at(-1).value === rvwapHesapla(durum.mumlar, durum.i, rvwapPencere()).degerler[durum.i]), true,
+    "açık mumda RVWAP'ın son değeri tam hesapla bit bit aynı");
   b = await bilgi();
   t.esit([b.n, b.i, b.son, b.grafikSon, b.hacimSon, b.grafikN], [b.dosyaN + 4, b.dosyaN + 3, acik2, acik2.slice(0, 5), [A[0], acik2[5]], b.bitis - (await s.calistir(() => durum.ofset)) + 1],
     "açık mum güncellemesi son mumu değiştirir, yeni mum eklemez (grafik ve hacim dahil)");
@@ -152,6 +164,8 @@ module.exports = async (t) => {
   t.esit(await s.calistir(() => document.querySelector('[data-bs="k"]').textContent), await s.calistir((k) => fiyatBicimle(k), yeni[4]), "bilgi satırı yeni mumun kapanışını gösteriyor");
   t.esit([b.sagda, b.ardisik], [true, true], "yeni mumdan sonra görünüm sağa yaslı, mumlar boşluksuz");
   t.esit(await s.calistir(() => rvwapSerisi.data().at(-1).time === durum.mumlar[durum.i][0] && Number.isFinite(rvwapSerisi.data().at(-1).value)), true, "Rolling VWAP yeni mumda güncel");
+  t.esit(await s.calistir(() => { const d = rvwapSerisi.data(), h = rvwapHesapla(durum.mumlar, durum.i, rvwapPencere()).degerler; return [d.at(-2).value === h[durum.i - 1], d.at(-1).value === h[durum.i]]; }), [true, true],
+    "kapanan mum kesin değeriyle RVWAP'a katıldı, yeni mumun değeri tam hesapla aynı");
 
   // ─── Replay açıkken: yalnız dizinin sonuna eklenir ─────────────────────────
   await s.calistir(() => replayBaslat(durum.mumlar.length - 120));
@@ -169,12 +183,13 @@ module.exports = async (t) => {
     "replay açıkken durum.i, açılmış mumlar, grafik ve olaylar değişmedi");
   t.esit(sonra.n, once.n + 1, "replay açıkken yeni mum yalnız dizinin sonuna eklendi");
   t.esit(await s.calistir(() => [durum.mumlar.at(-2)[5], durum.mumlar.at(-1)[5]]), [999, 8], "dizinin sonu canlıdan güncel (gelecek, gizli)");
-  // Replay canlı uca kadar geldiyse açık mumun güncellemesi açılmış mumu değiştirmez.
-  await s.calistir(() => { replayBaslat(durum.mumlar.length - 2); ilerle(); });
+  // Replay canlı uca gelince kapanmamış (açık) muma ilerlemez: son KAPANMIŞ mumda durur; → tuşu bilgi verir.
+  await s.calistir((t) => { canliTest.akisSon = t; replayBaslat(durum.mumlar.length - 2); ilerle(); ilerle(); ilerle(); }, yeni2[0]);
   await s.kare(2);
-  const uc = await s.calistir(() => ({ i: durum.i, n: durum.mumlar.length, m: durum.mumlar[durum.i] }));
-  t.esit(uc.i, uc.n - 1, "replay verinin son (açık) mumunda");
-  await gonder([uc.m[0], uc.m[1], uc.m[2] + 100, uc.m[3], uc.m[4] + 100, uc.m[5] + 5], false);
+  const uc = await s.calistir(() => ({ i: durum.i, n: durum.mumlar.length, m: durum.mumlar[durum.i], acik: durum.mumlar.at(-1)[0] === canliTest.akisSon }));
+  t.esit([uc.i, uc.acik], [uc.n - 2, true], "replay son kapanmış mumda durur, dizinin son (açık) mumunu açmaz");
+  t.esit((await bildirimler(s)).some((x) => x.includes("henüz kapanmadı")), true, "kapanmamış muma ilerlenmek istenince bilgi verilir");
+  await gonder([yeni2[0], yeni2[1], yeni2[2] + 100, yeni2[3], yeni2[4] + 100, 9], false);
   await s.kare(2);
   t.esit(await s.calistir(() => [durum.i, durum.mumlar[durum.i], mumSerisi.data().at(-1).close, durum.mumlar.length]), [uc.i, uc.m, uc.m[4], uc.n],
     "replay açıkken açılmış son mum canlı güncellemeyle değişmez");
@@ -254,24 +269,131 @@ module.exports = async (t) => {
   t.dogru(Math.abs(geride2.from - geride.from) < 0.5 && Math.abs(geride2.to - geride.to) < 0.5, `geri kaydırılmışken yeni mum görünümü kaydırmaz (${JSON.stringify([geride, geride2])})`);
   t.esit(await s.calistir(() => durum.i === durum.mumlar.length - 1), true, "geri kaydırılmışken de yeni mum açıldı");
 
+  // ─── Yeniden bağlanınca geç dönen REST'in açık kaydı, akıştan kesin değeri gelmiş mumu ezmez ─────
+  // Sunucunun açık mumu L+10 (eski, yarım değer); istek 150 ms sürerken akış L+10'un kesin hâlini ve L+11'i getirir.
+  // 7. alan (alıcı hacmi, Tur 11) varsa korunur.
+  await s.calistir(() => { canliTest.ek.BTCUSDT_4h = 6; canliTest.gecikme = 150; });
+  const T10 = atlayan[0] + SURE, kesin10 = [T10, 1, 3, 0.4, 2, 50, 21.5], acik11 = [T10 + SURE, 2, 2.5, 1.5, 2.2, 3, 1.25];
+  t.esit(await s.calistir(() => canliTest.sunucu("BTCUSDT", "4h").acik[0]), T10, "sunucunun (REST) açık kaydı L+10");
+  const c0 = (await bilgi()).cagri;
+  await durumGonder("koptu");
+  await durumGonder("baglandi");
+  b = await bilgi();
+  t.esit([b.rozet, b.rozetYazi, b.cagri], ["eksik", "Eksik veri", c0 + 1], "yeniden bağlanınca boşluk REST'ten gelene kadar rozet 'Eksik veri'");
+  await gonder(kesin10, true);
+  await gonder(acik11, false);
+  await s.bekleKosul(() => !canli.dolduruluyor, { ad: "geç dönen REST" });
+  await s.kare(2);
+  b = await bilgi();
+  t.esit([await s.calistir(() => durum.mumlar.at(-2)), b.son, b.ardisik, b.rozet], [kesin10, acik11, true, "canli"],
+    "geç dönen REST'in açık kaydı kesin mumu ezmedi; 7 alanlı mumlar 7. alanıyla duruyor");
+  await s.calistir(() => { canliTest.gecikme = 5; });
+  await gonder([...acik11.slice(0, 5), 4, NaN], false);
+  t.esit(await s.calistir(() => durum.mumlar.at(-1)), [...acik11.slice(0, 5), 4], "7. alan sonlu değilse mum 6 alanlı kalır");
+
+  // ─── Oynatma canlı uçta bekler, mum kapanınca sürer; "mum" (emir değerlendirmesi) hiç açık mumla yayılmaz ─
+  await s.calistir(() => {
+    window.__acilan = [];
+    olay.dinle("mum", () => window.__acilan.push(durum.i === durum.mumlar.length - 1), "test"); // dizinin sonu burada hep açık mum
+    replayBaslat(durum.mumlar.length - 4);
+    document.querySelector("#hiz").value = "4";
+    hizYaz();
+    oynat();
+  });
+  await s.bekleKosul(() => durum.i === durum.mumlar.length - 2, { ad: "oynatma canlı uca geldi" });
+  await s.bekle(400);
+  const bek = await s.calistir(() => ({ i: durum.i, n: durum.mumlar.length, oynuyor: !!durum.zamanlayici, acik: window.__acilan.includes(true) }));
+  t.esit([bek.i, bek.oynuyor, bek.acik], [bek.n - 2, true, false], "oynatma son kapanmış mumda bekler (durmaz), açık mumu açmaz");
+  t.esit((await bildirimler(s)).some((x) => x.includes("kapanmasını bekliyor")), true, "beklerken bilgi verilir");
+  const kesin11 = [acik11[0], 2, 2.8, 1.4, 2.6, 7, 3], acik12 = [acik11[0] + SURE, 2.6, 2.7, 2.5, 2.6, 1];
+  await gonder(kesin11, true);
+  await gonder(acik12, false);
+  await s.bekleKosul((t11) => durum.mumlar[durum.i][0] === t11, { ad: "kapanan mum açıldı" }, kesin11[0]);
+  const sur = await s.calistir(() => ({ m: durum.mumlar[durum.i], i: durum.i, n: durum.mumlar.length, oynuyor: !!durum.zamanlayici, acik: window.__acilan.includes(true), bar: mumSerisi.data().at(-1).close }));
+  t.esit([sur.m, sur.i, sur.oynuyor, sur.acik, sur.bar], [kesin11, sur.n - 2, true, false, kesin11[4]], "mum kapanınca oynatma onu kesin değeriyle açtı, yeni açık mumda yine bekliyor");
+  await s.calistir(() => durdur());
+  await s.ogeyeTikla("#replay-bitir"); // sonraki sayfa (aynı depo) replay kapalı açılsın
+  await s.bekleKosul(() => !durum.replay, { ad: "replay bitti (son)" });
+
   t.esit((await bildirimler(s)).filter((x) => x.includes("Binance")), [], "bağlantı varken uyarı yok");
   t.esit(s.hatalar, [], "sayfada hata yok");
   await s.kapat();
 
-  // ─── Binance'e ulaşılamıyor: dosya verisi, tek uyarı ──────────────────────
-  const u = await sahteSayfa(t, `canliTest.hata = "Ağ hatası";`);
-  await u.bekleKosul(() => canliTest.akislar.length === 1, { ad: "akış açıldı (ulaşılamaz)" });
-  const uyarilar = async () => (await u.calistir(() => [...document.querySelectorAll("#olay-liste [data-bildirim]")].map((e) => e.dataset.bildirim)))
-    .filter((x) => x.includes("Binance'e ulaşılamadı"));
+  // ─── Binance'e ulaşılamıyor: dosya verisi, tek uyarı, artan bekleme ──────
+  // canliTest.beklemeMs: beklemenin bir "saniyesi" 40 ms (2, 4, 8 … sn → 80, 160, 320 … ms).
+  const u = await sahteSayfa(t, `canliTest.hata = "Ağ hatası"; canliTest.beklemeMs = 40;`);
+  await u.bekleKosul(() => canliTest.akislar.length === 1 && !canli.dolduruluyor, { ad: "akış açıldı (ulaşılamaz)" });
+  const uyarilar = async (metin = "Binance'e ulaşılamadı") => (await u.calistir(() => [...document.querySelectorAll("#olay-liste [data-bildirim]")].map((e) => e.dataset.bildirim)))
+    .filter((x) => x.includes(metin));
+  const rozetU = () => u.calistir(() => [document.querySelector("#canli-rozet").dataset.durum, document.querySelector("#canli-rozet").textContent.trim()]);
+  const cagriU = () => u.calistir(() => canliTest.cagri.length);
   t.esit((await uyarilar()).length, 1, "ulaşılamazsa Olaylar'da bir uyarı");
   t.esit(await u.calistir(() => [durum.mumlar === window.VERI.BTCUSDT_4h, document.querySelector("#canli-rozet").dataset.durum]), [true, "yok"], "dosya verisiyle çalışır, rozet 'Bağlantı yok'");
-  await u.calistir(() => { const a = canliTest.akislar.at(-1).g; a.durum("koptu"); a.durum("baglandi"); a.durum("koptu"); });
+  // Bekleme süresinde boşluk gören akış mesajları ve bağlanma REST'e gitmez.
+  await u.calistir(() => {
+    const a = canliTest.akislar.at(-1).g, L = window.VERI.BTCUSDT_4h.at(-1);
+    a.durum("baglandi");
+    for (let j = 0; j < 20; j++) a.mum([L[0] + 5 * 14400, 1, 2, 0.5, 1.5, j], false);
+    a.durum("koptu"); a.durum("baglandi");
+  });
+  t.esit(await cagriU(), 1, "bekleme süresinde akış mesajları ve bağlanma REST'e gitmez (her mesajda istek yok)");
+  t.esit(await rozetU(), ["eksik", "Eksik veri"], "bağlı ama dolum başarısız: rozet 'Eksik veri' ('Canlı' değil)");
+  await u.bekleKosul(() => canliTest.cagri.length >= 4 && !canli.dolduruluyor, { ad: "artan beklemeyle denemeler", sure: 5000 });
+  const ar = await u.calistir(() => { const z = canliTest.zamanlar; return [z[1] - z[0], z[2] - z[1], z[3] - z[2]]; });
+  t.dogru(ar[0] >= 75 && ar[1] >= 155 && ar[2] >= 315 && ar[0] < ar[1] && ar[1] < ar[2], `başarısız dolumdan sonra artan bekleme 2, 4, 8 birim (${ar.map((x) => x.toFixed(0)).join(", ")} ms)`);
+  t.esit((await rozetU())[0], "eksik", "denemeler sürerken rozet 'Eksik veri'");
+  const tavan = await u.calistir(async () => {
+    canli.hata = 9; canli.bekleBitis = 0; clearTimeout(canli.bekleZaman);
+    canliTazele();
+    while (canli.dolduruluyor) await new Promise((c) => setTimeout(c, 5));
+    return canli.bekleBitis - Date.now();
+  });
+  t.dogru(tavan > 2200 && tavan <= 2400, `bekleme en çok 60 birim (${tavan} ms)`);
+
+  // Ağ geri gelince (online) bekleme kısalır ve hemen istenir; sekme görünür olunca da istenir.
+  let c = await cagriU();
+  await u.calistir(() => window.dispatchEvent(new Event("online")));
+  await u.bekleKosul((c) => canliTest.cagri.length > c && !canli.dolduruluyor, { ad: "online (başarısız)", sure: 500 }, c);
+  t.esit(await cagriU(), c + 1, "online olayında bekleme beklenmeden boşluk istenir");
+  await u.calistir(() => { canliTest.hata = null; window.dispatchEvent(new Event("online")); });
+  await u.bekleKosul(() => !canli.dolduruluyor && durum.mumlar.length === window.VERI.BTCUSDT_4h.length + 4, { ad: "online (başarılı)" });
+  t.esit(await rozetU(), ["canli", "Canlı"], "dolum başarılı olunca rozet 'Canlı'");
+  c = await cagriU();
+  t.esit(await u.calistir(() => document.hidden), false, "sekme görünür");
+  await u.calistir(() => document.dispatchEvent(new Event("visibilitychange")));
+  await u.bekleKosul((c) => canliTest.cagri.length > c && !canli.dolduruluyor, { ad: "görünürlük" }, c);
+  t.esit(await cagriU(), c + 1, "sekme görünür olunca boşluk istenir");
+
+  // 418 (IP yasağı): en az 5 dk (300 birim) ya da Retry-After; online beklemeyi kısaltmaz; Olaylar'a bir kez.
+  await u.calistir(() => Object.assign(canliTest, { hata: "IP yasaklı", hataDurum: 418, hataBekleSn: null }));
+  c = await cagriU();
+  const yasak1 = await u.calistir(async () => {
+    document.dispatchEvent(new Event("visibilitychange"));
+    await new Promise((c) => setTimeout(c, 0));
+    while (canli.dolduruluyor) await new Promise((c) => setTimeout(c, 5));
+    return canli.bekleBitis - Date.now();
+  });
+  t.dogru(yasak1 > 11800 && yasak1 <= 12000, `418'de en az 300 birim beklenir (${yasak1} ms)`);
+  t.esit((await uyarilar("IP yasağı")).length, 1, "418 Olaylar'a yazıldı");
+  t.esit(await rozetU(), ["eksik", "Eksik veri"], "418'de rozet 'Eksik veri'");
+  await u.calistir(() => window.dispatchEvent(new Event("online")));
+  await u.bekle(100);
+  t.esit(await cagriU(), c + 1, "418 beklemesi online olayıyla kısalmaz");
+  const yasak2 = await u.calistir(async () => {
+    canliTest.hataBekleSn = 600;
+    canli.bekleBitis = 0;
+    canliTazele();
+    while (canli.dolduruluyor) await new Promise((c) => setTimeout(c, 5));
+    return canli.bekleBitis - Date.now();
+  });
+  t.dogru(yasak2 > 23800 && yasak2 <= 24000, `418'de Retry-After daha uzunsa o kadar beklenir (${yasak2} ms)`);
+  t.esit((await uyarilar("IP yasağı")).length, 1, "418 tekrar edince Olaylar'a yeniden yazılmaz");
+
   await sec(u, "#parite", "SOLUSDT");
   await u.bekleKosul(() => durum.parite === "SOLUSDT" && canliTest.akislar.length === 2 && !canli.dolduruluyor, { ad: "SOL" });
   await u.calistir(() => canliTest.akislar.at(-1).g.durum("baglandi"));
-  await u.bekleKosul(() => !canli.dolduruluyor && canliTest.cagri.length >= 4, { ad: "tekrar denemeler" });
   t.esit((await uyarilar()).length, 1, "tekrar tekrar başarısız olunca da tek uyarı");
-  t.esit(await u.calistir(() => [durum.mumlar === window.VERI.SOLUSDT_4h, durum.i === durum.mumlar.length - 1]), [true, true], "parite değişimi dosya verisiyle çalışıyor");
+  t.esit(await u.calistir(() => [durum.mumlar === window.VERI.SOLUSDT_4h, durum.i === durum.mumlar.length - 1]), [true, true], "parite değişimi dosya verisiyle çalışıyor (bekleme sürerken istek yok)");
   // Sayfa çalışıyor: replay başlar ve ilerler.
   await u.calistir(() => { replayBaslat(durum.mumlar.length - 50); ilerle(); });
   t.esit(await u.calistir(() => [durum.replay, durum.i, document.querySelector("#canli-rozet").dataset.durum]), [true, (await u.calistir(() => durum.mumlar.length)) - 49, "replay"], "ulaşılamazken replay çalışıyor");

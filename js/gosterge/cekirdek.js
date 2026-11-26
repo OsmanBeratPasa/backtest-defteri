@@ -11,6 +11,9 @@
 //                           grafiğe ver (kapalıysa grafikten boşalt)
 //   pencere()               grafiğe verilen dilim kaydı (yalnızca açıkken çağrılır)
 //   mum()                   replay'de yeni mum açıldı (yalnızca açıkken çağrılır)
+//   sonMum()                canlı mod: açılmış son mum (durum.i) yerinde değişti (kapanmamış mum; dizinin kimliği
+//                           aynı kalabilir). Yalnızca açıkken çağrılır; tanımda yoksa yerine kur() çağrılır (doğru
+//                           ama pahalı: akışın her mesajında bütün hesap). Ucuz yol son mumun değerini günceller.
 //   menu(kap)               Göstergeler menüsündeki kendi bölümünü kap'ın içine kurar
 //   menuYaz()               kontrolleri ayardan yeniden yazar (zaman dilimi değişince)
 //   tema(r)                 tema değişti (r: renkler())
@@ -115,6 +118,9 @@ olay.dinle("kurulum", () => {
 }, "gosterge");
 olay.dinle("pencere", () => { for (const g of gosterge.liste) if (gosterge.acik(g.kimlik)) gostergeCagir(g, "pencere"); }, "gosterge");
 olay.dinle("mum", () => { for (const g of gosterge.liste) if (gosterge.acik(g.kimlik)) gostergeCagir(g, "mum"); }, "gosterge");
+olay.dinle("sonMum", () => {
+  for (const g of gosterge.liste) if (gosterge.acik(g.kimlik)) gostergeCagir(g, typeof g.sonMum === "function" ? "sonMum" : "kur");
+}, "gosterge");
 olay.dinle("tema", (r) => { for (const g of gosterge.liste) gostergeCagir(g, "tema", r); }, "gosterge");
 
 modulHazir("gosterge");

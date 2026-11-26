@@ -98,7 +98,7 @@ Olaylar:
 | `kurulum` | Parite/zaman dilimi değişti, replay başladı ya da bitti: veri ve pencere baştan kuruldu | göstergeler, çizimler (ilkinde depo doğrulaması; seçim bırakılır), Emir bölümü, bilgi satırı |
 | `pencere` | Grafiğe verilen mum dilimi kaydı (kaydırma) | göstergeler |
 | `mum` | Replay'de yeni bir mum açıldı; canlı modda kapanan mumun ardından yeni mum başladı (aynı yol: `mumAc()`) | göstergeler, pozisyon (stop/hedef kontrolü), bilgi satırı, risk |
-| `sonMum` | Canlı mod: açılmış son mum (`durum.i`) yerinde güncellendi (kapanmamış mum); açık göstergelerin `kur()`'u çağrılmıştır | henüz kimse (bilgi satırı ve risk için hazır kanca) |
+| `sonMum` | Canlı mod: açılmış son mum (`durum.i`) yerinde güncellendi (kapanmamış mum; dizi kopyalanmamış olabilir, kimliği aynı) | göstergeler (`sonMum()`, yoksa `kur()`), bilgi satırı, risk |
 | `tema` | Açık/koyu tema değişti `(renkler)` | göstergeler (`tema(r)`) |
 | `cizim` | Çizimlerde ya da seçimde bir şey değişti; `yenidenCiz()` her çağrıldığında (sürüklerken her fare hareketinde) | seçili çizimin ayarları (ikinci satır; kendi karşılaştırmasını yapar), Emir'in Long/Short düğmeleri (dinleyen ucuz olmalı) |
 | `cubuk` | Seçili çizimin ayarları (ikinci satır, `#cizim-ayar`; adı eskisinden kaldı) yeniden yazıldı `(c, kap)`; `kap` içindeki `[data-cubuk-ek]` | stil arayüzü (kontrollerini `kap`'a koyar) |
@@ -150,23 +150,42 @@ Bütünleştirme `js/replay.js` "Canlı mod" bölümünde; yalnız `bnEksikMumla
 (binance.js yoksa ya da patladıysa sayfa dosya verisiyle çalışır).
 
 - Replay kapalıyken sayfa canlıdır: `yukleVeKonumla` dosya mumlarını yükler, sonra `canliBaslat(parite, zd)` eksikleri ister
-  ve akışı açar. Mumlar `canli.diziler`'de (`"PARITE_ZD"` başına) durur: **`window.VERI`'deki dizi hiç değişmez**, her
-  değişimde yeni dizi atanır (dizinin kimliğiyle önbellek tutan modüller değişimi görür). Aynı parite/zaman dilimi yeniden
-  yüklenince bu dizi kullanılır; gelen mumlar zamanına göre katıldığı için hiçbir mum iki kez eklenmez.
+  ve akışı açar. Mumlar `canli.diziler`'de (`"PARITE_ZD"` başına) durur: **`window.VERI`'deki dizi hiç değişmez**. Yeni
+  mum eklenince ya da sondan önceki bir mum değişince yeni dizi atanır (dizinin kimliğiyle önbellek tutan modüller değişimi
+  görür); **yalnız son mum değişince** (akışın her mesajı) canlı dizinin son elemanı yerinde değişir, dizi kopyalanmaz ve
+  kimliği aynı kalır. Kimlikle önbellek tutan bir modül bu yüzden dizinin son mumunu kesinleşmiş saymamalı (Rolling VWAP
+  son mumu birikime katmaz, `birikim.bak(i)` ile bakar). Aynı parite/zaman dilimi yeniden yüklenince bu dizi kullanılır;
+  gelen mumlar zamanına göre katıldığı için hiçbir mum iki kez eklenmez. Mum 6 alanlı ya da 7. alan (alıcı hacmi) sonluysa
+  7 alanlı saklanır.
 - Eksikler hep **bir mum geriden** istenir (`sonZaman` = sondan ikinci mumun açılışı): dosyanın son mumu kapanmadan
   yazılmış olabilir; kesin değeri gelir ve yerine geçer.
-- Akıştan aynı zamanlı mum: son mum yerinde güncellenir (`sonMumuYenile`, açık göstergelerin `kur()`'u, `sonMum` olayı).
+- Akıştan aynı zamanlı mum: son mum yerinde güncellenir (`sonMumuYenile`, `sonMum` olayı: göstergelerin `sonMum()`'u,
+  tanımlamayanın `kur()`'u). VWAP ve RVWAP'ın ucuz yolu var: 15m'de 318 bin mumda mesaj başına ~12,4 ms → ~0,2 ms (ölçüm
+  2026-11-26, iki gösterge açık).
   Yeni zamanlı mum: önceki kapanmış sayılır, yeni mum `mumAc()` ile açılır (`mum` olayı; göstergelerin `mum()`'u yeni mum
   içindir, aynı mumu iki kez eklemesin diye yerinde güncellemede çağrılmaz). 50'den çok mum birden gelirse ya da sondan önceki
   bir mum değişirse veri baştan kurulur (`kurulum`). Görünüm kullanıcı geri kaydırmadıysa sağa yaslı kalır.
 - Replay açıkken akış sürer ama `durum.mumlar`'ın yalnız `durum.i`'den sonrası yenilenir: açılmış mumlar, `durum.i`,
   grafik ve emir değerlendirmesi değişmez (geleceği gizleme kuralı). Bitir'de veri canlı diziye döner.
-- Parite/zaman dilimi değişince eski akış kapanır (`canli.kusak`: geç gelen cevap atılır). Her `"baglandi"`da ve akış bir
-  mumu atlayınca boşluk `bnEksikMumlar` ile doldurulur. Ulaşılamazsa Olaylar'a sayfa boyunca **tek** uyarı.
-- Üst çubukta `#canli-rozet` (`data-durum`: `canli` · `baglaniyor` · `yok` · `replay`), renkleri `css/replay.css`'te
-  yalnız Masa değişkenlerinden.
+- **Replay hiçbir zaman kapanmamış muma ilerlemez.** `canli.acik` (`"PARITE_ZD"` → dizinin sonundaki açık mumun zamanı),
+  `canliSonAcik()`, `sonAcilabilir()` (replay'in açabileceği son indeks). → tuşu son kapanmış mumda bilgi verir; oynatma
+  durmaz, **bekler**: mum kapanıp yenisi gelince kendiliğinden açar. `replayBaslat` ve replay saatiyle konumlama da açık
+  mumu sayısına katmaz.
+- Kesin değer korunur: `canli.kesin` kesin (kapanmış) değeri gelmiş en yeni mumun zamanı; sonradan gelen açık kayıt (ör.
+  yeniden bağlanınca geç dönen REST cevabı) o mumu ve dizinin sonundan eski bir mumu değiştirmez.
+- Parite/zaman dilimi değişince eski akış kapanır (`canli.kusak`: geç gelen cevap atılır). Her `"baglandi"`da, akış bir
+  mumu atlayınca, sekme görünür olunca (`visibilitychange`) ve ağ geri gelince (`online`) boşluk `bnEksikMumlar` ile
+  doldurulur (`canliTazele()`). Ulaşılamazsa Olaylar'a sayfa boyunca **tek** uyarı.
+- Dolum başarısızsa artan bekleme: 2, 4, 8 … en çok 60 sn (Retry-After daha uzunsa o); bekleme sürerken REST'e hiç
+  gidilmez (akış mesajı ve bağlanma istek açmaz), süre bitince zamanlayıcı o anki akışın boşluğunu ister. Bekleme sayfa
+  boyunca ortaktır (parite değişse de). `online` beklemeyi sıfırlar. 418 (IP yasağı; hatanın `durum`'u, `bekleSn`'i
+  binance.js'ten): en az 5 dk ya da Retry-After, `online` kısaltmaz, Olaylar'a sayfa boyunca bir kez.
+- Üst çubukta `#canli-rozet` (`data-durum`: `canli` · `eksik` ("Eksik veri": akış bağlı ama boşluk henüz dolmadı ya da
+  dolum başarısız) · `baglaniyor` · `yok` · `replay`), renkleri `css/replay.css`'te yalnız Masa değişkenlerinden
+  (`eksik` ve `baglaniyor` için ayrı kural yok: nötr görünür).
 - Test kapısı: `window.canliTest = { kapali: true }` canlı modu kapatır; `{ eksikMumlar, akis }` verilirse `bn` işlevleri
-  yerine onlar kullanılır (aşağıda "Test").
+  yerine onlar kullanılır (aşağıda "Test"). `canliTest.beklemeMs` dolum beklemesinin bir "saniyesini" ms olarak verir
+  (varsayılan 1000; test hızlı koşsun diye).
 
 ### Çizim aracı eklemek (`cizim.turEkle`)
 
@@ -300,6 +319,7 @@ gosterge.ekle({
   kur() {},        // veri baştan kuruldu ya da gösterge açıldı/kapandı: hesapla, pencerenin dilimini grafiğe ver (kapalıysa boşalt)
   pencere() {},    // grafiğe verilen dilim kaydı (yalnızca açıkken çağrılır)
   mum() {},        // yeni mum açıldı (yalnızca açıkken çağrılır)
+  sonMum() {},     // canlı mod: son mum yerinde değişti (yalnızca açıkken); yoksa yerine kur() çağrılır (pahalı)
   menu(kap) {},    // Göstergeler menüsündeki kendi bölümünü kap'ın içine kurar
   menuYaz() {},    // kontrolleri ayardan yeniden yazar (zaman dilimi değişince)
   tema(r) {},      // tema değişti

@@ -98,11 +98,21 @@ function vwapIlerle() {
   if (durum.bitis === durum.i) vwapSerisi.update(vwapNoktasi(m, vwapSon)); // yeni mum grafikteyse
 }
 
+// Canlı mod: son mum (durum.i) yerinde değişti. Birikim yalnız son mumun döneminden yeniden hesaplanır (dönem başı
+// ikili aramayla; gün VWAP'ında 15m'de ~96 mum), grafikteki son nokta yerinde güncellenir. Sonuç vwapKur'unkiyle aynı.
+function vwapSonMum() {
+  if (!gosterge.acik("vwap") || !vwapSon) return;
+  const m = durum.mumlar, j = durum.i, capa = vwapCapa();
+  vwapSon = vwapHesapla(m, j, capa, donemBasi(m, j, capa)).at(-1);
+  if (durum.bitis === j) vwapSerisi.update(vwapNoktasi(m[j], vwapSon));
+}
+
 gosterge.ekle({
   kimlik: "vwap", ad: "VWAP", sira: 10, varsayilanAcik: true,
   kur: vwapKur,
   pencere: vwapDilimi,
   mum: vwapIlerle,
+  sonMum: vwapSonMum,
   tema() { vwapSerisi.applyOptions({ color: masaRengi("gosterge-1") }); },
   // Menü bölümü: açma/kapama anahtarı ve dönem seçimi (Gün / Hafta / Ay).
   menu(kap) {
