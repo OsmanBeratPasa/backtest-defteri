@@ -1,18 +1,29 @@
 "use strict";
 
-// Binance veri ve canlı akış katmanı (Tur 9, parça 9a; Tur 11, parça 11a).
+// Binance veri ve canlı akış katmanı (Tur 9, parça 9a/9e; Tur 11, parça 11a).
 // Yalnız ağ ve veri çözme ayrıntılarını içerir; grafik/DOM/durum bilmez.
-// Sözleşme: ILERLEME.md "9a sözleşmesi" + "Tur 11":
+// Sözleşme: ILERLEME.md "9a sözleşmesi" + "Tur 11" + 9e:
 //   bnEksikMumlar ve bnAkis mumları 7 alanlı döndürür: [t, a, y, d, k, h, alici]
 //   (REST klines indeks 9 = taker buy base volume; WebSocket k.V).
 //   Eğer ham satırda/mesajda alıcı hacmi alanı yoksa 6 alanlı [t, a, y, d, k, h] döner.
+//   bnEksikMumlar hata fırlatırken Error nesnesine iki alan ekler:
+//     - durum: HTTP durum kodu (ağ hatası ve 15 sn zaman aşımında 0)
+//     - bekleSn: Retry-After başlığındaki saniye ya da null
+//   HTTP 418 (IP kısıtlaması): yeniden denemez ve yedek uca geçmez, hemen durum=418 ile hata fırlatır.
+//   HTTP 429: Retry-After (en çok 120 sn; başlık yoksa 2 sn) kadar bekleyip bir kez yeniden dener;
+//     Retry-After > 120 sn ise beklemeden/yeniden denemeden durum=429, bekleSn ile hata fırlatır.
+//   İstek başına 15 sn AbortController zaman aşımı uygulanır; zaman aşımı ağ hatası gibi işlenir (durum=0).
+//   bnAkis: bağlantı açıldıktan sonra 60 sn hiç mesaj gelmezse bağlantıyı kapatır, "koptu" durumu bildirir
+//     ve artan beklemeyle yeniden bağlanır; kalp atışı zamanlayıcısı kapat() tarafından iptal edilir.
 
 const bnRestUclar = ["https://data-api.binance.vision", "https://api.binance.com"];
 const bnWsUclar = ["wss://data-stream.binance.vision/ws", "wss://stream.binance.com:9443/ws"];
 const bnLimit = 1000;
 const bnEnCokSayfa = 50;
 const bnVarsayilanRetryMs = 2000;
-const bnEnCokRetryMs = 10000;
+const bnEnCokRetrySn = 120;
+const bnIstekZamanAsimiMs = 15000;
+const bnKalpAtisiMs = 60000;
 const bnIlkBeklemeMs = 1000;
 const bnEnCokBeklemeMs = 30000;
 const bnAraliklar = { "15m": "15m", "1h": "1h", "4h": "4h", "1D": "1d" };
@@ -25,9 +36,18 @@ function bnCagir(f, ...args) {
   if (typeof f === "function") bnGuvenli(f)(...args);
 }
 
+function bnHata(mesaj, durum = 0, bekleSn = null, ek) {
+  const h = new Error(mesaj);
+  h.durum = durum;
+  h.bekleSn = bekleSn;
+  if (ek) Object.assign(h, ek);
+  return h;
+}
+
 function bnBekle(ms, secenek) {
   if (secenek && typeof secenek.bekle === "function") return secenek.bekle(ms);
-  const zamanla = (secenek && secenek.setTimeout) || setTimeout;
+  const zamanla = (secenek && secenek.setTimeout) || (typeof setTimeout === "function" ? setTimeout : null);
+  if (!zamanla) return Promise.resolve();
   return new Promise((coz) => {
     zamanla(bnGuvenli(coz), ms);
   });
@@ -41,18 +61,16 @@ function bnRetryBasligi(headers) {
   return headers["Retry-After"] ?? headers["retry-after"] ?? null;
 }
 
-function bnRetrySuresiMs(headers, simdi) {
+function bnRetrySn(headers, simdi) {
   const ham = bnRetryBasligi(headers);
-  if (ham == null || String(ham).trim() === "") return bnVarsayilanRetryMs;
+  if (ham == null || String(ham).trim() === "") return null;
   const sayi = Number(ham);
-  if (Number.isFinite(sayi) && sayi >= 0) {
-    return Math.min(bnEnCokRetryMs, Math.round(sayi * 1000));
-  }
+  if (Number.isFinite(sayi) && sayi >= 0) return sayi;
   const tarihMs = Date.parse(String(ham));
   if (Number.isFinite(tarihMs)) {
-    return Math.min(bnEnCokRetryMs, Math.max(0, tarihMs - simdi()));
+    return Math.max(0, Math.ceil((tarihMs - simdi()) / 1000));
   }
-  return bnVarsayilanRetryMs;
+  return null;
 }
 
 function bnYanitOkMu(res) {
@@ -87,7 +105,7 @@ function bnAralik(zd) {
 function bnAgHatasi(h) {
   if (h && (h.bnYedekle || h.bnYedekYok)) return h;
   const ayrinti = h && h.message ? h.message : "ağ hatası";
-  return new Error(`Binance sunucusuna ulaşılamadı: ${ayrinti}`);
+  return bnHata(`Binance sunucusuna ulaşılamadı: ${ayrinti}`, 0, null);
 }
 
 async function bnEksikMumlar(parite, zd, sonZaman, secenek = {}) {
@@ -100,34 +118,79 @@ async function bnEksikMumlar(parite, zd, sonZaman, secenek = {}) {
   const istekAt = (secenek && secenek.fetch) || (typeof fetch === "function" ? fetch : null);
   if (!istekAt) throw new Error("İstek işlevi bulunamadı.");
   const simdi = (secenek && secenek.simdi) || Date.now;
+  const zamanla = (secenek && secenek.setTimeout) || (typeof setTimeout === "function" ? setTimeout : null);
+  const iptalEt = (secenek && secenek.clearTimeout) || (typeof clearTimeout === "function" ? clearTimeout : null);
+  const AbortCtrl = (secenek && secenek.AbortController) || (typeof AbortController === "function" ? AbortController : null);
+
+  async function bnFetchZamanAsimli(url) {
+    const ctrl = AbortCtrl ? new AbortCtrl() : null;
+    let zamanAsimiId = null;
+    let zamanAsimiOldu = false;
+    const istekSozu = Promise.resolve(ctrl ? istekAt(url, { signal: ctrl.signal }) : istekAt(url));
+    istekSozu.catch(() => {});
+
+    const zamanAsimiSozu = zamanla
+      ? new Promise((_, reddet) => {
+          zamanAsimiId = zamanla(bnGuvenli(() => {
+            zamanAsimiId = null;
+            zamanAsimiOldu = true;
+            if (ctrl) {
+              try { ctrl.abort(); } catch {}
+            }
+            reddet(bnHata("İstek zaman aşımına uğradı.", 0, null));
+          }), bnIstekZamanAsimiMs);
+        })
+      : null;
+
+    try {
+      return zamanAsimiSozu ? await Promise.race([istekSozu, zamanAsimiSozu]) : await istekSozu;
+    } catch (h) {
+      if (zamanAsimiOldu) throw bnHata("İstek zaman aşımına uğradı.", 0, null);
+      throw h;
+    } finally {
+      if (zamanAsimiId != null && iptalEt) iptalEt(zamanAsimiId);
+    }
+  }
 
   async function bnTekUcIstek(uc, yol) {
-    let res = await istekAt(uc + yol);
-    if (res.status === 429 || res.status === 418) {
-      const sure = bnRetrySuresiMs(res.headers, simdi);
-      await bnBekle(sure, secenek);
-      res = await istekAt(uc + yol);
-      if (res.status === 429 || res.status === 418) {
-        const h = new Error(`Binance istek sınırı aşıldı (HTTP ${res.status}).`);
-        h.bnYedekYok = true;
-        throw h;
+    let res = await bnFetchZamanAsimli(uc + yol);
+    if (res.status === 418) {
+      throw bnHata(
+        "Binance IP erişimi geçici olarak kısıtlandı (HTTP 418).",
+        418,
+        bnRetrySn(res.headers, simdi),
+        { bnYedekYok: true }
+      );
+    }
+    if (res.status === 429) {
+      const bekleSn = bnRetrySn(res.headers, simdi);
+      if (bekleSn != null && bekleSn > bnEnCokRetrySn) {
+        throw bnHata("Binance istek sınırı aşıldı (HTTP 429).", 429, bekleSn, { bnYedekYok: true });
+      }
+      const sureMs = bekleSn == null ? bnVarsayilanRetryMs : Math.round(bekleSn * 1000);
+      await bnBekle(sureMs, secenek);
+      res = await bnFetchZamanAsimli(uc + yol);
+      if (res.status === 418) {
+        throw bnHata(
+          "Binance IP erişimi geçici olarak kısıtlandı (HTTP 418).",
+          418,
+          bnRetrySn(res.headers, simdi),
+          { bnYedekYok: true }
+        );
+      }
+      if (res.status === 429) {
+        throw bnHata("Binance istek sınırı aşıldı (HTTP 429).", 429, bnRetrySn(res.headers, simdi), { bnYedekYok: true });
       }
     }
     if (res.status >= 500 && res.status < 600) {
-      const h = new Error(`Binance sunucu hatası (HTTP ${res.status}).`);
-      h.bnYedekle = true;
-      throw h;
+      throw bnHata(`Binance sunucu hatası (HTTP ${res.status}).`, res.status, null, { bnYedekle: true });
     }
     if (!bnYanitOkMu(res)) {
-      const h = new Error(`Binance isteği başarısız (HTTP ${res.status}).`);
-      h.bnYedekYok = true;
-      throw h;
+      throw bnHata(`Binance isteği başarısız (HTTP ${res.status}).`, res.status, bnRetrySn(res.headers, simdi), { bnYedekYok: true });
     }
     const veri = await res.json();
     if (!Array.isArray(veri)) {
-      const h = new Error("Binance verisi beklenmeyen biçimde geldi.");
-      h.bnYedekYok = true;
-      throw h;
+      throw bnHata("Binance verisi beklenmeyen biçimde geldi.", res.status || 0, null, { bnYedekYok: true });
     }
     return veri;
   }
@@ -194,20 +257,40 @@ function bnAkis(parite, zd, geriCagirmalar = {}, secenek = {}) {
   const { mum, durum } = geriCagirmalar || {};
   const WsSinifi = (secenek && secenek.WebSocket) || (typeof WebSocket === "function" ? WebSocket : null);
   if (!WsSinifi) throw new Error("WebSocket desteklenmiyor.");
-  const zamanla = (secenek && secenek.setTimeout) || setTimeout;
-  const iptalEt = (secenek && secenek.clearTimeout) || clearTimeout;
+  const zamanla = (secenek && secenek.setTimeout) || (typeof setTimeout === "function" ? setTimeout : null);
+  const iptalEt = (secenek && secenek.clearTimeout) || (typeof clearTimeout === "function" ? clearTimeout : null);
 
   let kapali = false;
   let aktifWs = null;
   let zamanlayici = null;
+  let kalpZamanlayici = null;
   let beklemeMs = bnIlkBeklemeMs;
   let ucIndeks = 0;
+
+  function kalpIptal() {
+    if (kalpZamanlayici != null) {
+      if (iptalEt) iptalEt(kalpZamanlayici);
+      kalpZamanlayici = null;
+    }
+  }
+
+  function kalpKur(ws) {
+    kalpIptal();
+    if (kapali || ws !== aktifWs || !zamanla) return;
+    kalpZamanlayici = zamanla(bnGuvenli(() => {
+      kalpZamanlayici = null;
+      if (kapali || ws !== aktifWs) return;
+      aktifWs = null;
+      try { ws.close(); } catch {}
+      kopmaPlanla(true);
+    }), bnKalpAtisiMs);
+  }
 
   function kopmaPlanla(acildi) {
     if (kapali) return;
     if (!acildi) ucIndeks = (ucIndeks + 1) % bnWsUclar.length;
     bnCagir(durum, "koptu");
-    if (kapali) return;
+    if (kapali || !zamanla) return;
     const sure = beklemeMs;
     beklemeMs = Math.min(bnEnCokBeklemeMs, beklemeMs * 2);
     zamanlayici = zamanla(bnGuvenli(() => {
@@ -237,10 +320,12 @@ function bnAkis(parite, zd, geriCagirmalar = {}, secenek = {}) {
       acildi = true;
       beklemeMs = bnIlkBeklemeMs;
       bnCagir(durum, "baglandi");
+      kalpKur(ws);
     });
 
     ws.onmessage = bnGuvenli((ev) => {
       if (kapali || ws !== aktifWs) return;
+      kalpKur(ws);
       let veri;
       try {
         veri = JSON.parse(ev && ev.data);
@@ -269,6 +354,7 @@ function bnAkis(parite, zd, geriCagirmalar = {}, secenek = {}) {
 
     ws.onclose = bnGuvenli(() => {
       if (ws !== aktifWs) return;
+      kalpIptal();
       aktifWs = null;
       if (kapali) return;
       kopmaPlanla(acildi);
@@ -281,8 +367,9 @@ function bnAkis(parite, zd, geriCagirmalar = {}, secenek = {}) {
     kapat() {
       if (kapali) return;
       kapali = true;
+      kalpIptal();
       if (zamanlayici != null) {
-        iptalEt(zamanlayici);
+        if (iptalEt) iptalEt(zamanlayici);
         zamanlayici = null;
       }
       if (aktifWs) {

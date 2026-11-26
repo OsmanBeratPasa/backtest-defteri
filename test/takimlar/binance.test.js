@@ -83,6 +83,8 @@ async function hataFirlatir(fn) {
   }
 }
 
+const mikroBosalt = () => new Promise((coz) => setImmediate(coz));
+
 module.exports = async (t) => {
   const b = t.betik("test/takimlar/_sahte-dom.js", "ortak.js", "js/cekirdek.js", "js/canli/binance.js");
   const bnAralik = b.calistir("bnAralik");
@@ -239,9 +241,75 @@ module.exports = async (t) => {
       fetch: async () => { throw new Error("ağ yok"); },
     }));
     t.dogru(h instanceof VmError && h.message.includes("Binance sunucusuna ulaşılamadı"), "iki uç da başarısızsa Türkçe Error fırlatır");
+    t.esit([h.durum, h.bekleSn], [0, null], "ağ hatasında durum=0 ve bekleSn=null taşınır");
   }
 
-  // ─── 6. 429 / 418 yeniden deneme ve ikinci kez hata → Error ──────────────
+  // ─── 5b. Fetch zaman aşımı (15 sn, AbortController) ────────────────────────
+  {
+    const saat = sahteSaat();
+    class SahteAbortController {
+      constructor() {
+        this.signal = { aborted: false };
+      }
+      abort() {
+        this.signal.aborted = true;
+      }
+    }
+    const istekler = [];
+    const soz = bnEksikMumlar("BTCUSDT", "1h", 1700000000, {
+      fetch: (url, opts) => {
+        istekler.push({ url, signal: opts && opts.signal });
+        if (url.startsWith("https://data-api.binance.vision")) {
+          return new Promise(() => {}); // hiç yanıt vermez → 15 sn zaman aşımı
+        }
+        return Promise.resolve(yanit({ body: [klineSatiri(1700003600, 100, 102, 99, 101, 5, 3600)] }));
+      },
+      setTimeout: saat.setTimeout,
+      clearTimeout: saat.clearTimeout,
+      AbortController: SahteAbortController,
+      simdi: () => 1700010000000,
+    });
+    await mikroBosalt();
+    saat.ilerlet(14999);
+    await mikroBosalt();
+    t.esit([istekler.length, istekler[0].signal.aborted], [1, false], "15 sn dolmadan istek iptal edilmez");
+    saat.ilerlet(1);
+    const s = await soz;
+    t.esit(
+      [istekler.length, istekler[0].signal.aborted, istekler[1].url.startsWith("https://api.binance.com"), s.kapali.length, saat.bekleyenSayisi()],
+      [2, true, true, 1, 0],
+      "15 sn zaman aşımında AbortController tetiklenir, yedek uca geçilir ve yanıt gelir"
+    );
+  }
+  {
+    const saat = sahteSaat();
+    class SahteAbortController {
+      constructor() { this.signal = { aborted: false }; }
+      abort() { this.signal.aborted = true; }
+    }
+    const sinyaller = [];
+    const soz = hataFirlatir(() => bnEksikMumlar("BTCUSDT", "1h", 1700000000, {
+      fetch: (_url, opts) => {
+        sinyaller.push(opts && opts.signal);
+        return new Promise(() => {});
+      },
+      setTimeout: saat.setTimeout,
+      clearTimeout: saat.clearTimeout,
+      AbortController: SahteAbortController,
+    }));
+    await mikroBosalt();
+    saat.ilerlet(15000);
+    await mikroBosalt();
+    saat.ilerlet(15000);
+    const h = await soz;
+    t.esit(
+      [sinyaller.length, sinyaller.every((s) => s && s.aborted), h instanceof VmError, h.durum, h.bekleSn, saat.bekleyenSayisi()],
+      [2, true, true, 0, null, 0],
+      "iki uç da 15 sn zaman aşımına uğrarsa yedek uç sonrası durum=0 ve bekleSn=null hata fırlatır"
+    );
+  }
+
+  // ─── 6. 429 / 418 işleme, Retry-After sınırları ve hata alanları ─────────
   {
     const beklemeler = [];
     let deneme = 0;
@@ -257,32 +325,71 @@ module.exports = async (t) => {
     t.esit([deneme, beklemeler, s.kapali.length], [2, [4000], 1], "429 + Retry-After: 4 → 4000 ms bekler, yeniden dener");
   }
   {
-    const beklemeler = [];
+    const saat = sahteSaat();
     let deneme = 0;
-    await bnEksikMumlar("BTCUSDT", "1h", 1700000000, {
+    const soz = bnEksikMumlar("BTCUSDT", "1h", 1699990000, {
       fetch: async () => {
         deneme++;
-        if (deneme === 1) return yanit({ status: 429, headers: { "Retry-After": "60" } });
-        return yanit({ body: [] });
+        if (deneme === 1) return yanit({ status: 429, headers: { "Retry-After": "30" } });
+        return yanit({ body: [klineSatiri(1699993600, 10, 12, 9, 11, 5, 3600)] });
       },
-      bekle: async (ms) => { beklemeler.push(ms); },
-      simdi: () => 1700010000000,
+      setTimeout: saat.setTimeout,
+      clearTimeout: saat.clearTimeout,
+      simdi: saat.simdi,
     });
-    t.esit(beklemeler, [10000], "429 Retry-After üst sınırı 10 sn (10000 ms)");
+    await mikroBosalt();
+    saat.ilerlet(29999);
+    await mikroBosalt();
+    t.esit(deneme, 1, "429 + Retry-After: 30 → 29.999 sn'de henüz yeniden denenmez");
+    saat.ilerlet(1);
+    const s = await soz;
+    t.esit([deneme, s.kapali.length, saat.bekleyenSayisi()], [2, 1, 0], "429 + Retry-After: 30 → tam 30 sn beklenip yeniden denenir");
+  }
+  {
+    const saat = sahteSaat();
+    let deneme = 0;
+    const h = await hataFirlatir(() => bnEksikMumlar("BTCUSDT", "1h", 1700000000, {
+      fetch: async () => {
+        deneme++;
+        return yanit({ status: 429, headers: { "Retry-After": "200" } });
+      },
+      setTimeout: saat.setTimeout,
+      clearTimeout: saat.clearTimeout,
+      simdi: saat.simdi,
+    }));
+    t.esit(
+      [deneme, saat.gecikmeler.filter((ms) => ms !== 15000), h instanceof VmError, h.durum, h.bekleSn],
+      [1, [], true, 429, 200],
+      "429 + Retry-After: 200 (>120 sn) → beklemeden/yeniden denemeden durum=429, bekleSn=200 hata fırlatır"
+    );
   }
   {
     const beklemeler = [];
     let deneme = 0;
-    await bnEksikMumlar("BTCUSDT", "1h", 1700000000, {
+    const h = await hataFirlatir(() => bnEksikMumlar("BTCUSDT", "1h", 1700000000, {
       fetch: async () => {
         deneme++;
-        if (deneme === 1) return yanit({ status: 418 });
-        return yanit({ body: [] });
+        return yanit({ status: 418 });
       },
       bekle: async (ms) => { beklemeler.push(ms); },
       simdi: () => 1700010000000,
-    });
-    t.esit(beklemeler, [2000], "418 başlıksız → 2000 ms bekler, yeniden dener");
+    }));
+    t.esit(
+      [deneme, beklemeler, h instanceof VmError, h.durum, h.bekleSn],
+      [1, [], true, 418, null],
+      "418 (IP yasağı) yeniden denemez, tek istek atar ve durum=418, bekleSn=null hata fırlatır"
+    );
+  }
+  {
+    let deneme = 0;
+    const h = await hataFirlatir(() => bnEksikMumlar("BTCUSDT", "1h", 1700000000, {
+      fetch: async () => {
+        deneme++;
+        return yanit({ status: 418, headers: { "Retry-After": "600" } });
+      },
+      simdi: () => 1700010000000,
+    }));
+    t.esit([deneme, h.durum, h.bekleSn], [1, 418, 600], "418 + Retry-After: 600 → tek istek, durum=418, bekleSn=600");
   }
   {
     const beklemeler = [];
@@ -296,7 +403,7 @@ module.exports = async (t) => {
       simdi: () => 1700010000000,
     }));
     t.esit([deneme, beklemeler], [2, [2000]], "429 sonrası ikinci kez 429 → bir kez bekler, toplam 2 istek");
-    t.dogru(h instanceof VmError && h.message.includes("429"), "ikinci kez 429 hata fırlatır");
+    t.dogru(h instanceof VmError && h.message.includes("429") && h.durum === 429 && h.bekleSn === null, "ikinci kez 429 durum=429 hata fırlatır");
   }
   {
     let deneme = 0;
@@ -307,7 +414,7 @@ module.exports = async (t) => {
       },
     }));
     t.esit(deneme, 1, "400 hatasında yedek uca geçilmez");
-    t.dogru(h instanceof VmError && h.message.includes("400"), "400 Türkçe Error fırlatır");
+    t.dogru(h instanceof VmError && h.message.includes("400") && h.durum === 400 && h.bekleSn === null, "400 Türkçe Error ve durum=400 fırlatır");
   }
 
   // ─── 7. Sahte WebSocket: mesaj, kapandi bayrağı, kopma, artan bekleme, kapat()
@@ -372,14 +479,14 @@ module.exports = async (t) => {
     // Kopma ve artan bekleme: 1, 2, 4, 8, 16, 30, 30 sn
     acilanlar[0].kop();
     t.esit(durumlar, ["baglandi", "koptu"], "kopunca durum('koptu')");
-    t.esit(saat.gecikmeler, [1000], "1. kopmada bekleme 1000 ms");
+    t.esit(saat.gecikmeler.filter((ms) => ms !== 60000), [1000], "1. kopmada bekleme 1000 ms");
 
     const beklenenGecikmeler = [1000, 2000, 4000, 8000, 16000, 30000, 30000];
     for (let k = 0; k < beklenenGecikmeler.length - 1; k++) {
       saat.ilerlet(beklenenGecikmeler[k]);
       acilanlar.at(-1).kop();
     }
-    t.esit(saat.gecikmeler, beklenenGecikmeler, "artan bekleme 1, 2, 4, 8, 16, 30, 30 sn");
+    t.esit(saat.gecikmeler.filter((ms) => ms !== 60000), beklenenGecikmeler, "artan bekleme 1, 2, 4, 8, 16, 30, 30 sn");
     t.esit(acilanlar[1].url, "wss://data-stream.binance.vision/ws/btcusdt@kline_1d", "açılmış bağlantı kopunca aynı uçla başlar");
     t.esit(acilanlar[2].url, "wss://stream.binance.com:9443/ws/btcusdt@kline_1d", "açılmadan kopunca yedek WS ucuna geçer");
 
@@ -388,13 +495,14 @@ module.exports = async (t) => {
     acilanlar.at(-1).ac();
     t.esit(durumlar.at(-1), "baglandi", "yeniden bağlanma başarılı");
     acilanlar.at(-1).kop();
-    t.esit(saat.gecikmeler.at(-1), 1000, "başarılı bağlanma sonrası bekleme 1 sn'ye döner");
+    t.esit(saat.gecikmeler.filter((ms) => ms !== 60000).at(-1), 1000, "başarılı bağlanma sonrası bekleme 1 sn'ye döner");
 
     // Bekleyen zamanlayıcı varken kapat() zamanlayıcıyı iptal eder, yeniden bağlanmaz.
     t.esit(saat.bekleyenSayisi(), 1, "kapat() öncesi bekleyen zamanlayıcı var");
     const sayiOnce = acilanlar.length;
+    const iptalOnce = saat.iptaller.length;
     akis.kapat();
-    t.esit([saat.bekleyenSayisi(), saat.iptaller.length, durumlar.at(-1)], [0, 1, "kapandi"], "kapat() bekleyen zamanlayıcıyı iptal eder ve durum('kapandi')");
+    t.esit([saat.bekleyenSayisi(), saat.iptaller.length, durumlar.at(-1)], [0, iptalOnce + 1, "kapandi"], "kapat() bekleyen zamanlayıcıyı iptal eder ve durum('kapandi')");
     saat.ilerlet(60000);
     t.esit(acilanlar.length, sayiOnce, "kapat() sonrası zaman ilerlese de yeniden bağlanmaz");
 
@@ -402,6 +510,55 @@ module.exports = async (t) => {
     const durumSayisi = durumlar.length;
     akis.kapat();
     t.esit(durumlar.length, durumSayisi, "ikinci kapat() etkisiz");
+  }
+
+  // ─── 7b. Kalp atışı: 60 sn sessizlik → kapat + koptu + yeniden bağlanma, kapat() iptali
+  {
+    const saat = sahteSaat();
+    const acilanlar = [];
+    class SahteWs {
+      constructor(url) { this.url = url; this.kapandi = false; acilanlar.push(this); }
+      close() { this.kapandi = true; }
+      ac() { this.onopen?.(); }
+      mesaj(veri) { this.onmessage?.({ data: JSON.stringify(veri) }); }
+      kop() { this.onclose?.(); }
+    }
+    const durumlar = [];
+    const akis = bnAkis("BTCUSDT", "15m", { durum: (d) => durumlar.push(d) }, {
+      WebSocket: SahteWs,
+      setTimeout: saat.setTimeout,
+      clearTimeout: saat.clearTimeout,
+    });
+
+    acilanlar[0].ac();
+    saat.ilerlet(59999);
+    t.esit([acilanlar[0].kapandi, durumlar], [false, ["baglandi"]], "59.999 sn sessizlikte bağlantı kapatılmaz");
+
+    // Mesaj gelince 60 sn kalp atışı sayacı sıfırlanır.
+    acilanlar[0].mesaj({ e: "kline", k: { t: 1700000000000, o: "100", h: "101", l: "99", c: "100", v: "1", x: false } });
+    saat.ilerlet(59999);
+    t.esit([acilanlar[0].kapandi, durumlar], [false, ["baglandi"]], "mesaj sonrası 60 sn sayacı sıfırlanır");
+
+    // 1 ms daha sessizlik → toplam 60 sn: soket kapatılır, koptu bildirilir, yeniden bağlanma planlanır.
+    saat.ilerlet(1);
+    t.esit([acilanlar[0].kapandi, durumlar], [true, ["baglandi", "koptu"]], "60 sn sessizlikte soket kapatılır ve durum('koptu')");
+
+    // Kapatılan eski soketten geç onclose gelse bile ikinci kez koptu üretmez.
+    acilanlar[0].kop();
+    t.esit(durumlar, ["baglandi", "koptu"], "sessizlik sonrası gelen onclose ikinci koptu üretmez");
+
+    // 1 sn sonra yeniden bağlanır.
+    saat.ilerlet(1000);
+    t.esit(acilanlar.length, 2, "sessizlik kopmasından 1 sn sonra yeniden bağlanır");
+    acilanlar[1].ac();
+    t.esit(durumlar, ["baglandi", "koptu", "baglandi"], "yeniden bağlanan akış açılır");
+
+    // kapat() sonrası kalp atışı zamanlayıcısı iptal edilir ve çalışmaz.
+    const durumSayisi = durumlar.length;
+    akis.kapat();
+    t.esit([acilanlar[1].kapandi, saat.bekleyenSayisi(), durumlar.at(-1)], [true, 0, "kapandi"], "kapat() sonrası kalp atışı zamanlayıcısı iptal edilir");
+    saat.ilerlet(120000);
+    t.esit([acilanlar.length, durumlar.length], [2, durumSayisi + 1], "kapat() sonrası 120 sn ilerlese de kalp atışı tetiklenmez");
   }
 
   // Bağlıyken kapat() soketi kapatır, ardından onclose gelse de yeniden bağlanmaz.
