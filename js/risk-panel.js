@@ -336,6 +336,7 @@ function rkFiyatIzle() {
 
   olay.dinle("mum", rkFiyatIzle, RK_MODUL);
   olay.dinle("kurulum", rkFiyatIzle, RK_MODUL);
+  olay.dinle("sonMum", rkFiyatIzle, RK_MODUL);   // canlı modda açık mumun fiyatı değişti
   if (rkAyarOku().acik) rkGoster(true, { sec: false });
 })();
 

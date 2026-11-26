@@ -131,6 +131,9 @@ module.exports = async (t) => {
   let v = await vwapKarsilastir();
   t.dogru(v.zaman && v.fark < 1e-6, `açık mumda VWAP yeniden hesaplandı (${JSON.stringify(v)})`);
   t.dogru(vwapOnce !== (await s.calistir(() => vwapSerisi.data().at(-1).value)), "VWAP'ın son değeri değişti");
+  // Bilgi satırı ("sonMum" olayı) açık mumun yeni kapanışını gösterir; mum kapanmayı beklemez.
+  t.esit(await s.calistir(() => { const k = bsMetinler(durum.i).k; return [bsDurum.yazilan.k === k, document.querySelector("#bilgi-satiri").textContent.includes(k)]; }), [true, true],
+    "bilgi satırı açık mumun güncel kapanışını gösterir");
 
   // ─── Kapanan mum ve yeni mum: ilerle() yolundan ────────────────────────────
   const kapanan = [A[0], A[1], A[2] + 60, A[3] - 5, A[4] + 45, A[5] + 3];

@@ -87,5 +87,7 @@ grafik.subscribeCrosshairMove(guvenli("bilgi-satiri", (param) => {
 // Veri baştan kuruldu (parite, zaman dilimi, replay başladı/bitti) ya da replay'de yeni mum açıldı.
 olay.dinle("kurulum", () => { bsDurum.anahtar = null; bsYaz(); }, "bilgi-satiri");
 olay.dinle("mum", bsYaz, "bilgi-satiri");
+// Canlı modda açık mum güncellenince (aynı indeks, yeni değerler) satır önbelleği atlanır.
+olay.dinle("sonMum", () => { bsDurum.anahtar = null; bsYaz(); }, "bilgi-satiri");
 
 modulHazir("bilgi-satiri");
