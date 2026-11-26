@@ -661,6 +661,15 @@ module.exports = async (t) => {
   t.dogru((await metin(s, '.gl-satir[data-gosterge="footprint"]')).includes("yüklendi"),
     `grafikteki FP satırında durum (${await metin(s, '.gl-satir[data-gosterge="footprint"]')})`);
 
+  // Fiyat ekseni açılışta mumlara oturtulur; grafikte ilk kaydırma/yakınlaştırmada otomatiğe döner (sabit kalırsa
+  // kaydırınca mumlar eksenin dışına kayıyordu).
+  t.esit(await s.calistir(() => mumSerisi.priceScale().options().autoScale), false, "açılışta fiyat ekseni mumlara oturtulur");
+  await menuKapat();
+  const gk = await s.kutu("#grafik");
+  await s.tekerlek(gk.x + gk.w * 0.4, gk.y + gk.h * 0.4, 120);
+  await s.kare(2);
+  t.esit(await s.calistir(() => [mumSerisi.priceScale().options().autoScale, fpDurum.olcekSabit]), [true, false], "grafikte ilk tekerlekte eksen otomatiğe döner");
+
   // Uzaklaşınca (< 64 px): hiçbir şey çizilmez, ipucu hem satırda hem panelde görünür
   await s.calistir(() => gorunumuKur(Math.max(0, durum.i - 400), durum.i + 2));
   await s.kare(3);

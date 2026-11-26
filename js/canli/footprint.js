@@ -1471,13 +1471,33 @@ function fpMenuYaz() {
   fpBilgiYaz();
 }
 
+// Footprint'in oturttuğu fiyat eksenini otomatiğe döndürür (sabitlemeyi kullanıcı yapmadıysa).
+function fpOlcegiBirak() {
+  if (!fpDurum.olcekSabit) return;
+  fpDurum.olcekSabit = false;
+  mumSerisi.priceScale().setAutoScale?.(true);
+}
+
+// Grafiğin içinde ilk tekerlek ya da basış (kaydırma, yakınlaştırma) ekseni bırakır. Fiyat ekseninin üstündeki
+// basış sayılmaz: orada kullanıcı ekseni kendisi sürüklüyor (kütüphane sabit tutar).
+function fpOlcegiBirakDinle() {
+  const el = document.querySelector("#grafik");
+  if (!el) return;
+  const birak = (e) => {
+    const r = el.getBoundingClientRect(), eksen = grafik.priceScale("right").width();
+    if (e.clientX > r.right - eksen) return;
+    el.removeEventListener("wheel", birak, true);
+    el.removeEventListener("pointerdown", birak, true);
+    fpOlcegiBirak();
+  };
+  el.addEventListener("wheel", birak, { capture: true, passive: true });
+  el.addEventListener("pointerdown", birak, true);
+}
+
 function fpKur() {
   fpDurum.bozuk = false;
   // Açılışta oturtulan fiyat ekseni footprint kapanınca otomatiğe döner.
-  if (fpDurum.olcekSabit && !gosterge.acik(FP_KIMLIK)) {
-    fpDurum.olcekSabit = false;
-    mumSerisi.priceScale().setAutoScale?.(true);
-  }
+  if (!gosterge.acik(FP_KIMLIK)) fpOlcegiBirak();
   fpBaglantiKur();
   fpMenuYaz();
   fpKatmani.guncelle();
@@ -1501,13 +1521,15 @@ if (typeof gosterge !== "undefined" && gosterge && typeof gosterge.ekle === "fun
       const ilk = Math.max(0, durum.i - n + 2);
       gorunumuKur(ilk, durum.i + 2);
       // Fiyat ekseni de görünen mumlara oturtulur (VWAP gibi uzak çizgiler ekseni genişletip satırları ezmesin): mum başına
-      // ~10 satır. Eksen elle ayarlı kalır; footprint kapanınca otomatiğe döner (eksene çift tık da döndürür).
+      // ~10 satır. Yalnız bu ilk görünüm için: kullanıcı grafiği kaydırınca ya da yakınlaştırınca eksen otomatiğe döner
+      // (sabit kalsaydı kaydırınca mumlar eksenin dışına kayar, grafik bozuk görünürdü). Footprint kapanınca da döner.
       let lo = Infinity, hi = -Infinity;
       for (let j = ilk; j <= durum.i; j++) { lo = Math.min(lo, durum.mumlar[j][3]); hi = Math.max(hi, durum.mumlar[j][2]); }
       if (hi > lo && typeof mumSerisi.priceScale().setVisibleRange === "function") {
         const pay = (hi - lo) * 0.1;
         mumSerisi.priceScale().setVisibleRange({ from: lo - pay, to: hi + pay });
         fpDurum.olcekSabit = true;
+        fpOlcegiBirakDinle();
       }
       fpMenuYaz();
     },
