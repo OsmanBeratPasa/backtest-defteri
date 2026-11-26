@@ -69,10 +69,12 @@ dinle("#araclar", "click", (e) => {
   if (e.target.closest("#cizim-kilit")) cizimKilitle(!cizimlerKilitli());
   if (e.target.closest("#hepsini-sil")) {
     // Açık işlem korunur; kapanmış pozisyon kutuları silinebilir (defterdeki kayıt yerinde kalır).
-    // Genel kilit açıkken "cizim" grubu silinmez.
-    const korunur = (c) => c.durum === "acik" || (cizimlerKilitli() && cizimGrubuMu(c));
+    // Kilitli "cizim" grubu silinmez: genel kilit açıkken hepsi, değilse kendi kilidi olanlar (cizimKilitliMi).
+    // Kapanmış pozisyonun kendi kilitli alanı vardır ama "islem" grubundadır, silinebilir.
+    const korunur = (c) => c.durum === "acik" || (cizimGrubuMu(c) && cizimKilitliMi(c));
     const silinecek = cizimler().filter((c) => !korunur(c));
-    if (!silinecek.length) { if (cizimlerKilitli() && cizimler().length) bildir("Çizimler kilitli: önce kilidi aç.", "warning"); return; }
+    const kilitliKalan = cizimler().filter((c) => cizimGrubuMu(c) && cizimKilitliMi(c)).length;
+    if (!silinecek.length) { if (kilitliKalan) bildir("Çizimler kilitli: önce kilidi aç.", "warning"); return; }
     if (!confirm(`${durum.parite} üzerindeki ${silinecek.length} çizim silinsin mi?`)) return;
     cizim.depo[durum.parite] = cizimler().filter(korunur);
     cizim.secili = null;

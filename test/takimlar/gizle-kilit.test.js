@@ -174,6 +174,12 @@ module.exports = async (t) => {
   await s.kare(2);
   t.dogru((await cizimListesi(s)).some((c) => c.id === "k1"), "kendi kilidi: sağ tık silmedi");
   t.dogru((await bildirimler(s)).some((m) => m.includes("Bu çizim kilitli")), "kendi kilidi: silinemediği bildirildi");
+  // "Bu paritedeki çizimleri sil" kendi kilidi olan çizimi korur, öbürlerini siler.
+  const kilitsizSay = await s.calistir(() => cizim.depo.BTCUSDT.filter((c) => c.id !== "k1").length);
+  t.dogru(kilitsizSay > 0, "kendi kilidi: silinecek kilitsiz çizim var");
+  await s.calistir(() => document.querySelector("#hepsini-sil").click());
+  await s.kare(2);
+  t.esit((await cizimListesi(s)).map((c) => c.id), ["k1"], "kendi kilidi: 'bu paritedeki çizimleri sil' yalnız kilitli dikdörtgeni bıraktı");
   await s.calistir(() => { delete cizim.depo.BTCUSDT.find((c) => c.id === "k1").kilitli; cizimKaydet(); });
   await s.sagTikla(y.kutu.x, y.kutu.y);
   await s.kare(2);
