@@ -338,5 +338,23 @@ module.exports = async (t) => {
   t.esit([await s.calistir(() => document.querySelector("#masa").classList.contains("sag-kapali")), await gorunur(s, "#risk .rk-panel"), await seritRisk()],
     [false, true, "true"], "sütun kapalıyken üst düğme sütunu açar ve bölümü gösterir");
 
+  // 1366×768: sonuçların tamamı risk bölümünün içinde görünür (iç kaydırmada gizli kalmaz); sütun gerekirse kendisi kayar.
+  await s.boyut(1366, 768);
+  await s.kare(3);
+  const kucuk = await s.calistir(() => {
+    const inp = [...document.querySelectorAll("#risk input")], bul = (ad) => inp.find((i) => i.getAttribute("aria-label") === ad);
+    const yaz = (el, v) => { el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); };
+    yaz(bul("Stop"), String(Math.round(durum.mumlar[durum.i][4] * 0.97))); yaz(bul("Hedef"), String(Math.round(durum.mumlar[durum.i][4] * 1.06)));
+    return true;
+  });
+  await s.kare(3);
+  const olcu = await s.calistir(() => {
+    const r = document.querySelector("#risk"), p = r.querySelector(".rk-panel"), sag = document.querySelector("#sag");
+    sag.scrollTop = r.offsetTop;   // kullanıcı sütunu kaydırınca risk bölümünün tamamına ulaşabilmeli
+    const son = [...p.querySelectorAll("*")].filter((e) => !e.children.length && e.textContent.trim() && e.offsetParent).at(-1);
+    return { icKayma: p.scrollHeight - p.clientHeight, sonAltta: son.getBoundingClientRect().bottom <= sag.getBoundingClientRect().bottom + 1, bolumKayma: r.scrollHeight - r.clientHeight };
+  });
+  t.esit([kucuk, olcu.icKayma <= 1, olcu.bolumKayma <= 1, olcu.sonAltta], [true, true, true, true], "1366×768: risk sonuçları gizli iç kaydırmaya düşmez, son satıra ulaşılır");
+
   t.esit(s.hatalar, [], "sayfada hata yok");
 };

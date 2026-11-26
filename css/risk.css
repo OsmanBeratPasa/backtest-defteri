@@ -1,14 +1,18 @@
 /* Pozisyon / risk hesaplayıcı: sağ sütunda Emir'in altındaki bölüm (#risk, js/risk-panel.js).
-   Renkler ve ölçüler yalnızca css/masa.css değişkenlerinden okunur; sınıflar rk- ile başlar. Sütun dar kalırsa
-   bölüm küçülür ve içi kendi içinde kayar (Oturum ve Olaylar görünür kalır). */
+   Renkler ve ölçüler yalnızca css/masa.css değişkenlerinden okunur; sınıflar rk- ile başlar.
+   Yükseklik: risk açıkken önce risk tam boyunu alır (sonuçlar gizli kalmasın; 1366×768'de gizleniyordu),
+   Oturum ve Olaylar küçülüp kendi içinde kayar; yine sığmazsa sağ sütunun tamamı kayar. */
 
-.bolum.risk { flex: 0 1 auto; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.bolum.risk { flex: 0 0 auto; display: flex; flex-direction: column; }
+.sag:has(> .bolum.risk:not([hidden])) { overflow-y: auto; overscroll-behavior: contain; }
+.sag:has(> .bolum.risk:not([hidden])) > .oturum { flex: 0 1 auto; min-height: 72px; overflow-y: auto; }
+.sag:has(> .bolum.risk:not([hidden])) > .olaylar { min-height: 72px; }
 .bolum.risk[hidden] { display: none; }
 .bolum-bas .d.kare.rk-kapat { margin-left: auto; width: 22px; height: 22px; color: var(--m-yazi2); }
 .bolum-bas .d.kare.rk-kapat:hover { color: var(--m-yazi); }
 .rk-kapat svg { width: 14px; height: 14px; }
 
-.rk-panel { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.rk-panel { display: flex; flex-direction: column; gap: 8px; }
 .rk-iki { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .rk-uc { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
 .rk-alan { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
