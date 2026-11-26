@@ -4,10 +4,13 @@
 // yüklenir. Veri dosyası yüklenince şunu çalıştırır:
 //     window.VERI["BTCUSDT_15m"] = veriCoz({ ... });
 // veriCoz eşzamanlı (senkron) çalışır: dosyanın <script> onload'ı geldiğinde dizi hazırdır.
-// Sonuç eski düz biçimle birebir aynı: [[zaman_sn, açılış, yüksek, düşük, kapanış, hacim], …].
+// Sonuç:
+//   sürüm 1 → [[zaman_sn, açılış, yüksek, düşük, kapanış, hacim], …]
+//   sürüm 2 → [[zaman_sn, açılış, yüksek, düşük, kapanış, hacim, alıcı_hacmi], …]
 //
-// ─── Biçim (sürüm 1) ─────────────────────────────────────────────────────────
+// ─── Biçim (sürüm 1 ve 2) ────────────────────────────────────────────────────
 // Nesnenin alanları:
+//   surum         1 veya 2
 //   adet          mum sayısı
 //   ilk, adim     ilk mumun açılış zamanı (sn) ve mum süresi (sn). i. mumun zamanı normalde
 //                 bir öncekinin zamanı + adim.
@@ -15,14 +18,15 @@
 //                 durdurma boşlukları). O indeksteki mumun zamanı listedeki zamandır; sonrakiler
 //                 oradan adım adım devam eder.
 //   fiyatOndalik  fiyatlar tam sayı olarak yazıldı: gerçek fiyat = tam sayı / 10^fiyatOndalik.
-//   hacimOndalik  aynısı hacim için. İkisi de Binance'in metninden bulunur (sondaki sıfırlar
-//                 hariç en çok kaç basamak varsa), yani hiçbir basamak atılmaz.
-//   veri          base64 bayt dizisi; her mum için sırayla 5 "varint" sayı:
+//   hacimOndalik  aynısı hacim (ve sürüm 2'de alıcı hacmi) için. Binance'in metninden bulunur
+//                 (sondaki sıfırlar hariç en çok kaç basamak varsa), yani hiçbir basamak atılmaz.
+//   veri          base64 bayt dizisi; her mum için sırayla "varint" sayılar:
 //                   1. kapanış − önceki kapanış                (zigzag)
 //                   2. açılış  − önceki kapanış                (zigzag; çoğu zaman 0)
 //                   3. yüksek  − max(açılış, kapanış)         (zigzag; fitilin üst boyu)
 //                   4. min(açılış, kapanış) − düşük           (zigzag; fitilin alt boyu)
 //                   5. hacim                                   (olduğu gibi)
+//                   6. alıcı taraflı hacim (yalnız sürüm 2)    (olduğu gibi; taker buy base)
 //                 İlk mumda "önceki kapanış" 0'dır.
 //
 // Varint: sayı 7'şer bitlik parçalara bölünür, düşük parça önce; baytın üst biti 1 ise sayının
@@ -39,8 +43,9 @@
 const VERI_ON_KUVVETLERI = [1, 10, 100, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11, 1e12];
 
 function veriCoz(p) {
-  if (p.surum !== 1) {
-    throw new Error(`Veri dosyası bilinmeyen biçimde (sürüm ${p.surum}); veri.js ile veri_hazirla.py aynı sürümden olmalı.`);
+  const surum = p.surum;
+  if (surum !== 1 && surum !== 2) {
+    throw new Error(`Veri dosyası bilinmeyen biçimde (sürüm ${surum}); veri.js ile veri_hazirla.py aynı sürümden olmalı.`);
   }
   const b = veriBase64Bayt(p.veri);
   const F = VERI_ON_KUVVETLERI[p.fiyatOndalik];
@@ -48,7 +53,7 @@ function veriCoz(p) {
   let j = 0; // b içinde okuma konumu
 
   // Hız (Tur 6): 15m dosyası ~320 bin mum; çözme açılışta ana iş parçacığını tutar. Dizi baştan tam boyunda
-  // ayrılır (push ile büyütmek yerine) ve beş varint döngünün içinde açık yazılır (her sayı için işlev çağrısı
+  // ayrılır (push ile büyütmek yerine) ve varint'ler döngünün içinde açık yazılır (her sayı için işlev çağrısı
   // yerine). İkisi birlikte çözmeyi ~%40 kısalttı; sonuç bit bit aynı (test/takimlar/veri.test.js eski
   // çözücüyle karşılaştırır).
   //
@@ -59,30 +64,59 @@ function veriCoz(p) {
   let bi = 0, sonrakiBosluk = bosluklar.length ? bosluklar[0][0] : -1;
   let zaman = p.ilk, oncekiK = 0;
   const mumlar = new Array(n);
-  let x, c, carpan, v0, v1, v2, v3;
-  for (let i = 0; i < n; i++) {
-    if (i === sonrakiBosluk) {
-      zaman = bosluklar[bi][1];
-      bi++;
-      sonrakiBosluk = bi < bosluklar.length ? bosluklar[bi][0] : -1;
+  let x, c, carpan, v0, v1, v2, v3, v4;
+  if (surum === 1) {
+    for (let i = 0; i < n; i++) {
+      if (i === sonrakiBosluk) {
+        zaman = bosluklar[bi][1];
+        bi++;
+        sonrakiBosluk = bi < bosluklar.length ? bosluklar[bi][0] : -1;
+      }
+      // Sırayla: kapanış farkı, açılış farkı, üst fitil, alt fitil (dördü zigzag), hacim.
+      x = b[j++]; if (x >= 128) { x &= 127; carpan = 128; do { c = b[j++]; x += (c & 127) * carpan; carpan *= 128; } while (c >= 128); }
+      v0 = x & 1 ? -(x + 1) / 2 : x / 2;
+      x = b[j++]; if (x >= 128) { x &= 127; carpan = 128; do { c = b[j++]; x += (c & 127) * carpan; carpan *= 128; } while (c >= 128); }
+      v1 = x & 1 ? -(x + 1) / 2 : x / 2;
+      x = b[j++]; if (x >= 128) { x &= 127; carpan = 128; do { c = b[j++]; x += (c & 127) * carpan; carpan *= 128; } while (c >= 128); }
+      v2 = x & 1 ? -(x + 1) / 2 : x / 2;
+      x = b[j++]; if (x >= 128) { x &= 127; carpan = 128; do { c = b[j++]; x += (c & 127) * carpan; carpan *= 128; } while (c >= 128); }
+      v3 = x & 1 ? -(x + 1) / 2 : x / 2;
+      x = b[j++]; if (x >= 128) { x &= 127; carpan = 128; do { c = b[j++]; x += (c & 127) * carpan; carpan *= 128; } while (c >= 128); }
+      const k = oncekiK + v0;
+      const a = oncekiK + v1;
+      const y = (a > k ? a : k) + v2;
+      const d = (a < k ? a : k) - v3;
+      mumlar[i] = [zaman, a / F, y / F, d / F, k / F, x / H];
+      zaman += adim;
+      oncekiK = k;
     }
-    // Sırayla: kapanış farkı, açılış farkı, üst fitil, alt fitil (dördü zigzag), hacim.
-    x = b[j++]; if (x >= 128) { x &= 127; carpan = 128; do { c = b[j++]; x += (c & 127) * carpan; carpan *= 128; } while (c >= 128); }
-    v0 = x & 1 ? -(x + 1) / 2 : x / 2;
-    x = b[j++]; if (x >= 128) { x &= 127; carpan = 128; do { c = b[j++]; x += (c & 127) * carpan; carpan *= 128; } while (c >= 128); }
-    v1 = x & 1 ? -(x + 1) / 2 : x / 2;
-    x = b[j++]; if (x >= 128) { x &= 127; carpan = 128; do { c = b[j++]; x += (c & 127) * carpan; carpan *= 128; } while (c >= 128); }
-    v2 = x & 1 ? -(x + 1) / 2 : x / 2;
-    x = b[j++]; if (x >= 128) { x &= 127; carpan = 128; do { c = b[j++]; x += (c & 127) * carpan; carpan *= 128; } while (c >= 128); }
-    v3 = x & 1 ? -(x + 1) / 2 : x / 2;
-    x = b[j++]; if (x >= 128) { x &= 127; carpan = 128; do { c = b[j++]; x += (c & 127) * carpan; carpan *= 128; } while (c >= 128); }
-    const k = oncekiK + v0;
-    const a = oncekiK + v1;
-    const y = (a > k ? a : k) + v2;
-    const d = (a < k ? a : k) - v3;
-    mumlar[i] = [zaman, a / F, y / F, d / F, k / F, x / H];
-    zaman += adim;
-    oncekiK = k;
+  } else {
+    for (let i = 0; i < n; i++) {
+      if (i === sonrakiBosluk) {
+        zaman = bosluklar[bi][1];
+        bi++;
+        sonrakiBosluk = bi < bosluklar.length ? bosluklar[bi][0] : -1;
+      }
+      // Sırayla: kapanış farkı, açılış farkı, üst fitil, alt fitil (dördü zigzag), hacim, alıcı hacmi.
+      x = b[j++]; if (x >= 128) { x &= 127; carpan = 128; do { c = b[j++]; x += (c & 127) * carpan; carpan *= 128; } while (c >= 128); }
+      v0 = x & 1 ? -(x + 1) / 2 : x / 2;
+      x = b[j++]; if (x >= 128) { x &= 127; carpan = 128; do { c = b[j++]; x += (c & 127) * carpan; carpan *= 128; } while (c >= 128); }
+      v1 = x & 1 ? -(x + 1) / 2 : x / 2;
+      x = b[j++]; if (x >= 128) { x &= 127; carpan = 128; do { c = b[j++]; x += (c & 127) * carpan; carpan *= 128; } while (c >= 128); }
+      v2 = x & 1 ? -(x + 1) / 2 : x / 2;
+      x = b[j++]; if (x >= 128) { x &= 127; carpan = 128; do { c = b[j++]; x += (c & 127) * carpan; carpan *= 128; } while (c >= 128); }
+      v3 = x & 1 ? -(x + 1) / 2 : x / 2;
+      x = b[j++]; if (x >= 128) { x &= 127; carpan = 128; do { c = b[j++]; x += (c & 127) * carpan; carpan *= 128; } while (c >= 128); }
+      v4 = x;
+      x = b[j++]; if (x >= 128) { x &= 127; carpan = 128; do { c = b[j++]; x += (c & 127) * carpan; carpan *= 128; } while (c >= 128); }
+      const k = oncekiK + v0;
+      const a = oncekiK + v1;
+      const y = (a > k ? a : k) + v2;
+      const d = (a < k ? a : k) - v3;
+      mumlar[i] = [zaman, a / F, y / F, d / F, k / F, v4 / H, x / H];
+      zaman += adim;
+      oncekiK = k;
+    }
   }
   if (j !== b.length) throw new Error("Veri dosyası bozuk: bayt sayısı tutmuyor. python veri_hazirla.py --sifirdan ile yeniden üret.");
   return mumlar;

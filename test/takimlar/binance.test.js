@@ -49,10 +49,10 @@ function sahteSaat() {
   };
 }
 
-function klineSatiri(acilisSn, a, y, d, k, v, sureSn = 900) {
+function klineSatiri(acilisSn, a, y, d, k, v, sureSn = 900, alici = v * 0.5) {
   const acilisMs = acilisSn * 1000;
   const kapanisMs = acilisMs + sureSn * 1000 - 1;
-  return [acilisMs, String(a), String(y), String(d), String(k), String(v), kapanisMs, "0", 10, "0", "0", "0"];
+  return [acilisMs, String(a), String(y), String(d), String(k), String(v), kapanisMs, "0", 10, String(alici), "0", "0"];
 }
 
 function yanit({ status = 200, ok, headers = {}, body = [] } = {}) {
@@ -108,7 +108,8 @@ module.exports = async (t) => {
     for (let k = 1; k <= 2037; k++) {
       const acilis = sonZaman + k * aralikSn;
       const baz = 35000 + k * 0.5;
-      tumSatirlar.push(klineSatiri(acilis, baz, baz + 12, baz - 8, baz + 4, 10 + k * 0.25, aralikSn));
+      const hacim = 10 + k * 0.25;
+      tumSatirlar.push(klineSatiri(acilis, baz, baz + 12, baz - 8, baz + 4, hacim, aralikSn, Number((hacim * 0.6).toFixed(2))));
     }
     const simdiMs = (sonZaman + 2038 * aralikSn) * 1000;
     const istekler = [];
@@ -138,14 +139,14 @@ module.exports = async (t) => {
       "3. sayfa startTime = 2. sayfanın son açılışı + 1"
     );
     t.esit([s.kapali.length, s.acik], [2037, null], "2037 kapalı mum döner, açık mum yok");
-    // Elle hesaplanmış kontroller:
-    // k = 1 → t = 1700000900, a = 35000.5, y = 35012.5, d = 34992.5, k = 35004.5, h = 10.25
-    // k = 2037 → t = 1701833300, a = 36018.5, y = 36030.5, d = 36010.5, k = 36022.5, h = 519.25
-    t.esit(s.kapali[0], [1700000900, 35000.5, 35012.5, 34992.5, 35004.5, 10.25], "1. mum değerleri doğru");
-    t.esit(s.kapali[999], [1700900000, 35500, 35512, 35492, 35504, 260], "1000. mum değerleri doğru");
-    t.esit(s.kapali[1000], [1700900900, 35500.5, 35512.5, 35492.5, 35504.5, 260.25], "1001. mum değerleri doğru");
-    t.esit(s.kapali[2036], [1701833300, 36018.5, 36030.5, 36010.5, 36022.5, 519.25], "2037. mum değerleri doğru");
-    t.dogru(s.kapali[0].every((x) => typeof x === "number"), "dönen mum değerleri Number");
+    // Elle hesaplanmış kontroller (alıcı = hacim * 0.6):
+    // k = 1 → t = 1700000900, a = 35000.5, y = 35012.5, d = 34992.5, k = 35004.5, h = 10.25, alici = 6.15
+    // k = 2037 → t = 1701833300, a = 36018.5, y = 36030.5, d = 36010.5, k = 36022.5, h = 519.25, alici = 311.55
+    t.esit(s.kapali[0], [1700000900, 35000.5, 35012.5, 34992.5, 35004.5, 10.25, 6.15], "1. mum değerleri doğru");
+    t.esit(s.kapali[999], [1700900000, 35500, 35512, 35492, 35504, 260, 156], "1000. mum değerleri doğru");
+    t.esit(s.kapali[1000], [1700900900, 35500.5, 35512.5, 35492.5, 35504.5, 260.25, 156.15], "1001. mum değerleri doğru");
+    t.esit(s.kapali[2036], [1701833300, 36018.5, 36030.5, 36010.5, 36022.5, 519.25, 311.55], "2037. mum değerleri doğru");
+    t.dogru(s.kapali[0].length === 7 && s.kapali[0].every((x) => typeof x === "number"), "dönen mum 7 alanlı ve değerler Number");
   }
 
   // ─── 3. Açık mumun ayrılması ve sonZaman / kopya / sıra bozukluğu ──────────
@@ -153,18 +154,30 @@ module.exports = async (t) => {
     const sonZaman = 1700000000;
     const simdiMs = (sonZaman + 2 * 3600 + 600) * 1000; // 2. mum kapanmamış (kapanışMs > simdiMs)
     const satirlar = [
-      klineSatiri(sonZaman - 3600, 100, 105, 95, 102, 5, 3600), // t < sonZaman → atılır
-      klineSatiri(sonZaman, 102, 106, 101, 104, 6, 3600), // t === sonZaman → alınmaz
-      klineSatiri(sonZaman + 7200, 110, 115, 109, 112, 8, 3600), // sıra bozuk: açık mum önde geldi
-      klineSatiri(sonZaman + 3600, 104, 108, 103, 107, 7, 3600), // eski kopya
-      klineSatiri(sonZaman + 3600, 104, 109, 103, 108, 9, 3600), // güncel kopya
+      klineSatiri(sonZaman - 3600, 100, 105, 95, 102, 5, 3600, 2), // t < sonZaman → atılır
+      klineSatiri(sonZaman, 102, 106, 101, 104, 6, 3600, 3), // t === sonZaman → alınmaz
+      klineSatiri(sonZaman + 7200, 110, 115, 109, 112, 8, 3600, 5.5), // sıra bozuk: açık mum önde geldi
+      klineSatiri(sonZaman + 3600, 104, 108, 103, 107, 7, 3600, 4), // eski kopya
+      klineSatiri(sonZaman + 3600, 104, 109, 103, 108, 9, 3600, 6.25), // güncel kopya
     ];
     const s = await bnEksikMumlar("ETHUSDT", "1h", sonZaman, {
       fetch: async () => yanit({ body: satirlar }),
       simdi: () => simdiMs,
     });
-    t.esit(s.kapali, [[sonZaman + 3600, 104, 109, 103, 108, 9]], "sonZaman'a eşit/küçük mumlar alınmaz, kopyalar t'ye göre süzülür");
-    t.esit(s.acik, [sonZaman + 7200, 110, 115, 109, 112, 8], "kapanisMs > simdi olan mum acik alanına ayrılır");
+    t.esit(s.kapali, [[sonZaman + 3600, 104, 109, 103, 108, 9, 6.25]], "sonZaman'a eşit/küçük mumlar alınmaz, kopyalar t'ye göre süzülür");
+    t.esit(s.acik, [sonZaman + 7200, 110, 115, 109, 112, 8, 5.5], "kapanisMs > simdi olan mum acik alanına ayrılır");
+
+    // İndeks 9 olmayan eski/kısa satırda 6 alanlı döner (uydurma 0 yazmaz); bozuk indeks 9 elenir.
+    const kisa = await bnEksikMumlar("ETHUSDT", "1h", sonZaman, {
+      fetch: async () => yanit({
+        body: [
+          [ (sonZaman + 3600) * 1000, "10", "11", "9", "10.5", "4", (sonZaman + 7200) * 1000 - 1 ],
+          [ (sonZaman + 7200) * 1000, "10", "11", "9", "10.5", "4", (sonZaman + 10800) * 1000 - 1, "0", 1, "bozuk" ],
+        ],
+      }),
+      simdi: () => (sonZaman + 20000) * 1000,
+    });
+    t.esit(kisa.kapali, [[sonZaman + 3600, 10, 11, 9, 10.5, 4]], "indeks 9 yoksa 6 alan döner, bozuk indeks 9 elenir");
   }
 
   // ─── 4. 50 sayfa güvenlik sınırı ──────────────────────────────────────────
@@ -198,14 +211,14 @@ module.exports = async (t) => {
         if (url.startsWith("https://data-api.binance.vision")) {
           throw new Error("bağlantı koptu");
         }
-        return yanit({ body: [klineSatiri(sonZaman + 14400, 40000, 40500, 39800, 40200, 12, 14400)] });
+        return yanit({ body: [klineSatiri(sonZaman + 14400, 40000, 40500, 39800, 40200, 12, 14400, 7.5)] });
       },
       simdi: () => (sonZaman + 30000) * 1000,
     });
     t.esit(istekler.length, 2, "ağ hatasında birincilden yedek uca geçilir");
     t.dogru(istekler[0].startsWith("https://data-api.binance.vision"), "1. deneme data-api.binance.vision");
     t.dogru(istekler[1].startsWith("https://api.binance.com"), "2. deneme api.binance.com");
-    t.esit(s.kapali, [[sonZaman + 14400, 40000, 40500, 39800, 40200, 12]], "yedek uçtan veri döner");
+    t.esit(s.kapali, [[sonZaman + 14400, 40000, 40500, 39800, 40200, 12, 7.5]], "yedek uçtan veri döner");
   }
   {
     const sonZaman = 1700000000;
@@ -334,18 +347,27 @@ module.exports = async (t) => {
 
     acilanlar[0].mesaj({
       e: "kline",
-      k: { t: 1700000000000, o: "36100.5", h: "36500", l: "35900.25", c: "36420.75", v: "123.45", x: false },
+      k: { t: 1700000000000, o: "36100.5", h: "36500", l: "35900.25", c: "36420.75", v: "123.45", V: "71.25", x: false },
     });
     acilanlar[0].mesaj({
       e: "kline",
-      k: { t: 1700000000000, o: "36100.5", h: "36600", l: "35900.25", c: "36550", v: "200.5", x: true },
+      k: { t: 1700000000000, o: "36100.5", h: "36600", l: "35900.25", c: "36550", v: "200.5", V: "120.75", x: true },
+    });
+    acilanlar[0].mesaj({
+      e: "kline",
+      k: { t: 1700003600000, o: "36550", h: "36700", l: "36500", c: "36600", v: "50", x: false }, // k.V yok → 6 alan
+    });
+    acilanlar[0].mesaj({
+      e: "kline",
+      k: { t: 1700003600000, o: "36550", h: "36700", l: "36500", c: "36600", v: "50", V: "gecersiz", x: false }, // bozuk V yoksayılır
     });
     acilanlar[0].mesaj({ e: "trade", p: "36500" }); // kline dışı yoksayılır
     acilanlar[0].mesaj("{bozuk json"); // bozuk JSON yoksayılır
     t.esit(mumlar, [
-      { m: [1700000000, 36100.5, 36500, 35900.25, 36420.75, 123.45], kapandi: false },
-      { m: [1700000000, 36100.5, 36600, 35900.25, 36550, 200.5], kapandi: true },
-    ], "WebSocket mesajları Number mum ve kapandi bayrağına çevrilir");
+      { m: [1700000000, 36100.5, 36500, 35900.25, 36420.75, 123.45, 71.25], kapandi: false },
+      { m: [1700000000, 36100.5, 36600, 35900.25, 36550, 200.5, 120.75], kapandi: true },
+      { m: [1700003600, 36550, 36700, 36500, 36600, 50], kapandi: false },
+    ], "WebSocket mesajları 7 alanlı (k.V varsa) Number mum ve kapandi bayrağına çevrilir");
 
     // Kopma ve artan bekleme: 1, 2, 4, 8, 16, 30, 30 sn
     acilanlar[0].kop();
@@ -474,7 +496,7 @@ module.exports = async (t) => {
       durum: (d) => alinan.push(d),
     }, { WebSocket: SahteWs, setTimeout: saat.setTimeout, clearTimeout: saat.clearTimeout });
     acilanlar[0].ac();
-    acilanlar[0].mesaj({ e: "kline", k: { t: 1700003600000, o: "10", h: "12", l: "9", c: "11", v: "5", x: true } });
+    acilanlar[0].mesaj({ e: "kline", k: { t: 1700003600000, o: "10", h: "12", l: "9", c: "11", v: "5", V: "3", x: true } });
     akis.kapat();
     t.esit(alinan, ["baglandi", [11, true], "kapandi"], "guvenli yokken bnAkis düz çağrıyla çalışır");
   }

@@ -59,7 +59,7 @@ ZAMAN_DILIMLERI = {
 
 KLASOR = Path(__file__).parent / "veri"
 
-BICIM_SURUMU = 1  # veri.js'teki veriCoz() ile aynı olmalı
+BICIM_SURUMU = 2  # veri.js'teki veriCoz() ile aynı olmalı
 
 # Bu hatalar geçicidir: biraz beklenip aynı istek yeniden denenir. 429 = "çok hızlı istiyorsun",
 # 418 = 429'lara rağmen devam edildiği için verilen geçici engel, 5xx = sunucu tarafında arıza.
@@ -132,6 +132,7 @@ def indir(parite: str, aralik: str, baslangic_ms: int) -> list[list]:
                 Decimal(m[1]), Decimal(m[2]),    # açılış, yüksek
                 Decimal(m[3]), Decimal(m[4]),    # düşük, kapanış
                 Decimal(m[5]),                   # hacim (paritenin ilk birimi, ör. BTC)
+                Decimal(m[9]),                   # alıcı taraflı (taker buy base) hacim
             ])
         if len(parca) < 1000:
             break
@@ -164,9 +165,11 @@ def zigzag(x: int) -> int:
 
 
 def kodla(mumlar: list[list], sure: int) -> dict:
-    """Mum listesini veri dosyasına yazılacak nesneye çevirir."""
+    """Mum listesini sürüm 2 veri dosyasına yazılacak nesneye çevirir."""
+    if any(len(m) < 7 for m in mumlar):
+        raise ValueError("sürüm 2 için her mumda alıcı hacmi (7. alan) olmalı")
     fiyat_ondalik = max(ondalik_sayisi(x) for m in mumlar for x in m[1:5])
-    hacim_ondalik = max(ondalik_sayisi(m[5]) for m in mumlar)
+    hacim_ondalik = max(ondalik_sayisi(x) for m in mumlar for x in m[5:7])
     if max(fiyat_ondalik, hacim_ondalik) > 12:  # veri.js'teki 10'un kuvvetleri tablosu 10^12'ye kadar
         raise ValueError(f"çok fazla ondalık basamak: {fiyat_ondalik}, {hacim_ondalik}")
 
@@ -183,8 +186,11 @@ def kodla(mumlar: list[list], sure: int) -> dict:
     for m in mumlar:
         a, y, d, k = (int(x.scaleb(fiyat_ondalik)) for x in m[1:5])
         h = int(m[5].scaleb(hacim_ondalik))
+        alici = int(m[6].scaleb(hacim_ondalik))
+        if h < 0 or alici < 0:
+            raise ValueError(f"negatif hacim yazılamaz: {m}")
         # JS sayıları 2^53'e kadar tam sayıyı kayıpsız tutar; bu paritelerde en büyüğü ~10^12.
-        if max(y, h) >= 2 ** 53:
+        if max(y, h, alici) >= 2 ** 53:
             raise ValueError(f"sayı JS için fazla büyük: {m}")
         # Her fiyat, çözücünün o anda zaten bildiği en yakın sayıdan farkı olarak yazılır:
         varint_ekle(bayt, zigzag(k - onceki_k))    # kapanış: önceki kapanıştan fark
@@ -192,6 +198,7 @@ def kodla(mumlar: list[list], sure: int) -> dict:
         varint_ekle(bayt, zigzag(y - max(a, k)))   # yüksek: gövdenin üstünden fitil boyu
         varint_ekle(bayt, zigzag(min(a, k) - d))   # düşük: gövdenin altından fitil boyu
         varint_ekle(bayt, h)                       # hacim: olduğu gibi
+        varint_ekle(bayt, alici)                   # alıcı taraflı hacim: hacimOndalik ile aynı ölçek
         onceki_k = k
 
     return {
@@ -208,9 +215,11 @@ def kodla(mumlar: list[list], sure: int) -> dict:
 
 def coz(nesne: dict) -> list[list]:
     """kodla()'nın tersi; artımlı güncellemede mevcut dosyayı okumak için. veri.js'teki veriCoz()
-    ile aynı adımları izler, ama sayıları float yerine Decimal'e çevirir (kayıpsız)."""
-    if nesne.get("surum") != BICIM_SURUMU:
-        raise ValueError(f"bilinmeyen biçim sürümü: {nesne.get('surum')}")
+    ile aynı adımları izler, ama sayıları float yerine Decimal'e çevirir (kayıpsız).
+    Sürüm 1 (6 alan) ve sürüm 2 (7 alan) dosyalarını okur."""
+    surum = nesne.get("surum")
+    if surum not in (1, 2):
+        raise ValueError(f"bilinmeyen biçim sürümü: {surum}")
     bayt = base64.b64decode(nesne["veri"])
     fo, ho = nesne["fiyatOndalik"], nesne["hacimOndalik"]
     j = 0
@@ -240,7 +249,11 @@ def coz(nesne: dict) -> list[list]:
         y = max(a, k) + zz()
         d = min(a, k) - zz()
         h = oku()
-        mumlar.append([zaman] + [Decimal(x).scaleb(-fo) for x in (a, y, d, k)] + [Decimal(h).scaleb(-ho)])
+        mum = [zaman] + [Decimal(x).scaleb(-fo) for x in (a, y, d, k)] + [Decimal(h).scaleb(-ho)]
+        if surum == 2:
+            alici = oku()
+            mum.append(Decimal(alici).scaleb(-ho))
+        mumlar.append(mum)
         zaman += nesne["adim"]
         onceki_k = k
     if j != len(bayt):
@@ -254,8 +267,8 @@ DOSYA_KALIBI = re.compile(r"veriCoz\((\{.*\})\);", re.S)
 
 
 def dosya_oku(dosya: Path) -> list[list] | None:
-    """Mevcut veri dosyasındaki mumlar. Eski (düz liste) biçimdeyse ya da okunamıyorsa None;
-    o zaman dosya baştan indirilir (eski biçimde hacim yuvarlanmıştı ve geçmiş 4 yıldı)."""
+    """Mevcut veri dosyasındaki mumlar (sürüm 1 ve sürüm 2). Eski (düz liste) biçimdeyse ya da
+    okunamıyorsa None; o zaman dosya baştan indirilir."""
     try:
         eslesme = DOSYA_KALIBI.search(dosya.read_text(encoding="utf-8"))
         return coz(json.loads(eslesme.group(1))) if eslesme else None
@@ -305,6 +318,9 @@ def guncelle(parite: str, ad: str, sifirdan: bool = False) -> None:
     dosya = KLASOR / f"{anahtar}.js"
 
     mevcut = (dosya_oku(dosya) if dosya.exists() and not sifirdan else None) or []
+    if mevcut and any(len(m) < 7 for m in mevcut):
+        print(f"{parite:8} {ad:>3}: sürüm 1 dosya (alıcı hacmi yok), baştan indiriliyor…", flush=True)
+        mevcut = []
     # startTime=0 → Binance paritenin ilk mumundan başlar.
     baslangic_ms = mevcut[-1][0] * 1000 + 1 if mevcut else 0
     yeni = indir(parite, aralik, baslangic_ms)

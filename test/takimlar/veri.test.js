@@ -2,9 +2,8 @@
 
 // Veri çözücü (veri.js). Tur 6'da hızlandırıldı (dizi baştan ayrılıyor, varint'ler döngüde açık yazılı); sonuç eski
 // çözücüyle bit bit aynı olmalı. Saf hesap: tarayıcı açılmaz (t.betik).
-//   - Eski çözücü (aşağıda ESKI, Tur 3'ten Tur 6'ya kadar veri.js'teki hâli) bağımsız eş olarak kullanılır.
-//   - Bütün veri dosyaları (veri/*.js) iki çözücüyle de çözülür; her mumun her sayısı Object.is ile aynı.
-//   - Elle kurulmuş küçük bir örnek: boşluk (bakım arası), negatif farklar, 2^32'yi aşan hacim, çok baytlı varint'ler.
+//   - Eski çözücü (aşağıda ESKI, sürüm 1 ve 2 destekli bağımsız eş) her veri dosyasıyla karşılaştırılır.
+//   - Elle kurulmuş küçük örnekler (sürüm 1 ve sürüm 2): boşluk, negatif farklar, 2^32'yi aşan hacim/alıcı, çok baytlı varint.
 //   - Bozuk dosya (bayt sayısı tutmuyor) ve bilinmeyen sürüm hata verir.
 const fs = require("node:fs");
 const path = require("node:path");
@@ -16,13 +15,13 @@ const ESKI = `function eskiCoz(p) {
   const oku = () => { let x = b[j++]; if (x < 128) return x; x &= 127; let c, carpan = 128;
     do { c = b[j++]; x += (c & 127) * carpan; carpan *= 128; } while (c >= 128); return x; };
   const zz = () => { const x = oku(); return x & 1 ? -(x + 1) / 2 : x / 2; };
-  const n = p.adet, adim = p.adim, bosluklar = p.bosluklar;
+  const n = p.adet, adim = p.adim, bosluklar = p.bosluklar, s2 = p.surum === 2;
   let bi = 0, sonrakiBosluk = bosluklar.length ? bosluklar[0][0] : -1, zaman = p.ilk, oncekiK = 0;
   const mumlar = [];
   for (let i = 0; i < n; i++) {
     if (i === sonrakiBosluk) { zaman = bosluklar[bi][1]; bi++; sonrakiBosluk = bi < bosluklar.length ? bosluklar[bi][0] : -1; }
     const k = oncekiK + zz(), a = oncekiK + zz(), y = (a > k ? a : k) + zz(), d = (a < k ? a : k) - zz(), h = oku();
-    mumlar.push([zaman, a / F, y / F, d / F, k / F, h / H]);
+    mumlar.push(s2 ? [zaman, a / F, y / F, d / F, k / F, h / H, oku() / H] : [zaman, a / F, y / F, d / F, k / F, h / H]);
     zaman += adim; oncekiK = k;
   }
   if (j !== b.length) throw new Error("bozuk");
@@ -43,14 +42,18 @@ module.exports = async (t) => {
     globalThis.ham = null;
     globalThis.yakala = (p) => { ham = p; return []; };
     globalThis.karsilastir = () => {
-      const a = eskiCoz(ham), y = veriCoz(ham);
+      const a = eskiCoz(ham), y = veriCoz(ham), alan = ham.surum === 2 ? 7 : 6;
       if (a.length !== y.length || a.length !== ham.adet) return "adet " + a.length + " / " + y.length;
-      for (let i = 0; i < a.length; i++) for (let k = 0; k < 6; k++) if (!Object.is(a[i][k], y[i][k])) return "mum " + i + " alan " + k + ": " + a[i][k] + " / " + y[i][k];
+      for (let i = 0; i < a.length; i++) {
+        if (y[i].length !== alan) return "alan sayısı " + y[i].length;
+        for (let k = 0; k < alan; k++) if (!Object.is(a[i][k], y[i][k])) return "mum " + i + " alan " + k + ": " + a[i][k] + " / " + y[i][k];
+      }
       // Mumun kendi tutarlılığı: zaman artıyor, yüksek ≥ açılış/kapanış ≥ düşük, hacim ≥ 0.
       for (let i = 0; i < y.length; i++) {
-        const [z, ac, yu, du, ka, h] = y[i];
+        const [z, ac, yu, du, ka, h, al] = y[i];
         if (i && z <= y[i - 1][0]) return "zaman artmıyor: " + i;
         if (!(yu >= Math.max(ac, ka) && du <= Math.min(ac, ka) && h >= 0)) return "tutarsız mum: " + i;
+        if (alan === 7 && !(al >= 0 && al <= h + 1e-9)) return "tutarsız alıcı hacmi: " + i;
       }
       return "aynı";
     };`);
@@ -90,9 +93,36 @@ module.exports = async (t) => {
   t.esit(b.calistir((p) => veriCoz(p), nesne), MUMLAR, "elle örnek: zaman, boşluk, negatif fark, büyük hacim");
   t.esit(b.calistir((p) => JSON.stringify(eskiCoz(p)) === JSON.stringify(veriCoz(p)), nesne), true, "elle örnek: eski çözücüyle aynı");
 
-  // 3. Hatalar
+  // 3. Elle örnek (sürüm 2): 5 mum, 2. mumdan sonra boşluk, alıcı hacmi dahil.
+  const MUMLAR_V2 = [
+    [1000, 100.25, 101.5, 99.75, 100.5, 12.345, 7.125],
+    [1060, 100.5, 100.5, 98.01, 98.02, 10, 0],
+    [9000, 97.99, 120, 97.5, 119.99, 5000000.001, 4500000.001], // 2^32'yi aşan hacim ve alıcı hacmi
+    [9060, 119.99, 119.99, 1.01, 1.02, 0.001, 0.001],
+    [9120, 2.5, 3, 2, 2.75, 1.5, 0.75],
+  ];
+  const bayt2 = [];
+  onceki = 0;
+  for (const [, a, y, d, k, h, al] of MUMLAR_V2) {
+    const [A, Y, D, K, Hc, Al] = [a, y, d, k].map((v) => Math.round(v * 100)).concat(Math.round(h * 1000), Math.round(al * 1000));
+    varint(zigzag(K - onceki), bayt2);
+    varint(zigzag(A - onceki), bayt2);
+    varint(zigzag(Y - Math.max(A, K)), bayt2);
+    varint(zigzag(Math.min(A, K) - D), bayt2);
+    varint(Hc, bayt2);
+    varint(Al, bayt2);
+    onceki = K;
+  }
+  const nesne2 = { surum: 2, adet: 5, ilk: 1000, adim: 60, bosluklar: [[2, 9000]], fiyatOndalik: 2, hacimOndalik: 3,
+    veri: Buffer.from(bayt2).toString("base64") };
+  t.esit(b.calistir((p) => veriCoz(p), nesne2), MUMLAR_V2, "sürüm 2 elle örnek: 7 alanlı mumlar, boşluk, büyük alıcı hacmi");
+  t.esit(b.calistir((p) => JSON.stringify(eskiCoz(p)) === JSON.stringify(veriCoz(p)), nesne2), true, "sürüm 2 elle örnek: bağımsız çözücüyle aynı");
+
+  // 4. Hatalar
   const hata = (p) => b.calistir((p) => { try { veriCoz(p); return null; } catch (e) { return e.message; } }, p);
-  t.dogru(/bozuk/.test(hata({ ...nesne, adet: 4 }) || ""), "fazla bayt: bozuk dosya hatası");
-  t.dogru(/bozuk/.test(hata({ ...nesne, veri: Buffer.from(bayt.slice(0, -3)).toString("base64") }) || ""), "eksik bayt: bozuk dosya hatası");
-  t.dogru(/sürüm 2/.test(hata({ ...nesne, surum: 2 }) || ""), "bilinmeyen sürüm hatası");
+  t.dogru(/bozuk/.test(hata({ ...nesne, adet: 4 }) || ""), "sürüm 1 fazla bayt: bozuk dosya hatası");
+  t.dogru(/bozuk/.test(hata({ ...nesne, veri: Buffer.from(bayt.slice(0, -3)).toString("base64") }) || ""), "sürüm 1 eksik bayt: bozuk dosya hatası");
+  t.dogru(/bozuk/.test(hata({ ...nesne2, adet: 4 }) || ""), "sürüm 2 fazla bayt: bozuk dosya hatası");
+  t.dogru(/bozuk/.test(hata({ ...nesne2, veri: Buffer.from(bayt2.slice(0, -1)).toString("base64") }) || ""), "sürüm 2 eksik bayt: bozuk dosya hatası");
+  t.dogru(/sürüm 3/.test(hata({ ...nesne2, surum: 3 }) || ""), "bilinmeyen sürüm hatası");
 };

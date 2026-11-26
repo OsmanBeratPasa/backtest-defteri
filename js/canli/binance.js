@@ -1,8 +1,11 @@
 "use strict";
 
-// Binance veri ve canlı akış katmanı (Tur 9, parça 9a).
+// Binance veri ve canlı akış katmanı (Tur 9, parça 9a; Tur 11, parça 11a).
 // Yalnız ağ ve veri çözme ayrıntılarını içerir; grafik/DOM/durum bilmez.
-// Sözleşme: ILERLEME.md "9a sözleşmesi".
+// Sözleşme: ILERLEME.md "9a sözleşmesi" + "Tur 11":
+//   bnEksikMumlar ve bnAkis mumları 7 alanlı döndürür: [t, a, y, d, k, h, alici]
+//   (REST klines indeks 9 = taker buy base volume; WebSocket k.V).
+//   Eğer ham satırda/mesajda alıcı hacmi alanı yoksa 6 alanlı [t, a, y, d, k, h] döner.
 
 const bnRestUclar = ["https://data-api.binance.vision", "https://api.binance.com"];
 const bnWsUclar = ["wss://data-stream.binance.vision/ws", "wss://stream.binance.com:9443/ws"];
@@ -67,6 +70,11 @@ function bnSatirCoz(satir) {
   const h = Number(satir[5]);
   const kapanisMs = Number(satir[6]);
   if (![acilisMs, t, a, y, d, k, h].every(Number.isFinite)) return null;
+  if (satir.length > 9 && satir[9] != null && satir[9] !== "") {
+    const alici = Number(satir[9]);
+    if (!Number.isFinite(alici)) return null;
+    return { acilisMs, kapanisMs, mum: [t, a, y, d, k, h, alici] };
+  }
   return { acilisMs, kapanisMs, mum: [t, a, y, d, k, h] };
 }
 
@@ -248,6 +256,12 @@ function bnAkis(parite, zd, geriCagirmalar = {}, secenek = {}) {
       const c = Number(k.c);
       const h = Number(k.v);
       if (![t, a, y, d, c, h].every(Number.isFinite)) return;
+      if (k.V !== undefined && k.V !== null && k.V !== "") {
+        const alici = Number(k.V);
+        if (!Number.isFinite(alici)) return;
+        bnCagir(mum, [t, a, y, d, c, h, alici], Boolean(k.x));
+        return;
+      }
       bnCagir(mum, [t, a, y, d, c, h], Boolean(k.x));
     });
 
