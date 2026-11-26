@@ -25,6 +25,12 @@ module.exports = async (t) => {
     olay.yay("kurulum");
   });
 
+  // Sürüm 1 durumunu sentetik kurar: veri dosyaları artık sürüm 2 olduğundan mumların alıcı hacmi alanı (7. alan) atılır.
+  const surum1Yukle = () => s.calistir(() => {
+    durum.mumlar = durum.mumlar.map((m) => m.slice(0, 6));
+    olay.yay("kurulum");
+  });
+
   // Bağımsız kaba kuvvet hesap: [0..bitis] arasını tek tek dolaşıp pencere aralığını döndürür.
   const kabaCvd = (sifirlama, bas, bit) => s.calistir((sif, bas, bit) => {
     const donem = {
@@ -121,6 +127,21 @@ module.exports = async (t) => {
     [false, 1, true], "ilk açılışta CVD kapalı, bölme yok (yalnız ana bölme)");
 
   await menuAc();
+  // Gerçek veri/ dosyaları sürüm 2 (7 alanlı): ek hazırlık olmadan açılınca uyarı gizli, alt bölmede çizim var.
+  t.esit(await s.calistir(() => durum.mumlar[0].length), 7, "gerçek veri dosyası sürüm 2'dir (7 alanlı mum)");
+  t.esit(await s.calistir(() => document.querySelector("#cvd-bilgi").hidden), true, "gerçek sürüm 2 veride 'alıcı hacmi yok' uyarısı gizlidir");
+  await s.ogeyeTikla("#cvd-ac");
+  await s.kare(3);
+  d = await bolmeDurumu();
+  t.dogru(d.bolmeSayisi === 2 && d.deltaAdet > 0 && d.cvdAdet > 0, "gerçek sürüm 2 veride açılınca alt bölmede delta ve CVD çizilir");
+  await s.ogeyeTikla("#cvd-ac");
+  await s.kare(2);
+  d = await bolmeDurumu();
+  t.esit([d.bolmeSayisi, d.deltaAdet, d.cvdAdet], [1, 0, 0], "gerçek sürüm 2 veride kapatınca bölme kalkar");
+
+  // Sürüm 1: sentetik 6 alanlı mumlarla kurulur.
+  await surum1Yukle();
+  await s.kare(2);
   t.esit(await s.calistir(() => [
     document.querySelector("#cvd-ac").checked,
     document.querySelector('[name="cvd-sifirlama"][value="gun"]').checked,
