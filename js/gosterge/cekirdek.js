@@ -317,11 +317,15 @@ for (const tur of ["change", "input"]) {
 // Grafiğin sol üstünde, grafiğe eklenmiş her gösterge için bir satır: renk örneği, kısa kod, özet (tanımın ozet()'i;
 // örn. "Gün", "20"). Üstüne gelince gizle/göster, ayarlar ve kaldır düğmeleri çıkar. Ayrı bölmede çizilen göstergenin
 // (tanımın bolmeSerisi()'i bir seri döndürür) satırı o bölmenin sol üstüne konur. Sağdaki küçük düğme listeyi daraltır.
+// Bir karede birden çok istek tek yazıma iner. Kare gelmezse (görünmeyen sekme, kare üretmeyen gömülü görünüm) kısa bir
+// zamanlayıcı yazar; hangisi önce gelirse o yazar.
 let gostergeLejantSirada = false;
 function gostergeLejantYaz() {
   if (gostergeLejantSirada) return;
   gostergeLejantSirada = true;
-  requestAnimationFrame(() => { gostergeLejantSirada = false; gostergeLejantHemenYaz(); });
+  const yaz = () => { if (!gostergeLejantSirada) return; gostergeLejantSirada = false; gostergeLejantHemenYaz(); };
+  requestAnimationFrame(yaz);
+  setTimeout(yaz, 150);
 }
 
 function gostergeLejantHemenYaz() {
