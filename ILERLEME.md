@@ -32,7 +32,7 @@ kodu Gemini işçisi (yalnız kendi takımını koşar), Claude plan + birleşti
 3. **Tur 11 — Footprint / delta / CVD.** Canlıda `aggTrade` akışı; geçmişte `data.binance.vision` aggTrades (replay'de de çalışır).
 4. **Tur 12 — Likidasyon.** Gerçekleşen tasfiyeler (vadeli `forceOrder`, eksik örneklem) + açık pozisyon (OI) ile tahmini ısı haritası.
 5. Sonra (Osman isterse): erişim kapısı (Cloudflare Access), emir defteri ısı haritası (canlı; geçmiş için toplayıcı/VPS ~4–5 €/ay),
-   cihazlar arası eşitleme, alarm, fırça, yan yana grafik, rastgele başlangıç, "Kararlar"daki iki onay. (Tur 8'in iki küçük eksiği 2026-11-26'da kapandı: "bu paritedeki
+   cihazlar arası eşitleme, alarm, fırça, yan yana grafik, rastgele başlangıç. ("Kararlar"daki iki emir kuralı 2026-11-26'da onaylandı.) (Tur 8'in iki küçük eksiği 2026-11-26'da kapandı: "bu paritedeki
    çizimleri sil" çizimin kendi kilidini korur; 1366×768'de risk sonuçları görünür.)
 
 ## Tur 9 ve 10 — Canlı mod, bütün verinin yedeği (2026-11-26)
@@ -326,7 +326,7 @@ dosya sahipliğiyle.
   - Hedef ve stop çizgiden, tutamaktan ve bölgenin (yeşil/kırmızı alan) içinden sürüklenir.
   - Bekleyen emir de "açık işlem" sayılır: aynı anda tek tane; varken parite/zaman dilimi değişmez.
   - Deftere yazılan tarih dolum mumunun tarihidir.
-  - **Onay bekleyen iki ayrıntı** (Osman'a bildirildi, itiraz etmedi; kurallar `js/hesap/emir.js`'te böyle, testleri var):
+  - **İki ayrıntı (Osman onayladı, 2026-11-26)** (kurallar `js/hesap/emir.js`'te böyle, testleri var):
     - (a) Mum boşlukla hem girişin hem stopun ötesinde açılırsa limit emir **kendi fiyatından** dolar, çıkış **açılıştan**
       olur: zarar 1R'den büyük çıkar (en kötü senaryo).
     - (b) Kırılım emri boşlukla **hedefin de ötesinden** dolarsa işlem aynı mumda dolum fiyatından kapanır (brüt 0R,
@@ -522,6 +522,6 @@ ayarı global (tüm Fib'ler). Replay kapalıyken bütün veri görünür; pozisy
     etiketini örtebilir.
   - VWAP'ın eksen etiketi dönemin ilk mumunda siyah zeminli çıkar (o noktanın rengi saydam; Tur 1'den beri böyle).
   - Dar Fibonacci'de etiketler kutunun sağına taşar.
-  - Bekleyen emir kurallarından (a) ve (b) Osman'ın açık onayını bekliyor ("Kararlar").
+  - Bekleyen emir kuralları (a) ve (b) Osman tarafından onaylandı (2026-11-26, "Kararlar").
   - Vault notları (E5'in son kalemi) yazılmadı.
 - Testler: 19 takım, 2210 kontrol, 0 hata (`node test/kos.js`, ~1,5 dakika).
