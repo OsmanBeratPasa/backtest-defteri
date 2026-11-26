@@ -187,6 +187,31 @@ Bütünleştirme `js/replay.js` "Canlı mod" bölümünde; yalnız `bnEksikMumla
   yerine onlar kullanılır (aşağıda "Test"). `canliTest.beklemeMs` dolum beklemesinin bir "saniyesini" ms olarak verir
   (varsayılan 1000; test hızlı koşsun diye).
 
+### Footprint (Tur 11b, `js/canli/footprint.js`)
+
+Gösterge (kimlik `footprint`, varsayılan kapalı, önek `fp`/`FP_`); ağ ayrıntısı kendi dosyasında (`binance.js`'e dokunmaz).
+Ayar `ayar.footprintAdim` (`"oto"` | 1 | 5 | 10 | 25 | 50 | 100).
+
+- Veri: açılınca REST `aggTrades` (görünen ilk mumdan, en çok son 6 saat; istek başına 1000, en çok 400 istek, istekler
+  arası ≥ 60 ms; önce `data-api.binance.vision`, 5xx/ağ hatasında `api.binance.com`) + `aggTrade` WebSocket. Her istek
+  `AbortController` ile 15 sn'de kesilir (başlık **ve** gövde). 429: Retry-After (en çok 120 sn) kadar bekleyip bir kez
+  yeniden dener; 418 hiç yeniden denemez, yedek uca da geçmez. 418/429 ile biten doldurmadan sonra REST'e sayfa boyunca
+  gidilmez (`fpDurum.restYasakMs`; 418'de en az 5 dk ya da Retry-After, 429'da Retry-After ya da 60 sn); yeniden bağlanma
+  da bu sürede istek atmaz. Doldurma sürerken gelen sayfalar karede bir çizilir.
+- Akış: 60 sn mesaj gelmezse (kalp atışı) kapatıp yeniden bağlanır; artan bekleme 1, 2, 4 … en çok 30 sn; açılmadan
+  kopan uçtan yedek uca geçer. Her yeniden bağlanmada boşluk REST'le (son işlemden 5 sn geriden) doldurulur; REST ile WS
+  aynı işlemi (`a` kimliği) iki kez saymaz. `kapat()` zamanlayıcıları ve soketi kapatır, sonra bağlanmaz.
+- Model `"PARITE_ZD"` başına, mum başına fiyat kovası × { alış, satış } (`m === true` satış agresörü); en çok 500 mum
+  (en eskisi atılır). Kovalar paritenin taban adımında tutulur; çizimde seçilen adım taban adımın katına yuvarlanır.
+- Çizim: yalnız mum genişliği ≥ 40 px iken, mumun yerinde hücreler (satış × alış, ≥ 3× dengesizlik, POC çerçevesi,
+  altta delta); küçükse hiçbir şey çizmez, menüde "Yakınlaştır (mum ≥ 40 px)". Renkler yalnız `renkler()`'den (Masa
+  değişkenleri). Replay'de veri çekilmez, aynı parite/zaman diliminin akışı sürer; yalnız `durum.i`'ye kadar ve replay
+  saatinden önce kapanmış mumlar çizilir (gelecek gizli). Bitir'de yeniden doldurulmaz.
+- Gösterge sayfanın yüklemesini beklemez: `kur()` ağı yalnız başlatır (beklemez); hata yalnız göstergeyi durdurur.
+- Test kapısı: `window.canliTest.footprint = { fetch, WebSocket, simdi? }` verilirse gerçek ağ yerine o kullanılır;
+  `canliTest.kapali` tek başına footprint'i de ağsız bırakır. Takım (`footprint.test.js`) sayfayı `about:blank`'te açtığı
+  için yenilemeyi `s.yenile()` ile değil `s.git(s.adres("replay.html"))` ile yapar (`s.yenile()` ilk adrese döner).
+
 ### Çizim aracı eklemek (`cizim.turEkle`)
 
 ```js
@@ -340,6 +365,27 @@ yerdedir) ve `hpSatirlariCiz(ctx, profil, o)`. Göstergenin ayarı `ayar.hacimPr
 Hacim ortalaması (`js/gosterge/hacim-ort.js`, Tur 8, kimlik `hacim-ort`, varsayılan kapalı): son N mumun hacminin basit
 ortalaması, hacim çubuklarının ölçeğinde, `--m-gosterge-4` renginde. Uzunluk `ayar.hacimOrtUzunluk` (1–500, yoksa 20).
 Replay'de yalnızca `0 … durum.i`'ye bakar.
+
+### Likidasyon (Tur 12, `js/canli/likidasyon.js`, önek `lk` / `lkh`)
+
+İki gösterge, ikisi de varsayılan kapalı, Göstergeler menüsünde ayrı bölüm (sira 70, 71). Yalnız vadeli pariteler
+(`LK_VADELI`: BTCUSDT, ETHUSDT, SOLUSDT). Modelin ve ağ kurallarının tamamı dosyanın başında yazılı.
+
+- **`likidasyon` (gerçekleşen tasfiyeler, gerçek ama eksik örneklem):** açıkken `wss://fstream.binance.com/ws/<sembol>@forceOrder`
+  (kalp atışı 60 sn, artan bekleme 1–30 sn). S=SELL long tasfiyesi (`--m-zarar`), BUY short (`--m-kazanc`); zamanına ve `ap`
+  fiyatına saydam daire, alanı `ap·z` ile orantılı (yarıçap 3–24 px). Depo `backtest-likidasyon-olaylar`
+  (`{ PARITE: [[t, fiyat, miktar, ±1], …] }`, son 7 gün, en çok 5000). Yalnız sayfa açıkken toplanır; Binance sembol başına
+  saniyede en çok bir olay gönderir. Replay'de yalnız replay saatinden önceki olaylar çizilir.
+- **`likidasyon-harita` (tahmin, gerçek veri değil):** `openInterestHist` + `takerlongshortRatio` + `/fapi/v1/klines`, aynı
+  periyotta (`LK_PERIYOT`: 15m→30m, 1h→1h, 4h→2h, 1D→6h), en çok son 30 gün. ΔOI>0 periyodun ortalama fiyatında yeni pozisyon,
+  kaldıraç kademelerine (10x 0,35 · 25x 0,30 · 50x 0,20 · 100x 0,15) göre long/short tasfiye düzeyleri; ΔOI<0 en yakın
+  düzeylerden düşülür; fiyatın sonraki periyotlarda ulaştığı düzey silinir. Matris: fiyat kovası (görünen aralığın ~1/80'i)
+  × periyot. Çizim mumların arkasında (primitive, zOrder `"bottom"`), `--m-vurgu` tonunda opaklıkla. Replay'de model yalnız
+  kapanışı replay saatini geçmeyen periyotlarla kurulur; 30 günden eski replay saatinde istek atılmaz, mesaj çıkar.
+- Saf işlevler: `lkTasfiyeFiyati`, `lkModelKur`, `lkMatris`, `lkHaritaKur(oi, fiyat, oranlar, secenek)`, `lkOlayEkle`,
+  `lkOlayBudama`, `lkOlayCoz`, `lkYaricap`. Ağ: açılışta ≤ ~10 istek, 5 dakikada bir son sayfalar; 429/418 kuralları
+  binance.js'teki gibi; ağ hataları Olaylar'a sayfa boyunca tek uyarı. Test kapısı `window.canliTest.likidasyon =
+  { fetch, WebSocket, simdi }` (örnek `test/takimlar/likidasyon.test.js`); `canliTest.kapali` iken ağa çıkılmaz.
 
 ### Pozisyon / risk hesaplayıcı (Tur 8)
 
@@ -525,6 +571,7 @@ eski kayıt açılışta yeni biçime çevrilir (`ayar.fib` → `ayar.stil.fib`,
 | `backtest-replay-konum` | parite, zaman dilimi, replay saati |
 | `backtest-replay-oturum` | oturum: `{ islemler: [{ id, yon, giris, stop, hedef, cikis, t?, neden? }], baslangic? }` (`t`, `neden`, `baslangic` Tur 7'de eklendi) |
 | `backtest-replay-cizimler-bozuk` | yalnızca gerekirse: depodan ayıklanan geçersiz çizimler (silinmesin diye) |
+| `backtest-likidasyon-olaylar` | Tur 12: gerçekleşen tasfiyeler, parite başına `[[t, fiyat, miktar, y], …]` (y: 1 long, −1 short), son 7 gün, en çok 5000 |
 | `backtest-defter-ayar` | Defter sayfasının kendi ayarı: `{ sekme, siralama, sonYedek }` |
 | `gunluk.veri`, `gunluk.ayar`, `gunluk.bozuk` | Günlük sayfası; resimler IndexedDB `gunluk.resimler` |
 

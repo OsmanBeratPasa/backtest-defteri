@@ -1,0 +1,544 @@
+"use strict";
+
+// Footprint göstergesi (Tur 11, parça 11b):
+// 1) Tarayıcısız (t.betik): kovalama, alış/satış (m bayrağı), POC, delta, dengesizlik, 500 mum sınırı,
+//    REST aggTrades sayfalama + 6 saat / 400 istek / 60 ms / 429-418 / 15 sn AbortController, WebSocket aggTrade.
+// 2) Tarayıcı (sahte canliTest.footprint): varsayılan kapalı, ağ yok, mum < 40 px çizilmez + ipucu,
+//    mum ≥ 40 px çizilir, yeniden bağlanınca doldurma, ayar kalıcılığı, replay'de gelecek gizli.
+const { PENCERE, hazirBekle, sec, metin, gorunur } = require("./_yardimci");
+
+function sahteSaat() {
+  let simdi = 1700000000000;
+  let sira = 0;
+  const bekleyen = new Map();
+  const gecikmeler = [];
+  const iptaller = [];
+  return {
+    simdi: () => simdi,
+    gecikmeler,
+    iptaller,
+    bekleyenSayisi: () => bekleyen.size,
+    setTimeout(f, ms) {
+      const id = ++sira;
+      gecikmeler.push(ms);
+      bekleyen.set(id, { f, tetik: simdi + ms });
+      return id;
+    },
+    clearTimeout(id) {
+      if (bekleyen.delete(id)) iptaller.push(id);
+    },
+    ilerlet(ms) {
+      const hedef = simdi + ms;
+      for (;;) {
+        let sonrakiId = null;
+        let enKucuk = Infinity;
+        for (const [id, kayit] of bekleyen) {
+          if (kayit.tetik <= hedef && kayit.tetik < enKucuk) {
+            enKucuk = kayit.tetik;
+            sonrakiId = id;
+          }
+        }
+        if (sonrakiId == null) break;
+        const kayit = bekleyen.get(sonrakiId);
+        bekleyen.delete(sonrakiId);
+        simdi = kayit.tetik;
+        kayit.f();
+      }
+      simdi = hedef;
+    },
+  };
+}
+
+function yanit({ status = 200, ok, headers = {}, body = [] } = {}) {
+  return {
+    status,
+    ok: ok ?? (status >= 200 && status < 300),
+    headers: {
+      get(ad) {
+        const hedef = String(ad).toLowerCase();
+        for (const [k, v] of Object.entries(headers)) {
+          if (k.toLowerCase() === hedef) return v;
+        }
+        return null;
+      },
+    },
+    async json() {
+      return body;
+    },
+  };
+}
+
+async function hataFirlatir(fn) {
+  try {
+    await fn();
+    return null;
+  } catch (e) {
+    return e;
+  }
+}
+
+const mikroBosalt = () => new Promise((coz) => setImmediate(coz));
+
+module.exports = async (t) => {
+  // ═══ 1. Tarayıcısız saf model ve ağ katmanı ═════════════════════════════════
+  const b = t.betik("test/takimlar/_sahte-dom.js", "ortak.js", "js/cekirdek.js", "js/canli/footprint.js");
+  const fpKova = b.calistir("fpKova");
+  const fpOtomatikAdim = b.calistir("fpOtomatikAdim");
+  const fpSayiBicimle = b.calistir("fpSayiBicimle");
+  const fpDeltaBicimle = b.calistir("fpDeltaBicimle");
+  const fpModelOlustur = b.calistir("fpModelOlustur");
+  const fpEkle = b.calistir("fpEkle");
+  const fpMum = b.calistir("fpMum");
+  const fpAggTradesCek = b.calistir("fpAggTradesCek");
+  const fpAggAkis = b.calistir("fpAggAkis");
+  const VmError = b.calistir("Error");
+
+  t.esit(b.calistir(() => moduller.has("footprint")), true, "modül kendini kaydeder");
+
+  // Kova, otomatik adım ve Türkçe kısa biçimleme ("1,2B" gibi değil)
+  t.esit([fpKova(50004, 10), fpKova(50010, 10), fpKova(50009.99, 10), fpKova(123.45, 0.25)], [50000, 50010, 50000, 123.25], "fpKova sınırları doğru yuvarlar");
+  t.esit([fpOtomatikAdim(400), fpOtomatikAdim(1000), fpOtomatikAdim(4000)], [10, 25, 100], "fpOtomatikAdim aralığın ~1/40'ını yuvarlak sayıya seçer");
+  t.esit([fpSayiBicimle(12.34), fpSayiBicimle(4.1), fpSayiBicimle(1250)], ["12,3", "4,1", "1.250"], "sayılar Türkçe kısa biçimde ('1,2B' yok)");
+  t.esit([fpDeltaBicimle(12.3), fpDeltaBicimle(-4.1), fpDeltaBicimle(0)], ["+12,3", "\u22124,1", "0"], "delta Türkçe işaretli biçimde");
+
+  // Elle hesaplanmış örnek: alış/satış (m bayrağı), POC, delta, dengesizlik (>= 3x)
+  {
+    const m = fpModelOlustur(10, 500);
+    const t0 = 1700006400; // 4h mum sınırı (14400'ün tam katı)
+    const zdSn = 14400;
+    // m=false → ALIŞ, m=true → SATIŞ
+    const islemler = [
+      { p: 50004, q: 2.5, T: t0 * 1000 + 1000, m: false }, // 50000: alis +2.5
+      { p: 50008, q: 0.5, T: t0 * 1000 + 2000, m: true },  // 50000: satis +0.5 → alis=2.5, satis=0.5 (5x → alis dengesizliği)
+      { p: 50012, q: 1.0, T: t0 * 1000 + 3000, m: false }, // 50010: alis +1.0
+      { p: 50019, q: 4.0, T: t0 * 1000 + 4000, m: true },  // 50010: satis +4.0 → alis=1.0, satis=4.0 (4x → satis dengesizliği; POC=50010, top=5.0)
+      { p: 50025, q: 2.0, T: t0 * 1000 + 5000, m: false }, // 50020: alis +2.0
+      { p: 50025, q: 1.0, T: t0 * 1000 + 6000, m: true },  // 50020: satis +1.0 → alis=2.0, satis=1.0 (2x < 3x → dengesizlik yok)
+    ];
+    for (const isl of islemler) fpEkle(m, isl, zdSn);
+    const o = fpMum(m, t0);
+    t.esit([o.toplamAlis, o.toplamSatis, o.toplamHacim, o.delta, o.poc, o.pocHacim], [5.5, 5.5, 11, 0, 50010, 5], "elle hesap: toplamlar, delta=0, POC=50010");
+    t.esit(
+      o.satirlar.map((s) => [s.fiyat, s.satis, s.alis, s.poc, s.dengesizlik]),
+      [
+        [50000, 0.5, 2.5, false, "alis"],
+        [50010, 4.0, 1.0, true, "satis"],
+        [50020, 1.0, 2.0, false, null],
+      ],
+      "elle hesap: satırların satış/alış dağılımı, POC işareti ve ≥ 3× dengesizlik"
+    );
+
+    // Ek satış işlemiyle POC ve delta değişir; yeniden kovalama (adim=25) doğru toplanır.
+    fpEkle(m, { p: 50022, q: 3.5, T: t0 * 1000 + 7000, m: true }, zdSn);
+    const o2 = fpMum(m, t0);
+    t.esit([o2.poc, o2.pocHacim, o2.delta], [50020, 6.5, -3.5], "ek işlem sonrası yeni POC=50020 ve delta=-3,5");
+    const o25 = fpMum(m, t0, 25);
+    t.esit(
+      o25.satirlar.map((s) => [s.fiyat, s.satis, s.alis]),
+      [[50000, 9.0, 5.5]],
+      "fpMum hedefAdim=25 ile kovaları doğru birleştirir"
+    );
+  }
+
+  // 500 mum bellek sınırı
+  {
+    const m = fpModelOlustur(10, 500);
+    const baz = 1700000000;
+    for (let k = 0; k < 520; k++) {
+      fpEkle(m, { p: 50005, q: 1, T: (baz + k * 900) * 1000, m: false }, 900);
+    }
+    const anahtarlar = [...m.mumlar.keys()].sort((a, c) => a - c);
+    t.esit([anahtarlar.length, anahtarlar[0], anahtarlar.at(-1)], [500, baz - (baz % 900) + 20 * 900, baz - (baz % 900) + 519 * 900],
+      "bellek sınırı: en çok son 500 mum tutulur, en eski 20 mum atılır");
+    const eski = fpEkle(m, { p: 50005, q: 1, T: (baz - 9000) * 1000, m: true }, 900);
+    t.esit([eski, m.mumlar.size], [null, 500], "500 mum doluyken daha eski mum mevcut 500 mumu silmez");
+  }
+
+  // REST aggTrades: sayfalama (1000+1000+25), ≥ 60 ms istek aralığı, 6 saat kesmesi
+  {
+    const saat = sahteSaat();
+    const bitMs = saat.simdi();
+    const basMs = bitMs - 12 * 3600 * 1000; // 12 saat istenir → 6 saate kesilmeli
+    const kesilmisBas = bitMs - 6 * 3600 * 1000;
+
+    const tum = [];
+    for (let k = 0; k < 2025; k++) {
+      tum.push({
+        a: 1000 + k,
+        p: String(50000 + (k % 5)),
+        q: "1.25",
+        T: kesilmisBas + k * 10,
+        m: k % 2 === 0,
+      });
+    }
+    // Sayfa sınırında (T eşit ama a farklı/aynı) kopya olmamalı: ilk sayfada son eleman k=999 (T = kesilmisBas + 9990)
+    const istekler = [];
+    const s = await fpAggTradesCek("btcusdt", basMs, bitMs, {
+      fetch: async (url) => {
+        istekler.push(url);
+        const n = istekler.length;
+        if (n === 1) return yanit({ body: tum.slice(0, 1000) });
+        if (n === 2) return yanit({ body: tum.slice(999, 1999) }); // sınır çakışmasıyla döner (startTime = son T)
+        return yanit({ body: tum.slice(1998) });
+      },
+      setTimeout: saat.setTimeout,
+      clearTimeout: saat.clearTimeout,
+      simdi: saat.simdi,
+      bekle: async (ms) => { saat.gecikmeler.push(ms); },
+    });
+
+    t.esit(istekler.length, 3, "REST aggTrades: 3 sayfada tamamlanır");
+    t.dogru(istekler[0].includes(`startTime=${kesilmisBas}&endTime=${bitMs}&limit=1000`), "12 saatlik istek en çok son 6 saate kesilir");
+    t.esit(s.islemSayisi, 2025, "sınır çakışmasında işlem kaybı ve kopyası olmadan 2025 işlem toplanır");
+    t.esit(saat.gecikmeler.filter((ms) => ms !== 15000), [60, 60], "sayfa istekleri arası en az 60 ms beklenir");
+  }
+
+  // 400 istek güvenlik sınırı
+  {
+    const saat = sahteSaat();
+    const bitMs = saat.simdi();
+    const basMs = bitMs - 3600 * 1000;
+    let sayac = 0;
+    const s = await fpAggTradesCek("BTCUSDT", basMs, bitMs, {
+      fetch: async () => {
+        sayac++;
+        const sayfa = [];
+        for (let k = 0; k < 1000; k++) {
+          const id = (sayac - 1) * 1000 + k + 1;
+          sayfa.push({ a: id, p: "50000", q: "0.1", T: basMs + sayac * 1000 + k, m: false });
+        }
+        return yanit({ body: sayfa });
+      },
+      bekle: async () => {},
+      simdi: saat.simdi,
+      toplama: false,
+    });
+    t.esit([sayac, s.istekSayisi, s.siniraUlasti, s.islemSayisi], [400, 400, true, 400000], "REST aggTrades en çok 400 istekte durur");
+  }
+
+  // Yedek uç, 429 Retry-After, 418, ve 15 sn AbortController zaman aşımı
+  {
+    const istekler = [];
+    const s = await fpAggTradesCek("ETHUSDT", 1700000000000, 1700000060000, {
+      fetch: async (url) => {
+        istekler.push(url);
+        if (url.startsWith("https://data-api.binance.vision")) return yanit({ status: 502 });
+        return yanit({ body: [{ a: 1, p: "2000", q: "1", T: 1700000010000, m: true }] });
+      },
+    });
+    t.esit([istekler.length, istekler[1].startsWith("https://api.binance.com"), s.islemSayisi], [2, true, 1], "5xx hatasında yedek uç api.binance.com denenir");
+
+    const beklemeler = [];
+    let deneme = 0;
+    const s429 = await fpAggTradesCek("BTCUSDT", 1700000000000, 1700000060000, {
+      fetch: async () => {
+        deneme++;
+        if (deneme === 1) return yanit({ status: 429, headers: { "Retry-After": "3" } });
+        return yanit({ body: [{ a: 2, p: "50000", q: "1", T: 1700000010000, m: false }] });
+      },
+      bekle: async (ms) => { beklemeler.push(ms); },
+    });
+    t.esit([deneme, beklemeler, s429.islemSayisi], [2, [3000], 1], "429 + Retry-After: 3 → 3000 ms bekler, yeniden dener");
+
+    let deneme418 = 0;
+    const h418 = await hataFirlatir(() => fpAggTradesCek("BTCUSDT", 1700000000000, 1700000060000, {
+      fetch: async () => { deneme418++; return yanit({ status: 418, headers: { "Retry-After": "300" } }); },
+    }));
+    t.esit([deneme418, h418 instanceof VmError, h418.durum, h418.bekleSn], [1, true, 418, 300], "418 yeniden denemez ve yedek uca geçmez");
+
+    const saat = sahteSaat();
+    class SahteAbortController {
+      constructor() { this.signal = { aborted: false }; }
+      abort() { this.signal.aborted = true; }
+    }
+    const urlAborts = [];
+    const soz = fpAggTradesCek("BTCUSDT", 1700000000000, 1700000060000, {
+      fetch: (url, opts) => {
+        urlAborts.push({ url, signal: opts && opts.signal });
+        if (url.startsWith("https://data-api.binance.vision")) return new Promise(() => {});
+        return Promise.resolve(yanit({ body: [{ a: 3, p: "50000", q: "2", T: 1700000010000, m: false }] }));
+      },
+      setTimeout: saat.setTimeout,
+      clearTimeout: saat.clearTimeout,
+      AbortController: SahteAbortController,
+      simdi: saat.simdi,
+    });
+    await mikroBosalt();
+    saat.ilerlet(15000);
+    const sTimeout = await soz;
+    t.esit([urlAborts[0].signal.aborted, urlAborts[1].url.startsWith("https://api.binance.com"), sTimeout.islemSayisi], [true, true, 1],
+      "15 sn zaman aşımında AbortController tetiklenir ve yedek uca geçilir");
+
+    // Başlıklar gelip gövde takılırsa da 15 sn sınırı geçerlidir (doldurma sonsuza dek beklemez).
+    const saatG = sahteSaat();
+    const govdeIstekleri = [];
+    const sozG = fpAggTradesCek("BTCUSDT", 1700000000000, 1700000060000, {
+      fetch: (url, opts) => {
+        govdeIstekleri.push({ url, signal: opts && opts.signal });
+        if (url.startsWith("https://data-api.binance.vision")) {
+          return Promise.resolve({ status: 200, ok: true, headers: { get: () => null }, json: () => new Promise(() => {}) });
+        }
+        return Promise.resolve(yanit({ body: [{ a: 4, p: "50000", q: "1", T: 1700000010000, m: true }] }));
+      },
+      setTimeout: saatG.setTimeout,
+      clearTimeout: saatG.clearTimeout,
+      AbortController: SahteAbortController,
+      simdi: saatG.simdi,
+    });
+    await mikroBosalt();
+    saatG.ilerlet(15000);
+    const sG = await sozG;
+    t.esit([govdeIstekleri.length, govdeIstekleri[0].signal.aborted, sG.islemSayisi], [2, true, 1],
+      "gövdesi 15 sn'de gelmeyen cevap iptal edilir, yedek uç denenir");
+  }
+
+  // 418/429 sonrası REST yasağı: yeniden bağlanma ya da yeniden açma yasak bitmeden istek atmaz
+  {
+    const fpDoldur = b.calistir("fpDoldur");
+    let simdi = 1700000000000;
+    let istek = 0;
+    let cevap = () => yanit({ status: 418, headers: { "Retry-After": "10" } });
+    const kaynak = { simdi: () => simdi, fetch: async () => { istek++; return cevap(); } };
+    const k = b.calistir("fpDurum.kusak"); // geçerli kuşak: başka kuşağın doldurması kendini iptal eder
+    await fpDoldur(k, kaynak, "BTCUSDT", "4h", false);
+    t.esit([istek, b.calistir("fpDurum.restYasakMs") - simdi], [1, 300000], "418: tek istek, Retry-After 10 sn olsa da en az 5 dk REST yasağı");
+    simdi += 299000;
+    await fpDoldur(k, kaynak, "BTCUSDT", "4h", true);
+    t.esit([istek, b.calistir("fpDurum.durumMetni").includes("REST beklemede")], [1, true], "yasak sürerken yeniden doldurma isteği atılmaz");
+    simdi += 2000;
+    cevap = () => yanit({ status: 429, headers: { "Retry-After": "30" } });
+    await fpDoldur(k, kaynak, "BTCUSDT", "4h", false);
+    t.esit([istek, b.calistir("fpDurum.restYasakMs") - simdi], [3, 30000], "429 iki kez: bir kez yeniden dener, sonra Retry-After kadar yasak");
+    simdi += 31000;
+    cevap = () => yanit({ body: [] });
+    await fpDoldur(k, kaynak, "BTCUSDT", "4h", false);
+    t.esit(istek, 4, "yasak bitince doldurma yeniden istek atar");
+  }
+
+  // Sahte aggTrade WebSocket
+  {
+    const saat = sahteSaat();
+    const wsler = [];
+    class SahteWs {
+      constructor(url) { this.url = url; this.kapandi = false; wsler.push(this); }
+      close() { this.kapandi = true; }
+      ac() { this.onopen?.(); }
+      mesaj(v) { this.onmessage?.({ data: JSON.stringify(v) }); }
+      kop() { this.onclose?.(); }
+    }
+    const gelen = [];
+    const durumlar = [];
+    const akis = fpAggAkis("BTCUSDT", {
+      islem: (x) => gelen.push(x),
+      durum: (d) => durumlar.push(d),
+    }, { WebSocket: SahteWs, setTimeout: saat.setTimeout, clearTimeout: saat.clearTimeout });
+
+    t.esit(wsler[0].url, "wss://data-stream.binance.vision/ws/btcusdt@aggTrade", "birincil WS @aggTrade adresi doğru");
+    wsler[0].ac();
+    wsler[0].mesaj({ e: "aggTrade", a: 55, p: "50120.5", q: "2.4", T: 1700000010000, m: true });
+    wsler[0].mesaj({ e: "aggTrade", a: 56, p: "50125", q: "1.1", T: 1700000011000, m: false });
+    t.esit(gelen, [
+      { a: 55, p: 50120.5, q: 2.4, T: 1700000010000, m: true },
+      { a: 56, p: 50125, q: 1.1, T: 1700000011000, m: false },
+    ], "WS aggTrade mesajları doğru çözülür");
+
+    wsler[0].kop();
+    saat.ilerlet(1000);
+    wsler[1].kop(); // açılmadan kopunca yedek WS ucuna geçer
+    saat.ilerlet(2000);
+    t.esit(wsler[2].url, "wss://stream.binance.com:9443/ws/btcusdt@aggTrade", "açılmadan kopunca yedek WS ucuna geçer");
+    akis.kapat();
+    saat.ilerlet(60000);
+    t.esit([wsler.length, durumlar.at(-1)], [3, "kapandi"], "kapat() sonrası yeniden bağlanmaz");
+  }
+
+  // ═══ 2. Tarayıcı bütünleştirme testleri (gerçek ağ kapalı) ═════════════════
+  {
+    const s = await t.sayfa("replay.html", PENCERE);
+    await hazirBekle(s);
+    const ilk = await s.calistir(() => ({
+      acik: gosterge.acik("footprint"),
+      durum: fpDurum.durumMetni,
+      cizildi: fpDurum.sonCizim.cizildi,
+    }));
+    t.esit(ilk, { acik: false, durum: "Kapalı", cizildi: false }, "ilk açılışta footprint kapalı");
+    t.esit(s.hatalar, [], "varsayılan sayfada hata yok");
+    await s.kapat();
+  }
+
+  const SAHTE_FP = `(() => {
+    const restIstekleri = [];
+    const wsler = [];
+    const uret = () => {
+      const m = window.durum?.mumlar;
+      if (!m || !m.length) return [];
+      const son = m[m.length - 1];
+      const once = m[m.length - 2] || son;
+      return [
+        { a: 101, p: String(once[4]), q: "4.0", T: once[0] * 1000 + 1000, m: false },
+        { a: 102, p: String(once[4]), q: "1.0", T: once[0] * 1000 + 2000, m: true },
+        { a: 201, p: String(son[4]), q: "3.0", T: son[0] * 1000 + 1000, m: true },
+        { a: 202, p: String(son[4]), q: "0.5", T: son[0] * 1000 + 2000, m: false },
+        { a: 203, p: String(son[4] + 10), q: "6.0", T: son[0] * 1000 + 3000, m: false },
+      ];
+    };
+    class SahteFpWs {
+      constructor(url) {
+        this.url = url;
+        this.kapandi = false;
+        wsler.push(this);
+        setTimeout(() => { if (!this.kapandi) this.onopen?.(); }, 10);
+      }
+      close() { this.kapandi = true; }
+      gonder(v) { this.onmessage?.({ data: JSON.stringify(v) }); }
+      kop() { this.onclose?.(); }
+    }
+    window.canliTest = {
+      kapali: true,
+      fpRestIstekleri: restIstekleri,
+      fpWsler: wsler,
+      footprint: {
+        simdi() {
+          const m = window.durum?.mumlar;
+          return m && m.length ? (m[m.length - 1][0] + 7200) * 1000 : Date.now();
+        },
+        async fetch(url) {
+          restIstekleri.push(url);
+          return {
+            status: 200,
+            ok: true,
+            headers: { get: () => null },
+            async json() { return uret(); },
+          };
+        },
+        WebSocket: SahteFpWs,
+      },
+    };
+  })();`;
+
+  const s = await t.sayfa("about:blank", PENCERE);
+  await s.cdp("Page.addScriptToEvaluateOnNewDocument", { source: SAHTE_FP });
+  await s.git(s.adres("replay.html"));
+  await hazirBekle(s);
+
+  const menuAc = async () => {
+    if (!(await s.calistir(() => document.querySelector("#gosterge-menu").matches(":popover-open")))) {
+      await s.ogeyeTikla("#gostergeler");
+    }
+  };
+  const menuKapat = async () => {
+    if (await s.calistir(() => document.querySelector("#gosterge-menu").matches(":popover-open"))) {
+      await s.tus("Escape");
+    }
+    await s.calistir(() => document.activeElement.blur());
+  };
+
+  await menuAc();
+  t.esit(await metin(s, "#fp-durum"), "Kapalı", "menüde ilk durum Kapalı");
+  await s.ogeyeTikla("#footprint-ac");
+  await s.bekleKosul(() => fpDurum.yuklendi && canliTest.fpWsler.length === 1 && fpDurum.bagli, { ad: "footprint yüklendi ve WS bağlandı" });
+  await s.kare(3);
+
+  // Varsayılan geniş görünüm (< 40 px): hiçbir şey çizilmez, ipucu görünür
+  t.esit(await s.calistir(() => fpDurum.sonCizim.cizildi), false, "mum < 40 px iken footprint çizilmez");
+  t.dogru(await s.calistir(() => fpDurum.mumGenisligi < 40), "varsayılan görünümde mum genişliği < 40 px");
+  t.esit(await gorunur(s, "#fp-yakinlastir"), true, "mum < 40 px iken 'Yakınlaştır (mum ≥ 40 px)' ipucu görünür");
+  t.esit(await metin(s, "#fp-yakinlastir"), "Yakınlaştır (mum ≥ 40 px)", "ipucu metni doğru");
+  t.dogru((await metin(s, "#fp-durum")).includes("yüklendi"), `durum metni güncellendi (${await metin(s, "#fp-durum")})`);
+
+  // Canlı WS aggTrade mesajı gelir ve modele eklenir
+  const sonMumT = await s.calistir(() => durum.mumlar[durum.i][0]);
+  const sonKapanis = await s.calistir(() => durum.mumlar[durum.i][4]);
+  await s.calistir((t0, p) => {
+    canliTest.fpWsler[0].gonder({ e: "aggTrade", a: 999, p: String(p + 10), q: "2.5", T: t0 * 1000 + 4000, m: true });
+  }, sonMumT, sonKapanis);
+
+  // Yeniden bağlanınca doldurma tekrar çalışır
+  const istekOnce = await s.calistir(() => canliTest.fpRestIstekleri.length);
+  await s.calistir(() => { canliTest.fpWsler[0].kop(); });
+  await s.bekleKosul((n) => canliTest.fpRestIstekleri.length > n && fpDurum.bagli, { ad: "yeniden bağlanınca doldurma" }, istekOnce);
+
+  // Yakınlaştır (mum ≥ 40 px): footprint çizilir, ipucu gizlenir
+  await menuKapat();
+  // Çizimdeki her renk Masa renklerinden (renkler()) gelmeli: tanımsız anahtar fillStyle'ı sessizce eski renkte bırakır.
+  await s.calistir(() => {
+    const asil = fpGostergeCiz;
+    window.fpGecersizRenk = [];
+    fpGostergeCiz = (ctx, boyut) => {
+      const proto = Object.getPrototypeOf(ctx);
+      for (const ad of ["fillStyle", "strokeStyle"]) {
+        const d = Object.getOwnPropertyDescriptor(proto, ad);
+        Object.defineProperty(ctx, ad, {
+          configurable: true,
+          get() { return d.get.call(this); },
+          set(v) { if (typeof v !== "string" || !v || v === "undefined") window.fpGecersizRenk.push(String(v)); d.set.call(this, v); },
+        });
+      }
+      try { asil(ctx, boyut); } finally { delete ctx.fillStyle; delete ctx.strokeStyle; }
+    };
+  });
+  await s.calistir(() => gorunumuKur(durum.i - 12, durum.i + 2));
+  await s.kare(4);
+  t.esit(await s.calistir(() => window.fpGecersizRenk), [], "footprint çiziminde tanımsız renk yok (hepsi renkler()'den)");
+  const cizim = await s.calistir(() => ({ ...fpDurum.sonCizim, yakin: fpDurum.yakinYeterli }));
+  t.dogru(cizim.mumGenisligi >= 40 && cizim.cizildi && cizim.yakin, `yakınlaşınca (mum=${cizim.mumGenisligi.toFixed(1)} px >= 40) footprint çizilir`);
+  t.dogru(cizim.cizilenMumlar.includes(sonMumT), "son mum footprint olarak çizildi");
+  await menuAc();
+  t.esit(await gorunur(s, "#fp-yakinlastir"), false, "mum ≥ 40 px iken yakınlaştır ipucu gizlenir");
+
+  // Adım seçimi ve yenilemede kalıcılık
+  await sec(s, "#fp-adim", "25");
+  await s.kare(3);
+  t.esit(await s.calistir(() => [ayar.footprintAdim, fpDurum.sonCizim.adim]), [25, 25], "kova adımı 25 olarak uygulanır ve ayara yazılır");
+  await menuKapat();
+
+  // Yenileme: s.yenile() sayfanın ilk adresine (about:blank) döner; sahte kaynak her belgede yeniden eklenir,
+  // replay.html'i yeniden açmak kullanıcının F5'iyle aynıdır (depo aynı bağlamda kalır).
+  await s.git(s.adres("replay.html"));
+  await hazirBekle(s);
+  await s.bekleKosul(() => fpDurum.yuklendi && fpDurum.bagli, { ad: "yenileme sonrası footprint yüklendi" });
+  await s.kare(3);
+  t.esit(await s.calistir(() => [location.pathname.endsWith("/replay.html"), gosterge.acik("footprint"), ayar.footprintAdim]), [true, true, 25],
+    "yenilemede aç/kapa ve kova adımı ayarı korunur");
+  t.dogru(await s.calistir(() => canliTest.fpRestIstekleri.length > 0 && canliTest.fpWsler.length === 1),
+    "footprint açıkken yenilenen sayfa veriyi yükler, REST doldurur ve tek WS açar");
+
+  // Replay: replay başlatılır, gelecek mum çizilmez, replay için ayrıca veri çekilmez
+  await s.calistir(() => {
+    const k = durum.mumlar.length - 3;
+    replayBaslat(k);
+    gorunumuKur(durum.i - 10, durum.i + 2);
+  });
+  await s.kare(4);
+  const replayIstek0 = await s.calistir(() => canliTest.fpRestIstekleri.length);
+  const acikT = await s.calistir(() => durum.mumlar[durum.i][0]);
+  const gelecekT = await s.calistir(() => durum.mumlar[durum.i + 1][0]);
+  await s.calistir((tA, tG) => {
+    const model = fpModelAl(durum.parite, durum.zd);
+    const pA = durum.mumlar[durum.i][4];
+    const pG = durum.mumlar[durum.i + 1][4];
+    fpEkle(model, { p: pA, q: 5, T: tA * 1000 + 1000, m: false }, ZD[durum.zd]);
+    fpEkle(model, { p: pG, q: 9, T: tG * 1000 + 1000, m: true }, ZD[durum.zd]);
+    fpKatmani.guncelle();
+  }, acikT, gelecekT);
+  await s.kare(4);
+  const repCizim = await s.calistir(() => fpDurum.sonCizim);
+  t.esit(await s.calistir(() => canliTest.fpRestIstekleri.length), replayIstek0, "replay açıkken ayrıca REST veri çekilmez");
+  t.dogru(await s.calistir(() => fpDurum.akis !== null && canliTest.fpWsler.length === 1 && !canliTest.fpWsler[0].kapandi),
+    "replay'de canlı akış sürer (yeni bağlantı açılmaz, kapanmaz)");
+  t.dogru(repCizim.cizilenMumlar.includes(acikT), "replay'de kapanmış mum çizilir");
+  t.esit(repCizim.cizilenMumlar.includes(gelecekT), false, "replay'de gelecek mum çizilmez");
+
+  // → ile ilerleyince yeni açılan mum çizilir
+  await s.tus("ArrowRight");
+  await s.kare(4);
+  t.dogru(await s.calistir((tG) => fpDurum.sonCizim.cizilenMumlar.includes(tG), gelecekT), "→ ile açılınca o mum da çizilir");
+
+  // Kapatma
+  await menuAc();
+  await s.ogeyeTikla("#footprint-ac");
+  await s.kare(3);
+  t.esit(await s.calistir(() => [gosterge.acik("footprint"), fpDurum.sonCizim.cizildi, fpDurum.akis === null]), [false, false, true], "kapatınca çizim kalkar ve akış kapanır");
+
+  t.esit(s.hatalar, [], "sayfada hata yok");
+};
