@@ -35,6 +35,46 @@ kodu Gemini işçisi (yalnız kendi takımını koşar), Claude plan + birleşti
    cihazlar arası eşitleme, alarm, fırça, yan yana grafik, rastgele başlangıç, "Kararlar"daki iki onay, Tur 8'in iki küçük eksiği
    ("bu paritedeki çizimleri sil" çizimin kendi kilidine bakmıyor; 768 px'te risk sonuçları kayıyor).
 
+## Tur 9 ve 10 — Canlı mod, bütün verinin yedeği (2026-11-26)
+
+Doğrulandı (2026-11-26): `api.binance.com`, `data-api.binance.vision` ve `fapi.binance.com` cevaplarında
+`Access-Control-Allow-Origin: *` var; tarayıcı (file:// dahil) anahtarsız okuyabilir.
+
+**9a sözleşmesi — `js/canli/binance.js` (önek `bn`, ağ ayrıntısı yalnız burada):**
+- `bnAralik(zd)`: "15m"→"15m", "1h"→"1h", "4h"→"4h", "1D"→"1d".
+- `async bnEksikMumlar(parite, zd, sonZaman, secenek?)` → `{ kapali: [[t,a,y,d,k,h], …], acik: [t,a,y,d,k,h] | null }`.
+  `sonZaman` (saniye) elimizdeki son mumun açılışı; dönen kapalı mumlar `t > sonZaman`, artan sırada, boşluksuz kopyasız.
+  Binance REST `klines`, istek başına en çok 1000; sayfalı; önce `data-api.binance.vision`, hata olursa `api.binance.com`.
+  Henüz kapanmamış son mum `acik`. Sayılar `Number`. `secenek.fetch` verilirse onu kullanır (test için); 429/418'de bekleyip
+  bir kez yeniden dener; başarısızlıkta `Error` fırlatır (mesajı Türkçe).
+- `bnAkis(parite, zd, { mum(m, kapandi), durum(ad) }, secenek?)` → `{ kapat() }`. `kline` WebSocket
+  (`wss://data-stream.binance.vision/ws/<sembol küçük>@kline_<aralık>`, olmazsa `wss://stream.binance.com:9443/ws/...`).
+  Her mesajda `mum([t,a,y,d,k,h], kapandiMi)`. `durum("baglandi" | "koptu" | "kapandi")`. Kopunca artan beklemeyle
+  (1, 2, 4 … en çok 30 sn) yeniden bağlanır; `kapat()` sonrası bağlanmaz. `secenek.WebSocket` verilirse onu kullanır.
+- `modulHazir("binance")`.
+
+**9b — bütünleştirme (replay.js, grafik.js, arayüz):** replay kapalıyken (normal görünüm) sayfa "canlı"dır: dosyadan
+yüklenen mumların sonuna `bnEksikMumlar` eklenir, sonra `bnAkis` başlar; açık mum son mumu günceller, kapanan mum
+yeni mum olarak eklenir (göstergeler `mum()` yolundan güncellenir), görünüm kullanıcı geri kaydırmadıysa sağa yaslı kalır.
+Replay açıkken akış sürer ama mumlar yalnız dizinin sonuna eklenir; replay'in gösterdiği değişmez (gelecek gizli kalır).
+Parite/zaman dilimi değişince akış kapatılıp yenisi açılır; yeniden bağlanınca boşluk `bnEksikMumlar` ile doldurulur.
+Binance'e ulaşılamazsa sayfa dosya verisiyle eskisi gibi çalışır, Olaylar'a tek uyarı düşer. Üst çubukta durum rozeti
+(Canlı · bağlı / bağlantı yok / Replay). Testler gerçek ağa çıkmaz (sahte fetch/WebSocket).
+
+**10 — `js/yedek.js` (önek `yd`):** üç sayfada yüklenir (Defter `index.html`'de `modulHazir` yok: `typeof` ile korunur).
+"Bütün verileri yedekle" bir JSON dosyası indirir: GELISTIRME "Tarayıcı deposundaki anahtarlar" tablosundaki bütün
+localStorage anahtarları (ham metin olarak) + Günlük'ün IndexedDB `gunluk.resimler` resimleri (base64). "Yedeği geri
+yükle" dosyayı seçtirir, özetini gösterir (kaç çizim, işlem, günlük kaydı, resim), onay ister, yazmadan önce mevcut
+verinin otomatik yedeğini indirir, sonra yazar ve sayfayı yeniler. Düğmeler: replay'de `#ust-araclar`, Defter ve
+Günlük'te `.m-gezinme` çubuğunun sonu. Biçim sürümlü (`{ tur: "backtest-defteri-yedek", surum: 1, tarih, depo, resimler }`).
+
+| # | Aşama | Dosyalar (sahip) | Durum |
+| --- | --- | --- | --- |
+| 9a | Binance veri katmanı | `js/canli/binance.js`, `test/takimlar/binance.test.js` (Gemini) | |
+| 9b | Canlı mod bütünleştirme | `js/replay.js`, `js/grafik.js`, `js/arayuz.js`, `css/replay.css`, `test/takimlar/canli.test.js` (isci-usta) | |
+| 10 | Bütün verinin yedeği | `js/yedek.js`, `css/yedek.css` (gerekirse), `test/takimlar/yedek.test.js` (Gemini) | |
+| 9c | Birleştirme, denetim, yayın | (Alfred) | |
+
 ## Tur 8 — Temel araçlar ve yeni görünüm (2026-11-25)
 
 Osman'ın isteği: başka bir grafik sitesinin (inceleme: vault `🏰 300-Projects/backtest-defteri/Wincalgo İnceleme.md`)
