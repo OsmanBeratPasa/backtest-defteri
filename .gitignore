@@ -5,3 +5,4 @@ dist/
 .wrangler/
 dist-arsiv.tar
 taslak/cikti/
+.claude/
