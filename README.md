@@ -13,8 +13,10 @@ kendisi hesaplayan küçük, çevrimdışı bir web uygulaması. Üç sayfası v
 Üç sayfa aynı tasarım dilini ("Masa", `css/masa.css`) kullanır: koyu tema asıl, açık tema da tam; sayfa
 bilgisayarın temasını izler; hiçbir panel içeriğin ya da grafiğin üstüne binmez.
 
-Plan ve gerekçeler: HeyyoOS vault'unda `🏰 300-Projects/backtest-defteri/Plan.md` ve
-`Replay Plan.md`.
+> **Yatırım tavsiyesi değildir.** Bu proje kişisel backtest ve eğitim aracıdır. Gösterilen sonuçlar geçmiş
+> veriye dayanır, gelecekteki sonucu garanti etmez; gerçek parayla işlem kararları kullanıcının sorumluluğundadır.
+
+Yapı ve kurallar `GELISTIRME.md`'de, turların kaydı `ILERLEME.md`'de.
 
 ## Açmak
 
@@ -128,6 +130,12 @@ temasını izler. Kural: **hiçbir şey mumların üstüne binmez**. Her parçan
 9. Defter deposu okunamıyorsa (bozuk kayıt) replay üstüne **yazmaz**: kapanan işlem bu sayfada bekler, Olaylar'da
    bir hata ve **Yeniden dene** çıkar. Sayfayı kapatmadan Defter'i aç, yedekten onar; onarılınca bekleyen işlem
    kendiliğinden (ya da düğmeyle) yazılır.
+
+**Yerleşim (Tur 16).** Üst araçlardaki Yerleşim düğmesi: Tek, İkili (sağda bir yan bölme), Üçlü (sağda iki). Yan
+bölmeler izleyicidir: kendi zaman dilimi (15m/1h/4h/1D), mum ve hacim; parite ana grafiği izler ve hepsi aynı replay
+saatinde ilerler. Büyük dilimin oluşmakta olan mumu o ana kadar kapanmış küçük dilim mumlarından kurulur, böylece hiçbir
+bölmede gelecek görünmez. Artı imleci bölmeler arasında eşzamanlı, kör seansta bölmelerde de tarih gizli. Canlı modda
+küçük dilimli bölme kendi Binance akışını açar. Çizimler, göstergeler ve işlemler yalnız ana grafikte.
 
 **Canlı mod.** Replay kapalıyken grafik canlıdır: açılışta dosyadaki son mumdan bu ana kadarki eksik mumlar Binance'ten
 (tarayıcıdan, anahtarsız) eklenir, sonra mumlar canlı akışla gelir; son mum fiyat değiştikçe güncellenir, kapanınca yenisi
@@ -342,5 +350,18 @@ parça hata verirse yalnızca o parça durur. Yapının ayrıntısı ve yeni par
 | `test/` | Testler (aşağıda "Testleri çalıştırmak") |
 | `GELISTIRME.md`, `ILERLEME.md` | Yapı ve kurallar; yapılanların ve sıradakilerin kaydı |
 | `veri_hazirla.py`, `veri/` | Binance'ten mum verisi (indirme, sıkıştırma, artımlı güncelleme) |
-| `vendor/lightweight-charts.js` | TradingView Lightweight Charts 5.2 (Apache 2.0, yerel kopya) |
-| `taslak/masa.html`, `taslak/cikti/` | Onaylanan Masa taslağı ve görüntüleri (Tur 6–7; gerçek sayfanın ölçüsü) |
+| `vendor/lightweight-charts.js` | TradingView Lightweight Charts™ 5.2 (Apache 2.0, yerel kopya; `vendor/LIGHTWEIGHT-CHARTS-LICENSE`, `-NOTICE`) |
+| `taslak/masa.html` | Onaylanan Masa taslağı (Tur 6–7; gerçek sayfanın ölçüsü) |
+
+## Veri
+
+Mum verisi depoda yok (`veri/` git dışında). Binance'in herkese açık uçlarından `python veri_hazirla.py` ile
+indirilir (yukarıda "Replay"). Canlı mod da tarayıcıdan doğrudan Binance'in herkese açık REST ve WebSocket uçlarına
+bağlanır; anahtar gerekmez. Verinin kullanımı Binance'in kullanım şartlarına tabidir.
+
+## Lisans
+
+Kod MIT lisanslı (`LICENSE`). `vendor/lightweight-charts.js` TradingView, Inc.'in TradingView Lightweight Charts™
+kütüphanesidir, Apache 2.0 ile dağıtılır (`vendor/LIGHTWEIGHT-CHARTS-LICENSE`, `vendor/LIGHTWEIGHT-CHARTS-NOTICE`);
+lisansın istediği atıf Replay sayfasının yardım (`?`) penceresinde, [tradingview.com](https://www.tradingview.com/)
+bağlantısıyla yer alır.

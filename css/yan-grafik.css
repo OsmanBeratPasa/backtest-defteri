@@ -1,0 +1,219 @@
+/* Yan grafik bölmeleri ve yerleşim (Tur 16, 16b; js/yan-grafik.js).
+   Renkler ve ölçüler yalnızca css/masa.css değişkenlerinden okunur; sınıflar yg- ile başlar.
+   Varsayılan düzen (tek) iken #grafik-alan üzerinde data-yg yoktur ve sayfanın düzeni değişmez. */
+
+#grafik-alan[data-yg="ikili"],
+#grafik-alan[data-yg="uclu"] {
+  display: grid;
+  grid-template-columns: minmax(0, 62%) minmax(0, 38%);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+#grafik-alan[data-yg="ikili"] > #grafik,
+#grafik-alan[data-yg="uclu"] > #grafik {
+  position: relative;
+  inset: auto;
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#grafik-alan[data-yg="ikili"] > .utc,
+#grafik-alan[data-yg="uclu"] > .utc {
+  right: 38%;
+}
+
+.yg-bolmeler {
+  grid-column: 2;
+  grid-row: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  border-left: 1px solid var(--m-cizgi);
+  background: var(--m-zemin);
+}
+
+#grafik-alan[data-yg="uclu"] > .yg-bolmeler {
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.yg-bolme {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--m-zemin);
+}
+
+.yg-bolme + .yg-bolme {
+  border-top: 1px solid var(--m-cizgi);
+}
+
+.yg-grafik {
+  position: absolute;
+  inset: 0;
+}
+
+.yg-baslik {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 2px;
+  border: 1px solid var(--m-cizgi);
+  border-radius: var(--m-kose);
+  background: color-mix(in srgb, var(--m-panel) 88%, transparent);
+}
+
+.yg-zd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 2px;
+  color: var(--m-yazi2);
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.yg-zd:hover {
+  background: var(--m-hover);
+  color: var(--m-yazi);
+}
+
+.yg-zd[aria-pressed="true"] {
+  color: var(--m-vurgu);
+  background: var(--m-kutu);
+}
+
+.yg-zd.yg-ayni {
+  opacity: .42;
+}
+
+.yg-utc {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 28px;
+  color: var(--m-yazi2);
+  font-size: 11px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.yg-mesaj {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  text-align: center;
+  background: color-mix(in srgb, var(--m-zemin) 88%, transparent);
+  color: var(--m-yazi2);
+  font-size: 12px;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.yg-durum {
+  position: absolute;
+  top: 6px;
+  right: 62px;
+  z-index: 4;
+  max-width: calc(100% - 190px);
+  padding: 2px 7px;
+  border: 1px solid var(--m-cizgi);
+  border-radius: var(--m-kose);
+  background: color-mix(in srgb, var(--m-panel) 92%, transparent);
+  color: var(--m-uyari);
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+/* Üst çubuktaki Yerleşim düğmesi: dar ekranda soluk ama ipucu gösterilebilsin diye aria-disabled kullanılır */
+#yerlesim-dugme[aria-disabled="true"] {
+  opacity: .38;
+  cursor: default;
+  background: none;
+}
+
+/* Yerleşim açılır menüsü */
+.yg-menu {
+  padding: 4px;
+  min-width: 176px;
+}
+
+.yg-menu-liste {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.yg-secenek {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--m-kose);
+  color: var(--m-yazi);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.yg-secenek:hover {
+  background: var(--m-hover);
+}
+
+.yg-secenek[aria-checked="true"] {
+  color: var(--m-vurgu);
+  background: color-mix(in srgb, var(--m-vurgu) 12%, transparent);
+}
+
+.yg-secenek svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.yg-secenek-ek {
+  margin-left: auto;
+  color: var(--m-yazi2);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+/* Dar ekranda (< 1100 px) yan bölmeler gizlenir, ana grafik tam alanı alır */
+@media (max-width: 1099px) {
+  #grafik-alan[data-yg] {
+    display: block;
+  }
+  #grafik-alan[data-yg] > #grafik {
+    position: absolute;
+    inset: 0;
+  }
+  #grafik-alan[data-yg] > .utc {
+    right: 0;
+  }
+  #yan-bolmeler {
+    display: none !important;
+  }
+}

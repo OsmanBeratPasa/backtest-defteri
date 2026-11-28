@@ -73,9 +73,18 @@ module.exports = async (t) => {
     const e = await ekran({ ...c.n, 0: c.n[0], 1: c.n[1], y: fiyatlar });
     return { ...e, ys: fiyatlar.map((p) => e.y[p]), fiyatlar };
   };
+  // 0,5 seviyesinin çizgisi üstünde bu çizimi tutan bir nokta: önce orta, orası başka bir çizimin (üstteki
+  // Fibonacci'nin etiketi) altında kaldıysa çizgi boyunca en yakın nokta. Fibonacci yalnızca çizgilerinden tutulur.
   const ortasi = async (c) => {
     const g = await s.kutu("#grafik"), e = await yleri(c, [0.5]);
-    return { x: Math.round(g.x + (e.x1 + e.x2) / 2), y: Math.round(g.y + e.ys[0]) };
+    const x = await s.calistir((id, x1, x2, y) => {
+      const orta = Math.round((x1 + x2) / 2), yari = Math.ceil(Math.abs(x2 - x1) / 2);
+      for (let d = 0; d <= yari; d++) {
+        for (const xx of [orta - d, orta + d]) if (isabetBul(xx, y)?.c.id === id) return xx;
+      }
+      return orta;
+    }, c.id, e.x1, e.x2, Math.round(e.ys[0]));
+    return { x: Math.round(g.x + x), y: Math.round(g.y + e.ys[0]) };
   };
   const fibCiz = async (j1, o1, j2, o2) => {
     const a = await yer(s, j1, o1), b = await yer(s, j2, o2);
@@ -161,11 +170,71 @@ module.exports = async (t) => {
     t.dogru(g && yesil(await piksel(xo, y05)) && !yesil(await piksel(xo, y05 - 1)) && !yesil(await piksel(xo, y05 + 1)), "tuvalde 0,5 çizgisi tam renginde ve 1 piksel kalınlığında (bulanık değil)");
   }
 
-  // Tıklanabilir alan: seviyelerin kapladığı alan.
+  // Tutulan yer: seviye çizgileri, trend çizgisi, etiketler ve uçlar. Seviyelerin arası (dolgu) boştur.
   let o = await ortasi(F1);
   await s.tikla(o.x, o.y);
-  t.esit((await hal()).secili, F1.id, "Fibonacci'nin alanına tıklanınca seçilir");
+  t.esit((await hal()).secili, F1.id, "Fibonacci 0,5 çizgisine tıklanınca seçilir");
   await kapat();
+  {
+    const g = await s.kutu("#grafik");
+    // 0,618 ile 0,786 arasındaki bandın içinde, hiçbir çizgiye ve etikete yakın olmayan bir nokta (grafiğe göre).
+    const bos = await s.calistir((id) => {
+      const c = cizim.depo.BTCUSDT.find((x) => x.id === id), a = cizimStili(c);
+      const ya = mumSerisi.priceToCoordinate(fibFiyati(c, 0.618, a)), yb = mumSerisi.priceToCoordinate(fibFiyati(c, 0.786, a));
+      const x1 = xHesapla(c.n[0].t), x2 = xHesapla(c.n[1].t);
+      for (let y = Math.ceil(Math.min(ya, yb)) + 1; y < Math.max(ya, yb) - 1; y++) {
+        for (let x = Math.ceil(Math.min(x1, x2)) + 1; x < Math.max(x1, x2) - 1; x++) {
+          if (!cizim.turler.fib.isabet(c, x, y) && !isabetBul(x, y)) return { x, y };
+        }
+      }
+      return null;
+    }, F1.id);
+    t.dogru(!!bos, "seviyelerin arasında (dolgu) tutulmayan bir yer var");
+    const once = await cizimi(F1.id);
+    await s.tikla(Math.round(g.x + bos.x), Math.round(g.y + bos.y));
+    await s.kare(1);
+    t.esit([(await hal()).secili, (await cizimi(F1.id)).n], [null, once.n], "araç yokken dolguya tıklamak Fibonacci'yi seçmez, yerinden oynatmaz");
+
+    // Araç seçiliyken dolgudan yeni çizim başlar: kutu ve Fibonacci.
+    for (const [tus, tur] of [["k", "kutu"], ["f", "fib"]]) {
+      const sayi = (await s.calistir(() => cizim.depo.BTCUSDT.length));
+      const n0 = await s.calistir((x, y) => noktaBul(x, y), bos.x, bos.y);
+      await s.tus(tus);
+      await s.surukle(Math.round(g.x + bos.x), Math.round(g.y + bos.y), Math.round(g.x + bos.x + 60), Math.round(g.y + bos.y + 40));
+      await s.kare(2);
+      const son = await s.calistir(() => JSON.parse(JSON.stringify(cizim.depo.BTCUSDT.at(-1))));
+      t.dogru(son.tur === tur && son.id !== F1.id && (await s.calistir(() => cizim.depo.BTCUSDT.length)) === sayi + 1 &&
+        son.n[0].t === n0.t && Math.abs(son.n[0].p - n0.p) < 1e-6, `${tur} aracı Fibonacci'nin içinden yeni çizim başlatır (ilk nokta tıklanan yerde)`);
+      t.esit((await cizimi(F1.id)).n, once.n, `${tur} çizilirken Fibonacci yerinden oynamaz`);
+      await s.tus("Delete");
+      await s.kare(1);
+    }
+    t.esit(await s.calistir(() => cizim.depo.BTCUSDT.map((x) => x.id)), [F1.id, F2.id], "yeni çizimler silindi");
+
+    // Çizgiden tutulup sürüklenir (YAKINLIK içinde, çizginin 4 px altından): bütün Fibonacci kayar.
+    const cizgi = await s.calistir((id) => {
+      const c = cizim.depo.BTCUSDT.find((x) => x.id === id), a = cizimStili(c);
+      const y = mumSerisi.priceToCoordinate(fibFiyati(c, 0.382, a)), x1 = xHesapla(c.n[0].t), x2 = xHesapla(c.n[1].t);
+      for (let x = Math.round(Math.max(x1, x2)) - 2; x > Math.min(x1, x2); x--) if (isabetBul(x, y + 4)?.c.id === id) return { x, y: y + 4 };
+      return null;
+    }, F1.id);
+    t.dogru(!!cizgi, "0,382 çizgisinin 4 px altı Fibonacci'yi tutar");
+    await s.surukle(Math.round(g.x + cizgi.x), Math.round(g.y + cizgi.y), Math.round(g.x + cizgi.x), Math.round(g.y + cizgi.y + 30));
+    await s.kare(2);
+    const kayan = await cizimi(F1.id);
+    t.dogru((await hal()).secili === F1.id && kayan.n[0].p < once.n[0].p && kayan.n[1].p < once.n[1].p &&
+      Math.abs((once.n[0].p - kayan.n[0].p) - (once.n[1].p - kayan.n[1].p)) < 1e-6, "çizgiden sürüklenen Fibonacci seçilir ve iki noktası birlikte kayar");
+    // Etiketten de tutulur.
+    t.dogru(await s.calistir((id) => {
+      const c = cizim.depo.BTCUSDT.find((x) => x.id === id), a = cizimStili(c);
+      const y = mumSerisi.priceToCoordinate(fibFiyati(c, 0.5, a)), x = Math.min(xHesapla(c.n[0].t), xHesapla(c.n[1].t));
+      const yazisiz = { ...c, stil: { ...a, seviyeYazi: false, fiyat: false } };
+      return [cizim.turler.fib.isabet(c, x + 30, Math.round(y) - 11), cizim.turler.fib.isabet(yazisiz, x + 30, Math.round(y) - 11)];
+    }, F1.id).then((r) => r[0] === "govde" && r[1] === null), "seviye etiketinin üstünden de tutulur (etiket yokken aynı yer boştur)");
+    // Yerine koy (sonraki kontroller F1'in ilk yerine göre).
+    await s.calistir((id, n) => { cizim.depo.BTCUSDT.find((x) => x.id === id).n = n; cizimKaydet(); yenidenCiz(); }, F1.id, once.n);
+    await kapat();
+  }
 
   // ─── Pencere: çift tıkla açılır, seçili çizimin stilini düzenler ───────────
   await ac2(F1);
@@ -239,7 +308,7 @@ module.exports = async (t) => {
   let k = await cizdir(F1.id);
   t.esit([acikSeviyeler((await cizimi(F1.id)).stil).length, k.seviyeler.length, k.dolgular.length, k.yazilar.length, k.trend.length], [0, 0, 0, 0, 1], "ikinci tık hepsini kapatır: yalnızca trend çizgisi kalır");
   o = await ortasi(F1);
-  t.dogru(await s.calistir((id) => !!cizim.turler.fib.isabet(cizim.depo.BTCUSDT.find((x) => x.id === id), (xHesapla(cizim.depo.BTCUSDT.find((x) => x.id === id).n[0].t) + xHesapla(cizim.depo.BTCUSDT.find((x) => x.id === id).n[1].t)) / 2, mumSerisi.priceToCoordinate((cizim.depo.BTCUSDT.find((x) => x.id === id).n[0].p + cizim.depo.BTCUSDT.find((x) => x.id === id).n[1].p) / 2)), F1.id), "hiç seviye yokken de 0–1 arası tıklanabilir");
+  t.dogru(await s.calistir((id) => !!cizim.turler.fib.isabet(cizim.depo.BTCUSDT.find((x) => x.id === id), (xHesapla(cizim.depo.BTCUSDT.find((x) => x.id === id).n[0].t) + xHesapla(cizim.depo.BTCUSDT.find((x) => x.id === id).n[1].t)) / 2, mumSerisi.priceToCoordinate((cizim.depo.BTCUSDT.find((x) => x.id === id).n[0].p + cizim.depo.BTCUSDT.find((x) => x.id === id).n[1].p) / 2)), F1.id), "hiç seviye yokken trend çizgisinden tutulur (iki noktanın ortası)");
   await tik("tumu");
 
   // ─── Stil sekmesi ──────────────────────────────────────────────────────────

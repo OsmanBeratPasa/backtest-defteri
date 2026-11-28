@@ -21,7 +21,8 @@ kalan aşama oradadır: ya tamamlanır ya `git checkout -- .` ile son sağlam h�
 | A8 | Long/Short pozisyon = işlem | ✅ |
 | A9 | Deftere yazma + README + vault notu | ✅ |
 
-**Sıradaki (2026-11-29):** Tur 16 (çoklu grafik, tek replay saati) planı yazıldı, Osman'ın onayı bekleniyor (aşağıda "Tur 16").
+**Sıradaki (2026-11-29):** Tur 16 (çoklu grafik, tek replay saati) + fib düzeltmesi bitti ve yayında; depo GitHub'da açık
+kaynak. Sırada Osman'ın denemesi; adaylar "Tur 16 → Sonraki adaylar"da.
 Tur 15 (kör başlangıç) bitti ve yayında. **Önceki (2026-11-26 öğle):** Tur 13 (Göstergeler wincalgo düzeninde + 8 klasik gösterge) ve Tur 14 (footprint yeni
 görünüm) bitti ve yayında (41 takım, 3841 kontrol, 0 hata). Tur 9–12 de yayında (her tur eleştirmenden geçti). Sırada Osman'ın denemesi; sonra 5. maddedeki isteğe bağlı işler. Eski sıra kayıt için aşağıda. Uygulama yayında: https://backtest-defteri.backtest-defteri.workers.dev
 (Cloudflare Workers statik dosyalar; güncellemek için `.\yayinla.ps1`). Çalışma biçimi: limit dar, tur başına tek özellik;
@@ -119,7 +120,7 @@ Mum dizisi biçimi `[t, a, y, d, k, h, (alici)]`, `t` saniye cinsinden açılı�
 yüklenebilsin).
 - `omSonKapanan(dizi, zd, saat)` → kapanışı (`t + zd`) `saat`'e eşit ya da küçük son mumun indeksi, yoksa `-1`. İkili arama.
 - `omOlusan(ana, anaZd, yanZd, saat)` → `yanZd > anaZd` ve `saat`, açılışı `b = floor((saat-1)/yanZd)*yanZd` olan yan mumun
-  içine düşüyorsa (`b < saat < b + yanZd`), `ana` dizisinde açılışı `>= b` ve kapanışı `<= saat` olan mumlardan kurulan
+  içine düşüyorsa (`b < saat <= b + yanZd`; kapanış anı dahil, `omYanGorunum` o mum dosyada varsa `olusan`'ı `null` yapar), `ana` dizisinde açılışı `>= b` ve kapanışı `<= saat` olan mumlardan kurulan
   `[b, a, y, d, k, h, alici?]`; hiç ana mum yoksa ya da koşul tutmuyorsa `null`. Alıcı hacmi yalnız bütün parçalarda varsa toplanır.
 - `omYanGorunum(ana, anaZd, yan, yanZd, saat)` → `{ son, olusan, eksik }`. `son = omSonKapanan(yan, yanZd, saat)`;
   `olusan = omOlusan(...)` ama yan dizide o açılışta (`b`) kapanmış mum varsa `null`; `eksik`: `yan` boşsa, ya da `son === -1`,
@@ -154,6 +155,23 @@ yüklenebilsin).
 
 **16c** (lider): `js/kor.js`'e `korBicimleri()`; yan bölmelerde kör tarih gizleme ve artı imleci eşzamanı.
 **16d** (16b'nin işçisi, 16b bittikten sonra): canlı modda küçük dilimli yan bölme.
+
+### Sonuç (2026-11-29)
+
+Bitti. İşçiler: 16a, 16b, 16d ve denetim düzeltmeleri Gemini (`gemini-pro-orchestrator-neon`), 16c Claude, denetim Opus
+eleştirmen (iki tur; ilkinde sızıntı yok, 2 orta + 8 küçük bulgu, hepsi düzeltildi). Sözleşmeden bilinçli sapmalar:
+`omOlusan` kapanış anını da kapsar; aralıkta hacimli mum varsa OHLC yalnız hacimli mumlardan (Binance'in hacimsiz yer
+tutucu mumları önceki kapanışın kopyası); canlı modda küçük dilimli bölmenin saati kendi son canlı mumudur (canlıda
+gelecek yok). Aynı küçük dilimi seçen iki bölme tek Binance akışını paylaşır. Kalan küçük not: bir akış hata verip başka
+bölme aynı anahtarla yenisini açarsa ilk bölme sonraki `kurulum`'a kadar canlı mum almaz (akış sızmaz).
+Kör seansta "veri yok" dönemi ele verebilir mi diye bakıldı: bütün dilimler aynı tarihte başlıyor (BTC 2017-08-17,
+SOL 2020-08-11) ve kör başlangıç en az 300 mum içeride, yani olmuyor.
+
+Aynı turda (Osman'ın isteği): **Fibonacci** artık yalnız seviye çizgilerinden, trend çizgisinden, etiketlerinden ve uç
+tutamaklarından tutulur; seviyelerin arası boştur, orada başka çizim yapılabilir (`js/cizim/araclar/fib.js`, isabet ve
+çizim aynı `fibYerlesim`'i kullanır; Opus işçi). Kutu, hacim aralığı, kanal, ölçüm, kapalı polyline hâlâ içinden tutulur
+(değiştirilmedi). **Açık kaynak hazırlığı:** MIT `LICENSE`, `vendor/LIGHTWEIGHT-CHARTS-LICENSE` ve `-NOTICE`, yardım
+penceresinde atıf (`.atif`), README'de yatırım uyarısı, Veri ve Lisans bölümleri, `taslak/cikti/` git dışında.
 
 ### Sonraki adaylar (bu turda değil)
 

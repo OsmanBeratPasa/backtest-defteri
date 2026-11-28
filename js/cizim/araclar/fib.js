@@ -86,6 +86,70 @@ function fibEtiket(seviye, fiyat, a) {
   return s && f ? `${s} (${f})` : s || f;
 }
 
+// Çizimin ekrandaki yerleşimi: seviye çizgileri (y, uçlar) ve etiketler (yazı, yeri, kutusu). ciz ile isabet aynı
+// hesabı kullanır; böylece tutulabilen yer çizilen yerle birebir aynıdır. genislik: çizim alanının genişliği
+// ("uzat"), olc(yazi): yazının piksel genişliği. Noktalardan biri ekranda değilse null.
+function fibYerlesim(c, a, genislik, secili, olc) {
+  const x1 = xHesapla(c.n[0].t), x2 = xHesapla(c.n[1].t);
+  if (x1 == null || x2 == null) return null;
+  const renkOf = (r) => (a.tekRenk ? a.renk : r) || FIB_GRI;
+  // Çizgiler piksel sınırına oturur: tek kalınlıkta yarım piksele, çift kalınlıkta tam piksele (bulanık olmasın).
+  const kalinlik = Math.max(1, Math.min(4, Math.round(Number(a.kalinlik) || 1))) + (secili ? 1 : 0);
+  const otur = (v) => (kalinlik % 2 ? Math.round(v - 0.5) + 0.5 : Math.round(v));
+  const sol = a.solaUzat ? 0 : Math.round(Math.min(x1, x2)), sag = a.uzat ? Math.round(genislik) : Math.round(Math.max(x1, x2));
+  const seviyeler = [];
+  for (const [d, renk] of fibSeviyeleri(a)) {
+    const fiyat = fibFiyati(c, d, a), y = yHesapla(fiyat);
+    if (y != null) seviyeler.push({ d, fiyat, y: otur(y), renk: renkOf(renk) });
+  }
+  // Etiket çizginin üstünde durur ("ust") ya da çizgiyle aynı hizada, çizginin ucunun dışında ("orta"); çizgi o
+  // kenara uzatılmışsa etiket kenara yaslanır ve çizgi etiketin bittiği yerde başlar: yazı hiçbir durumda çizginin
+  // üstüne binmez. Birbirine çok yakın seviyelerde üst üste gelecek etiket yazılmaz (çizgisi çizilir).
+  const yaziPx = FIB_YAZI_BOYUTU[a.yaziBoyutu] || FIB_YAZI_BOYUTU.orta;
+  const sagda = a.etiketYan === "sag", ortada = a.etiketDikey === "orta";
+  const BOSLUK = 6;
+  let sonEtiketY = null;
+  for (const s of seviyeler) {
+    let yazi = fibEtiket(s.d, s.fiyat, a);
+    if (yazi && sonEtiketY != null && Math.abs(s.y - sonEtiketY) < yaziPx + 3) yazi = "";
+    let bas = sol, son = sag, yaziX = 0, hiza = "left";
+    const w = yazi ? Math.ceil(olc(yazi)) : 0;
+    if (yazi && ortada) {
+      const disariSigar = sagda ? !a.uzat && sag + BOSLUK + w <= genislik : !a.solaUzat && sol - BOSLUK - w >= 0;
+      if (disariSigar || sag - sol < w + 4 * BOSLUK) {
+        [yaziX, hiza] = sagda ? [sag + BOSLUK, "left"] : [sol - BOSLUK, "right"];
+      } else if (sagda) { yaziX = sag - BOSLUK; hiza = "right"; son = sag - w - 2 * BOSLUK; }
+      else { yaziX = sol + BOSLUK; bas = sol + w + 2 * BOSLUK; }
+    } else if (yazi) {
+      [yaziX, hiza] = sagda ? [sag - 4, "right"] : [sol + 4, "left"];
+    }
+    Object.assign(s, { bas, son, yazi });
+    if (!yazi) continue;
+    sonEtiketY = s.y;
+    const yaziY = ortada ? s.y : Math.floor(s.y - kalinlik / 2) - 2;
+    const ust = ortada ? yaziY - yaziPx / 2 : yaziY - yaziPx;
+    s.etiket = { x: yaziX, y: yaziY, hiza, taban: ortada ? "middle" : "bottom",
+      kutu: { sol: hiza === "left" ? yaziX : yaziX - w, sag: hiza === "left" ? yaziX + w : yaziX, ust, alt: ust + yaziPx } };
+  }
+  return { x1, x2, sol, sag, kalinlik, seviyeler };
+}
+
+// İsabet için yazı ölçüsü: çizimdekiyle aynı yazı tipinde, ekrana bağlı olmayan bir tuvalde.
+let fibOlcuTuvali = null;
+function fibOlcucu(yaziPx) {
+  if (!fibOlcuTuvali) fibOlcuTuvali = document.createElement("canvas").getContext("2d");
+  if (!fibOlcuTuvali) return (yazi) => yazi.length * yaziPx * 0.6;
+  fibOlcuTuvali.font = `${yaziPx}px ${YAZI_TIPI}`;
+  return (yazi) => fibOlcuTuvali.measureText(yazi).width;
+}
+
+// Noktanın (x0,y0)–(x1,y1) parçasına piksel uzaklığı.
+function fibParcaUzakligi(x, y, x0, y0, x1, y1) {
+  const dx = x1 - x0, dy = y1 - y0, boy2 = dx * dx + dy * dy;
+  const k = boy2 < 1e-12 ? 0 : Math.max(0, Math.min(1, ((x - x0) * dx + (y - y0) * dy) / boy2));
+  return uzaklik(x, y, x0 + k * dx, y0 + k * dy);
+}
+
 cizim.turEkle("fib", {
   ad: "Fibonacci",
   aracAdi: "Fibonacci düzeltme",
@@ -97,19 +161,12 @@ cizim.turEkle("fib", {
   varsayilanStil: FIB_VARSAYILAN,
   tutamaklar: (c) => [tut(c, 0, 0), tut(c, 1, 1)],
   ciz(ctx, c, boyut, secili, a) {
-    const x1 = xHesapla(c.n[0].t), x2 = xHesapla(c.n[1].t);
-    if (x1 == null || x2 == null) return;
+    const yaziPx = FIB_YAZI_BOYUTU[a.yaziBoyutu] || FIB_YAZI_BOYUTU.orta;
+    ctx.font = `${yaziPx}px ${YAZI_TIPI}`;
+    const yer = fibYerlesim(c, a, boyut.width, secili, (m) => ctx.measureText(m).width);
+    if (!yer) return;
+    const { x1, x2, sol, sag, kalinlik, seviyeler } = yer;
     const uzerinde = !secili && cizim.uzerinde === c.id;
-    const renkOf = (r) => (a.tekRenk ? a.renk : r) || FIB_GRI;
-    // Çizgiler piksel sınırına oturur: tek kalınlıkta yarım piksele, çift kalınlıkta tam piksele (bulanık olmasın).
-    const kalinlik = Math.max(1, Math.min(4, Math.round(Number(a.kalinlik) || 1))) + (secili ? 1 : 0);
-    const otur = (v) => (kalinlik % 2 ? Math.round(v - 0.5) + 0.5 : Math.round(v));
-    const sol = a.solaUzat ? 0 : Math.round(Math.min(x1, x2)), sag = a.uzat ? Math.round(boyut.width) : Math.round(Math.max(x1, x2));
-    const seviyeler = [];
-    for (const [d, renk] of fibSeviyeleri(a)) {
-      const fiyat = fibFiyati(c, d, a), y = yHesapla(fiyat);
-      if (y != null) seviyeler.push({ d, fiyat, y: otur(y), renk: renkOf(renk) });
-    }
 
     // Seviyeler arası dolgu: bantlar aynı tam piksel sınırını paylaşır, üst üste binmez ve aralarında boşluk kalmaz.
     const opaklik = Math.max(0, Math.min(1, Number(a.dolguSaydamlik ?? 0.08) || 0)) * (secili || uzerinde ? 1.5 : 1);
@@ -129,54 +186,39 @@ cizim.turEkle("fib", {
       ctx.globalAlpha = 1;
     }
 
-    // Seviye çizgileri ve etiketleri. Etiket çizginin üstünde durur ("ust") ya da çizgiyle aynı hizada, çizginin
-    // ucunun dışında ("orta"); çizgi o kenara uzatılmışsa etiket kenara yaslanır ve çizgi etiketin bittiği yerde
-    // başlar: yazı hiçbir durumda çizginin üstüne binmez. Birbirine çok yakın seviyelerde üst üste gelecek
-    // etiket yazılmaz (çizgisi çizilir).
-    const yaziPx = FIB_YAZI_BOYUTU[a.yaziBoyutu] || FIB_YAZI_BOYUTU.orta;
-    const sagda = a.etiketYan === "sag", ortada = a.etiketDikey === "orta";
-    const BOSLUK = 6;
-    ctx.font = `${yaziPx}px ${YAZI_TIPI}`;
-    let sonEtiketY = null;
+    // Seviye çizgileri ve etiketleri (yerleri fibYerlesim'de).
     for (const s of seviyeler) {
-      let yazi = fibEtiket(s.d, s.fiyat, a);
-      if (yazi && sonEtiketY != null && Math.abs(s.y - sonEtiketY) < yaziPx + 3) yazi = "";
-      let bas = sol, son = sag, yaziX = 0, hiza = "left";
-      if (yazi && ortada) {
-        const w = Math.ceil(ctx.measureText(yazi).width);
-        const disariSigar = sagda ? !a.uzat && sag + BOSLUK + w <= boyut.width : !a.solaUzat && sol - BOSLUK - w >= 0;
-        if (disariSigar || sag - sol < w + 4 * BOSLUK) {
-          [yaziX, hiza] = sagda ? [sag + BOSLUK, "left"] : [sol - BOSLUK, "right"];
-        } else if (sagda) { yaziX = sag - BOSLUK; hiza = "right"; son = sag - w - 2 * BOSLUK; }
-        else { yaziX = sol + BOSLUK; bas = sol + w + 2 * BOSLUK; }
-      } else if (yazi) {
-        [yaziX, hiza] = sagda ? [sag - 4, "right"] : [sol + 4, "left"];
-      }
-      if (son > bas) {
+      if (s.son > s.bas) {
         cizgiUygula(ctx, { renk: s.renk, kalinlik, cizgi: a.cizgi });
-        ctx.beginPath(); ctx.moveTo(bas, s.y); ctx.lineTo(son, s.y); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(s.bas, s.y); ctx.lineTo(s.son, s.y); ctx.stroke();
       }
-      if (!yazi) continue;
-      sonEtiketY = s.y;
+      if (!s.etiket) continue;
       ctx.fillStyle = s.renk;
-      ctx.textAlign = hiza;
-      ctx.textBaseline = ortada ? "middle" : "bottom";
-      ctx.fillText(yazi, yaziX, ortada ? s.y : Math.floor(s.y - kalinlik / 2) - 2);
+      ctx.textAlign = s.etiket.hiza;
+      ctx.textBaseline = s.etiket.taban;
+      ctx.fillText(s.yazi, s.etiket.x, s.etiket.y);
     }
     ctx.setLineDash([]);
   },
   // Çizime çift tık ve seçili çizim çubuğundaki ayar düğmesi: o çizimin stili. Araç düğmesine çift tık (c yok):
   // seçili bir Fibonacci varsa onun, yoksa varsayılan stil.
   ayarlar: (c) => fibAyarAc(c),
-  // Seviyelerin kapladığı alanın tamamı tıklanabilir; yalnızca ince çizgilere denk getirmek zordu.
+  // Yalnızca çizilen yerlerden tutulur: seviye çizgileri ve trend çizgisi (YAKINLIK, öbür çizgi araçlarıyla aynı
+  // pay), seviye etiketleri; uç tutamakları fare.js'te. Seviyelerin arası (dolgu) boştur: oraya tıklamak alttaki
+  // çizime ya da grafiğe geçer.
   isabet(c, x, y) {
     const a = cizimStili(c);
-    const x1 = xHesapla(c.n[0].t), x2 = xHesapla(c.n[1].t);
-    const ys = [...fibSeviyeleri(a).map(([s]) => s), 0, 1].map((s) => yHesapla(fibFiyati(c, s, a))).filter((v) => v != null);
-    if (x1 == null || x2 == null || !ys.length) return null;
-    const icinde = x >= Math.min(x1, x2) - YAKINLIK && x <= Math.max(x1, x2) + YAKINLIK &&
-                   y >= Math.min(...ys) - YAKINLIK && y <= Math.max(...ys) + YAKINLIK;
-    return icinde ? "govde" : null;
+    const yaziPx = FIB_YAZI_BOYUTU[a.yaziBoyutu] || FIB_YAZI_BOYUTU.orta;
+    const yer = fibYerlesim(c, a, grafik.timeScale().width(), cizim.secili === c.id, fibOlcucu(yaziPx));
+    if (!yer) return null;
+    for (const s of yer.seviyeler) {
+      if (s.son > s.bas && parcayaYakin(x, y, s.bas, s.son, s.y)) return "govde";
+      const k = s.etiket?.kutu;
+      if (k && x >= k.sol - 2 && x <= k.sag + 2 && y >= k.ust - 2 && y <= k.alt + 2) return "govde";
+    }
+    const y1 = yHesapla(c.n[0].p), y2 = yHesapla(c.n[1].p);
+    if (a.trend !== false && y1 != null && y2 != null && fibParcaUzakligi(x, y, yer.x1, y1, yer.x2, y2) <= YAKINLIK) return "govde";
+    return null;
   },
 });
 

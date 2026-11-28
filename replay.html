@@ -25,6 +25,7 @@
   <link rel="stylesheet" href="css/risk.css">
   <link rel="stylesheet" href="css/kor.css">
   <link rel="stylesheet" href="css/gosterge.css">
+  <link rel="stylesheet" href="css/yan-grafik.css">
 </head>
 <body>
 <!-- Masa: dört satır (üst çubuk, ikinci satır, grafik, alt şerit), dört sütun (araçlar, grafik, sağ sütun, simge şeridi).
@@ -89,6 +90,7 @@
     <div id="grafik"></div>
     <!-- Saat dilimi, fiyat ekseniyle zaman ekseninin kesiştiği köşede: grafikteki bütün saatler UTC -->
     <div class="utc" aria-hidden="true">UTC</div>
+    <div id="yan-bolmeler" class="yg-bolmeler" hidden></div>
     <div id="grafik-mesaj" class="grafik-mesaj" hidden></div>
   </main>
 
@@ -221,6 +223,10 @@
     Fiyatın gerisine konan emir <b>limit</b> (long'da altı), ötesine konan <b>kırılım</b> emridir (long'da üstü).
     Girişi son kapanışın hemen yanına bırakırsan kapanışa yapışır (mıknatıs). Dolana kadar giriş, stop ve hedef
     serbestçe taşınır: çizgiden, tutamaktan ya da renkli bölgenin içinden; Emir bölümüne sayı da yazılır.</p>
+  <p><b>Yerleşim.</b> Üstteki Yerleşim düğmesi: Tek, İkili (sağda bir yan bölme), Üçlü (sağda iki). Her yan bölmenin
+    köşesinden zaman dilimi seçilir; bölmeler ana grafikle aynı replay saatinde ilerler. Büyük dilimin henüz bitmemiş mumu
+    o ana kadar kapanmış küçük mumlardan kurulur, yani gelecek görünmez. Fare bir grafikte gezerken öbürlerinde aynı ana
+    çizgi çıkar. Çizim, gösterge ve işlem yalnız ana grafikte; dar ekranda (1100 px altı) bölmeler gizlenir.</p>
   <p><b>Dolum kuralları.</b> Mumun içinde fiyatın sırası bilinmez; belirsiz durumda kötü senaryo sayılır. Emir dolduğu
     mumda stopa da değdiyse işlem stopla kapanır; dolduğu mumda hedefe değmesi sayılmaz. Bir mum hem stopa hem hedefe
     değdiyse stop. Mum boşlukla açılırsa: kırılım emri açılıştan (daha kötü fiyattan), limit emir kendi fiyatından
@@ -233,7 +239,8 @@
   <p><b>Çizim ayarları.</b> Bir çizim seçilince ikinci satırda: renk, dolgu ve opaklığı, kalınlık, çizgi
     tipi. Dikdörtgende hazır renkler, metin (çift tık da açar) ve "sağa uzat" da var. <b>Şablon</b> düğmesi görünümü
     adla kaydeder, başka çizime uygular; "Varsayılan yap" yeni çizimleri o görünümle başlatır.</p>
-  <p><b>Fibonacci.</b> Çizime çift tık ya da satırdaki dişli ayar panelini sağ sütunda açar: seviyeler (aç/kapa, değer,
+  <p><b>Fibonacci.</b> Çizgilerinden, etiketlerinden ya da uç tutamaklarından tutulup taşınır; seviyelerin arası boştur,
+    orada başka çizim yapılabilir. Çizime çift tık ya da satırdaki dişli ayar panelini sağ sütunda açar: seviyeler (aç/kapa, değer,
     renk, ekle/sil), stil, etiketler, seçenekler. Ayar o çizime aittir. Panelin altındaki <b>Şablon</b> kendi
     şablonlarını, <b>Hazır</b> hazır seviye takımlarını verir. Seçili Fibonacci yokken araç düğmesine çift tık yeni
     çizimlerin varsayılanını açar.</p>
@@ -251,6 +258,9 @@
   <h3>Kısayollar</h3>
   <p class="menu-not">Yazı kutusundayken çalışmaz. Araç düğmelerinin üstüne gelince de görünür.</p>
   <div id="kisayollar" class="kisayollar"></div>
+  <!-- Lightweight Charts lisansının (Apache 2.0 + NOTICE) istediği atıf: grafik logosu kapalı olduğu için burada. -->
+  <p class="atif">Grafikler: <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView Lightweight Charts™</a>,
+    Copyright © TradingView, Inc. (Apache 2.0). Piyasa verisi: Binance. Yatırım tavsiyesi değildir.</p>
 </div>
 
 <div id="ipucu" hidden></div>
@@ -274,6 +284,7 @@
 <script src="js/hesap/hacim-profili.js" data-modul="hacim-profili-hesap"></script>
 <script src="js/hesap/emir.js" data-modul="emir-hesap"></script>
 <script src="js/hesap/risk.js" data-modul="risk-hesap"></script>
+<script src="js/hesap/olusan-mum.js" data-modul="olusan-mum"></script>
 <script src="js/canli/binance.js" data-modul="binance"></script>
 <script src="js/gosterge/cekirdek.js" data-modul="gosterge"></script>
 <script src="js/gosterge/vwap.js" data-modul="vwap"></script>
@@ -304,6 +315,7 @@
 <script src="js/ekran-goruntusu.js" data-modul="ekran-goruntusu"></script>
 <script src="js/kor.js" data-modul="kor"></script>
 <script src="js/yedek.js" data-modul="yedek"></script>
+<script src="js/yan-grafik.js" data-modul="yan-grafik"></script>
 <script>
   // Bütün dosyalar yüklendi. Önce eksik modül denetimi: dosyası bulunamayan ya da yüklenirken patlayan
   // modül "hazır" olamamıştır. Çekirdek (data-cekirdek) eksikse sayfa çalışamaz: açık bir mesaj gösterilir.

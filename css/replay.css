@@ -312,6 +312,9 @@ kbd {
 .yardim { right: anchor(right); left: auto; width: 400px; padding: 16px; line-height: 1.55; }
 .yardim > * + * { margin-top: 10px; }
 .yardim h3 { font-size: 14px; }
+/* Lightweight Charts atfı (lisans gereği), yardımın en altında */
+.yardim .atif { font-size: 11px; color: var(--m-yazi2); border-top: 1px solid var(--m-cizgi); padding-top: 8px; }
+.yardim .atif a { color: inherit; text-decoration: underline; }
 .yardim h3 + p { margin-top: 6px; }
 .menu-baslik { margin-bottom: 8px; font-weight: 600; }
 .menu-not { margin-top: 8px; color: var(--m-yazi2); font-size: 12px; line-height: 1.45; }

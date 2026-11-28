@@ -59,7 +59,14 @@ test/kos.js                 test koşucusu
 test/takimlar/*.test.js     test takımları (Defter ve Günlük'ünkiler dahil)
 test/olcum/                 elle çalıştırılır: hiz.js, polyline-hiz.js, acilis.js, oynatma.js (hız), gorunus.js + karsilastir.js
                             (bayt bayt görünüş), bakis.js (Masa sahneleri, açık/koyu, taslağın ölçülerinde)
-taslak/masa.html, cikti/    onaylanan Masa taslağı ve görüntüleri (ölçü, yerleşim, metin için kaynak)
+taslak/masa.html, cikti/    onaylanan Masa taslağı ve görüntüleri (ölçü, yerleşim, metin için kaynak; cikti/ git dışında,
+                            taslak/cek.js üretir)
+js/hesap/olusan-mum.js      Tur 16: saf hesap: yan bölmenin görünümü (omSonKapanan, omOlusan, omYanGorunum); büyük dilimin
+                            oluşmakta olan mumu küçük dilimin kapanmış mumlarından, geleceği sızdırmadan kurulur
+js/yan-grafik.js            Tur 16: çoklu grafik: #ust-araclar'daki Yerleşim (Tek/İkili/Üçlü), izleyici yan bölmeler (kendi LWC
+                            örneği, mum + hacim, zaman dilimi seçici), replaySaati()'ne kesilir; kör biçim, artı imleci eşzamanı,
+                            canlı modda küçük dilimli bölmenin kendi Binance akışı (en çok 3). css/yan-grafik.css
+LICENSE, vendor/LIGHTWEIGHT-CHARTS-*   MIT (proje) ve Lightweight Charts'ın Apache 2.0 lisansı + NOTICE; atıf yardım penceresinde (.atif)
 index.html, js/defter/, css/defter.css    Defter sayfası
 gunluk.html, js/gunluk/, css/gunluk.css   Günlük sayfası (eski tek dosyalık app.js Tur 6'da silindi)
 ```
@@ -107,6 +114,7 @@ Olaylar:
 | `cubuk` | Seçili çizimin ayarları (ikinci satır, `#cizim-ayar`; adı eskisinden kaldı) yeniden yazıldı `(c, kap)`; `kap` içindeki `[data-cubuk-ek]` | stil arayüzü (kontrollerini `kap`'a koyar) |
 | `turler` | Bir çizim türü kaydedildi `(ad)` | araç sütunu, kısayol listesi, katman, pozisyon (Long/Short soluk hâli) |
 | `baslangicSecimi` | Replay başlangıç mumu seçimi başladı | fare (araç imlece döner) |
+| `kor` | Kör seans açıldı ya da kapandı `(acik)` (Tur 16) | yan bölmeler (biçimleyicileri yeniden verir) |
 | `hata` | Bir parça hata verdi `(modul, hata)` | fare: yarım sürüklemeyi ve kapalı kalan kaydırmayı toparlar |
 
 ### Grafik ve replay
@@ -137,6 +145,13 @@ sağ sütuna, simgesini `#simge-serit`'e `data-bolum="<id>"` ile ekleyebilir (ö
 çizim; `cizimGizliMi` buna da bakar), `korBaslat()`, `korBitir()`, `korAralik()`. Zaman ekseninin `tickMarkFormatter`'ı ve
 `localization.timeFormatter` kalıcı olarak burada: kör değilken kütüphanenin kendi biçimi (eksen `null` döndürür, imleç
 "dd.MM.yyyy   HH:mm" üretir). Başka modül bu iki biçimleyiciyi değiştirmez.
+`js/kor.js` (Tur 16): `korBicimleri(zd)` → `{ eksen, imlec }`: başka bir grafiğin (yan bölme) kör biçimleyicileri; `zd` o grafiğin
+zaman dilimi ya da onu döndüren işlev. Kör açılıp kapanınca `kor` olayı `(acik)` yayılır; dinleyen grafik biçimleyicileri yeniden verir.
+`js/hesap/olusan-mum.js` (Tur 16): `omSonKapanan(dizi, zd, saat)`, `omOlusan(ana, anaZd, yanZd, saat)`, `omYanGorunum(ana, anaZd, yan,
+yanZd, saat)` → `{ son, olusan, eksik }`. Saf; Node'da da yüklenir.
+`js/yan-grafik.js` (Tur 16): `ygDurum` (düzen, zd, bolmeler, akislar), `ygImlecYay(kaynak, param, seri)`. **Kural:** yan bölme
+izleyicidir; `durum`'a, `ayar`'ın `yerlesim` dışındaki alanlarına ve ana serilere yazmaz. Ana grafiğe yalnız artı imlecini koyar
+(`setCrosshairPosition`). Bir bölmenin hatası `guvenli` ile o bölmede kalır, ana oynatma sürer.
 `js/cizim/araclar/pozisyon.js`: `emirPaneli()`, `emirIpucu(metin)`, `stratejileriDoldur()`, `pozBekleyenler`.
 
 **Kural (Tur 3'ten):** dizi indeksi ↔ grafik indeksi çevirisi yalnızca `js/grafik.js`'tedir.

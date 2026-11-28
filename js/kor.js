@@ -42,30 +42,44 @@ const korGizli = (c) => korDurum.aktif && !!c && korDurum.gizli.has(c.id);
 // ─── Zaman biçimi ────────────────────────────────────────────────────────────
 const korIki = (n) => String(n).padStart(2, "0");
 // "Pzt 14:00" (UTC); 1D'de yalnız gün adı. Gün adı ve saat dönemi ele vermez, seans saatleri (Asya/Londra) için gerekir.
-function korSaat(t) {
+// zd: biçimlenen grafiğin zaman dilimi (yan bölmeler kendi dilimini verir; Tur 16), verilmezse ana grafiğinki.
+function korSaat(t, zd = durum.zd) {
   const d = new Date(t * 1000), gun = KOR_GUNLER[d.getUTCDay()];
-  return durum.zd === "1D" ? gun : `${gun} ${korIki(d.getUTCHours())}:${korIki(d.getUTCMinutes())}`;
+  return zd === "1D" ? gun : `${gun} ${korIki(d.getUTCHours())}:${korIki(d.getUTCMinutes())}`;
 }
 // Ekseni kalıcı biçimleyici: kör değilken null → kütüphanenin kendi biçimi (davranış değişmez).
 // Tür: 0 yıl, 1 ay, 2 ayın günü, 3 saat, 4 saniyeli saat.
-function korEksen(t, tur) {
+function korEksen(t, tur, zd = durum.zd) {
   if (!korDurum.aktif || !Number.isFinite(t)) return null;
   const d = new Date(t * 1000);
-  return tur >= 3 && durum.zd !== "1D" ? `${korIki(d.getUTCHours())}:${korIki(d.getUTCMinutes())}` : KOR_GUNLER[d.getUTCDay()];
+  return tur >= 3 && zd !== "1D" ? `${korIki(d.getUTCHours())}:${korIki(d.getUTCMinutes())}` : KOR_GUNLER[d.getUTCDay()];
 }
 
 // Artı imlecinin tarih etiketi. Kütüphane bir kez verilen timeFormatter'ı geri almaz (undefined ile birleştirmez); bu
 // yüzden biçimleyici kalıcıdır ve kör değilken kütüphanenin varsayılanını (dateFormat dd.MM.yyyy + timeVisible) aynen
 // üretir: "12.03.2021   14:00" (UTC; kütüphane tarih ile saat arasına üç boşluk koyar).
-function korImlec(t) {
-  if (korDurum.aktif) return korSaat(t);
+function korImlec(t, zd = durum.zd) {
+  if (korDurum.aktif) return korSaat(t, zd);
   const g = new Date(t * 1000).toISOString();
   return `${g.slice(8, 10)}.${g.slice(5, 7)}.${g.slice(0, 4)}   ${g.slice(11, 16)}`;
 }
-grafik.applyOptions({ localization: { timeFormatter: guvenli("kor", korImlec, "") } });
+grafik.applyOptions({ localization: { timeFormatter: guvenli("kor", (t) => korImlec(t), "") } });
+
+// Tur 16: başka bir grafik (yan bölme) aynı gizlemeyi kullansın diye biçimleyici çifti. zd: o grafiğin zaman dilimi
+// ya da onu döndüren işlev (bölmenin dilimi sonradan değişebilir). Biçimleyiciler kalıcıdır; kör açılıp kapanınca
+// "kor" olayı yayılır, dinleyen grafik bunları yeniden verir ki kütüphane etiketleri yeniden hesaplasın.
+function korBicimleri(zd) {
+  const dilim = () => (typeof zd === "function" ? zd() : zd) || durum.zd;
+  return {
+    eksen: guvenli("kor", (t, tur) => korEksen(t, tur, dilim()), null),
+    imlec: guvenli("kor", (t) => korImlec(t, dilim()), ""),
+  };
+}
+
 // Biçimleyiciler değişmedi ama çıktıları değişti: kütüphane etiketleri yeniden hesaplasın.
 function korGrafik() {
-  grafik.timeScale().applyOptions({ tickMarkFormatter: guvenli("kor", korEksen, null) });
+  grafik.timeScale().applyOptions({ tickMarkFormatter: guvenli("kor", (t, tur) => korEksen(t, tur), null) });
+  olay.yay("kor", korDurum.aktif);
 }
 
 function korArayuz() {
