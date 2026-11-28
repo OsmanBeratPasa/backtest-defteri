@@ -19,10 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-This repository bundles third-party software under its own license:
-
-- vendor/lightweight-charts.js — TradingView Lightweight Charts™, Copyright (c) TradingView, Inc.,
-  Apache License 2.0. See vendor/LIGHTWEIGHT-CHARTS-LICENSE and vendor/LIGHTWEIGHT-CHARTS-NOTICE.
