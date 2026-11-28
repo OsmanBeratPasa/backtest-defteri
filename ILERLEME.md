@@ -21,7 +21,8 @@ kalan aşama oradadır: ya tamamlanır ya `git checkout -- .` ile son sağlam h�
 | A8 | Long/Short pozisyon = işlem | ✅ |
 | A9 | Deftere yazma + README + vault notu | ✅ |
 
-**Sıradaki (2026-11-26 gece):** Tur 15 (kör başlangıç) bitti ve yayında. **Önceki (2026-11-26 öğle):** Tur 13 (Göstergeler wincalgo düzeninde + 8 klasik gösterge) ve Tur 14 (footprint yeni
+**Sıradaki (2026-11-29):** Tur 16 (çoklu grafik, tek replay saati) planı yazıldı, Osman'ın onayı bekleniyor (aşağıda "Tur 16").
+Tur 15 (kör başlangıç) bitti ve yayında. **Önceki (2026-11-26 öğle):** Tur 13 (Göstergeler wincalgo düzeninde + 8 klasik gösterge) ve Tur 14 (footprint yeni
 görünüm) bitti ve yayında (41 takım, 3841 kontrol, 0 hata). Tur 9–12 de yayında (her tur eleştirmenden geçti). Sırada Osman'ın denemesi; sonra 5. maddedeki isteğe bağlı işler. Eski sıra kayıt için aşağıda. Uygulama yayında: https://backtest-defteri.backtest-defteri.workers.dev
 (Cloudflare Workers statik dosyalar; güncellemek için `.\yayinla.ps1`). Çalışma biçimi: limit dar, tur başına tek özellik;
 kodu Gemini işçisi (yalnız kendi takımını koşar), Claude plan + birleştirme + kısa denetim. Her turun sonunda yayınla.
@@ -35,6 +36,88 @@ kodu Gemini işçisi (yalnız kendi takımını koşar), Claude plan + birleşti
 5. Sonra (Osman isterse): erişim kapısı (Cloudflare Access), emir defteri ısı haritası (canlı; geçmiş için toplayıcı/VPS ~4–5 €/ay),
    cihazlar arası eşitleme, alarm, fırça, yan yana grafik, rastgele başlangıç. ("Kararlar"daki iki emir kuralı 2026-11-26'da onaylandı.) (Tur 8'in iki küçük eksiği 2026-11-26'da kapandı: "bu paritedeki
    çizimleri sil" çizimin kendi kilidini korur; 1366×768'de risk sonuçları görünür.)
+
+## Tur 16 — Çoklu grafik, tek replay saati (plan, 2026-11-29; onay bekliyor)
+
+Kaynak: vault `🏰 300-Projects/backtest-defteri/Darvas Replay İnceleme.md`. Darvas'ta yan yana grafikler tek bir imleç
+zamanıyla birlikte ilerliyor ama mumları **açılış** zamanına göre kestikleri için büyük dilimdeki mum geleceği gösteriyor.
+Biz aynı fikri sızıntısız yaparız: büyük dilimin **oluşmakta olan** mumu küçük dilimin kapanmış mumlarından kurulur
+(TradingView'in yaptığı gibi).
+
+**Amaç:** 4h'te replay oynarken yanda 15m ve 1D aynı anda, aynı saatte ilerlesin; hiçbir bölmede `replaySaati()`'nden
+sonraki fiyat görünmesin.
+
+**Kapsam kararı (v1):** Ana grafik bugünkü gibi kalır: çizimler, göstergeler, Long/Short, Emir, kör mod, canlı mod
+yalnız onda. Yan bölmeler **izleyicidir**: mum + hacim, kendi zaman dilimi seçicisi, parite anayı izler. Böylece
+tek örnek (`grafik`, `mumSerisi`) varsayan onlarca dosyaya dokunulmaz; iş iki yeni dosya ve küçük bağlantılardır.
+Çizimlerin yan bölmede görünmesi v1'de yok (aday, aşağıda).
+
+### Parçalar
+
+| # | Parça | Dosya | Kim |
+| --- | --- | --- | --- |
+| 16a | Saf hesap: oluşan mum | `js/hesap/olusan-mum.js` + `test/takimlar/olusan-mum.test.js` | Gemini işçisi |
+| 16b | Yan bölmeler ve yerleşim | `js/yan-grafik.js`, `css/yan-grafik.css`, `replay.html`'de bir `<script>` ve `#grafik-alan` ızgarası | Gemini işçisi |
+| 16c | Kör mod ve artı imleci eşzamanı | `js/kor.js`'e küçük dışa açılım, `js/yan-grafik.js` | Claude |
+| 16d | Canlı modda yan bölme | `js/yan-grafik.js` (canlı API'si: `bnEksikMumlar`, `bnAkis`) | Gemini işçisi |
+| 16e | Denetim, GELISTIRME.md, yayın | eleştirmen + `.\yayinla.ps1` | Claude |
+
+**16a — `omYanGorunum(ana, anaZd, yan, yanZd, saat)`** (DOM ve grafik bilmez). Girdi: ana ve yan dilimin mum dizileri
+(`[t, a, y, d, k, h, …]`), `ZD` süreleri, replay saati. Çıktı: `{ son, olusan, eksik }`.
+- `son`: yan dizide kapanışı (`t + yanZd`) `saat`'ten önce ya da o anda olan son mumun indeksi (ikili arama).
+- `olusan`: yan dilim anadan büyükse ve `saat` bir yan mumun içine düşüyorsa, o mumun açılışından `saat`'e kadar
+  kapanmış **ana** mumlarından kurulan mum: açılış = ilk ana mumun açılışı, yüksek/düşük = en uç, kapanış = son ana
+  mumun kapanışı, hacim (ve varsa alıcı hacmi) toplamı. Yan dilim anadan küçük ya da eşitse `null` (sınırlar çakışır).
+- `eksik`: yan dizide `saat`'in hemen öncesine ait mum yoksa (dosya erken bitiyor, canlıda henüz gelmedi) `true`.
+Testler: (1) **sızıntı yok:** `saat`'ten sonra kapanan bütün ana ve yan mumlar rastgele değiştirilince çıktı aynı
+kalır; (2) **gerçek veriyle eşitlik:** BTC 15m→1h, 1h→4h, 4h→1D için 500 rastgele noktada, yan mum kapanışına denk
+gelen anda kurulan mum dosyadaki mumla aynı (açılış/yüksek/düşük/kapanış birebir, hacim kayan nokta toleransıyla);
+(3) dilim sınırında, ilk mumda, boş dizide, `saat` veri dışındayken davranış; (4) 1 milyon mumda 1 ms altı.
+
+**16b — Yan bölmeler.** Üst araçlarda **Yerleşim** düğmesi: Tek (bugünkü), İkili (ana solda, bir yan bölme sağda),
+Üçlü (ana solda büyük, sağda iki yan bölme üst üste). Seçim ve her bölmenin zaman dilimi `ayar`'da saklanır;
+varsayılan Tek, yani güncelleme kimsenin ekranını değiştirmez. Her yan bölme: kendi Lightweight Charts örneği, mum +
+hacim serisi, köşede zaman dilimi seçici (15m/1h/4h/1D, ana dilim seçilebilir ama anlamsız olduğu için soluk),
+Masa renkleri ve tema olayı. Olaylar:
+- `kurulum` (parite/zd değişti, replay başladı/bitti, **geri** — `geri()` zaten `kurulum` yayıyor): yan veriyi
+  `veriYukle(parite, yanZd)` ile al, `omYanGorunum` ile son 3000 mumu + oluşan mumu `setData` ile ver.
+- `mum` / `sonMum`: yalnız son mumu `series.update` ile yaz (oluşan mum değişti ya da yeni yan mum kapandı); tam
+  `setData` yok, hız için. 8× oynatmada (20 mum/sn) `test/olcum/oynatma.js` ölçümü Tek düzene göre en çok %15 yavaşlar.
+- Replay kapalıyken (geçmişte gezinme) yan bölme ana grafiğin ekranındaki son mumun saatine kesilir; böylece iki
+  bölme hep aynı anı gösterir.
+- `eksik` ise bölmede "Bu zaman dilimi için bu tarihte veri yok" yazısı; ana grafiğin oynatmasını **durdurmaz**
+  (Darvas durduruyor; bizde yan bölme izleyici olduğu için gerek yok).
+- Dar ekranda (genişlik < 1100 px) yan bölmeler gizlenir, Yerleşim düğmesi soluk olur ve neden yazar.
+- Bir yan bölme patlarsa yalnız o bölme boş kalır (`guvenli`), ana grafik sürer. Modül çekirdek değildir.
+Testler: düzen kaydı ve geri yükleme, parite değişince bölmenin yenilenmesi, `geri()` sonrası bölmede gelecek mum
+olmaması, ana grafik `durum.i`'nin bölmelerden etkilenmemesi, bölme patlatılınca ana oynatmanın sürmesi.
+
+**16c — Kör mod ve imleç.** `js/kor.js`'e `korBicimleri()` eklenir (eksen ve imleç biçimleyicileri); yan bölmeler
+kör seansta tarihleri aynı biçimde gizler. GELISTIRME.md'deki "başka modül bu iki biçimleyiciyi değiştirmez" kuralı
+korunur: yan bölmeler bunları değiştirmez, yalnız kullanır. Artı imleci eşzamanı: anada fare hangi mumun üstündeyse yan
+bölmelerde aynı saate dikey çizgi (`setCrosshairPosition`), tersi de. Test: kör seansta yan bölmenin ekseninde yıl/ay yok.
+
+**16d — Canlı mod.** Yan dilim anadan büyükse oluşan mum anadaki canlı mumdan kurulur (ek ağ isteği yok). Küçükse yan
+bölme kendi eksik mumlarını `bnEksikMumlar` ile bir kez çeker ve kendi `bnAkis` akışını açar; düzen Tek'e dönünce ya da
+bölme kapanınca akış kapanır. Binance sınırı için aynı anda en çok 3 akış. Bu parça limit darsa sonraki tura kayabilir;
+16a–16c kendi başına çalışır (canlıda küçük dilimli yan bölme "veri yok" der).
+
+**16e — Kapanış.** `node test/kos.js` 0 hata, eleştirmen denetimi, GELISTIRME.md'ye dosyalar ve kurallar
+("yan bölme izleyicidir, `durum`'a yazmaz"), yayın.
+
+### Osman'ın vereceği kararlar
+
+1. Yerleşim seçenekleri yeterli mi (Tek, İkili, Üçlü), yoksa 2×2 dörtlü de olsun mu?
+2. Yan bölmede çizimler v1'de görünmesin, doğru mu? (Görünmesi istenirse yatay çizgi, kutu ve Fibonacci salt okunur
+   olarak eklenir; çizim katmanı tek grafiğe bağlı olduğu için ayrı bir parça.)
+3. 16d (canlı modda küçük dilimli yan bölme) bu turda mı, sonra mı?
+
+### Sonraki adaylar (bu turda değil)
+
+- Ana grafikte zaman dilimi değiştirince büyük dilimin oluşan mumunu da göstermek (bugün gizleniyor). 16a'nın hesabı
+  hazır olacak ama `durum.i` dizi indeksi olduğu için ana grafikte "dizide olmayan son mum" ayrı bir iş.
+- Kör seansta "başka rastgele yere atla": şu anki konumun ±max(20 mum, verinin %5'i) çevresi hariç (Darvas'taki kural).
+- Kısayollar: `[` `]` hız (bugünkü `+` `-` de kalır), `T` başlangıcı yeniden seç.
 
 ## Tur 15 — Kör başlangıç (2026-11-26)
 
