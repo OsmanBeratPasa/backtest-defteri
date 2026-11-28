@@ -83,8 +83,7 @@ Masa renkleri ve tema olayı. Olaylar:
   `veriYukle(parite, yanZd)` ile al, `omYanGorunum` ile son 3000 mumu + oluşan mumu `setData` ile ver.
 - `mum` / `sonMum`: yalnız son mumu `series.update` ile yaz (oluşan mum değişti ya da yeni yan mum kapandı); tam
   `setData` yok, hız için. 8× oynatmada (20 mum/sn) `test/olcum/oynatma.js` ölçümü Tek düzene göre en çok %15 yavaşlar.
-- Replay kapalıyken (geçmişte gezinme) yan bölme ana grafiğin ekranındaki son mumun saatine kesilir; böylece iki
-  bölme hep aynı anı gösterir.
+- Replay kapalıyken saat yine `replaySaati()`: ana dizinin son mumu, yani en yeni an.
 - `eksik` ise bölmede "Bu zaman dilimi için bu tarihte veri yok" yazısı; ana grafiğin oynatmasını **durdurmaz**
   (Darvas durduruyor; bizde yan bölme izleyici olduğu için gerek yok).
 - Dar ekranda (genişlik < 1100 px) yan bölmeler gizlenir, Yerleşim düğmesi soluk olur ve neden yazar.
@@ -105,12 +104,56 @@ bölme kapanınca akış kapanır. Binance sınırı için aynı anda en çok 3 
 **16e — Kapanış.** `node test/kos.js` 0 hata, eleştirmen denetimi, GELISTIRME.md'ye dosyalar ve kurallar
 ("yan bölme izleyicidir, `durum`'a yazmaz"), yayın.
 
-### Osman'ın vereceği kararlar
+### Kararlar (Osman, 2026-11-29: "onaylıyom başla")
 
-1. Yerleşim seçenekleri yeterli mi (Tek, İkili, Üçlü), yoksa 2×2 dörtlü de olsun mu?
-2. Yan bölmede çizimler v1'de görünmesin, doğru mu? (Görünmesi istenirse yatay çizgi, kutu ve Fibonacci salt okunur
-   olarak eklenir; çizim katmanı tek grafiğe bağlı olduğu için ayrı bir parça.)
-3. 16d (canlı modda küçük dilimli yan bölme) bu turda mı, sonra mı?
+Plan olduğu gibi onaylandı: yerleşim Tek / İkili / Üçlü; yan bölmede çizim v1'de yok; 16d limit yeterse bu turda.
+
+### 16 sözleşmesi (işçiler bunu okur)
+
+**Ortak:** klasik `<script>`, ES modülü yok, `file://` ile çalışır. GELISTIRME.md'deki üç ilke ve ön ek kuralı geçerli.
+Mum dizisi biçimi `[t, a, y, d, k, h, (alici)]`, `t` saniye cinsinden açılış zamanı (UTC). `ZD` = `{ "15m": 900, "1h": 3600,
+"4h": 14400, "1D": 86400 }` (`js/grafik.js`). Bütün dilimler birbirini tam böler ve UTC'ye hizalıdır.
+
+**16a, `js/hesap/olusan-mum.js`** (yalnız bu dosya ve `test/takimlar/olusan-mum.test.js`; ön ek `om`). Saf: DOM, `durum`,
+`grafik` kullanmaz. Son satır `modulHazir("olusan-mum");` ama `typeof modulHazir === "function"` ise (Node'da `t.betik` ile de
+yüklenebilsin).
+- `omSonKapanan(dizi, zd, saat)` → kapanışı (`t + zd`) `saat`'e eşit ya da küçük son mumun indeksi, yoksa `-1`. İkili arama.
+- `omOlusan(ana, anaZd, yanZd, saat)` → `yanZd > anaZd` ve `saat`, açılışı `b = floor((saat-1)/yanZd)*yanZd` olan yan mumun
+  içine düşüyorsa (`b < saat < b + yanZd`), `ana` dizisinde açılışı `>= b` ve kapanışı `<= saat` olan mumlardan kurulan
+  `[b, a, y, d, k, h, alici?]`; hiç ana mum yoksa ya da koşul tutmuyorsa `null`. Alıcı hacmi yalnız bütün parçalarda varsa toplanır.
+- `omYanGorunum(ana, anaZd, yan, yanZd, saat)` → `{ son, olusan, eksik }`. `son = omSonKapanan(yan, yanZd, saat)`;
+  `olusan = omOlusan(...)` ama yan dizide o açılışta (`b`) kapanmış mum varsa `null`; `eksik`: `yan` boşsa, ya da `son === -1`,
+  ya da yan dizinin `son` mumunun kapanışından `saat`'e kadar `yanZd`'den uzun boşluk varsa ve `olusan` da `null`sa `true`.
+- Testler (`t.betik` ile Node içinde + gerçek veri `veri/BTCUSDT_*.js`, çözücü `veri.js`'teki `veriCoz`): sızıntı yok (saatten
+  sonra kapanan mumlar rastgele bozulunca çıktı aynı), gerçek veriyle eşitlik (15m→1h, 1h→4h, 4h→1D; her biri 500 rastgele
+  yan mum kapanışında `omOlusan(..., saat = kapanış)` dosyadaki mumla aynı: a/y/d/k birebir, hacim 1e-6 göreli tolerans),
+  sınırlar (ilk mum, boş dizi, `saat` verinin dışında, `yanZd <= anaZd`), hız (1 milyon mumda `omSonKapanan` < 1 ms).
+
+**16b, `js/yan-grafik.js` + `css/yan-grafik.css`** (bunlar, `replay.html`'e bir `<script data-modul="yan-grafik">` ve bir
+`<link>` satırı, `#grafik-alan` içine yan bölme kabı, `test/takimlar/yan-grafik.test.js`; ön ek `yg`). Çekirdek modül değil.
+`js/hesap/olusan-mum.js`'ten yalnız `omYanGorunum`'u kullanır; `replay.html`'de ondan sonra yüklenir.
+- `#ust-araclar`'a **Yerleşim** düğmesi (`#yerlesim-dugme`), açılır menü: Tek, İkili, Üçlü. `ayar.yerlesim = { duzen:
+  "tek"|"ikili"|"uclu", zd: ["1D", "15m"] }`, `ayarKaydet()`. Varsayılan `tek`: hiçbir şey değişmez.
+- İkili: `#grafik` solda (~%62), bir yan bölme sağda. Üçlü: `#grafik` solda (~%62), sağda iki bölme üst üste. Bölmeler
+  arasında ince ayraç (sürükleyerek boyutlandırma v1'de yok). Ana grafik `autoSize` olduğu için kendini uyarlar.
+- Her yan bölme: kendi `LWC.createChart` örneği (ana grafikle aynı seçenekler: `localization`, `timeVisible`, Masa renkleri
+  `renkler()`, `tema` olayında yeniden boyanır), mum + hacim serisi, sol üst köşede zaman dilimi seçici (15m/1h/4h/1D),
+  `rightOffset` 5.
+- Saat her zaman `replaySaati()` (replay kapalıyken `durum.i` son mum olduğu için en yeni an).
+- `kurulum`: `veriYukle(durum.parite, zd)` (Promise; hata → bölmede "Veri dosyası yok"), `omYanGorunum(durum.mumlar,
+  ZD[durum.zd], yan, ZD[zd], saat)`, `yan[max(0, son-2999) .. son]` + `olusan` → `setData`; görünüm sağa yaslanır.
+- `mum` ve `sonMum`: aynı hesap; yalnız son bir iki noktayı `series.update` ile yaz (yeni yan mum kapandıysa önce onu, sonra
+  oluşanı). Tam `setData` yalnız `kurulum`'da. Bir yarış olmasın diye her `kurulum`'da artan bir sayaçla eski `veriYukle`
+  sonuçları yok sayılır.
+- `eksik` ise bölmenin ortasında "Bu tarihte bu zaman diliminin verisi yok"; ana oynatma etkilenmez.
+- Genişlik < 1100 px: yan bölmeler gizli, düğme soluk, ipucunda neden. Bölme hatası `guvenli("yan-grafik", ...)` ile yalıtılır.
+- **Yasak:** `durum`'a, `grafik`'e, `mumSerisi`'ne, `ayar`'ın başka alanlarına yazmak; başka dosyanın iç işlevini çağırmak;
+  `js/kor.js`'in biçimleyicilerini değiştirmek. Test, ana `durum.i`'nin ve oynatmanın bölmelerden etkilenmediğini, `geri()`
+  sonrası bölmenin son noktasının `replaySaati()`'nden sonra kapanan fiyat içermediğini, düzen kaydının yenilemede
+  geri geldiğini ve bir bölme patlatılınca ana oynatmanın sürdüğünü sınar.
+
+**16c** (lider): `js/kor.js`'e `korBicimleri()`; yan bölmelerde kör tarih gizleme ve artı imleci eşzamanı.
+**16d** (16b'nin işçisi, 16b bittikten sonra): canlı modda küçük dilimli yan bölme.
 
 ### Sonraki adaylar (bu turda değil)
 
