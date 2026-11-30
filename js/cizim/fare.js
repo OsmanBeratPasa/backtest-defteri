@@ -510,6 +510,8 @@ dinle(kap, "contextmenu", (e) => {
   const { x, y } = fareKonumu(e);
   const hit = isabetBul(x, y);
   if (hit) cizimSil(hit.c);
+  // Boş yere sağ tık: grafik özelleştirme (js/grafik-ayar.js dinler).
+  else olay.yay("bosSagTik", { x: e.clientX, y: e.clientY });
 }, "fare");
 
 // ─── Toparlama ───────────────────────────────────────────────────────────────

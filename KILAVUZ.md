@@ -211,6 +211,11 @@ Yatay çizgi, polyline, dikdörtgen, Fibonacci, çapalı VWAP, hacim profili (sa
 zamana ve fiyata bağlıdır, parite başına saklanır; zaman dilimi değişince aynı yerde durur
 (15m'de çizilen kutu 4h'te de aynı zaman aralığını gösterir).
 
+- **Yatay ışın (`J`):** tıkladığın mumdan başlayıp sağa uzanan yatay çizgi. Başlangıç noktasını tutamaktan
+  sürükleyerek taşırsın; fiyatı eksende yazar.
+- **Grafiği özelleştirmek:** grafiğin boş bir yerine **sağ tık** "Grafik ayarları"nı açar: arka plan rengi, ızgara
+  rengi ya da ızgarayı gizleme, yükselen ve düşen mum rengi. Anında uygulanır ve hatırlanır; açık ve koyu tema için
+  ayrı saklanır. **Varsayılana dön** eski renklere döndürür. (Bir çizimin üstüne sağ tık eskisi gibi o çizimi siler.)
 - **Sekmeler (backtest için):** ikinci satırın sağ ucunda. **Ana** güncel çizimlerindir; **+** aynı grafiği boş
   bir çizim listesiyle yeni sekmede açar ("Backtest 1"). Her sekmenin çizimleri ayrıdır ve sekme kapatılana kadar
   kalır; bir sekmede "hepsini sil" öbürlerine dokunmaz. Çift tık adını değiştirir, **×** ya da orta tık kapatır

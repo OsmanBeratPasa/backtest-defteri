@@ -66,6 +66,10 @@ js/hesap/olusan-mum.js      Tur 16: saf hesap: yan bölmenin görünümü (omSon
 js/yan-grafik.js            Tur 16: çoklu grafik: #ust-araclar'daki Yerleşim (Tek/İkili/Üçlü), izleyici yan bölmeler (kendi LWC
                             örneği, mum + hacim, zaman dilimi seçici), replaySaati()'ne kesilir; kör biçim, artı imleci eşzamanı,
                             canlı modda küçük dilimli bölmenin kendi Binance akışı (en çok 3). css/yan-grafik.css
+js/cizim/araclar/yatay-isin.js  Tur 18: yatay ışın (J): tek tık, tıklanan mumdan sağa uzanır; başlangıç tutamağı zaman + fiyat
+js/grafik-ayar.js           Tur 18: grafik özelleştirme: boş yere sağ tık ("bosSagTik" olayı, js/cizim/fare.js) "Grafik ayarları"
+                            penceresini açar: arka plan, ızgara (renk / gizle), yükselen ve düşen mum. ayar.grafikRenk[tema];
+                            js/grafik.js renkler() bunları Masa renklerinin üstüne katar (grafikRenkOzel), temaUygula() yeniden boyar.
 js/sekme.js                 Tur 17: çizim sekmeleri: ikinci satırın sağında #sekmeler; aynı parite, sekme başına ayrı çizim listesi.
                             Ana = depo[parite] (eski kayıt), öbürleri depo["parite~id"]; liste ayar.sekmeler[parite]. Ortak arayüz:
                             cizimAnahtari(), sekmeAdi(). Çizim listesine erişen her kod cizimler() / cizimListesiYaz() kullanır,

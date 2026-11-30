@@ -58,16 +58,28 @@ function masaRgba(hex, a) {
 // Grafiğin renkleri (tema başına bir kez kurulur). zemin, yazi (eksen yazısı: ikincil yazı rengi), izgara, cizgi,
 // arti (fare artısı), etiket (artının eksendeki etiketi), yukari/asagi (mumlar), hacimY/hacimA (hacim çubukları:
 // mumun renginin soluğu; iki temada da okunur ama mumların önüne geçmez), vurgu, kazanc, zarar, uyari, panel.
+// Kullanıcının grafik özelleştirmesi (Tur 18, js/grafik-ayar.js) tema başına ayar.grafikRenk[tema] içinde durur:
+// { zemin, izgara, yukari, asagi: "#rrggbb", izgaraGizli: true }. Verilen alan Masa renginin yerine geçer.
 let renkBellek = null;
+const GRAFIK_RENK_ALANLARI = ["zemin", "izgara", "yukari", "asagi"];
+function grafikRenkOzel(tema = etkinTema()) {
+  const o = ayar.grafikRenk?.[tema];
+  if (!o || typeof o !== "object") return {};
+  const s = {};
+  for (const a of GRAFIK_RENK_ALANLARI) if (/^#[0-9a-f]{6}$/i.test(String(o[a] ?? ""))) s[a] = o[a];
+  if (o.izgaraGizli === true) s.izgaraGizli = true;
+  return s;
+}
 function renkler() {
-  const tema = etkinTema();
-  if (renkBellek?.tema === tema) return renkBellek;
-  const m = masaRengi, koyu = tema === "dark";
+  const tema = etkinTema(), ozel = grafikRenkOzel(tema), imza = JSON.stringify(ozel);
+  if (renkBellek?.tema === tema && renkBellek.imza === imza) return renkBellek;
+  const m = masaRengi;
+  const yukari = ozel.yukari || m("mum-yukari"), asagi = ozel.asagi || m("mum-asagi");
   renkBellek = {
-    tema, zemin: m("zemin"), panel: m("panel"), yazi: m("yazi2"), anaYazi: m("yazi"), izgara: m("izgara"), cizgi: m("cizgi"),
+    tema, imza, zemin: ozel.zemin || m("zemin"), panel: m("panel"), yazi: m("yazi2"), anaYazi: m("yazi"),
+    izgara: ozel.izgaraGizli ? "rgba(0,0,0,0)" : (ozel.izgara || m("izgara")), cizgi: m("cizgi"),
     arti: masaRgba(m("yazi2"), 0.6), etiket: m("cizgi"), vurgu: m("vurgu"), kazanc: m("kazanc"), zarar: m("zarar"), uyari: m("uyari"),
-    yukari: m("mum-yukari"), asagi: m("mum-asagi"),
-    hacimY: masaRgba(m("mum-yukari"), 0.35), hacimA: masaRgba(m("mum-asagi"), 0.35),
+    yukari, asagi, hacimY: masaRgba(yukari, 0.35), hacimA: masaRgba(asagi, 0.35),
   };
   return renkBellek;
 }

@@ -48,11 +48,11 @@ module.exports = async (t) => {
   })));
   const yatayIdx = aracSirasi.findIndex((x) => x.ad === "yatay");
   t.dogru(yatayIdx >= 0, "yatay çizgi araç çubuğunda");
-  t.esit(aracSirasi.slice(yatayIdx + 1, yatayIdx + 4), [
+  t.esit(aracSirasi.slice(yatayIdx + 2, yatayIdx + 5), [
     { ad: "trend", ipucu: "Trend çizgisi", tus: "T", viewBox: "0 0 20 20" },
     { ad: "isin", ipucu: "Işın", tus: null, viewBox: "0 0 20 20" },
     { ad: "uzatilmis", ipucu: "Uzatılmış çizgi", tus: null, viewBox: "0 0 20 20" },
-  ], "sıra yataydan hemen sonra (trend, isin, uzatilmis), simgeler 20x20 ve tuşlar doğru");
+  ], "sıra yatay ve yatay ışından hemen sonra (trend, isin, uzatilmis), simgeler 20x20 ve tuşlar doğru");
 
   const tSayisi = await s.calistir(() => Object.values(cizim.turler).filter((x) => x.tus?.toUpperCase() === "T").length);
   t.esit(tSayisi, 1, "T kısayolu tek araçta (çakışma yok)");

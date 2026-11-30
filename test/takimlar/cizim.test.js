@@ -37,6 +37,7 @@ module.exports = async (t) => {
   t.esit(await s.calistir(() => [...document.querySelectorAll("#araclar [data-arac]")].map((b) => [b.dataset.arac, b.dataset.ipucu, b.dataset.tus, b.dataset.ek ?? null, b.disabled])), [
     ["imlec", "İmleç", "Esc", null, false],
     ["yatay", "Yatay çizgi", "Y", null, false],
+    ["yatay-isin", "Yatay ışın", "J", null, false],
     ["trend", "Trend çizgisi", "T", null, false],
     ["isin", "Işın", null, null, false],
     ["uzatilmis", "Uzatılmış çizgi", null, null, false],
@@ -52,11 +53,11 @@ module.exports = async (t) => {
     ["short", "Short pozisyon", "S", null, false],
   ], "araç çubuğu: araçlar, ipuçları, tuşlar");
   t.esit(await s.calistir(() => [...document.querySelector("#araclar").children].map((e) => e.dataset.arac || e.id || (e.classList.contains("arac-ayrac") ? "ayrac" : "?"))),
-    ["imlec", "ayrac", "yatay", "trend", "isin", "uzatilmis", "kanal", "polyline", "kutu", "fib", "avwap", "hacim-araligi", "olcum", "metin", "ayrac", "long", "short", "cizim-gizle", "cizim-kilit", "hepsini-sil"], "araç sütununun sırası: imleç, ayraç, çizimler, ayraç, Long/Short, gizle, kilit, çöp");
+    ["imlec", "ayrac", "yatay", "yatay-isin", "trend", "isin", "uzatilmis", "kanal", "polyline", "kutu", "fib", "avwap", "hacim-araligi", "olcum", "metin", "ayrac", "long", "short", "cizim-gizle", "cizim-kilit", "hepsini-sil"], "araç sütununun sırası: imleç, ayraç, çizimler, ayraç, Long/Short, gizle, kilit, çöp");
   t.esit(await s.calistir(() => { const a = document.querySelector("#araclar"), c = document.querySelector("#hepsini-sil"); return Math.round(a.getBoundingClientRect().bottom - c.getBoundingClientRect().bottom) <= 8; }), true, "çöp sütunun en altında");
   t.esit(await s.calistir(() => [...document.querySelectorAll("#araclar [data-arac]")].map((b) => !!b.querySelector("svg") && b.getAttribute("aria-label") === b.dataset.ipucu).every(Boolean)), true, "her araç düğmesinde simge ve erişilebilir ad");
   t.esit(await s.calistir(() => [...document.querySelectorAll("#kisayollar > div")].map((d) => [d.querySelector("kbd").textContent, d.querySelector("span").textContent])), [
-    ["Y", "Yatay çizgi"], ["T", "Trend çizgisi"], ["P", "Polyline"], ["K", "Dikdörtgen"], ["F", "Fibonacci düzeltme"], ["A", "Çapalı VWAP"], ["H", "Hacim profili (sabit aralık)"], ["M", "Ölçüm"], ["X", "Metin"],
+    ["Y", "Yatay çizgi"], ["J", "Yatay ışın"], ["T", "Trend çizgisi"], ["P", "Polyline"], ["K", "Dikdörtgen"], ["F", "Fibonacci düzeltme"], ["A", "Çapalı VWAP"], ["H", "Hacim profili (sabit aralık)"], ["M", "Ölçüm"], ["X", "Metin"],
     ["L", "Long pozisyon"], ["S", "Short pozisyon"], ["Esc", "İmleç / vazgeç"], ["R", "Replay: başlangıç seç"],
     ["→", "Sonraki mum"], ["←", "Bir mum geri"], ["Boşluk", "Oynat / durdur"], ["+ / −", "Oynatma hızı"], ["Enter", "Polyline'ı bitir"], ["Delete", "Seçili çizimi sil"],
     ["Ctrl+Alt+H", "Çizimleri gizle / göster"],
@@ -344,6 +345,10 @@ module.exports = async (t) => {
   t.esit([l.length, l.some((x) => x.id === K2.id)], [7, false], "sağ tık altındaki çizimi siler");
   await s.sagTikla(g.x + 300, g.y + 780);
   t.esit((await liste()).length, 7, "boş yerde sağ tık bir şey silmez");
+  // Tur 18: boş yerde sağ tık grafik ayarlarını açar; Esc kapatır.
+  t.esit(await s.calistir(() => !!document.querySelector(".ga-pencere")), true, "boş yerde sağ tık grafik ayarlarını açar");
+  await s.tus("Escape");
+  await s.kare(2);
   // Çubuktaki Sil.
   o = await ortasi(F2);
   await s.tikla(o.x, o.y);
