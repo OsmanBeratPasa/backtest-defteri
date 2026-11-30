@@ -1,0 +1,18 @@
+/* Çizim sekmeleri (js/sekme.js): ikinci satırın sağ ucunda, hep görünür (çizim seçiliyken de). */
+.sekmeler { display: flex; align-items: center; gap: 2px; flex: none; margin-left: auto; padding-left: 10px; height: 100%; }
+.sekmeler .sekme {
+  display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border: 1px solid transparent;
+  border-radius: 4px; background: none; color: var(--m-yazi2); font: inherit; font-size: 12px; cursor: pointer; max-width: 140px;
+}
+.sekmeler .sekme:hover { color: var(--m-yazi); background: color-mix(in srgb, var(--m-yazi) 6%, transparent); }
+.sekmeler .sekme[aria-selected="true"] { color: var(--m-vurgu); border-color: color-mix(in srgb, var(--m-vurgu) 45%, transparent); background: color-mix(in srgb, var(--m-vurgu) 8%, transparent); }
+.sekmeler .sekme-ad { overflow: hidden; text-overflow: ellipsis; }
+.sekmeler .sekme-kapat { display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: 3px; font-size: 13px; line-height: 1; opacity: .55; }
+.sekmeler .sekme-kapat:hover { opacity: 1; background: color-mix(in srgb, var(--m-yazi) 14%, transparent); }
+.sekmeler .sekme-ekle {
+  width: 22px; height: 22px; border: 1px solid transparent; border-radius: 4px; background: none; color: var(--m-yazi2);
+  font: inherit; font-size: 15px; line-height: 1; cursor: pointer;
+}
+.sekmeler .sekme-ekle:hover { color: var(--m-yazi); border-color: var(--m-cizgi); }
+/* Çizim seçiliyken ayarlar satırı geniş: sekmeler sağda kalır, ayarlar daralır. */
+.satir.secili .cizim-ayar { width: auto; flex: 1 1 auto; }

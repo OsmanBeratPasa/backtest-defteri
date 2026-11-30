@@ -464,7 +464,7 @@ function cizimSil(c) {
   }
   const soru = turCagir(c, "silmeOnayi", null);
   if (soru && !confirm(soru)) return;
-  cizim.depo[durum.parite] = cizimler().filter((x) => x.id !== c.id);
+  cizimListesiYaz(cizimler().filter((x) => x.id !== c.id));
   if (cizim.secili === c.id) cizim.secili = null;
   if (uzerindekiIsabet?.c === c) uzerindekiIsabet = null;
   cizimKaydet();

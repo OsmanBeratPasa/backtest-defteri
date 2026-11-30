@@ -89,7 +89,17 @@ function cizimBozukOku() {
 }
 
 const cizimKaydet = () => kayit.yaz(CIZIM_ANAHTARI, cizim.depo);
-const cizimler = () => (Array.isArray(cizim.depo[durum.parite]) ? cizim.depo[durum.parite] : (cizim.depo[durum.parite] = []));
+// Etkin çizim listesinin depodaki anahtarı: parite; çizim sekmesi (js/sekme.js) açıksa "parite~sekme".
+function cizimAnahtariBul() {
+  if (typeof cizimAnahtari !== "function") return durum.parite;
+  try { return cizimAnahtari() || durum.parite; } catch (e) { hataBildir("sekme", e); return durum.parite; }
+}
+function cizimler() {
+  const k = cizimAnahtariBul();
+  return Array.isArray(cizim.depo[k]) ? cizim.depo[k] : (cizim.depo[k] = []);
+}
+// Etkin listenin yerine yenisini koyar (silme).
+const cizimListesiYaz = (liste) => { cizim.depo[cizimAnahtariBul()] = liste; };
 const seciliCizim = () => cizimler().find((c) => c.id === cizim.secili) || null;
 
 // ─── Gizle / kilitle (Tur 8) ─────────────────────────────────────────────────

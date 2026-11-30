@@ -21,7 +21,8 @@ kalan aşama oradadır: ya tamamlanır ya `git checkout -- .` ile son sağlam h�
 | A8 | Long/Short pozisyon = işlem | ✅ |
 | A9 | Deftere yazma + README + vault notu | ✅ |
 
-**Sıradaki (2026-11-29):** Tur 16 (çoklu grafik, tek replay saati) + fib düzeltmesi bitti ve yayında; depo GitHub'da açık
+**Sıradaki (2026-12-01):** Tur 17 (çizim sekmeleri) bitti; yayın ve Osman'ın denemesi.
+**Önceki (2026-11-29):** Tur 16 (çoklu grafik, tek replay saati) + fib düzeltmesi bitti ve yayında; depo GitHub'da açık
 kaynak. Sırada Osman'ın denemesi; adaylar "Tur 16 → Sonraki adaylar"da.
 Tur 15 (kör başlangıç) bitti ve yayında. **Önceki (2026-11-26 öğle):** Tur 13 (Göstergeler wincalgo düzeninde + 8 klasik gösterge) ve Tur 14 (footprint yeni
 görünüm) bitti ve yayında (41 takım, 3841 kontrol, 0 hata). Tur 9–12 de yayında (her tur eleştirmenden geçti). Sırada Osman'ın denemesi; sonra 5. maddedeki isteğe bağlı işler. Eski sıra kayıt için aşağıda. Uygulama yayında: https://backtest-defteri.backtest-defteri.workers.dev
@@ -37,6 +38,16 @@ kodu Gemini işçisi (yalnız kendi takımını koşar), Claude plan + birleşti
 5. Sonra (Osman isterse): erişim kapısı (Cloudflare Access), emir defteri ısı haritası (canlı; geçmiş için toplayıcı/VPS ~4–5 €/ay),
    cihazlar arası eşitleme, alarm, fırça, yan yana grafik, rastgele başlangıç. ("Kararlar"daki iki emir kuralı 2026-11-26'da onaylandı.) (Tur 8'in iki küçük eksiği 2026-11-26'da kapandı: "bu paritedeki
    çizimleri sil" çizimin kendi kilidini korur; 1366×768'de risk sonuçları görünür.)
+
+## Tur 17 — Çizim sekmeleri (2026-12-01)
+
+Osman'ın isteği: "backtest yaparken güncel çizimlerimi siliyorum; aynı grafiği farklı sekmelerde açmalı, silmedikçe
+kalmalı." Yapılan: `js/sekme.js` + `css/sekme.css`. İkinci satırın sağında sekme şeridi: Ana (eski çizimler aynen) +
+"+" ile açılan sekmeler. Sekme başına ayrı çizim listesi (`depo["parite~id"]`), liste ve etkin sekme `ayar.sekmeler`'de
+(yenilemede kalır). Çift tık ad, × / orta tık kapatır (çizimleri silinir, onaylı). Açık işlem / bekleyen emir varken
+sekme değişmez (stop/hedef denetimi yalnız etkin sekmeye bakar). `cizim/cekirdek.js`: `cizimler()` anahtarı sekmeden
+alır, sekme modülü patlarsa Ana'ya düşer; `cizimListesiYaz()`. `fare.js` ve `cubuk.js` artık `depo[durum.parite]`'ye
+doğrudan yazmıyor. Yeni takım `sekme` (22 kontrol). Mumlar, zaman dilimi, replay, göstergeler sekmeler arasında ortak.
 
 ## Tur 16 — Çoklu grafik, tek replay saati (plan, 2026-11-29; onay bekliyor)
 

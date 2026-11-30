@@ -75,8 +75,9 @@ dinle("#araclar", "click", (e) => {
     const silinecek = cizimler().filter((c) => !korunur(c));
     const kilitliKalan = cizimler().filter((c) => cizimGrubuMu(c) && cizimKilitliMi(c)).length;
     if (!silinecek.length) { if (kilitliKalan) bildir("Çizimler kilitli: önce kilidi aç.", "warning"); return; }
-    if (!confirm(`${durum.parite} üzerindeki ${silinecek.length} çizim silinsin mi?`)) return;
-    cizim.depo[durum.parite] = cizimler().filter(korunur);
+    const sekme = typeof sekmeAdi === "function" ? guvenli("sekme", sekmeAdi, "")() : "";
+    if (!confirm(`${durum.parite}${sekme ? ` (${sekme} sekmesi)` : ""} üzerindeki ${silinecek.length} çizim silinsin mi?`)) return;
+    cizimListesiYaz(cizimler().filter(korunur));
     cizim.secili = null;
     cizimKaydet();
     for (const c of silinecek) turCagir(c, "silinince");

@@ -211,6 +211,11 @@ Yatay çizgi, polyline, dikdörtgen, Fibonacci, çapalı VWAP, hacim profili (sa
 zamana ve fiyata bağlıdır, parite başına saklanır; zaman dilimi değişince aynı yerde durur
 (15m'de çizilen kutu 4h'te de aynı zaman aralığını gösterir).
 
+- **Sekmeler (backtest için):** ikinci satırın sağ ucunda. **Ana** güncel çizimlerindir; **+** aynı grafiği boş
+  bir çizim listesiyle yeni sekmede açar ("Backtest 1"). Her sekmenin çizimleri ayrıdır ve sekme kapatılana kadar
+  kalır; bir sekmede "hepsini sil" öbürlerine dokunmaz. Çift tık adını değiştirir, **×** ya da orta tık kapatır
+  (içindeki çizimler silinir, onay sorulur). Sekmeler parite başınadır. Açık işlem ya da bekleyen emir varken sekme
+  değiştirilmez: önce kapat.
 - **Seçmek / taşımak:** tıkla; içinden tutup sürükle. Fare üstüne gelince tutamaklar görünür.
 - **Boyutlandırmak:** dikdörtgende köşe ya da kenardan (kenarın herhangi bir yerinden) sürükle.
 - **Silmek:** ikinci satırdaki çöp, `Delete`, ya da çizime **sağ tık**. Sol alttaki çöp o paritedeki

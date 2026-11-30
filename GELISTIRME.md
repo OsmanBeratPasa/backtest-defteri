@@ -66,6 +66,10 @@ js/hesap/olusan-mum.js      Tur 16: saf hesap: yan bölmenin görünümü (omSon
 js/yan-grafik.js            Tur 16: çoklu grafik: #ust-araclar'daki Yerleşim (Tek/İkili/Üçlü), izleyici yan bölmeler (kendi LWC
                             örneği, mum + hacim, zaman dilimi seçici), replaySaati()'ne kesilir; kör biçim, artı imleci eşzamanı,
                             canlı modda küçük dilimli bölmenin kendi Binance akışı (en çok 3). css/yan-grafik.css
+js/sekme.js                 Tur 17: çizim sekmeleri: ikinci satırın sağında #sekmeler; aynı parite, sekme başına ayrı çizim listesi.
+                            Ana = depo[parite] (eski kayıt), öbürleri depo["parite~id"]; liste ayar.sekmeler[parite]. Ortak arayüz:
+                            cizimAnahtari(), sekmeAdi(). Çizim listesine erişen her kod cizimler() / cizimListesiYaz() kullanır,
+                            cizim.depo[durum.parite]'ye doğrudan yazmaz. Açık işlem varken sekme değişmez. css/sekme.css
 LICENSE, vendor/LIGHTWEIGHT-CHARTS-*   MIT (proje) ve Lightweight Charts'ın Apache 2.0 lisansı + NOTICE; atıf yardım penceresinde (.atif)
 index.html, js/defter/, css/defter.css    Defter sayfası
 gunluk.html, js/gunluk/, css/gunluk.css   Günlük sayfası (eski tek dosyalık app.js Tur 6'da silindi)
