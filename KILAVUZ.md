@@ -228,7 +228,9 @@ zamana ve fiyata bağlıdır, parite başına saklanır; zaman dilimi değişinc
 - **Çizim ayarları:** bir çizim seçilince grafiğin üstündeki ikinci satırda çıkar (✕ ya da `Esc` seçimi bırakır). Renk, dolgu rengi ve
   opaklığı (saydamlığın tersi), kalınlık, çizgi tipi (düz, kesik, noktalı) buradan değişir;
   değişiklik anında uygulanır ve hatırlanır. Dikdörtgende ayrıca yedi **hazır renk**, kısa bir
-  **metin** etiketi (çift tık da açar) ve **sağa uzat** (destek/direnç bölgesi) var.
+  **metin** etiketi (çift tık da açar), **sağa uzat** (destek/direnç bölgesi) ve **orta çizgi** var. Orta çizgi
+  kutunun %50 seviyesini kesik çizgiyle gösterir, sağ ucunda "%50" ile fiyatı yazar ve fiyat ekseninde etiketler;
+  **Varsayılan yap** dersen yeni kutular orta çizgiyle başlar.
 - **Şablon:** çubuktaki şablon düğmesi o çizimin görünümünü bir adla kaydeder; kayıtlı şablon
   aynı türden başka bir çizime tek tıkla uygulanır ya da silinir. **Varsayılan yap** yeni
   çizimleri o görünümle başlatır, **Varsayılana dön** bunu geri alır.

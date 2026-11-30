@@ -69,11 +69,11 @@ module.exports = async (t) => {
   // ─── Kutu: çubuk ───────────────────────────────────────────────────────────
   await tikla(92, 44000);
   t.esit(await secili(), "k1", "kutunun içine tıklamak seçer");
-  t.esit(await cubuk(), ["Dikdörtgen", ["renk:renk", "dolgu:dolgu", "kalinlik:kalinlik", "cizgi:cizgi", "metin:metin", "uzat:anahtar"],
+  t.esit(await cubuk(), ["Dikdörtgen", ["renk:renk", "dolgu:dolgu", "kalinlik:kalinlik", "cizgi:cizgi", "metin:metin", "uzat:anahtar", "orta:anahtar"],
     ["Mavi", "Mor", "Yeşil", "Kırmızı", "Turuncu", "Sarı", "Gri"], true, ["Sil"]], "kutunun çubuğu: stil kontrolleri, 7 hazır renk, şablon, sil (dişli yok)");
   t.esit(await s.calistir(() => [...document.querySelectorAll("#cizim-ayar button")].every((b) => !!b.dataset.ipucu && !!(b.getAttribute("aria-label") || b.textContent.trim()))), true, "çubuktaki her düğmenin ipucu ve erişilebilir adı var");
   t.esit(await s.calistir(() => [...document.querySelectorAll("#cizim-ayar [data-ipucu]")].map((b) => b.dataset.ipucu)),
-    ["Kenar rengi", "Dolgu rengi ve opaklık", "Kalınlık", "Çizgi tipi", "Mavi", "Mor", "Yeşil", "Kırmızı", "Turuncu", "Sarı", "Gri", "Metin", "Sağa uzat", "Şablon", "Sil", "Seçimi bırak"], "ipuçları");
+    ["Kenar rengi", "Dolgu rengi ve opaklık", "Kalınlık", "Çizgi tipi", "Mavi", "Mor", "Yeşil", "Kırmızı", "Turuncu", "Sarı", "Gri", "Metin", "Sağa uzat", "Orta çizgi (%50)", "Şablon", "Sil", "Seçimi bırak"], "ipuçları");
   t.esit(await s.calistir(() => document.querySelectorAll('#cizim-ayar [data-hazir].secili').length), 0, "varsayılan stil hiçbir hazır renge uymaz: işaretli yok");
   const b = await s.kutu("#cizim-ayar"), g = await s.kutu("#grafik"), sat = await s.kutu("#satir");
   // Ayarlar ikinci satırda: grafiğin üstünde (binmez), bilgi satırının yerinde, ince.

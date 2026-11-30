@@ -4,7 +4,8 @@
 // Özelleştirme (seçili çizim çubuğu, js/cizim/stil.js): kenar rengi, dolgu rengi + opaklık, kalınlık, çizgi tipi,
 // hazır renk çiftleri, isteğe bağlı kısa metin (kutunun sol üstünde; çift tık da düzenler) ve "sağa uzat"
 // (sağ kenar grafiğin sonuna kadar gider: destek/direnç bölgesi). Metin ve uzatma c.stil'de durur
-// (stil.metin, stil.uzat); varsayılanda ikisi de yoktur.
+// (stil.metin, stil.uzat); varsayılanda ikisi de yoktur. Tur 19: "Orta çizgi" (stil.orta) kutunun %50 seviyesini kesik
+// çizgiyle gösterir; sağ ucunda "%50" ve fiyatı yazar, fiyat ekseninde de etiketlenir. Şablona ve varsayılana girer.
 
 const KUTU_YAZI = `12px ${YAZI_TIPI}`;
 // Hazır renkler (TradingView paletinden): kenar + aynı rengin soluk dolgusu. Opaklık kutunun kendi ayarında kalır.
@@ -21,6 +22,31 @@ function kutuKenarlari(c, uzat, genislik) {
   return { x1, x2, y1, y2, sol, sag: uzat ? Math.max(genislik, sol) : Math.max(x1, x2), ust: Math.min(y1, y2), alt: Math.max(y1, y2) };
 }
 
+// Orta çizgi: iki fiyatın ortası (%50). Kesik, kenarla aynı renk; sağ ucunda "%50  fiyat" (zeminli, okunur).
+const kutuOrtaFiyat = (c) => (c.n[0].p + c.n[1].p) / 2;
+function kutuOrtaCiz(ctx, c, stil, sol, sag, kal) {
+  const y = yHesapla(kutuOrtaFiyat(c));
+  if (y == null || sag <= sol) return;
+  ctx.save();
+  ctx.strokeStyle = stil.renk;
+  ctx.lineWidth = Math.max(1, kal);
+  ctx.setLineDash([5, 4]);
+  const yy = cizimKeskinY(y, ctx.lineWidth);
+  ctx.beginPath(); ctx.moveTo(sol, yy); ctx.lineTo(sag, yy); ctx.stroke();
+  ctx.setLineDash([]);
+  const yazi = `%50  ${fiyatYaz(kutuOrtaFiyat(c))}`;
+  ctx.font = KUTU_YAZI; ctx.textBaseline = "middle"; ctx.textAlign = "right";
+  const g = Math.ceil(ctx.measureText(yazi).width);
+  if (g + 16 < sag - sol) {
+    const x = sag - 6;
+    ctx.fillStyle = cizimRgba(renkler().zemin, 0.88);
+    ctx.fillRect(x - g - 4, yy - 8, g + 8, 16);
+    ctx.fillStyle = stil.renk;
+    ctx.fillText(yazi, x, yy);
+  }
+  ctx.restore();
+}
+
 cizim.turEkle("kutu", {
   ad: "Dikdörtgen",
   ikon: '<rect x="3.5" y="5" width="13" height="10" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/>',
@@ -35,6 +61,8 @@ cizim.turEkle("kutu", {
     { alan: "metin", tip: "metin", ad: "Metin", yerTutucu: "Kutunun etiketi", kisisel: true },
     { alan: "uzat", tip: "anahtar", ad: "Sağa uzat",
       ikon: '<path d="M11 5H4.5v10H11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8.5 10h8m-2.8-2.8L16.5 10l-2.8 2.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' },
+    { alan: "orta", tip: "anahtar", ad: "Orta çizgi (%50)",
+      ikon: '<rect x="3.5" y="4.5" width="13" height="11" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M3.5 10h13" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.2 1.6"/>' },
   ],
   hazirStiller: KUTU_RENKLERI.map(([ad, renk]) => ({ ad, stil: { renk, dolgu: renk } })),
   // Çift tık metni düzenler (çubuktaki metin düğmesiyle aynı kutu); ayrıca dişli düğmesi çıkmaz.
@@ -59,6 +87,7 @@ cizim.turEkle("kutu", {
       ctx.fillRect(sol, ust, sag - sol, alt - ust);
     }
     ctx.strokeRect(sol, ust, sag - sol, alt - ust);
+    if (stil.orta) kutuOrtaCiz(ctx, c, stil, sol, Math.min(sag, boyut.width), kal);
     const metin = typeof stil.metin === "string" ? stil.metin.trim() : "";
     if (!metin) return;
     // Metin kutunun içinde, sol üstte; kutudan taşan kısmı kesilir.
@@ -86,6 +115,11 @@ cizim.turEkle("kutu", {
     if (Math.abs(y - y1) <= YAKINLIK) return { ti: null, pi: 0 };
     if (Math.abs(y - y2) <= YAKINLIK) return { ti: null, pi: 1 };
     return "govde";
+  },
+  // Orta çizgi açıksa %50 fiyatı eksende.
+  eksen(c) {
+    const st = cizimStili(c);
+    return st.orta ? { p: kutuOrtaFiyat(c), renk: st.renk } : null;
   },
 });
 
