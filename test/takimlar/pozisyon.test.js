@@ -179,7 +179,7 @@ module.exports = async (t) => {
   // ─── Long açma: giriş son kapanış (piyasa emri), tıklanan fiyata stop, hedef 2R ─
   await s.tus("l");
   t.esit(await s.calistir(() => cizim.arac), "long", "L: Long aracı");
-  t.dogru(await sonBildirim("Long: grafikte stopu koymak istediğin fiyata tıkla"), "Long aracı seçilince ipucu bildirimi");
+  t.dogru(await sonBildirim("Long: stopu koymak istediğin fiyata tıkla"), "Long aracı seçilince ipucu bildirimi");
   await s.tus("Escape");
   const genislik = await s.calistir(() => Math.max(10, Math.round((gorunenDizi().to - gorunenDizi().from) * 0.2)));
   let a = await pozisyonAc("long", 60);

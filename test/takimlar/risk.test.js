@@ -186,23 +186,23 @@ module.exports = async (t) => {
   t.esit(await s.calistir(() => [bilesenAcik(), document.querySelector("#sag-panel").children.length]), [false, 0], "hesaplayıcı pencere değil: kısayol kapısı açık, ayar paneli yuvası boş");
   t.esit(await s.calistir(() => document.querySelector("[data-rk-hata]").getAttribute("aria-live")), "polite", "ipucu/hata mesajı aria-live=polite");
 
-  // Varsayılanlar: komisyon projenin maliyet modelinden (%0,5), giriş son fiyat (açılmış son mumun kapanışı).
-  t.esit(await s.calistir(() => sayiOku(document.querySelector('[data-rk="komisyonYuzde"]').value)), 0, "komisyon varsayılanı 0 (ortak.js MALIYET / 2, maliyet yok)");
+  // Sade panel: yalnız bakiye, risk, giriş, stop, hedef; boşken açıklama metni yok.
+  t.esit(await s.calistir(() => [...document.querySelectorAll("#risk [data-rk]")].map((g) => g.dataset.rk)),
+    ["bakiye", "riskYuzde", "giris", "stop", "hedef"], "alanlar: bakiye, risk, giriş, stop, hedef (kaldıraç ve komisyon yok)");
+  t.esit(await gorunur(s, "[data-rk-hata]"), false, "stop boşken açıklama metni yok");
   t.yakin(await girisOku(), await sonKapanis(), PAY, "giriş varsayılanı açılmış son mumun kapanışı");
 
-  // Defter'le aynı örnek: 100 / 99 / 103, komisyon varsayılan → R/ödül 3, maliyet 1R, net 2R (Defter'in net R'si).
+  // Defter'le aynı örnek: 100 / 99 / 103 → R/ödül 3 (Defter'in net R'si; maliyet yok).
   await degerYaz(s, '[data-rk="bakiye"]', "1000");
   await degerYaz(s, '[data-rk="riskYuzde"]', "1");
   await degerYaz(s, '[data-rk="giris"]', "100");
   await degerYaz(s, '[data-rk="stop"]', "99");
   await degerYaz(s, '[data-rk="hedef"]', "103");
   await s.kare(2);
-  t.esit([await metin(s, '[data-rk-cikti="rr"]'), await metin(s, '[data-rk-cikti="maliyetR"]'), await metin(s, '[data-rk-cikti="netRR"]')],
-    ["3,00R", "0,00R", "3,00R"], "100/99/103: risk/ödül 3,00R, maliyet 0, net 3,00R");
   const defterNet = await s.calistir(() => R_BICIMI.format(hesapla({ yon: "long", giris: 100, stop: 99, hedef: 103, cikis: 103 }).net) + "R");
-  t.esit(await metin(s, '[data-rk-cikti="netRR"]'), defterNet, "net risk/ödül Defter'in hesapla() net R'siyle aynı");
-  t.esit([await metin(s, '[data-rk-cikti="miktar"]'), await metin(s, '[data-rk-cikti="komisyonTutari"]'), await metin(s, '[data-rk-cikti="hedefKazanc"]')],
-    ["10 BTC", "0,00", "30,00"], "100/99/103: miktar 10, komisyon yok, net hedef kazanç 30");
+  t.esit([await metin(s, '[data-rk-cikti="rr"]'), defterNet], ["3,00R", "3,00R"], "100/99/103: risk/ödül 3,00R, Defter'in net R'siyle aynı");
+  t.esit([await metin(s, '[data-rk-cikti="miktar"]'), await metin(s, '[data-rk-cikti="hedefKazanc"]')],
+    ["10 BTC", "30,00"], "100/99/103: miktar 10, hedef kazanç 30");
   t.esit(await gorunur(s, "[data-rk-uyari]"), false, "pozisyon değeri bakiyenin altında: uyarı satırı yok");
 
   // Örnek 5 değerleri, Türkçe virgüllü girdi.
@@ -211,31 +211,25 @@ module.exports = async (t) => {
   await degerYaz(s, '[data-rk="giris"]', "200");
   await degerYaz(s, '[data-rk="stop"]', "208");
   await degerYaz(s, '[data-rk="hedef"]', "180");
-  await degerYaz(s, '[data-rk="kaldirac"]', "5");
-  await degerYaz(s, '[data-rk="komisyonYuzde"]', "0,5");
   await s.kare(2);
 
   t.esit(await gorunur(s, "[data-rk-tablo]"), true, "geçerli girdide sonuç tablosu görünür");
   t.esit(await metin(s, '[data-rk-cikti="yon"]'), "Short", "sonuç yönü: Short");
-  t.esit(await metin(s, '[data-rk-cikti="miktar"]'), "9,960159 BTC", "sonuç miktarı: 2500/251 BTC");
-  t.esit(await metin(s, '[data-rk-cikti="pozisyonDegeri"]'), "1.992,03", "sonuç pozisyon değeri Türkçe biçimde");
+  // 4000 × %2,5 = 100 risk; mesafe 8 → 12,5 BTC; değer 2500; hedef kazanç 20 × 12,5 = 250; R:R 20/8 = 2,5.
+  t.esit(await metin(s, '[data-rk-cikti="miktar"]'), "12,5 BTC", "sonuç miktarı: 100/8 BTC");
+  t.esit(await metin(s, '[data-rk-cikti="pozisyonDegeri"]'), "2.500,00", "sonuç pozisyon değeri Türkçe biçimde");
   t.esit(await metin(s, '[data-rk-cikti="riskTutari"]'), "100,00", "sonuç risk tutarı Türkçe biçimde");
-  t.esit(await metin(s, '[data-rk-cikti="mesafe"]'), "8,00 (%4,00)", "sonuç stop mesafesi Türkçe biçimde");
-  t.esit(await metin(s, '[data-rk-cikti="komisyonTutari"]'), "20,32", "sonuç komisyon tutarı (5100/251)");
-  t.esit(await metin(s, '[data-rk-cikti="gerekenTeminat"]'), "398,41", "sonuç gereken teminat (100000/251)");
-  t.esit(await metin(s, '[data-rk-cikti="hedefKazanc"]'), "180,28", "sonuç net hedef kazanç (45250/251)");
-  t.esit([await metin(s, '[data-rk-cikti="rr"]'), await metin(s, '[data-rk-cikti="maliyetR"]'), await metin(s, '[data-rk-cikti="netRR"]')],
-    ["2,50R", "0,25R", "2,25R"], "sonuç risk/ödül, maliyet, net risk/ödül");
+  t.esit(await metin(s, '[data-rk-cikti="hedefKazanc"]'), "250,00", "sonuç hedef kazanç");
+  t.esit(await metin(s, '[data-rk-cikti="rr"]'), "2,50R", "sonuç risk/ödül");
+  t.esit(await s.calistir(() => document.querySelectorAll("#risk .rk-satir").length), 4, "sonuçta dört satır: değer, risk, hedef kazanç, R:R");
 
   // Uyarı satırı: kaldıraçsız pozisyon değeri bakiyeyi aşıyor; kaldıraçla teminat aşıyor; yeterli kaldıraçta yok.
-  //   bakiye 1000, risk %10 → 100; 50000 / 49900, komisyon %0,5: payda = 100 + 0,005 × 99900 = 599,5
-  //   miktar = 100 / 599,5 ≈ 0,1668 → pozisyon değeri ≈ 8340 > 1000; kaldıraç 5 → teminat ≈ 1668 > 1000; kaldıraç 20 → ≈ 417
+  //   bakiye 1000, risk %10 → 100; 50000 / 49900 → miktar 1 → pozisyon değeri 50000 > 1000
   await degerYaz(s, '[data-rk="bakiye"]', "1000");
   await degerYaz(s, '[data-rk="riskYuzde"]', "10");
   await degerYaz(s, '[data-rk="giris"]', "50000");
   await degerYaz(s, '[data-rk="stop"]', "49900");
   await degerYaz(s, '[data-rk="hedef"]', "");
-  await degerYaz(s, '[data-rk="kaldirac"]', "");
   await s.kare(2);
   t.esit([await gorunur(s, "[data-rk-tablo]"), await gorunur(s, "[data-rk-uyari]")], [true, true], "kaldıraçsız pozisyon değeri bakiyeyi aşınca sonuç ve uyarı satırı görünür");
   t.dogru(/Pozisyon değeri bakiyeyi aşıyor/.test(await metin(s, "[data-rk-uyari]") || ""), "uyarı metni: pozisyon değeri bakiyeyi aşıyor");
@@ -244,12 +238,6 @@ module.exports = async (t) => {
     return [getComputedStyle(document.querySelector("[data-rk-uyari]")).color, `rgb(${n >> 16}, ${(n >> 8) & 255}, ${n & 255})`];
   });
   t.esit(uyariRengi[0], uyariRengi[1], "uyarı satırı --m-uyari renginde");
-  await degerYaz(s, '[data-rk="kaldirac"]', "5");
-  await s.kare(1);
-  t.dogru(/teminat bakiyeyi aşıyor/.test(await metin(s, "[data-rk-uyari]") || "") && await gorunur(s, "[data-rk-uyari]"), "kaldıraç 5: teminat bakiyeyi aşıyor uyarısı");
-  await degerYaz(s, '[data-rk="kaldirac"]', "20");
-  await s.kare(1);
-  t.esit(await gorunur(s, "[data-rk-uyari]"), false, "kaldıraç 20: teminat yetiyor, uyarı kalkar");
 
   // Hedef stopla aynı tarafa yazılınca hata çıkar.
   await degerYaz(s, '[data-rk="hedef"]', "49000");
@@ -260,7 +248,7 @@ module.exports = async (t) => {
   // Depoda ayar.risk kaydedilmiş, diğer alanlara (stratejiId) dokunulmamış.
   const depoAyar = await depoOku(s, DEPO.ayar);
   t.esit(depoAyar.stratejiId, "s1", "backtest-replay-ayar içindeki diğer alanlara dokunulmaz");
-  t.esit(depoAyar.risk, { bakiye: 1000, riskYuzde: 10, kaldirac: 20, komisyonYuzde: 0.5, acik: true }, "ayar.risk depoya kaydedildi (açık durumu dahil)");
+  t.esit(depoAyar.risk, { bakiye: 1000, riskYuzde: 10, kaldirac: null, komisyonYuzde: 0, acik: true }, "ayar.risk depoya kaydedildi (açık durumu dahil)");
 
   // ─── Replay sürerken açık kalır: kısayollar ve grafiğe tık çalışır ─────────
   await degerYaz(s, '[data-rk="hedef"]', "");
@@ -311,10 +299,8 @@ module.exports = async (t) => {
   const yenilenenAlanlar = await s.calistir(() => ({
     bakiye: sayiOku(document.querySelector('[data-rk="bakiye"]').value),
     riskYuzde: sayiOku(document.querySelector('[data-rk="riskYuzde"]').value),
-    kaldirac: sayiOku(document.querySelector('[data-rk="kaldirac"]').value),
-    komisyonYuzde: sayiOku(document.querySelector('[data-rk="komisyonYuzde"]').value),
   }));
-  t.esit(yenilenenAlanlar, { bakiye: 1000, riskYuzde: 10, kaldirac: 20, komisyonYuzde: 0.5 }, "yenilemede bakiye, risk %, kaldıraç, komisyon % korunur");
+  t.esit(yenilenenAlanlar, { bakiye: 1000, riskYuzde: 10 }, "yenilemede bakiye ve risk % korunur");
   t.yakin(await girisOku(), await sonKapanis(), PAY, "yenilemeden sonra giriş yine son açık mumun kapanışı");
 
   // ─── Kapatma ve simge şeridi ───────────────────────────────────────────────

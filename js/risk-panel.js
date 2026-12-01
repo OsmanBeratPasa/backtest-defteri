@@ -30,7 +30,6 @@ const RK_KAPAT_IKON =
   '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6l8 8M14 6l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 
 const RK_GIRDI_BICIM = new Intl.NumberFormat("tr-TR", { useGrouping: false, maximumFractionDigits: 8 });
-const RK_YUZDE_BICIM = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const RK_MIKTAR_BICIM = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 0, maximumFractionDigits: 6 });
 
 // Bölümün öğeleri ve durumu (rkKur doldurur). girisElle: kullanıcı giriş alanına yazdı, son fiyat izlenmiyor.
@@ -142,13 +141,8 @@ function rkKur() {
     blOge("p", "rk-uyari", { "data-rk-uyari": true, role: "status", hidden: true }),
     rkSatir("Pozisyon değeri", "pozisyonDegeri"),
     rkSatir("Risk tutarı", "riskTutari"),
-    rkSatir("Stop mesafesi", "mesafe"),
-    rkSatir("Komisyon (stopta, giriş + çıkış)", "komisyonTutari"),
-    rkSatir("Gereken teminat", "gerekenTeminat", { satir: "gerekenTeminat" }),
-    rkSatir("Hedef kazanç (net)", "hedefKazanc", { satir: "hedefKazanc" }),
+    rkSatir("Hedef kazanç", "hedefKazanc", { satir: "hedefKazanc" }),
     rkSatir("Risk / ödül", "rr", { satir: "rr", ipucu: "1R = giriş ile stop arasındaki fiyat mesafesi (Defter'le aynı)" }),
-    rkSatir("Maliyet", "maliyetR", { ipucu: "Gidiş-dönüş komisyonun R karşılığı: 2 × komisyon × giriş ÷ 1R" }),
-    rkSatir("Net risk / ödül", "netRR", { satir: "netRR", ipucu: "Risk / ödül − maliyet: hedefte kapanınca Defter'deki net R" }),
   ]);
 
   const mesajEl = blOge("p", "rk-mesaj", { "data-rk-hata": true, "aria-live": "polite" });
@@ -157,13 +151,6 @@ function rkKur() {
     blOge("div", "rk-iki", null, [
       alan("bakiye", "Bakiye", { deger: kayitli.bakiye }),
       alan("riskYuzde", "Risk (%)", { deger: kayitli.riskYuzde }),
-    ]),
-    blOge("div", "rk-iki", null, [
-      alan("kaldirac", "Kaldıraç", { deger: kayitli.kaldirac, yerTutucu: "Yok" }),
-      alan("komisyonYuzde", "Komisyon (%)", {
-        deger: kayitli.komisyonYuzde,
-        ipucu: "Tek yön komisyon yüzdesi; giriş ve çıkışta ayrı ayrı uygulanır",
-      }),
     ]),
     blOge("div", "rk-uc", null, [
       alan("giris", "Giriş", { deger: rkSonFiyat(), dugme: sonFiyatDugme }),
@@ -198,27 +185,18 @@ function rkKur() {
     const giris = rkAlanOku(girdiler.giris, false);
     const stop = rkAlanOku(girdiler.stop, false);
     const hedef = rkAlanOku(girdiler.hedef, true);
-    const kaldirac = rkAlanOku(girdiler.kaldirac, true);
-    const komisyonYuzde = rkAlanOku(girdiler.komisyonYuzde, true);
 
     if (kaydet) {
       const deg = {};
       if (Number.isFinite(bakiye.deger) && bakiye.deger > 0) deg.bakiye = bakiye.deger;
       if (Number.isFinite(riskYuzde.deger) && riskYuzde.deger > 0 && riskYuzde.deger <= 100) deg.riskYuzde = riskYuzde.deger;
-      if (kaldirac.bos) deg.kaldirac = null;
-      else if (Number.isFinite(kaldirac.deger) && kaldirac.deger >= 1) deg.kaldirac = kaldirac.deger;
-      if (komisyonYuzde.bos) deg.komisyonYuzde = 0;
-      else if (Number.isFinite(komisyonYuzde.deger) && komisyonYuzde.deger >= 0 && komisyonYuzde.deger < 100) {
-        deg.komisyonYuzde = komisyonYuzde.deger;
-      }
       if (Object.keys(deg).length) rkAyarYaz(deg);
     }
 
     if (giris.bos || stop.bos) {
       tablo.hidden = true;
-      mesajEl.hidden = false;
-      mesajEl.className = "rk-mesaj rk-ipucu";
-      mesajEl.textContent = "Hesaplamak için giriş ve stop fiyatını gir.";
+      mesajEl.hidden = true;   // sade: boşken açıklama yok, stop yazılınca sonuç çıkar
+      mesajEl.textContent = "";
       return;
     }
 
@@ -228,8 +206,8 @@ function rkKur() {
       giris: giris.deger,
       stop: stop.deger,
       hedef: hedef.bos ? undefined : hedef.deger,
-      kaldirac: kaldirac.bos ? undefined : kaldirac.deger,
-      komisyonYuzde: komisyonYuzde.bos ? 0 : komisyonYuzde.deger,
+      // Sade (2026-12-01): kaldıraç ve komisyon alanı yok; maliyet yok (ortak.js MALIYET = 0).
+      komisyonYuzde: 0,
     });
 
     if (sonuc.hata) {
@@ -249,21 +227,13 @@ function rkKur() {
     uyariEl.textContent = sonuc.uyari || "";
     ciktilar.pozisyonDegeri.textContent = rkTutarBicimle(sonuc.pozisyonDegeri);
     ciktilar.riskTutari.textContent = rkTutarBicimle(sonuc.riskTutari);
-    ciktilar.mesafe.textContent = `${rkTutarBicimle(sonuc.fiyatMesafesi)} (%${RK_YUZDE_BICIM.format(sonuc.mesafeYuzde)})`;
-    ciktilar.komisyonTutari.textContent = rkTutarBicimle(sonuc.komisyonTutari);
-    ciktilar.maliyetR.textContent = rkRrBicimle(sonuc.maliyetR);
-
-    satirlar.gerekenTeminat.hidden = sonuc.gerekenTeminat == null;
-    if (sonuc.gerekenTeminat != null) ciktilar.gerekenTeminat.textContent = rkTutarBicimle(sonuc.gerekenTeminat);
 
     const hedefVar = sonuc.hedefKazanc != null;
-    for (const ad of ["hedefKazanc", "rr", "netRR"]) satirlar[ad].hidden = !hedefVar;
+    for (const ad of ["hedefKazanc", "rr"]) satirlar[ad].hidden = !hedefVar;
     if (hedefVar) {
       ciktilar.hedefKazanc.textContent = rkTutarBicimle(sonuc.hedefKazanc);
       isaret(ciktilar.hedefKazanc, sonuc.hedefKazanc);
       ciktilar.rr.textContent = rkRrBicimle(sonuc.rr);
-      ciktilar.netRR.textContent = rkRrBicimle(sonuc.netRR);
-      isaret(ciktilar.netRR, sonuc.netRR);
     }
   }
 

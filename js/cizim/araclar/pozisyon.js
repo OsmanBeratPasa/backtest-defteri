@@ -144,7 +144,7 @@ function pozisyonTuru(tur) {
     secilince() {
       const acik = durum.mumlar ? acikPozisyon() : null;
       if (acik) bildir(pozVarMesaji(acik), "warning");
-      else emirIpucu(`${ad}: grafikte stopu koymak istediğin fiyata tıkla. Giriş ${pozCanli() ? "şimdiki fiyat (canlı, deftere yazılmaz)" : "son kapanış"}, hedef 2R; sonra girişi, stopu ve hedefi sürükleyebilirsin.`);
+      else emirIpucu(`${ad}: stopu koymak istediğin fiyata tıkla.`);
     },
     // Depodan okunan pozisyon: üç nokta (giriş, hedef, stop); kapanmışsa çıkışı sonlu olmalı.
     dogrula: (c) => c.n.length >= 3 && (c.durum !== "kapali" || (Number.isFinite(c.cikis) && Number.isFinite(c.cikisT))),
@@ -461,7 +461,7 @@ function pozisyonAc(tur, tiklanan) {
   kutuyuGoster(c);
   const ad = tur === "long" ? "Long" : "Short";
   olayEkle({ baslik: "Emir hazır", ayrinti: `${ad}${c.canli ? " (canlı)" : ""}, giriş ${fiyatYaz(giris)}; ${c.canli ? "bu mum kapanınca dolar" : "sonraki mumda dolar"}` });
-  emirIpucu(`${ad} hazır: giriş ${fiyatYaz(giris)} (${c.canli ? "şimdiki fiyat; canlı, deftere yazılmaz" : "son kapanış"}). Girişi, stopu ve hedefi sürükle; girişi taşırsan emir bekler.`);
+  emirIpucu(`${ad} hazır: giriş ${fiyatYaz(giris)} (${c.canli ? "canlı, deftere yazılmaz" : "son kapanış"}); girişi taşırsan emir bekler.`);
 }
 // Kutunun sağ kenarı ekranın dışındaysa grafiği sola kaydır: kenar ve tutamağı görünsün.
 function kutuyuGoster(c) {
@@ -680,9 +680,10 @@ emirEl.innerHTML = `
 
 const EMIR_ROZET = { kapali: "Kapalı", bos: "Emir yok", hazir: "Hazır", bekliyor: "Bekliyor", acik: "Açık" };
 const EMIR_METIN = {
-  kapali: "İşlem replay açıkken açılır. Başlangıç mumunu seç, sonra Long ya da Short.",
-  bos: "Long ya da Short'u seç, grafikte stopu koymak istediğin fiyata tıkla. Kutu son kapanışa yerleşir, hedef 2R'de başlar.",
-  canli: "Canlı: Long ya da Short'u seç, stopu koymak istediğin fiyata tıkla. Kutu şimdiki fiyata yerleşir; stop/hedef kapanan mumlarla izlenir, deftere yazılmaz.",
+  kapali: "Önce replay'i başlat.",
+  // Boşta açıklama yok (Osman: sade). Yönlendirme, araç seçilince kısa ipucu olarak çıkar.
+  bos: "",
+  canli: "",
   // Hazır ve açık işlemde durum rozeti ve kutular yeter (taslaktaki gibi): metin yalnızca yönlendirme ipucunda çıkar.
   // Yer, 768 piksel yükseklikte Olaylar'a kalsın.
   hazir: "",
