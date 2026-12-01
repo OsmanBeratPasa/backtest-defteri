@@ -61,7 +61,7 @@ module.exports = async (t) => {
     // Strateji, açık işlem (Emir bölümünde), oturum. Eski "kartKucuk" ayarı artık kullanılmıyor, dokunulmadan duruyor.
     t.esit(await s.calistir(() => [document.querySelector("#strateji").value, document.querySelector("#strateji").disabled]), ["s1", true], `${ad}: strateji seçili ve (açık işlem var) kilitli`);
     t.esit([await gorunur(s, "#emir .dolu-icerik"), await s.calistir(() => document.querySelector("#emir").dataset.durum)], [true, "acik"], `${ad}: açık işlem Emir bölümünde`);
-    t.esit(await s.calistir(() => ["sayi", "oran", "net"].map((a) => document.querySelector(`[data-oturum="${a}"]`).textContent)), ["1", "%100", "+1,27R"], `${ad}: oturum özeti`);
+    t.esit(await s.calistir(() => ["sayi", "oran", "net"].map((a) => document.querySelector(`[data-oturum="${a}"]`).textContent)), ["1", "%100", "+2,00R"], `${ad}: oturum özeti`);
   };
   await kontrol("açılış");
 

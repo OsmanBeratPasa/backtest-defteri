@@ -670,7 +670,7 @@ emirEl.innerHTML = `
     <div class="olcu">
       <div><small>1R</small><b data-deger="risk"></b></div>
       <div><small>Planlanan</small><b data-deger="plan"></b></div>
-      <div><small>Maliyet (%1)</small><b data-deger="maliyet"></b></div>
+      <div><small>Maliyet (${MALIYET_ETIKETI})</small><b data-deger="maliyet"></b></div>
     </div>
     <div class="net"><span data-deger="net-ad"></span><span data-deger="net"></span></div>
     <div class="net-ek" data-satir="stopta" hidden><span>Stopta çıkış</span><span data-deger="stopta"></span></div>

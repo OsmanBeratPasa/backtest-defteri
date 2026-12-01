@@ -14,7 +14,7 @@ module.exports = async (t) => {
   const hesapla = b.calistir("hesapla");
   t.esit(b.calistir(() => moduller.has("risk-hesap")), true, "risk-hesap modülü kendini kaydeder");
   // Varsayılan komisyon projenin maliyet modelinden: MALIYET = %1 gidiş-dönüş → %0,5 tek yön.
-  t.esit(b.calistir(() => [MALIYET, RISK_KOMISYON_VARSAYILAN]), [0.01, 0.5], "varsayılan tek yön komisyon = ortak.js MALIYET'in yarısı (%0,5)");
+  t.esit(b.calistir(() => [MALIYET, RISK_KOMISYON_VARSAYILAN]), [0, 0], "varsayılan tek yön komisyon = ortak.js MALIYET'in yarısı (maliyet yok: 0)");
 
   // Örnek 1 (Basit Long, komisyonsuz, kaldıraçsız, hedefsiz):
   //   bakiye=10000, risk=%1 → riskTutari = 100
@@ -101,11 +101,11 @@ module.exports = async (t) => {
   t.yakin(o5.maliyetR, 0.25, PAY, "Örnek 5: maliyet 0,25R");
   t.yakin(o5.netRR, 2.25, PAY, "Örnek 5: net rr 2,25");
 
-  // Örnek 6 (Defter'le aynılık): giris=100, stop=99, hedef=103, varsayılan komisyon %0,5 (MALIYET/2).
+  // Örnek 6 (Defter'le aynılık): giris=100, stop=99, hedef=103, komisyon %0,5 (eski varsayılan; hesapla() da %1 ile çağrılır).
   //   rr = 3 / 1 = 3, maliyetR = 2 * 0.005 * 100 / 1 = 1 (Defter: MALIYET * giris / 1R = 0.01 * 100 / 1 = 1), netRR = 2
   //   bakiye=1000, risk=%1 → 10; payda = 1 + 0.005 * 199 = 1.995 → miktar = 10 / 1.995 = 2000 / 399
-  const o6 = riskHesapla({ bakiye: 1000, riskYuzde: 1, giris: 100, stop: 99, hedef: 103, komisyonYuzde: b.calistir("RISK_KOMISYON_VARSAYILAN") });
-  const d6 = hesapla({ yon: "long", giris: 100, stop: 99, hedef: 103, cikis: 103 });
+  const o6 = riskHesapla({ bakiye: 1000, riskYuzde: 1, giris: 100, stop: 99, hedef: 103, komisyonYuzde: 0.5 });
+  const d6 = hesapla({ yon: "long", giris: 100, stop: 99, hedef: 103, cikis: 103 }, 0.01);
   t.yakin(o6.rr, 3, PAY, "Örnek 6: rr 3");
   t.yakin(o6.maliyetR, 1, PAY, "Örnek 6: maliyet 1R");
   t.yakin(o6.netRR, 2, PAY, "Örnek 6: net rr 2");
@@ -115,7 +115,7 @@ module.exports = async (t) => {
   t.yakin(o6.komisyonTutari, 1990 / 399, PAY, "Örnek 6: stopta komisyon 0,995 × miktar");
   // Short tarafı da aynı: giris=100, stop=101, hedef=96 → rr 4, maliyet 1, net 3.
   const o6s = riskHesapla({ bakiye: 1000, riskYuzde: 1, giris: 100, stop: 101, hedef: 96, komisyonYuzde: 0.5 });
-  const d6s = hesapla({ yon: "short", giris: 100, stop: 101, hedef: 96, cikis: 96 });
+  const d6s = hesapla({ yon: "short", giris: 100, stop: 101, hedef: 96, cikis: 96 }, 0.01);
   t.yakin(o6s.netRR, d6s.net, PAY, "Örnek 6 short: net rr Defter'le aynı (3)");
 
   // Uyarılar (sonuç yine hesaplanır):
@@ -187,7 +187,7 @@ module.exports = async (t) => {
   t.esit(await s.calistir(() => document.querySelector("[data-rk-hata]").getAttribute("aria-live")), "polite", "ipucu/hata mesajı aria-live=polite");
 
   // Varsayılanlar: komisyon projenin maliyet modelinden (%0,5), giriş son fiyat (açılmış son mumun kapanışı).
-  t.esit(await s.calistir(() => sayiOku(document.querySelector('[data-rk="komisyonYuzde"]').value)), 0.5, "komisyon varsayılanı %0,5 (ortak.js MALIYET / 2)");
+  t.esit(await s.calistir(() => sayiOku(document.querySelector('[data-rk="komisyonYuzde"]').value)), 0, "komisyon varsayılanı 0 (ortak.js MALIYET / 2, maliyet yok)");
   t.yakin(await girisOku(), await sonKapanis(), PAY, "giriş varsayılanı açılmış son mumun kapanışı");
 
   // Defter'le aynı örnek: 100 / 99 / 103, komisyon varsayılan → R/ödül 3, maliyet 1R, net 2R (Defter'in net R'si).
@@ -198,11 +198,11 @@ module.exports = async (t) => {
   await degerYaz(s, '[data-rk="hedef"]', "103");
   await s.kare(2);
   t.esit([await metin(s, '[data-rk-cikti="rr"]'), await metin(s, '[data-rk-cikti="maliyetR"]'), await metin(s, '[data-rk-cikti="netRR"]')],
-    ["3,00R", "1,00R", "2,00R"], "100/99/103: risk/ödül 3,00R, maliyet 1,00R, net 2,00R");
+    ["3,00R", "0,00R", "3,00R"], "100/99/103: risk/ödül 3,00R, maliyet 0, net 3,00R");
   const defterNet = await s.calistir(() => R_BICIMI.format(hesapla({ yon: "long", giris: 100, stop: 99, hedef: 103, cikis: 103 }).net) + "R");
   t.esit(await metin(s, '[data-rk-cikti="netRR"]'), defterNet, "net risk/ödül Defter'in hesapla() net R'siyle aynı");
   t.esit([await metin(s, '[data-rk-cikti="miktar"]'), await metin(s, '[data-rk-cikti="komisyonTutari"]'), await metin(s, '[data-rk-cikti="hedefKazanc"]')],
-    ["5,012531 BTC", "4,99", "9,95"], "100/99/103: miktar 2000/399, stopta komisyon 1990/399, net hedef kazanç 3970/399");
+    ["10 BTC", "0,00", "30,00"], "100/99/103: miktar 10, komisyon yok, net hedef kazanç 30");
   t.esit(await gorunur(s, "[data-rk-uyari]"), false, "pozisyon değeri bakiyenin altında: uyarı satırı yok");
 
   // Örnek 5 değerleri, Türkçe virgüllü girdi.

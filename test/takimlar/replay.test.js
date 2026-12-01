@@ -251,18 +251,18 @@ module.exports = async (t) => {
   // ─── Oturum özeti ──────────────────────────────────────────────────────────
   const oturumYazisi = () => s.calistir(() => ["sayi", "oran", "net"].map((a) => document.querySelector(`[data-oturum="${a}"]`).textContent));
   t.esit(await oturumYazisi(), ["0", "yok", "0,00R"], "boş oturum");
-  // Bir kazanan (net +1,90R) ve bir kaybeden (net −1,20R) işlem: 2 işlem, %50, +0,70R.
+  // Bir kazanan (+2R) ve bir kaybeden (−1R) işlem: 2 işlem, %50, +1,00R (maliyet yok).
   const islemler = [
     { id: "a", yon: "long", giris: 100, stop: 90, hedef: 120, cikis: 120 },
     { id: "b", yon: "short", giris: 200, stop: 210, hedef: 180, cikis: 210 },
   ];
   await depoYaz(s, { [DEPO.oturum]: { islemler }, [DEPO.konum]: { parite: "BTCUSDT", zd: "4h", replay: true, saat: Date.UTC(2024, 0, 10) / 1000 } });
   await yenile(s);
-  t.esit(await oturumYazisi(), ["2", "%50", "+0,70R"], "oturum özeti depodan gelir: sayı, kazanma oranı, toplam net R");
+  t.esit(await oturumYazisi(), ["2", "%50", "+1,00R"], "oturum özeti depodan gelir: sayı, kazanma oranı, toplam net R");
   t.esit(await s.calistir(() => document.querySelector('[data-oturum="net"]').dataset.isaret), "arti", "artı net R kazanç renginde");
   await s.tus("ArrowRight");
   await zdSec("1h");
-  t.esit(await oturumYazisi(), ["2", "%50", "+0,70R"], "ilerlemek ve zaman dilimi değiştirmek oturumu bitirmez");
+  t.esit(await oturumYazisi(), ["2", "%50", "+1,00R"], "ilerlemek ve zaman dilimi değiştirmek oturumu bitirmez");
   // Yeni başlangıç = yeni oturum.
   await s.tus("r");
   await s.tikla(Math.round(g.x + g.w * 0.5), y0);
@@ -274,7 +274,7 @@ module.exports = async (t) => {
   // Bitir de sıfırlar.
   await depoYaz(s, { [DEPO.oturum]: { islemler } });
   await yenile(s);
-  t.esit(await oturumYazisi(), ["2", "%50", "+0,70R"], "oturum yenilemede korunur");
+  t.esit(await oturumYazisi(), ["2", "%50", "+1,00R"], "oturum yenilemede korunur");
   await s.ogeyeTikla("#replay-bitir");
   await s.bekleKosul(() => !durum.replay, { ad: "Bitir" });
   t.esit(await oturumYazisi(), ["0", "yok", "0,00R"], "Bitir oturumu sıfırlar");

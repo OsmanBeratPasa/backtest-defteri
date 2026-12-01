@@ -327,7 +327,7 @@ dosyası tarayıcıda ~30 ms'de açılır.
 
 - 1R = |giriş − stop|
 - Brüt R = (çıkış − giriş) ÷ 1R, short'ta işaret ters
-- Maliyet R = %1 × giriş ÷ 1R (gidiş-dönüş toplam; `ortak.js` başındaki `MALIYET` sabiti)
+- Maliyet R = MALIYET × giriş (şu an 0: net R = brüt R, stop = −1R) ÷ 1R (gidiş-dönüş toplam; `ortak.js` başındaki `MALIYET` sabiti)
 - Net R = brüt − maliyet. Kazanma oranı net R'ye göre sayılır: net sıfır olan işlem kazanç değildir.
 - 30 işlemin altında "örneklem küçük" uyarısı çıkar.
 

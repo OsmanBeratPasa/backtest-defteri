@@ -164,9 +164,10 @@ module.exports = async (t) => {
   await s.ogeyeTikla('[data-sirala="net"]');
   const netler = hepsi.map((i) => [i.id, rHesapla(i).net]);
   const enBuyuk = netler.reduce((a, x) => (x[1] > a[1] ? x : a)), enKucuk = netler.reduce((a, x) => (x[1] < a[1] ? x : a));
-  t.esit((await satirlar(s))[0], enBuyuk[0], "Net R'ye göre: en büyük üstte");
+  const netOf = new Map(netler);
+  t.esit(netOf.get((await satirlar(s))[0]), enBuyuk[1], "Net R'ye göre: en büyük üstte");
   await s.ogeyeTikla('[data-sirala="net"]');
-  t.esit((await satirlar(s))[0], enKucuk[0], "ikinci tık: en küçük üstte");
+  t.esit(netOf.get((await satirlar(s))[0]), enKucuk[1], "ikinci tık: en küçük üstte (eşitlerde herhangi biri)");
   t.esit(await s.calistir(() => document.querySelector('[data-sirala="net"]').parentElement.getAttribute("aria-sort")), "ascending", "aria-sort");
   await s.ogeyeTikla('[data-sirala="tarih"]');
   // Klavye: tabloya odak, ↓ ↓ ↓, Enter → ayrıntı; ↓ → panel izler; Boşluk işaretler; Esc kapatır.

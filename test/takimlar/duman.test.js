@@ -34,5 +34,5 @@ module.exports = async (t) => {
   const b = t.betik("test/takimlar/_sahte-dom.js", "ortak.js");
   const h = b.calistir(() => hesapla({ yon: "long", giris: 67250, stop: 66100, hedef: 69550, cikis: 69550 }));
   t.yakin(h.brut, 2, 1e-9, "brüt R");
-  t.yakin(h.net, 2 - (0.01 * 67250) / 1150, 1e-9, "net R = brüt − %1 maliyet");
+  t.yakin(h.net, 2, 1e-9, "net R = brüt (maliyet yok)");
 };

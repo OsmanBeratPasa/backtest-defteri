@@ -482,7 +482,7 @@ Saf hesap `js/hesap/risk.js` `riskHesapla({ bakiye, riskYuzde, giris, stop, hede
 maliyetR, netRR, uyari }` ya da `{ hata }`. Formüller dosyanın başında. Miktar, stopta kapanan işlemin bütün zararı
 (fiyat + giriş komisyonu + **stop fiyatından** çıkış komisyonu) risk tutarına eşit olacak şekilde. R, Defter'le
 (`ortak.js` `hesapla`) aynı tanımdır: 1R = yalnızca fiyat mesafesi; `rr` brüt, `maliyetR` = 2 × komisyon × giriş ÷ 1R,
-`netRR` = `rr` − `maliyetR`. Varsayılan tek yön komisyon `RISK_KOMISYON_VARSAYILAN` = `MALIYET / 2` (%0,5): bu değerde
+`netRR` = `rr` − `maliyetR`. Varsayılan tek yön komisyon `RISK_KOMISYON_VARSAYILAN` = `MALIYET / 2` (şu an 0): bu değerde
 `netRR` Defter'in net R'siyle birebir aynıdır (100 / 99 / 103 → 3R, maliyet 1R, net 2R). `uyari`: kaldıraçsız pozisyon
 değeri ya da kaldıraçla gereken teminat bakiyeyi aşınca (sonuç yine hesaplanır). Arayüz `js/risk-panel.js`: sağ
 sütunda `#risk` bölümü (pencere değil: replay sürerken açık kalır, kısayollar ve grafiğe tık çalışır), şeritte Risk

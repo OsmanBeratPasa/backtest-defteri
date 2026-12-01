@@ -72,11 +72,13 @@ module.exports = async (t) => {
   const emirSinirla = b.calistir("emirSinirla"), emirDegerlendir = b.calistir("emirDegerlendir");
   const emirYurut = b.calistir("emirYurut"), emirElleKapat = b.calistir("emirElleKapat");
   const emirIptal = b.calistir("emirIptal"), emirKaydi = b.calistir("emirKaydi");
-  const hesapla = b.calistir("hesapla"), MIN_ORAN = b.calistir("EMIR_MIN_ORAN");
+  const hesaplaAsil = b.calistir("hesapla");
+  // Sayfa maliyetsiz (MALIYET = 0, Osman 2026-12-01); maliyet mekanizması aşağıdaki elle hesaplarda %1 ile sınanır.
+  const hesapla = (i) => hesaplaAsil(i, 0.01), MIN_ORAN = b.calistir("EMIR_MIN_ORAN");
 
   t.esit(b.calistir(() => moduller.has("emir-hesap")), true, "modül kendini kaydeder");
   t.esit(MIN_ORAN, 0.0005, "en az uzaklık %0,05");
-  t.esit(b.calistir("MALIYET"), 0.01, "maliyet %1 (aşağıdaki elle hesaplar buna göre)");
+  t.esit(b.calistir("MALIYET"), 0, "sayfada maliyet yok (aşağıdaki elle hesaplar %1 ile)");
 
   // Olayın karşılaştırılacak özeti.
   const olayOzet = (o) => (o == null ? null : o.tip === "dolum" ? ["dolum", o.fiyat, o.tur, o.bosluk]

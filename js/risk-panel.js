@@ -15,7 +15,7 @@ const RK_VARSAYILAN = {
   riskYuzde: 1,
   kaldirac: null,
   // Projenin ortak maliyet modelinden (ortak.js MALIYET, gidiş-dönüş) türetilir: tek yön = yarısı.
-  komisyonYuzde: typeof RISK_KOMISYON_VARSAYILAN === "number" ? RISK_KOMISYON_VARSAYILAN : 0.5,
+  komisyonYuzde: typeof RISK_KOMISYON_VARSAYILAN === "number" ? RISK_KOMISYON_VARSAYILAN : 0,
 };
 const RK_IKON =
   '<svg viewBox="0 0 20 20" aria-hidden="true">' +

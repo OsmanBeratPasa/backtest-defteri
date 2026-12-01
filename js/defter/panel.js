@@ -246,7 +246,7 @@ function dfOnizleme(form) {
   const satir = (ad, deger, sinif = "") => `<div class="df-on-satir${sinif}"><span>${ad}</span><span>${deger}</span></div>`;
   let s = satir("1R", dfFiyat(h.risk));
   if (h.planRR != null && isFinite(h.planRR)) s += satir("Planlanan", fmtR(h.planRR));
-  s += satir("Maliyet (%1)", `<span class="zarar">${fmtR(-h.maliyet)}</span>`);
+  s += satir(`Maliyet (${MALIYET_ETIKETI})`, `<span class="zarar">${fmtR(-h.maliyet)}</span>`);
   if (i.cikis > 0) s += satir("Brüt", fmtR(h.brut)) + satir("Net", `<span class="${dfRSinif(h.net)}">${fmtR(h.net)}</span>`, " df-on-toplam");
   if (h.maliyet > 0.5) s += `<div class="df-on-uyari">Maliyet 1R'nin yarısını aşıyor: stop fiyata göre çok dar.</div>`;
   kutu.innerHTML = s;

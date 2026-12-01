@@ -4,8 +4,11 @@
 // R ve maliyet hesabı tek yerde dursun diye burada: iki sayfa aynı işlemi aynı sayıyla görür.
 
 // ─── Sabitler ────────────────────────────────────────────────────────────────
-// Her işlemden düşülen gidiş-dönüş maliyet, fiyatın oranı olarak. Osman'ın kararı: sabit %1.
-const MALIYET = 0.01;
+// Her işlemden düşülen gidiş-dönüş maliyet, fiyatın oranı olarak. Osman'ın kararı (2026-12-01): maliyet yok,
+// net R = brüt R; stopta çıkış tam −1R. Önce sabit %1'di. İleride ücret eklemek istenirse yalnız bu sayı değişir.
+const MALIYET = 0;
+// Etiketlerde görünen hali: "%0".
+const MALIYET_ETIKETI = "%" + (MALIYET * 100).toLocaleString("tr-TR", { maximumFractionDigits: 4 });
 // Bu sayının altındaki örneklemde sonuç şanstan ayırt edilemez; uyarı gösterilir.
 const ORNEKLEM_ESIGI = 30;
 const DEPO_ANAHTARI = "backtest-defteri-v1";
@@ -43,12 +46,13 @@ const yeniId = () => Date.now().toString(36) + Math.random().toString(36).slice(
 
 // ─── Hesap ───────────────────────────────────────────────────────────────────
 // 1R = giriş ile stop arasındaki mesafe. Brüt R = (çıkış − giriş) ÷ 1R, short'ta işaret ters.
-// Maliyet R = %1 × giriş ÷ 1R: yüzde maliyetin, bu işlemin risk birimi cinsinden karşılığı.
-function hesapla(i) {
+// Maliyet R = MALIYET × giriş ÷ 1R: yüzde maliyetin, bu işlemin risk birimi cinsinden karşılığı.
+// maliyetOrani yalnız testler için: maliyet mekanizması MALIYET 0 iken de sınanabilsin.
+function hesapla(i, maliyetOrani = MALIYET) {
   const risk = Math.abs(i.giris - i.stop);
   const yon = i.yon === "long" ? 1 : -1;
   const brut = (yon * (i.cikis - i.giris)) / risk;
-  const maliyet = (MALIYET * i.giris) / risk;
+  const maliyet = (maliyetOrani * i.giris) / risk;
   const planRR = i.hedef != null ? (yon * (i.hedef - i.giris)) / risk : null;
   return { risk, brut, maliyet, net: brut - maliyet, planRR };
 }

@@ -148,7 +148,7 @@ module.exports = async (t) => {
     t.esit(kayit.tarih, new Date(b.girisMumu * 1000).toISOString().slice(0, 10), `${ad}: kayıt tarihi giriş (dolum) mumunun günü`);
     const r = rHesapla({ yon: b.yon, giris: b.giris, stop: b.stop, cikis: b.cikis }), sayfa = await s.calistir((k) => hesapla(k), kayit);
     t.yakin(sayfa.brut, r.brut, 1e-9, `${ad}: brüt R (1R ilk stoptan)`);
-    t.yakin(sayfa.net, r.net, 1e-9, `${ad}: net R = brüt − %1 maliyet`);
+    t.yakin(sayfa.net, r.net, 1e-9, `${ad}: net R = brüt (maliyet yok)`);
     t.dogru(await sonBildirim(`İşlem kapandı: ${b.yon === "long" ? "Long" : "Short"}, ${NEDEN_YERI[b.neden]}; net ${rYaz(r.net)} (brüt ${rYaz(r.brut)}); deftere yazıldı`), `${ad}: sonuç Olaylar'da`);
     t.esit([kayit.neden, kayit.girisT, kayit.cikisT], [b.neden, b.girisMumu, b.cikisT], `${ad}: kayıtta neden, giriş ve çıkış zamanı`);
     t.esit([await acik(), await gorunur(s, EMIR_GORUNUR), await s.calistir(() => document.querySelector("#strateji").disabled)], [null, false, false], `${ad}: açık işlem kalmadı, Emir bölümü boş, strateji seçici açıldı`);
@@ -583,7 +583,7 @@ module.exports = async (t) => {
   t.esit(kayit?.not, "Replay · stop · kırılım emri · stop taşındı", "kayıt notu: kırılım emri, stop taşındı");
   r = rHesapla(kayit);
   t.esit([r.brut, kayit.stop], [0, p.stop], "başa baş stop: brüt 0R; deftere ilk stop yazıldı (R geriye dönük değişmedi)");
-  t.yakin(r.net, -(0.01 * dolumF) / (dolumF - p.stop), 1e-9, "başa baş stopta net = −maliyet, 1R ilk stoptan");
+  t.yakin(r.net, 0, 1e-9, "başa baş stopta net = 0 (maliyet yok)");
 
   // ─── Long kırılım, boşluksuz: emrin fiyatından dolar; dolduğu mumda hedef sayılmaz; sonra stop ─
   p = await emirKur("long", 1.005, 0.995, 1.01);

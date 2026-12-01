@@ -107,10 +107,10 @@ function rYaz(r) {
   const isaret = r > 0.004 ? "+" : r < -0.004 ? "−" : "";
   return isaret + Math.abs(r).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "R";
 }
-// R hesabının bağımsız eşi (plan: 1R = |giriş − stop|, maliyet = %1 × giriş ÷ 1R).
+// R hesabının bağımsız eşi (plan: 1R = |giriş − stop|, maliyet yok: net = brüt).
 function rHesapla({ yon, giris, stop, cikis }) {
   const risk = Math.abs(giris - stop), k = yon === "long" ? 1 : -1;
-  const brut = (k * (cikis - giris)) / risk, maliyet = (0.01 * giris) / risk;
+  const brut = (k * (cikis - giris)) / risk, maliyet = 0;
   return { risk, brut, maliyet, net: brut - maliyet };
 }
 

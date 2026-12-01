@@ -13,7 +13,7 @@ module.exports = async (t) => {
   const brutle = (id, brut, ek = {}) => I({ id, cikis: 100 + 10 * brut, ...ek });
 
   // ─── Elle hesaplanmış örnek ────────────────────────────────────────────────
-  // Brüt: 2, −1, −1, 2,5, 0, −1, 3 → net (−0,1): 1,9, −1,1, −1,1, 2,4, −0,1, −1,1, 2,9.
+  // Brüt: 2, −1, −1, 2,5, 0, −1, 3 → net aynı (maliyet yok, Osman 2026-12-01).
   const ornek = [2, -1, -1, 2.5, 0, -1, 3].map((r, k) => brutle(`e${k}`, r, { tarih: `2024-01-0${k + 1}` }));
   const o = c((liste) => {
     const n = dfDefterCoz({ islemler: liste, stratejiler: [] }, null).islemler;
@@ -22,15 +22,15 @@ module.exports = async (t) => {
   }, ornek);
   t.esit([o.n, o.kazanan, o.kaybeden, o.basabas, o.enUzunKayip], [7, 3, 4, 1, 2], "örnek: sayılar, başa baş (brüt 0), en uzun kayıp serisi 2");
   t.yakin(o.kazanma, 3 / 7, 1e-12, "örnek: kazanma oranı 3/7");
-  t.yakin(o.netToplam, 3.8, 1e-9, "örnek: net toplam 3,8R");
+  t.yakin(o.netToplam, 4.5, 1e-9, "örnek: net toplam 4,5R (= brüt)");
   t.yakin(o.brutToplam, 4.5, 1e-9, "örnek: brüt toplam 4,5R");
-  t.yakin(o.beklenti, 3.8 / 7, 1e-9, "örnek: beklenti = net ÷ işlem");
-  t.yakin(o.ortKazanc, 7.2 / 3, 1e-9, "örnek: ortalama kazanç");
-  t.yakin(o.ortKayip, -3.4 / 4, 1e-9, "örnek: ortalama kayıp (net ≤ 0 olanlar)");
-  t.yakin(o.pf, 7.2 / 3.4, 1e-9, "örnek: profit factor = kazançlar ÷ |kayıplar|");
+  t.yakin(o.beklenti, 4.5 / 7, 1e-9, "örnek: beklenti = net ÷ işlem");
+  t.yakin(o.ortKazanc, 7.5 / 3, 1e-9, "örnek: ortalama kazanç");
+  t.yakin(o.ortKayip, -3 / 4, 1e-9, "örnek: ortalama kayıp (net ≤ 0 olanlar)");
+  t.yakin(o.pf, 7.5 / 3, 1e-9, "örnek: profit factor = kazançlar ÷ |kayıplar|");
   t.yakin(o.beklenti, o.kazanma * o.ortKazanc + (1 - o.kazanma) * o.ortKayip, 1e-9, "örnek: beklenti = p·ortKazanç + (1−p)·ortKayıp");
-  t.esit(o.egri, [0, 1.9, 0.8, -0.3, 2.1, 2, 0.9, 3.8], "örnek: sermaye eğrisi");
-  t.yakin(o.dusus, 2.2, 1e-9, "örnek: en büyük düşüş 1,9 → −0,3 = 2,2R");
+  t.esit(o.egri, [0, 2, 1, 0, 2.5, 2.5, 1.5, 4.5], "örnek: sermaye eğrisi");
+  t.yakin(o.dusus, 2, 1e-9, "örnek: en büyük düşüş 2 → 0 = 2R");
   t.esit([o.dususBas, o.dususSon], [1, 3], "örnek: düşüşün zirvesi ve dibi (eğri sırası)");
 
   // Sıra: tarih, aynı günde oluşturma. Karışık verilen liste aynı sonucu verir.
@@ -47,12 +47,12 @@ module.exports = async (t) => {
   // Uç durumlar.
   t.esit(c(() => { const z = dfOzet([]); return [z.n, z.kazanma, z.beklenti, z.pf, z.dusus, z.enUzunKayip, z.azOrnek]; }), [0, null, null, null, 0, 0, false], "boş liste: oranlar yok");
   t.esit(c((l) => { const z = dfOzet(dfDefterCoz({ islemler: l }, null).islemler); return [z.pf === Infinity, z.dusus, z.enUzunKayip, z.ortKayip]; }, [brutle("w1", 2), brutle("w2", 1)]), [true, 0, 0, null], "hiç kayıp yok: profit factor ∞, düşüş 0");
-  t.esit(c((l) => { const z = dfOzet(dfDefterCoz({ islemler: l }, null).islemler); return [z.pf, z.enUzunKayip, z.kazanma, Math.round(z.dusus * 1e9) / 1e9]; }, [brutle("l1", -1), brutle("l2", -1), brutle("l3", -2)]), [0, 3, 0, 4.3], "hepsi kayıp: profit factor 0, seri 3, düşüş 4,3R");
+  t.esit(c((l) => { const z = dfOzet(dfDefterCoz({ islemler: l }, null).islemler); return [z.pf, z.enUzunKayip, z.kazanma, Math.round(z.dusus * 1e9) / 1e9]; }, [brutle("l1", -1), brutle("l2", -1), brutle("l3", -2)]), [0, 3, 0, 4], "hepsi kayıp: profit factor 0, seri 3, düşüş 4R");
   t.esit(c((l) => dfOzet(dfDefterCoz({ islemler: l }, null).islemler).azOrnek, Array.from({ length: 29 }, (_, k) => brutle("a" + k, 1))), true, "29 işlem: az örnek");
   t.esit(c((l) => dfOzet(dfDefterCoz({ islemler: l }, null).islemler).azOrnek, Array.from({ length: 30 }, (_, k) => brutle("a" + k, 1))), false, "30 işlem: az örnek değil");
   // Sonuç sınıfı: kazanç = net > 0; başa baş = net ≤ 0 ve |brüt| ≤ 0,1; kalan kayıp.
   t.esit(c((l) => dfDefterCoz({ islemler: l }, null).islemler.map((i) => i.sonuc), [brutle("s1", 0.11), brutle("s2", 0.1), brutle("s3", -0.1), brutle("s4", -0.11), brutle("s5", 0.05), brutle("s6", 0.3)]),
-    ["kazanc", "basabas", "basabas", "kayip", "basabas", "kazanc"], "sonuç sınıfları (maliyet 0,1R)");
+    ["kazanc", "kazanc", "basabas", "kayip", "kazanc", "kazanc"], "sonuç sınıfları (maliyet yok: brüt > 0 kazanç)");
 
   // ─── Kaba kuvvet: rastgele 600 işlemlik defter ─────────────────────────────
   const r = tohumlu(11);
@@ -64,7 +64,7 @@ module.exports = async (t) => {
   });
   const kaba = (liste) => {
     const s = [...liste].sort((a, b) => a.tarih.localeCompare(b.tarih) || a.olusturma - b.olusturma || (a.id < b.id ? -1 : 1));
-    const net = s.map((i) => { const risk = Math.abs(i.giris - i.stop), k = i.yon === "long" ? 1 : -1; return (k * (i.cikis - i.giris)) / risk - (0.01 * i.giris) / risk; });
+    const net = s.map((i) => { const risk = Math.abs(i.giris - i.stop), k = i.yon === "long" ? 1 : -1; return (k * (i.cikis - i.giris)) / risk; });
     const egri = [0]; net.forEach((x) => egri.push(egri.at(-1) + x));
     let dusus = 0;
     for (let a = 0; a < egri.length; a++) for (let z = a + 1; z < egri.length; z++) dusus = Math.max(dusus, egri[a] - egri[z]);
@@ -209,7 +209,7 @@ module.exports = async (t) => {
   t.esit(e, ["BTCUSDT", "", 0, "", null, "", "", "elle", "elle", 2], "eski biçimli kayıt okunur: eksik alanlar boş, brüt +2R");
   const er = c((k) => { const n = dfNormal(k, null); return [n.neden, n.nedenKaynak, n.kaynak, n.h.net]; }, REPLAY_ESKI);
   t.esit([er[0], er[1], er[2]], ["hedef", "not", "replay"], "eski-depo'daki replay kaydı: neden ve kaynak nottan");
-  t.yakin(er[3], 2 - (0.01 * 43800) / 600, 1e-12, "eski-depo'daki replay kaydının net R'si");
+  t.yakin(er[3], 2, 1e-12, "eski-depo'daki replay kaydının net R'si");
   t.esit(c((k) => { const n = dfNormal(k, null); return n.ham === k && !("neden" in k) && !("girisT" in k); }, REPLAY_ESKI), true, "normal kayıt hamı değiştirmez, ona işaret eder");
 
   // Depo okuma: bos / tamam / bozuk; tek dizi eksikse tamamlanır.
@@ -274,9 +274,9 @@ module.exports = async (t) => {
   const csvSatir = csv.replace(/^﻿/, "").split("\r\n");
   t.dogru(csv.startsWith("﻿"), "CSV: UTF-8 BOM ile başlar (Excel Türkçe karakterleri doğru açar)");
   t.esit(csvSatir[0].split(";"), ["tarih", "giris_utc", "cikis_utc", "parite", "zaman_dilimi", "yon", "strateji", "giris", "stop", "hedef", "cikis", "kapanis_nedeni", "brut_r", "maliyet_r", "net_r", "sure_saat", "not", "link", "kimlik"], "CSV başlığı");
-  t.esit(csvSatir[1], '2024-01-01;2024-01-01 12:00;2024-01-01 20:00;BTCUSDT;4h;Long;"Spring; A";100;90;120;120;hedef;2;0,1;1,9;8;"Replay · hedef · ""tırnak""; ve\nyeni satır";"https://x.y/a;b";c1'.split("\r\n")[0] + "", "CSV: ilk satır (noktalı virgül ve tırnak kaçışı, ondalık virgül)");
+  t.esit(csvSatir[1], '2024-01-01;2024-01-01 12:00;2024-01-01 20:00;BTCUSDT;4h;Long;"Spring; A";100;90;120;120;hedef;2;0;2;8;"Replay · hedef · ""tırnak""; ve\nyeni satır";"https://x.y/a;b";c1'.split("\r\n")[0] + "", "CSV: ilk satır (noktalı virgül ve tırnak kaçışı, ondalık virgül)");
   t.esit(csvSatir.at(-1), "", "CSV satır sonu CRLF");
-  t.esit(csvSatir[csvSatir.length - 2], "2024-01-02;;;ETHUSDT;;Short;Stratejisiz;2000,5;2010,5;;1990,5;elle;1;2,0005;-1,0005;;;;c2", "CSV: eksik alanlar boş, short R işareti");
+  t.esit(csvSatir[csvSatir.length - 2], "2024-01-02;;;ETHUSDT;;Short;Stratejisiz;2000,5;2010,5;;1990,5;elle;1;0;1;;;;c2", "CSV: eksik alanlar boş, short R işareti");
 
   // ─── Dağılım ve biçim ──────────────────────────────────────────────────────
   const H = c((l) => dfHistogram(l), [-1.1, -1.1, -0.1, 1.9, 2.4, 2.9, 0.05]);

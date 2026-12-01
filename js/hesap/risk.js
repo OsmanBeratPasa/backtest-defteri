@@ -29,8 +29,8 @@
 // Uyarı (hata değil, sonuç yine hesaplanır): kaldıraç yoksa pozisyon değeri bakiyeyi aşıyorsa, kaldıraç varsa
 // gereken teminat bakiyeyi aşıyorsa `uyari` metni; yoksa null.
 
-// Hesaplayıcının varsayılan tek yön komisyonu (%): projenin gidiş-dönüş maliyetinin (ortak.js MALIYET, %1) yarısı.
-const RISK_KOMISYON_VARSAYILAN = ((typeof MALIYET === "number" ? MALIYET : 0.01) / 2) * 100;
+// Hesaplayıcının varsayılan tek yön komisyonu (%): projenin gidiş-dönüş maliyetinin (ortak.js MALIYET, şu an 0) yarısı.
+const RISK_KOMISYON_VARSAYILAN = ((typeof MALIYET === "number" ? MALIYET : 0) / 2) * 100;
 
 function riskHata(mesaj) {
   return { hata: mesaj };
