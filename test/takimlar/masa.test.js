@@ -352,7 +352,7 @@ module.exports = async (t) => {
   t.esit(await s.calistir(() => [document.querySelector("#serit").dataset.durum, ["#geri", "#oynat", "#sonraki", "#hiz", "#replay-bitir"].map((x) => document.querySelector(x).disabled),
     document.querySelector("#baslangic-sec").classList.contains("dolu"), getComputedStyle(document.querySelector(".saat .kapali-yazi")).display !== "none"]),
     ["kapali", [true, true, true, true, true], true, true], "replay kapalıyken: oynatma düğmeleri pasif, Başlangıç seç öne çıkar, saat yerine 'Replay kapalı'");
-  t.esit(await s.calistir(() => document.querySelector("#emir").dataset.durum), "kapali", "Emir bölümü: replay kapalı");
+  t.esit(await s.calistir(() => document.querySelector("#emir").dataset.durum), "bos", "Emir bölümü: replay kapalıyken de (canlı) işlem açılabilir");
   // Yardımdaki kısayol listesi: ←, + / −.
   t.dogru(await s.calistir(() => { const k = [...document.querySelectorAll("#kisayollar .kisayol")].map((e) => e.textContent); return k.includes("←Bir mum geri") && k.includes("+ / −Oynatma hızı"); }), "yardımdaki kısayol listesinde ← ve + / −");
 

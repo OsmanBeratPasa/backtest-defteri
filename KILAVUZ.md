@@ -92,7 +92,7 @@ temasını izler. Kural: **hiçbir şey mumların üstüne binmez**. Her parçan
   dilimi (15m, 1h, 4h, 1D), **Göstergeler**, **Tarihe git**, **Replay**. Sağda **?** (kısa kullanım kılavuzu ve kısayol
   listesi) ve sağ sütunu açıp kapatan düğme.
 - **Sol araç sütunu**: imleç, çizim araçları, Long/Short; en altta çöp. Bir düğmenin üstüne gelince adı ve kısayol tuşu
-  hemen görünür. Replay kapalıyken ya da işlem varken Long/Short soluk durur (tıklanınca nedeni söylenir).
+  hemen görünür. İşlem varken Long/Short soluk durur (tıklanınca nedeni söylenir).
 - **İkinci satır** (grafiğin hemen üstünde, hep açık): farenin altındaki mumun açılış, yüksek, düşük, kapanış fiyatı,
   önceki kapanışa göre değişimi ve hacmi; fare grafikte değilken son açık mum. Bir çizim seçilince aynı satırda o
   çizimin ayarları çıkar (renk, dolgu, kalınlık, çizgi tipi, şablon, sil, seçimi bırak).
@@ -145,6 +145,12 @@ başlar. Geri kaydırmadıysan grafik sağa yaslı kalır. Üst çubuktaki rozet
 sayfa açıkken bellekte durur; kalıcı veri için `veri_hazirla.py` yine çalıştırılır.
 
 ### Long / Short ve bekleyen emir
+
+**Canlıda Long/Short (Tur 23).** Replay kapalıyken (canlı grafik) de kutu açılır: işlem kurgulamak için. Kutu
+şimdiki fiyata yerleşir; giriş, stop, hedef replay'deki gibi sürüklenir, R ve maliyet görünür. Emir ve stop/hedef
+**kapanan mumlarla** izlenir (emri verdiğin mumun kalanına bakılmaz; oluşmakta olan mum, kapanınca sayılır). Kapanınca
+Olaylar'a "Canlı işlem kapandı" yazılır ama **deftere ve replay oturumuna yazılmaz**: backtest istatistiklerine karışmaz.
+Açık kutu varken parite, zaman dilimi ve replay değiştirilemez.
 
 Pozisyon kutusu gerçek bir emir gibi çalışır. Üç çizgisi var: giriş, stop, hedef.
 

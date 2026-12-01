@@ -701,15 +701,40 @@ module.exports = async (t) => {
   t.dogru(yakin(c.n[2].p, a.giris - ekran * 0.08) && yakin(c.n[1].p, a.giris + 2 * ekran * 0.08), `tıklanan yer girişin üstündeyse stop ekran yüksekliğinin %8'i (${JSON.stringify(c.n)})`);
   await s.tus("Delete");
 
-  // ─── Replay kapalıyken işlem açılmaz ───────────────────────────────────────
+  // ─── Canlı (replay kapalı): işlem açılır, kapanan mumlarla izlenir, deftere yazılmaz (Tur 23) ─────
   await s.ogeyeTikla("#replay-bitir");
   await s.bekleKosul(() => !durum.replay, { ad: "Bitir" });
   await s.kare(3);
   t.esit(await oturumYazisi(), ["0", "yok", "0,00R"], "Bitir oturumu sıfırlar");
+  const defterOnce = (await defter()).islemler.length;
+  t.esit([await kartDurumu(), await s.calistir(() => [...document.querySelectorAll("#emir [data-yon]")].map((b) => b.disabled))], ["bos", [false, false]], "canlıda Emir bölümü açık, Long/Short düğmeleri basılabilir");
+  const son = await s.calistir(() => [durum.i, durum.mumlar.length - 1, durum.mumlar[durum.i][4], durum.mumlar[durum.i][0]]);
+  t.esit(son[0], son[1], "canlıda son mum verinin sonu");
   await s.tus("l");
-  t.dogru(await sonBildirim("İşlem yalnızca replay'de açılır"), "replay kapalıyken Long seçilince uyarı");
   await s.tikla(Math.round(g.x + g.w * 0.5), Math.round(g.y + g.h * 0.4));
-  t.esit(await acik(), null, "replay kapalıyken işlem açılmaz");
+  await s.kare(2);
+  c = await acik();
+  t.esit([c?.tur, c?.canli, c?.n[0].p, c?.n[0].t, c?.kilit], ["long", true, son[2], son[3] + SURE, false], "canlıda Long açıldı: şimdiki fiyattan, canlı işaretli, emrin verildiği mumun kapanışında başlar");
+  // Canlı mum akışı: emrin verildiği mum kapanır (yeni mum başlar) — o mumun kalanına bakılmaz.
+  const mumEkle = (m) => s.calistir((m) => { durum.mumlar.push(m); mumAc(); }, m);
+  const risk = c.n[0].p - c.n[2].p;
+  await mumEkle([son[3] + SURE, son[2], son[2] + risk * 0.1, son[2] - risk * 0.1, son[2], 1]);
+  await s.kare(2);
+  c = await acik();
+  t.esit([c?.durum, c?.kilit], ["acik", false], "emrin verildiği mum kapanınca henüz dolmadı (o mum değerlendirilmez)");
+  // İkinci mum başlar: birinci eklenen mum kapandı ve değerlendirildi → piyasa emri doldu (stop/hedef değmedi).
+  await mumEkle([son[3] + 2 * SURE, son[2], son[2] + risk * 0.2, son[2] - risk * 1.5, son[2] - risk, 1]);
+  await s.kare(2);
+  c = await acik();
+  t.esit([c?.durum, c?.kilit, c?.ilkStop], ["acik", true, c?.n[2].p], "kapanan mumla piyasa emri doldu; oluşmakta olan mum (stopun altına inse de) henüz sayılmaz");
+  // Üçüncü mum başlar: stopun altına inen mum kapandı → stop.
+  await mumEkle([son[3] + 3 * SURE, son[2] - risk, son[2] - risk, son[2] - risk * 2, son[2] - risk * 2, 1]);
+  await s.kare(2);
+  const kapanan = (await pozisyonlar()).find((x) => x.id === c.id);
+  t.esit([kapanan.durum, kapanan.neden, kapanan.islemId ?? null], ["kapali", "stop", null], "canlı işlem stopta kapandı, deftere bağlanmadı");
+  t.esit((await defter()).islemler.length, defterOnce, "canlı işlem deftere yazılmadı");
+  t.esit(await oturumYazisi(), ["0", "yok", "0,00R"], "canlı işlem replay oturumuna katılmaz");
+  t.dogru(await s.calistir(() => olaylar.liste.some((o) => o.baslik === "Canlı işlem kapandı" && o.ayrinti.includes("deftere yazılmadı"))), "Olaylar'da canlı kapanış");
   await s.tus("Escape");
 
   t.esit(s.hatalar, [], "sayfada hata yok");

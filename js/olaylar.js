@@ -20,11 +20,11 @@ const OLAY_MESAJ_SURE = { info: 4000, success: 4000, warning: 6000, error: 7000 
 const olaylar = { liste: [], sayac: 0 };
 const olayIki = (n) => String(n).padStart(2, "0");
 
-// Olayın zamanı: replay açıkken açılmış son mumun açılış anı (UTC, "10.01 04:00"); kapalıyken boş (olay replay'in
-// zamanında değil).
+// Olayın zamanı: replay açıkken açılmış son mumun açılış anı (UTC, "10.01 04:00"); canlıda şimdiki an (Tur 23:
+// canlı işlemlerin olayları); veri yokken boş.
 function olayZamani() {
-  if (!durum.replay || !durum.mumlar || durum.i < 0) return null;
-  return durum.mumlar[durum.i][0];
+  if (!durum.mumlar || durum.i < 0) return null;
+  return durum.replay ? durum.mumlar[durum.i][0] : Math.floor(Date.now() / 1000);
 }
 function olayZamanYaz(t) {
   if (t == null) return "";

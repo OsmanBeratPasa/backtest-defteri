@@ -21,7 +21,7 @@ kalan aşama oradadır: ya tamamlanır ya `git checkout -- .` ile son sağlam h�
 | A8 | Long/Short pozisyon = işlem | ✅ |
 | A9 | Deftere yazma + README + vault notu | ✅ |
 
-**Sıradaki (2026-12-01):** Tur 22 (çizimde Ctrl+Z / Ctrl+Y) ve Tur 21 (sabit aralık Market Profile çizim aracı) bitti; Tur 20 (Market Profile / TPO göstergesi) bitti; Osman'ın denemesi. Tur 17 (çizim sekmeleri) ve Tur 18 (yatay ışın, grafik özelleştirme), Tur 19 (kutuya orta çizgi) bitti ve yayında; Osman'ın denemesi.
+**Sıradaki (2026-12-01):** Tur 23 (canlıda Long/Short), Tur 22 (çizimde Ctrl+Z / Ctrl+Y) ve Tur 21 (sabit aralık Market Profile çizim aracı) bitti; Tur 20 (Market Profile / TPO göstergesi) bitti; Osman'ın denemesi. Tur 17 (çizim sekmeleri) ve Tur 18 (yatay ışın, grafik özelleştirme), Tur 19 (kutuya orta çizgi) bitti ve yayında; Osman'ın denemesi.
 **Önceki (2026-11-29):** Tur 16 (çoklu grafik, tek replay saati) + fib düzeltmesi bitti ve yayında; depo GitHub'da açık
 kaynak. Sırada Osman'ın denemesi; adaylar "Tur 16 → Sonraki adaylar"da.
 Tur 15 (kör başlangıç) bitti ve yayında. **Önceki (2026-11-26 öğle):** Tur 13 (Göstergeler wincalgo düzeninde + 8 klasik gösterge) ve Tur 14 (footprint yeni
@@ -38,6 +38,17 @@ kodu Gemini işçisi (yalnız kendi takımını koşar), Claude plan + birleşti
 5. Sonra (Osman isterse): erişim kapısı (Cloudflare Access), emir defteri ısı haritası (canlı; geçmiş için toplayıcı/VPS ~4–5 €/ay),
    cihazlar arası eşitleme, alarm, fırça, yan yana grafik, rastgele başlangıç. ("Kararlar"daki iki emir kuralı 2026-11-26'da onaylandı.) (Tur 8'in iki küçük eksiği 2026-11-26'da kapandı: "bu paritedeki
    çizimleri sil" çizimin kendi kilidini korur; 1366×768'de risk sonuçları görünür.)
+
+## Tur 23 — Canlıda Long/Short (2026-12-01)
+
+Osman'ın isteği: "Long/Short yalnız replay'de değil canlıda da kullanılsın, işlem kurgularken kullanacağım; replay'de
+çalışan her şey canlıda da çalışsın." Karar (Osman seçti): canlıda kutu takip etsin, deftere yazmasın. `pozisyon.js`:
+replay kapısı kalktı; canlıda giriş oluşmakta olan mumun son fiyatı (`canli: true`), değerlendirme `mum` olayında az önce
+KAPANAN mumla (`j = durum.i - 1`), kapanış deftere ve oturuma yazılmaz, Olaylar'a "Canlı işlem kapandı". `sonMum`'da Emir
+paneli yenilenir (anlık net). Emir paneli canlıda "bos" (ayrı açıklama metni). `olaylar.js`: canlıda olay zamanı şimdiki an.
+Diğer replay-yalnız yerler tarandı: yalnız replay kontrolleri (geri/sonraki/oynat), kör başlangıç ve geleceği gizleme
+kesimleri; bunlar doğası gereği replay'e ait. `pozisyon` takımında "replay kapalıyken açılmaz" yerine canlı akış testi;
+`masa` takımında Emir durumu.
 
 ## Tur 22 — Çizimde geri al / ileri al (2026-12-01)
 
