@@ -6,6 +6,9 @@
 // (sağ kenar grafiğin sonuna kadar gider: destek/direnç bölgesi). Metin ve uzatma c.stil'de durur
 // (stil.metin, stil.uzat); varsayılanda ikisi de yoktur. Tur 19: "Orta çizgi" (stil.orta) kutunun %50 seviyesini kesik
 // çizgiyle gösterir; sağ ucunda "%50" ve fiyatı yazar, fiyat ekseninde de etiketlenir. Şablona ve varsayılana girer.
+// Metin hizası (stil.metinHiza: "sol" | "orta" | "sag", yoksa sol) metni kutunun üst kenarında sola, ortaya ya da
+// sağa koyar; kutunun ekranda görünen kısmına göre hizalanır (kutu ekranın solundan taşsa da metin görünür).
+// Şablona ve varsayılana girer.
 
 const KUTU_YAZI = `12px ${YAZI_TIPI}`;
 // Hazır renkler (TradingView paletinden): kenar + aynı rengin soluk dolgusu. Opaklık kutunun kendi ayarında kalır.
@@ -59,6 +62,7 @@ cizim.turEkle("kutu", {
     { alan: "dolgu", tip: "dolgu", ad: "Dolgu", saydamlik: "dolguSaydamlik" },
     { alan: "kalinlik", tip: "kalinlik" }, { alan: "cizgi", tip: "cizgi" },
     { alan: "metin", tip: "metin", ad: "Metin", yerTutucu: "Kutunun etiketi", kisisel: true },
+    { alan: "metinHiza", tip: "hiza", ad: "Metin hizası" },
     { alan: "uzat", tip: "anahtar", ad: "Sağa uzat",
       ikon: '<path d="M11 5H4.5v10H11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8.5 10h8m-2.8-2.8L16.5 10l-2.8 2.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>' },
     { alan: "orta", tip: "anahtar", ad: "Orta çizgi (%50)",
@@ -90,13 +94,21 @@ cizim.turEkle("kutu", {
     if (stil.orta) kutuOrtaCiz(ctx, c, stil, sol, Math.min(sag, boyut.width), kal);
     const metin = typeof stil.metin === "string" ? stil.metin.trim() : "";
     if (!metin) return;
-    // Metin kutunun içinde, sol üstte; kutudan taşan kısmı kesilir.
-    ctx.beginPath(); ctx.rect(sol, ust, Math.min(sag, boyut.width) - sol, alt - ust); ctx.clip();
+    // Metin kutunun içinde, üst kenarda; hizası stil.metinHiza. Kutudan taşan kısmı kesilir.
+    const gSol = Math.max(sol, 0), gSag = Math.min(sag, boyut.width);
+    if (gSag <= gSol) return;
+    ctx.beginPath(); ctx.rect(gSol, ust, gSag - gSol, alt - ust); ctx.clip();
     ctx.font = KUTU_YAZI; ctx.textBaseline = "top"; ctx.textAlign = "left";
+    // Hiza kutunun ekranda görünen kısmına göre: kutu ekranın solundan taşınca metin ekranın içinde kalır.
+    const g = Math.ceil(ctx.measureText(metin).width), bosluk = 6 + kal / 2;
+    const hiza = stil.metinHiza;
+    const mx = hiza === "orta" ? Math.max(gSol + bosluk, (gSol + gSag - g) / 2)
+      : hiza === "sag" ? Math.max(gSol + bosluk, gSag - bosluk - g)
+        : gSol + bosluk;
+    const my = ust + 5 + kal / 2;
     // Arkasında grafiğin zemini (hafif saydam): mumların üstüne gelen etiket de okunur.
-    const mx = sol + 6 + kal / 2, my = ust + 5 + kal / 2;
     ctx.fillStyle = cizimRgba(renkler().zemin, 0.88);
-    ctx.fillRect(mx - 4, my - 2, Math.ceil(ctx.measureText(metin).width) + 8, 16);
+    ctx.fillRect(mx - 4, my - 2, g + 8, 16);
     ctx.fillStyle = stil.renk;
     ctx.fillText(metin, mx, my);
   },

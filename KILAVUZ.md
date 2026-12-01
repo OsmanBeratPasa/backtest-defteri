@@ -238,7 +238,9 @@ zamana ve fiyata bağlıdır, parite başına saklanır; zaman dilimi değişinc
   değişiklik anında uygulanır ve hatırlanır. Dikdörtgende ayrıca yedi **hazır renk**, kısa bir
   **metin** etiketi (çift tık da açar), **sağa uzat** (destek/direnç bölgesi) ve **orta çizgi** var. Orta çizgi
   kutunun %50 seviyesini kesik çizgiyle gösterir, sağ ucunda "%50" ile fiyatı yazar ve fiyat ekseninde etiketler;
-  **Varsayılan yap** dersen yeni kutular orta çizgiyle başlar.
+  **Varsayılan yap** dersen yeni kutular orta çizgiyle başlar. Metnin yanındaki üç **hiza** düğmesi
+  etiketi kutunun üstünde sola, ortaya ya da sağa koyar; kutu ekranın solundan taşsa da etiket
+  ekranın içinde kalır. Hizayı da **Varsayılan yap** ile yeni kutulara geçirebilirsin.
 - **Şablon:** çubuktaki şablon düğmesi o çizimin görünümünü bir adla kaydeder; kayıtlı şablon
   aynı türden başka bir çizime tek tıkla uygulanır ya da silinir. **Varsayılan yap** yeni
   çizimleri o görünümle başlatır, **Varsayılana dön** bunu geri alır.

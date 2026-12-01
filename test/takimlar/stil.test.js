@@ -67,7 +67,7 @@ module.exports = async (t) => {
   t.esit(await s.calistir(() => Object.fromEntries(["yatay", "polyline", "kutu", "avwap"].map((ad) => [ad, cizim.turler[ad].stilAlanlari.map((a) => `${a.alan}:${a.tip}${a.saydamlik ? ":" + a.saydamlik : ""}`)]))), {
     yatay: ["renk:renk", "kalinlik:kalinlik", "cizgi:cizgi"],
     polyline: ["renk:renk", "dolgu:dolgu:dolguSaydamlik", "kalinlik:kalinlik", "cizgi:cizgi"],
-    kutu: ["renk:renk", "dolgu:dolgu:dolguSaydamlik", "kalinlik:kalinlik", "cizgi:cizgi", "metin:metin", "uzat:anahtar", "orta:anahtar"],
+    kutu: ["renk:renk", "dolgu:dolgu:dolguSaydamlik", "kalinlik:kalinlik", "cizgi:cizgi", "metin:metin", "metinHiza:hiza", "uzat:anahtar", "orta:anahtar"],
     avwap: ["renk:renk", "kalinlik:kalinlik", "cizgi:cizgi"],
   }, "stil alanları (stil arayüzü bu listeden üretilecek)");
   t.esit(await s.calistir(() => cizim.turler.fib.varsayilanStil === FIB_VARSAYILAN && FIB_VARSAYILAN.seviyeler.length), 11, "Fibonacci'nin varsayılan stili FIB_VARSAYILAN");

@@ -15,6 +15,7 @@
 //         "kalinlik"  kalınlık listesi · "cizgi"  çizgi tipi listesi (düz / kesik / noktalı)
 //         "anahtar"   açık/kapalı ikon düğmesi (ör. kutunun "sağa uzat"ı); `ikon` 20×20 viewBox'ın içi
 //         "metin"     kısa yazı (ör. kutunun etiketi); düğme küçük bir yazı kutusu açar
+//         "hiza"      metnin yatay hizası: sol / orta / sağ üç ikon düğmesi; değer "sol" | "orta" | "sag" (yoksa sol)
 //     kisisel: true   alan o çizime özeldir (metin): şablona ve varsayılana girmez, şablon uygulanınca korunur
 //   hazirStiller: [{ ad, stil }, …]   çubukta tek tıkla uygulanan hazır seçenekler (kutunun renk çiftleri)
 // stilAlanlari olmayan türde (Fibonacci, Long/Short) çubuğa hiçbir şey eklenmez: onlar kendi arayüzünü kurar.
@@ -30,7 +31,11 @@ const STIL_IKON = {
     '<rect x="3.5" y="11" width="5.5" height="5.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/>' +
     '<path d="M13.75 11.2v5.1M11.2 13.75h5.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>',
   metin: '<path d="M5 6.5V5h10v1.5M10 5v10M8 15h4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>',
+  hiza_sol: '<path d="M4 5.5h12M4 9h7M4 12.5h12M4 16h7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
+  hiza_orta: '<path d="M4 5.5h12M6.5 9h7M4 12.5h12M6.5 16h7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
+  hiza_sag: '<path d="M4 5.5h12M9 9h7M4 12.5h12M9 16h7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
 };
+const STIL_HIZALAR = [["sol", "Metni sola hizala"], ["orta", "Metni ortala"], ["sag", "Metni sağa hizala"]];
 
 const stilAlanlariOf = (tur) => (Array.isArray(cizim.turler[tur]?.stilAlanlari) ? cizim.turler[tur].stilAlanlari : []);
 // Çizime özel alanların (kisisel) o çizimdeki değerleri.
@@ -150,6 +155,22 @@ function stilKontrolu(c, a, alanlar) {
   if (a.tip === "metin") {
     const el = ikonDugme({ ikon: a.ikon || STIL_IKON.metin, baslik: a.ad || "Metin", aktif: !!stil[a.alan], tikla: () => stilMetinAc(c, a, el) });
     return { el, yaz: (s) => el.classList.toggle("bl-aktif", !!s[a.alan]) };
+  }
+  if (a.tip === "hiza") {
+    // Üç düğme, biri basılı. Geçersiz ya da boş değer "sol" sayılır.
+    const gecerli = (s) => (STIL_HIZALAR.some(([d]) => d === s[a.alan]) ? s[a.alan] : "sol");
+    const dugmeler = STIL_HIZALAR.map(([deger, baslik]) => {
+      const d = ikonDugme({ ikon: STIL_IKON[`hiza_${deger}`], baslik, tikla: () => yazStil({ [a.alan]: deger }) });
+      d.dataset.hiza = deger;
+      return d;
+    });
+    const el = blOge("span", "stil-hizalar", { role: "group", "aria-label": a.ad || "Metin hizası" }, dugmeler);
+    const yaz = (s) => {
+      const h = gecerli(s);
+      dugmeler.forEach((d) => { const b = d.dataset.hiza === h; d.classList.toggle("bl-aktif", b); d.setAttribute("aria-pressed", String(b)); });
+    };
+    yaz(stil);
+    return { el, yaz };
   }
   return null;
 }

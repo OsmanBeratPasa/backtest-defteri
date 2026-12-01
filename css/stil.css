@@ -51,5 +51,6 @@
 .stil-hazir:focus-visible { outline: 2px solid var(--m-vurgu); outline-offset: -1px; }
 
 /* Metin kutusu (kutunun etiketi) */
+.stil-hizalar { display: inline-flex; align-items: center; flex: none; }
 .stil-metin { padding: 8px; }
 .stil-metin-girdi { width: 220px; max-width: calc(100vw - 48px); }
