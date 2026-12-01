@@ -49,7 +49,8 @@ js/cizim/fare.js            fare ve klavye: araç seçme, yeni çizim oluşturma
 js/cizim/cubuk.js           sol araç sütunu, araç kısayolları, yardımdaki kısayol listesi, seçili çizimin ayarları (ikinci satır)
 js/cizim/stil.js            stil düzenleme arayüzü (ikinci satırdaki kontroller), şablon menüsü
 js/cizim/araclar/           yatay.js  polyline.js  kutu.js  fib.js (+ ayar paneli)  avwap.js
-                            pozisyon.js (Long/Short, bekleyen emir, Emir bölümü, strateji seçici, deftere yazma)  hacim-araligi.js (+ ayar paneli)
+                            pozisyon.js (Long/Short, bekleyen emir, Emir bölümü, strateji seçici, deftere yazma)  hacim-araligi.js (+ ayar paneli)  tpo-araligi.js (Tur 21, sabit aralık TPO)
+                            js/cizim/geri-al.js (Tur 22): Ctrl+Z / Ctrl+Y, cizimKaydet → cizimGecmisi.degisti()
                             Tur 8: trend.js (trend çizgisi T, ışın, uzatılmış çizgi)  kanal.js (paralel kanal)  olcum.js (ölçüm M)  metin.js (metin X)
 js/risk-panel.js            Tur 8: pozisyon / risk hesaplayıcının arayüzü: sağ sütunda #risk bölümü, şeritte Risk simgesi, #ust-araclar düğmesi (css/risk.css)
 js/ekran-goruntusu.js       Tur 8: #ust-araclar'daki #ekran-goruntusu düğmesi; grafiği (çizimlerle) PNG indirir

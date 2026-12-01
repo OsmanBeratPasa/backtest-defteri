@@ -88,7 +88,11 @@ function cizimBozukOku() {
   return b && typeof b === "object" && !Array.isArray(b) ? b : {};
 }
 
-const cizimKaydet = () => kayit.yaz(CIZIM_ANAHTARI, cizim.depo);
+// Her kayıttan sonra geri alma geçmişi haber alır (js/cizim/geri-al.js; yoksa atlanır).
+const cizimKaydet = () => {
+  kayit.yaz(CIZIM_ANAHTARI, cizim.depo);
+  if (typeof cizimGecmisi === "object") guvenli("geri-al", cizimGecmisi.degisti)();
+};
 // Etkin çizim listesinin depodaki anahtarı: parite; çizim sekmesi (js/sekme.js) açıksa "parite~sekme".
 function cizimAnahtariBul() {
   if (typeof cizimAnahtari !== "function") return durum.parite;

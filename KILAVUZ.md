@@ -191,8 +191,10 @@ bir ayar penceresi, renk seçici ya da açılır liste açıkken harfler kısayo
 | `F` | Fibonacci düzeltme |
 | `A` | Çapalı VWAP |
 | `H` | Hacim profili (sabit aralık) |
+| `U` | Market profile (sabit aralık) |
 | `L` | Long pozisyon |
 | `S` | Short pozisyon |
+| `Ctrl+Z` / `Ctrl+Y` | Çizimde geri al / ileri al (taşıma, silme, ekleme, stil; Long/Short hariç) |
 | `Esc` | İmlece dön / vazgeç (açık menüyü kapatır, yarım çizimi atar) |
 | `R` | Replay: başlangıç seç (seçim sürüyorsa bırakır) |
 | `→` | Sonraki mum |
@@ -253,6 +255,11 @@ zamana ve fiyata bağlıdır, parite başına saklanır; zaman dilimi değişinc
   sürükleyerek aralığı değiştir, içinden tutup taşı. Çift tık ya da dişli: satır sayısı, değer
   alanı yüzdesi, çubuk genişliği, alış/satış ayrımı, çizgileri sağa uzatma, etiketler.
   Replay'de aralığın ucu gelecekteyse profil replay saatinde kesilir ve mum açıldıkça büyür.
+- **Market profile (sabit aralık, `U`):** hacim profilinin TPO eşi. İki mum seç; aradaki süre
+  periyotlara (30m / 1h / 4h) bölünür, fiyatın her periyotta değdiği satıra bir kutu (ya da harf)
+  konur. POC, VAH/VAL, ilk saatin aralığı (IB), açılış/kapanış çentikleri. Çift tık ya da dişli:
+  periyot, satır sayısı, değer alanı, Blok/Harf görünümü, IB, çizgileri sağa uzatma, etiketler.
+  Replay'de aralığın ucu gelecekteyse profil replay saatinde kesilir, mum açıldıkça büyür.
 
 ### Göstergeler
 

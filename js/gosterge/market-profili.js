@@ -143,6 +143,40 @@ function mpZamanX(t) {
   return diziX(j - 0.5 + (t - m[j][0]) / s);
 }
 
+// ─── TPO satırlarını çizme (ortak) ───────────────────────────────────────────
+// Profilin satırlarını x0'dan sağa, periyot başına cw piksellik kutu (ya da harf) olarak çizer. Sabit aralık aracı
+// (js/cizim/araclar/tpo-araligi.js) da bunu kullanır. o:
+//   x0, cw        ilk kutunun sol kenarı ve bir TPO'nun genişliği
+//   harfli        harf görünümü (yer yetmezse kutuya düşer)
+//   yukseklik     çizim alanının yüksekliği (dışarıda kalan satır çizilmez)
+//   renk          { ic, dis, poc, harfIc, harfDis, harfPoc }: değer alanı içi / dışı / POC satırı
+function mpSatirlariCiz(ctx, p, o) {
+  const { x0, cw, harfli, renk } = o;
+  const y = (f) => mumSerisi.priceToCoordinate(f);
+  let yAlt = y(p.taban);
+  for (let i = 0; i < p.satirSayisi; i++) {
+    const yUst = y(p.taban + (i + 1) * p.adim), ya = yAlt;
+    yAlt = yUst;
+    if (ya == null || yUst == null || yUst > o.yukseklik || ya < 0) continue;
+    const ust = Math.round(yUst), h = Math.max(1, Math.round(ya) - ust);
+    const icte = i >= p.vaAltSatir && i <= p.vaUstSatir, poc = i === p.pocSatir;
+    const liste = p.satirlar[i];
+    if (harfli && cw >= 7 && h >= 8) {
+      const boy = Math.min(h - 1, 12, Math.floor(cw + 2));
+      ctx.font = `600 ${boy}px ${YAZI_TIPI}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = poc ? renk.harfPoc : icte ? renk.harfIc : renk.harfDis;
+      for (let k = 0; k < liste.length; k++) ctx.fillText(mpHarf(liste[k]), x0 + (k + 0.5) * cw, ust + h / 2);
+      continue;
+    }
+    ctx.fillStyle = poc ? renk.poc : icte ? renk.ic : renk.dis;
+    const hh = h >= 4 ? h - 1 : h;
+    if (cw >= 4) for (let k = 0; k < liste.length; k++) ctx.fillRect(Math.round(x0 + k * cw), ust, Math.max(1, Math.round(cw) - 1), hh);
+    else ctx.fillRect(Math.round(x0), ust, Math.max(1, liste.length * cw), hh);
+  }
+}
+
 function mpOturumCiz(ctx, boyut, p, a) {
   const x0 = mpZamanX(p.t0), x1 = mpZamanX(p.t1);
   if (x0 == null || x1 == null || x1 < 0 || x0 > boyut.width) return false;
@@ -160,29 +194,8 @@ function mpOturumCiz(ctx, boyut, p, a) {
   ctx.beginPath(); ctx.moveTo(Math.round(x0) + 0.5, 0); ctx.lineTo(Math.round(x0) + 0.5, boyut.height); ctx.stroke();
   ctx.setLineDash([]);
 
-  const renk = { ic: MP_RENK.ic, dis: MP_RENK.dis, poc: masaRgba(MP_RENK.poc, 0.6), harfIc: MP_RENK.harfIc, harfDis: MP_RENK.harfDis };
-  let yAlt = y(p.taban);
-  for (let i = 0; i < p.satirSayisi; i++) {
-    const yUst = y(p.taban + (i + 1) * p.adim), ya = yAlt;
-    yAlt = yUst;
-    if (ya == null || yUst == null || yUst > boyut.height || ya < 0) continue;
-    const ust = Math.round(yUst), h = Math.max(1, Math.round(ya) - ust);
-    const icte = i >= p.vaAltSatir && i <= p.vaUstSatir, poc = i === p.pocSatir;
-    const liste = p.satirlar[i];
-    if (harfli && cw >= 7 && h >= 8) {
-      const boy = Math.min(h - 1, 12, Math.floor(cw + 2));
-      ctx.font = `600 ${boy}px ${YAZI_TIPI}`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillStyle = poc ? MP_RENK.poc : icte ? renk.harfIc : renk.harfDis;
-      for (let k = 0; k < liste.length; k++) ctx.fillText(mpHarf(liste[k]), x0 + (k + 0.5) * cw, ust + h / 2);
-      continue;
-    }
-    ctx.fillStyle = poc ? renk.poc : icte ? renk.ic : renk.dis;
-    const hh = h >= 4 ? h - 1 : h;
-    if (cw >= 4) for (let k = 0; k < liste.length; k++) ctx.fillRect(Math.round(x0 + k * cw), ust, Math.max(1, Math.round(cw) - 1), hh);
-    else ctx.fillRect(Math.round(x0), ust, Math.max(1, liste.length * cw), hh);
-  }
+  mpSatirlariCiz(ctx, p, { x0, cw, harfli, yukseklik: boyut.height,
+    renk: { ic: MP_RENK.ic, dis: MP_RENK.dis, poc: masaRgba(MP_RENK.poc, 0.6), harfIc: MP_RENK.harfIc, harfDis: MP_RENK.harfDis, harfPoc: MP_RENK.poc } });
 
   // POC, VAH, VAL: oturum boyunca.
   const cizgi = (fiyat, renk, kesik) => {
