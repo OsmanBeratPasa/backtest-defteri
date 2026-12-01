@@ -266,6 +266,17 @@ zamana ve fiyata bağlıdır, parite başına saklanır; zaman dilimi değişinc
   mumlar hesaba girmez. Hesap yaklaşıktır: her mumun hacmi düşük–yüksek aralığına eşit dağıtılır,
   doğruluk için mümkünse 15 dakikalık mumlar kullanılır. Varsayılan olarak kapalıdır.
 
+- **Market Profile (TPO):** hacme değil zamana bakar. Ekrandaki her oturum (UTC gün ya da
+  pazartesi başlayan hafta) eşit periyotlara (30 dk / 1 sa / 4 sa) bölünür; her periyot bir harftir
+  (A, B, C…). Fiyatın o periyotta değdiği her satıra bir kutu (ya da harf) konur, profil oturumun
+  başından sağa uzanır. **POC**: fiyatın en çok periyot kaldığı seviye (kehribar). **VAH / VAL**:
+  periyotların %70'inin alanı (kesikli). Sol kenardaki dikey çubuk **IB**: oturumun ilk saatinin
+  aralığı; soldaki çentik açılış, sağdaki son kapanış. Ekranın en sağındaki oturumun POC / VAH /
+  VAL'i fiyat ekseninde "TPO" etiketiyle. Ayarlar: oturum, periyot, satır (önceki oturumun aralığı
+  yaklaşık bu kadar satıra bölünür, oturum sürerken satırlar oynamaz), değer alanı, görünüm (Blok /
+  Harf; harfler yakınlaşınca okunur), IB. Replay'de açılmamış mumlar hesaba girmez. Ekranda 40'tan
+  çok oturum varsa çizilmez (yakınlaştır ya da haftalık seç). Varsayılan olarak kapalıdır.
+
 - **VWAP:** dönem başından itibaren biriken hacim ağırlıklı ortalama fiyat. Dönemi Gün /
   Hafta (pazartesi) / Ay, UTC; her dönemin başında sıfırlanır.
 - **Rolling VWAP (RVWAP, lila):** sıfırlanmaz; her mumda geriye doğru sabit bir zaman
@@ -352,7 +363,7 @@ parça hata verirse yalnızca o parça durur. Yapının ayrıntısı ve yeni par
 | `js/bilesen/` | Hazır arayüz parçaları: renk seçici, pencere, şablon menüsü, küçük kontroller |
 | `js/hesap/` | Saf hesaplar (ekrana dokunmaz): `hacim-profili.js`, `emir.js` (Long/Short emrinin dolum ve kapanış kuralları) |
 | `js/gosterge/cekirdek.js` | Gösterge kaydı ve Göstergeler menüsü |
-| `js/gosterge/vwap.js`, `rvwap.js`, `hacim-profili.js` | Göstergeler: VWAP, Rolling VWAP, hacim profili (görünen aralık) |
+| `js/gosterge/vwap.js`, `rvwap.js`, `hacim-profili.js`, `market-profili.js` | Göstergeler: VWAP, Rolling VWAP, hacim profili (görünen aralık), Market Profile (TPO) |
 | `js/cizim/cekirdek.js` | Çizimlerin saklanması ve doğrulanması, çizim türü kaydı, stil ve şablon modeli |
 | `js/cizim/katman.js` | Çizimlerin grafiğe çizilmesi |
 | `js/cizim/fare.js` | Fare ve klavyeyle çizme, seçme, sürükleme, silme |

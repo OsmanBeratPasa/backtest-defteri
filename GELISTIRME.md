@@ -61,6 +61,10 @@ test/olcum/                 elle çalıştırılır: hiz.js, polyline-hiz.js, ac
                             (bayt bayt görünüş), bakis.js (Masa sahneleri, açık/koyu, taslağın ölçülerinde)
 taslak/masa.html, cikti/    onaylanan Masa taslağı ve görüntüleri (ölçü, yerleşim, metin için kaynak; cikti/ git dışında,
                             taslak/cek.js üretir)
+js/hesap/market-profili.js  Tur 20: saf hesap: Market Profile (TPO): mpOturumBasi, mpPeriyotlar (kesim = geleceği gizleme),
+                            mpProfil (satırlar, TPO, POC, VA, IB), mpOturumProfili (adım önceki oturumun aralığından)
+js/gosterge/market-profili.js  Tur 20: TPO göstergesi (kimlik market-profili, önek mp): görünen oturumların profili, oturumun
+                            kendi zaman aralığında, mumların arkasında; ince veriyi hpVeri ile ister. ayar.marketProfili
 js/hesap/olusan-mum.js      Tur 16: saf hesap: yan bölmenin görünümü (omSonKapanan, omOlusan, omYanGorunum); büyük dilimin
                             oluşmakta olan mumu küçük dilimin kapanmış mumlarından, geleceği sızdırmadan kurulur
 js/yan-grafik.js            Tur 16: çoklu grafik: #ust-araclar'daki Yerleşim (Tek/İkili/Üçlü), izleyici yan bölmeler (kendi LWC
@@ -419,6 +423,15 @@ Hacim profili göstergesi (`js/gosterge/hacim-profili.js`) iki ortak parça da v
 yerdedir) ve `hpSatirlariCiz(ctx, profil, o)`. Göstergenin ayarı `ayar.hacimProfili`'nde (`satir`, `degerAlani`,
 `genislik`, `ayrim`).
 
+Market Profile (`js/gosterge/market-profili.js`, Tur 20, kimlik `market-profili`, önek `mp`, varsayılan kapalı): görünen her
+oturumun (UTC gün / pazartesi hafta) TPO profili. Hesap saf `js/hesap/market-profili.js`'te; POC ve VA `hacimPocSatiri` /
+`hacimDegerAlani` ile (TPO sayısı hacim yerine). Kaynak: süresi periyodu geçmeyen en kaba dilim (30m → 15m); grafiğin dilimi
+ondan inceyse grafiğin mumları, değilse `hpVeri.iste` ile istenir; ince veri oturumu kapsamıyorsa o oturum grafiğin mumlarıyla.
+Replay'de `kesim = replaySaati()`: kapanışı ondan sonra olan mum girmez. Satır adımı önceki oturumun aralığı / satır hedefi
+(yuvarlak sayı), böylece oturum sürerken satırlar oynamaz ve gelecek sızmaz. Ekranda 40'tan çok oturum varsa hesaplanmaz.
+Ayar `ayar.marketProfili` (`oturum`, `periyot` sn, `satir`, `degerAlani` %, `gorunum` "blok"|"harf", `ib`). Durum
+`mpGosterge` (oturumlar, zd, bekliyor, hesapSayisi), son karede çizilen `mpCizim`. Test: `test/takimlar/market-profili.test.js`.
+
 Hacim ortalaması (`js/gosterge/hacim-ort.js`, Tur 8, kimlik `hacim-ort`, varsayılan kapalı): son N mumun hacminin basit
 ortalaması, hacim çubuklarının ölçeğinde, `--m-gosterge-4` renginde. Uzunluk `ayar.hacimOrtUzunluk` (1–500, yoksa 20).
 Replay'de yalnızca `0 … durum.i`'ye bakar.
@@ -640,7 +653,7 @@ eski kayıt açılışta yeni biçime çevrilir (`ayar.fib` → `ayar.stil.fib`,
 | --- | --- |
 | `backtest-defteri-v1` | stratejiler ve işlemler (defterle ortak). İşlemde isteğe bağlı `neden` ("stop" \| "hedef" \| "elle"), `girisT` (giriş mumunun açılışı), `cikisT` (çıkış mumunun kapanışı), saniye; replay Tur 7'den beri yazar. Stratejide isteğe bağlı `kural`, `arsiv` (arşivdeki strateji replay'in seçicisinde görünmez). Replay bu kaydı `dfDepoOku` ile okur: JSON bozuksa **yazmaz**, kapanan işlem bellekte bekler |
 | `backtest-replay-cizimler` | çizimler, parite başına |
-| `backtest-replay-ayar` | `gosterge` (açık/kapalı), `capa`, `rvwapPencere`, `hacimProfili`, `stil` (tür başına varsayılan; `stil.fib` Fibonacci varsayılanı), `sablon` (tür başına), `stratejiId`, `sagSutun` (Tur 7), `kartKucuk` (Tur 7'den beri kullanılmıyor, dokunulmaz); Tur 8: `risk` (`{ bakiye, riskYuzde, kaldirac, komisyonYuzde, acik }`), `hacimOrtUzunluk`, `cvdSifirlama` (`"gun"` \| `"hafta"` \| `"hic"`; Delta / CVD sıfırlama dönemi), `footprintAdim` (`"oto"` \| 1 \| 5 \| 10 \| 25 \| 50 \| 100; Footprint fiyat adımı), `cizimGizli`, `cizimKilitli` (son ikisi yalnızca açıkken `true`; yoksa kapalı) |
+| `backtest-replay-ayar` | `gosterge` (açık/kapalı), `capa`, `rvwapPencere`, `hacimProfili`, `stil` (tür başına varsayılan; `stil.fib` Fibonacci varsayılanı), `sablon` (tür başına), `stratejiId`, `sagSutun` (Tur 7), `kartKucuk` (Tur 7'den beri kullanılmıyor, dokunulmaz); Tur 8: `risk` (`{ bakiye, riskYuzde, kaldirac, komisyonYuzde, acik }`), `hacimOrtUzunluk`, `cvdSifirlama` (`"gun"` \| `"hafta"` \| `"hic"`; Delta / CVD sıfırlama dönemi), `marketProfili` (Tur 20: `{ oturum, periyot, satir, degerAlani, gorunum, ib }`), `footprintAdim` (`"oto"` \| 1 \| 5 \| 10 \| 25 \| 50 \| 100; Footprint fiyat adımı), `cizimGizli`, `cizimKilitli` (son ikisi yalnızca açıkken `true`; yoksa kapalı) |
 | `backtest-replay-konum` | parite, zaman dilimi, replay saati |
 | `backtest-replay-oturum` | oturum: `{ islemler: [{ id, yon, giris, stop, hedef, cikis, t?, neden? }], baslangic? }` (`t`, `neden`, `baslangic` Tur 7'de eklendi) |
 | `backtest-replay-kor` | Tur 15: kör seans `{ aktif, basT, sonT, sayi, gizli: [çizim kimlikleri] }`; kapalıyken `{ aktif: false }`. Kör seansta kapanan işlem defterde `kor: true` taşır ve notunda "kör seans" yazar |

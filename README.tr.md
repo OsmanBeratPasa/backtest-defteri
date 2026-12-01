@@ -10,7 +10,7 @@ grafikte Long/Short işlem açarsın; kapanan her işlem R'si ve maliyeti hesapl
 ## Sayfalar
 
 - **Replay** (`replay.html`): istediğin tarihten bar replay, çizim araçları (yatay çizgi, polyline, kutu,
-  Fibonacci, çapalı VWAP, hacim profili), göstergeler (VWAP, Rolling VWAP, görünen aralık hacim profili),
+  Fibonacci, çapalı VWAP, hacim profili), göstergeler (VWAP, Rolling VWAP, görünen aralık hacim profili, Market Profile / TPO),
   kötü senaryo kurallarıyla dolan bekleyen emirler, tek replay saatinde çoklu grafik, Binance ile canlı mod.
 - **Defter** (`index.html`): işlemler, süzgeç, istatistik (net R, kazanma oranı, beklenti, profit factor,
   düşüş), strateji karşılaştırma, sermaye eğrisi, CSV ve JSON yedek.

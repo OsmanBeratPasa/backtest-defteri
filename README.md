@@ -10,7 +10,7 @@ Long/Short trades on the chart, and every closed trade is logged with its R and 
 ## Pages
 
 - **Replay** (`replay.html`): bar replay from any past date, drawing tools (horizontal line, polyline, box,
-  Fibonacci, anchored VWAP, volume profile), indicators (VWAP, Rolling VWAP, visible-range volume profile),
+  Fibonacci, anchored VWAP, volume profile), indicators (VWAP, Rolling VWAP, visible-range volume profile, Market Profile / TPO),
   pending orders with worst-case fill rules, multi-chart layout on one replay clock, live mode via Binance.
 - **Ledger** (`index.html`): trades, filters, stats (net R, win rate, expectancy, profit factor, drawdown),
   strategy comparison, equity curve, CSV export, JSON backup.
