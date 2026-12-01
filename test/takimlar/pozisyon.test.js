@@ -174,7 +174,7 @@ module.exports = async (t) => {
   // ─── Strateji seçici ───────────────────────────────────────────────────────
   t.esit(await s.calistir(() => [...document.querySelectorAll("#strateji option")].map((o) => [o.value, o.textContent])), [["", "Stratejisiz"], ["s1", "Strateji: Deneme (H1)"]], "strateji listesi defterden gelir");
   await sec(s, "#strateji", "s1");
-  t.esit(await oturumYazisi(), ["0", "yok", "0,00R"], "oturum boş başlar");
+  t.esit(await oturumYazisi(), ["0", "—", "0,00R"], "oturum boş başlar");
 
   // ─── Long açma: giriş son kapanış (piyasa emri), tıklanan fiyata stop, hedef 2R ─
   await s.tus("l");
@@ -705,7 +705,7 @@ module.exports = async (t) => {
   await s.ogeyeTikla("#replay-bitir");
   await s.bekleKosul(() => !durum.replay, { ad: "Bitir" });
   await s.kare(3);
-  t.esit(await oturumYazisi(), ["0", "yok", "0,00R"], "Bitir oturumu sıfırlar");
+  t.esit(await oturumYazisi(), ["0", "—", "0,00R"], "Bitir oturumu sıfırlar");
   const defterOnce = (await defter()).islemler.length;
   t.esit([await kartDurumu(), await s.calistir(() => [...document.querySelectorAll("#emir [data-yon]")].map((b) => b.disabled))], ["bos", [false, false]], "canlıda Emir bölümü açık, Long/Short düğmeleri basılabilir");
   const son = await s.calistir(() => [durum.i, durum.mumlar.length - 1, durum.mumlar[durum.i][4], durum.mumlar[durum.i][0]]);
@@ -733,7 +733,7 @@ module.exports = async (t) => {
   const kapanan = (await pozisyonlar()).find((x) => x.id === c.id);
   t.esit([kapanan.durum, kapanan.neden, kapanan.islemId ?? null], ["kapali", "stop", null], "canlı işlem stopta kapandı, deftere bağlanmadı");
   t.esit((await defter()).islemler.length, defterOnce, "canlı işlem deftere yazılmadı");
-  t.esit(await oturumYazisi(), ["0", "yok", "0,00R"], "canlı işlem replay oturumuna katılmaz");
+  t.esit(await oturumYazisi(), ["0", "—", "0,00R"], "canlı işlem replay oturumuna katılmaz");
   t.dogru(await s.calistir(() => olaylar.liste.some((o) => o.baslik === "Canlı işlem kapandı" && o.ayrinti.includes("deftere yazılmadı"))), "Olaylar'da canlı kapanış");
   await s.tus("Escape");
 

@@ -175,7 +175,7 @@ function replayBitir() {
 // ─── Oturum (sağ sütun) ──────────────────────────────────────────────────────
 // Replay oturumu: Replay'e basıp başlangıç mumu seçildiği andan Bitir'e ya da yeni bir başlangıca kadar
 // (zaman dilimi ya da sayfa yenilemek oturumu bitirmez). Bu oturumda kapanan işlemlerin toplam net R'si, sayısı,
-// kazanma oranı (net R > 0), birikimli net R eğrisi ve listesi sağ sütunda görünür. Net R ortak.js'teki hesapla()
+// kazanma oranı (net R > 0) üç sayı olarak, altında işlem listesi sağ sütunda görünür. Net R ortak.js'teki hesapla()
 // ile, maliyet düşülmüş (defterdeki sayının aynısı). Açık işlemin anlık R'si katılmaz: henüz sonuç değil.
 // Kapanan işlemin hesaba giren alanları burada ayrıca saklanır; defterden sonradan silinen bir işlem
 // oturumun gerçekte ne olduğunu değiştirmesin. Sayfa yenilenince kaybolmasın diye, replay konumu gibi,
@@ -220,24 +220,10 @@ const OTURUM_NEDEN = { stop: "stop", hedef: "hedef", elle: "elle" };
 function oturumYaz() {
   const o = oturumOzeti(), el = (ad) => document.querySelector(`[data-oturum="${ad}"]`);
   metinYaz(el("sayi"), String(o.sayi));
-  metinYaz(el("oran"), o.oran == null ? "yok" : fmtYuzde(o.oran));
+  metinYaz(el("oran"), o.oran == null ? "—" : fmtYuzde(o.oran));
   metinYaz(el("net"), o.sayi ? fmtR(o.net) : "0,00R");
   el("net").dataset.isaret = o.sayi ? rIsaret(o.net) : "";
   metinYaz($("#oturum-baslangic"), oturum.baslangic != null && durum.replay ? `Başlangıç ${kisaZaman(oturum.baslangic)}` : durum.replay ? "" : "Başlamadı");
-  // Eğri: birikimli net R; kesikli sıfır çizgisi; her işlem bir nokta (kâr yeşil, zarar kırmızı).
-  const svg = $("#egri"), W = Math.max(60, Math.round(svg.getBoundingClientRect().width) || 150), H = 34, pay = 4;
-  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-  const nok = [0];
-  for (const r of o.netler) nok.push(nok[nok.length - 1] + r);
-  const lo = Math.min(0, ...nok), hi = Math.max(0, ...nok), aralik = hi - lo || 1;
-  const px = (k) => pay + (W - 2 * pay) * (nok.length > 1 ? k / (nok.length - 1) : 0);
-  const py = (v) => pay + (H - 2 * pay) * (1 - (v - lo) / aralik);
-  let s = `<line x1="0" x2="${W}" y1="${py(0)}" y2="${py(0)}" stroke="var(--m-cizgi)" stroke-width="1" stroke-dasharray="2 3"/>`;
-  if (nok.length > 1) {
-    s += `<polyline points="${nok.map((v, k) => px(k) + "," + py(v)).join(" ")}" fill="none" stroke="var(--m-yazi2)" stroke-width="1.5" stroke-linejoin="round"/>`;
-    s += nok.slice(1).map((v, k) => `<circle cx="${px(k + 1)}" cy="${py(v)}" r="2.6" fill="var(--m-${o.netler[k] > 0 ? "kazanc" : "zarar"})"/>`).join("");
-  }
-  svg.innerHTML = s;
   // Liste: en yeni üstte.
   const ul = $("#islem-liste");
   ul.innerHTML = o.sayi ? oturum.islemler.map((x, k) => {

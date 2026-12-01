@@ -194,16 +194,12 @@ kbd {
 
 /* Oturum */
 .oturum { flex: 0 0 auto; display: flex; flex-direction: column; max-height: 46%; }
-.ozet {
-  display: grid; grid-template-columns: auto 1fr; align-items: end; column-gap: 14px; margin-bottom: 8px;
-  font-variant-numeric: tabular-nums;
-}
-.ozet .buyuk { display: block; font-size: 20px; font-weight: 650; line-height: 1.15; }
-.ozet .buyuk[data-isaret="arti"] { color: var(--m-kazanc); }
-.ozet .buyuk[data-isaret="eksi"] { color: var(--m-zarar); }
-.ozet .alt-satir { grid-column: 1 / -1; margin-top: 2px; font-size: 12px; color: var(--m-yazi2); }
-.ozet .alt-satir b { color: var(--m-yazi); font-weight: 500; }
-.egri { display: block; width: 100%; height: 34px; grid-row: 1; grid-column: 2; }
+/* Üç sayı yan yana: R · İşlem · Kazanma (Tur 26: eğri ve uzun cümle kalktı). */
+.ozet { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 8px; font-variant-numeric: tabular-nums; }
+.ozet dt { font-size: 11px; color: var(--m-yazi2); }
+.ozet dd { margin: 2px 0 0; font-size: 20px; font-weight: 650; line-height: 1.15; color: var(--m-yazi); }
+.ozet dd[data-isaret="arti"] { color: var(--m-kazanc); }
+.ozet dd[data-isaret="eksi"] { color: var(--m-zarar); }
 .islem-satir { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: baseline; gap: 6px; }
 .islem-satir .yon-y { font-weight: 600; }
 .islem-satir .tarih { overflow: hidden; color: var(--m-yazi2); text-overflow: ellipsis; white-space: nowrap; }

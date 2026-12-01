@@ -104,12 +104,12 @@
         <h2 id="oturum-bas">Oturum</h2>
         <span id="oturum-baslangic" class="ikincil sayi sag-uc"></span>
       </div>
-      <div class="ozet" data-ipucu="Bu replay oturumu"
-           data-ek="Kapanan işlemlerin toplam net R'si (maliyet düşülmüş), sayısı ve kazanma oranı (net R > 0). Açık işlem katılmaz; yeni başlangıçta ve Bitir'de sıfırlanır.">
-        <span class="buyuk sayi" data-oturum="net"></span>
-        <svg id="egri" class="egri" role="img" aria-label="Oturumun birikimli net R eğrisi"></svg>
-        <div class="alt-satir">Net R, <b data-oturum="sayi" class="sayi"></b> işlem, kazanma <b data-oturum="oran" class="sayi"></b></div>
-      </div>
+      <dl class="ozet" data-ipucu="Bu replay oturumu"
+          data-ek="Kapanan işlemlerin toplam R'si, sayısı ve kazanma oranı (R > 0). Açık işlem katılmaz; yeni başlangıçta ve Bitir'de sıfırlanır.">
+        <div><dt>R</dt><dd class="sayi" data-oturum="net"></dd></div>
+        <div><dt>İşlem</dt><dd class="sayi" data-oturum="sayi"></dd></div>
+        <div><dt>Kazanma</dt><dd class="sayi" data-oturum="oran"></dd></div>
+      </dl>
       <ul id="islem-liste" class="liste" aria-label="Bu oturumun işlemleri"></ul>
     </section>
     <section id="olaylar" class="bolum olaylar" aria-labelledby="olay-bas">

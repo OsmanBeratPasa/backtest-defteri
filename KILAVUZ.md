@@ -97,7 +97,7 @@ temasını izler. Kural: **hiçbir şey mumların üstüne binmez**. Her parçan
   önceki kapanışa göre değişimi ve hacmi; fare grafikte değilken son açık mum. Bir çizim seçilince aynı satırda o
   çizimin ayarları çıkar (renk, dolgu, kalınlık, çizgi tipi, şablon, sil, seçimi bırak).
 - **Sağ sütun**: **Emir** (Long/Short, strateji, giriş/stop/hedef/R:R, 1R, planlanan, maliyet, net, not, **Şimdi kapat**),
-  **Oturum** (bu replay oturumunun net R'si, işlem sayısı, kazanma oranı, eğrisi, listesi), **Olaylar** (emir doldu,
+  **Oturum** (bu replay oturumunun net R'si, işlem sayısı, kazanma oranı, listesi), **Olaylar** (emir doldu,
   işlem kapandı, emir iptal, uyarılar; en yenisi üstte). Sütun daraltılır; tercih hatırlanır, tercih yoksa 1000
   pikselden dar ekranda kapalı başlar. Kapalıyken açık işlem ya da emir alt şeritte kısa özet olarak görünür.
   Fibonacci ve hacim profili ayarları da burada, sütunun yerinde panel olarak açılır.

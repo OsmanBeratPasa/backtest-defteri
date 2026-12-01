@@ -250,7 +250,7 @@ module.exports = async (t) => {
 
   // ─── Oturum özeti ──────────────────────────────────────────────────────────
   const oturumYazisi = () => s.calistir(() => ["sayi", "oran", "net"].map((a) => document.querySelector(`[data-oturum="${a}"]`).textContent));
-  t.esit(await oturumYazisi(), ["0", "yok", "0,00R"], "boş oturum");
+  t.esit(await oturumYazisi(), ["0", "—", "0,00R"], "boş oturum");
   // Bir kazanan (+2R) ve bir kaybeden (−1R) işlem: 2 işlem, %50, +1,00R (maliyet yok).
   const islemler = [
     { id: "a", yon: "long", giris: 100, stop: 90, hedef: 120, cikis: 120 },
@@ -268,7 +268,7 @@ module.exports = async (t) => {
   await s.tikla(Math.round(g.x + g.w * 0.5), y0);
   await s.kare(3);
   t.esit(await s.calistir(() => durum.replay && !durum.secim), true, "yeni başlangıç seçildi");
-  t.esit(await oturumYazisi(), ["0", "yok", "0,00R"], "yeni başlangıç oturumu sıfırlar");
+  t.esit(await oturumYazisi(), ["0", "—", "0,00R"], "yeni başlangıç oturumu sıfırlar");
   const sifir = await s.calistir((a) => JSON.parse(localStorage.getItem(a)), DEPO.oturum);
   t.esit([sifir.islemler, sifir.baslangic === (await s.calistir(() => durum.mumlar[durum.i][0]))], [[], true], "sıfırlanan oturum depoya yazılır (başlangıç mumuyla)");
   // Bitir de sıfırlar.
@@ -277,7 +277,7 @@ module.exports = async (t) => {
   t.esit(await oturumYazisi(), ["2", "%50", "+1,00R"], "oturum yenilemede korunur");
   await s.ogeyeTikla("#replay-bitir");
   await s.bekleKosul(() => !durum.replay, { ad: "Bitir" });
-  t.esit(await oturumYazisi(), ["0", "yok", "0,00R"], "Bitir oturumu sıfırlar");
+  t.esit(await oturumYazisi(), ["0", "—", "0,00R"], "Bitir oturumu sıfırlar");
 
   // ─── Tema ──────────────────────────────────────────────────────────────────
   const zemin = () => s.calistir(() => [document.documentElement.dataset.theme, grafik.options().layout.background.color, mumSerisi.options().upColor]);
