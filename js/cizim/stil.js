@@ -138,7 +138,8 @@ function stilKontrolu(c, a, alanlar) {
   if (a.tip === "kalinlik") {
     // Türün varsayılanı listede olmayabilir (polyline: 1,5 px); o zaman listeye katılır.
     const simdi = Number(stil[a.alan]) || 1;
-    const secenekler = [...new Set([1, 2, 3, 4, simdi])].sort((x, y) => x - y);
+    // Tür kendi seçeneklerini verebilir (vurgulayıcı: kalın kalemler).
+    const secenekler = [...new Set([...(Array.isArray(a.secenekler) ? a.secenekler : [1, 2, 3, 4]), simdi])].sort((x, y) => x - y);
     const el = kalinlikSecici({ deger: simdi, secenekler, baslik: a.ad || "Kalınlık", sinif: "bl-yalin", degisince: (k) => yazStil({ [a.alan]: k }) });
     return { el, yaz: (s) => el.degerYaz(Number(s[a.alan]) || 1) };
   }

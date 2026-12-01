@@ -233,7 +233,7 @@ module.exports = async (t) => {
   await hazirBekle(s);
   t.esit(await s.calistir(() => [typeof cizim.turler.fib, !!document.querySelector('#araclar [data-arac="fib"]'), [...document.querySelectorAll("#araclar [data-arac]")].map((e) => e.dataset.arac),
       [...document.querySelectorAll("#kisayollar kbd")].map((e) => e.textContent).includes("F"), eksikModuller()]),
-    ["undefined", false, ["imlec", "yatay", "yatay-isin", "trend", "isin", "uzatilmis", "kanal", "polyline", "kutu", "avwap", "hacim-araligi", "tpo-araligi", "olcum", "metin", "long", "short"], false, []], "Fibonacci dosyası olmayınca araç, düğmesi ve kısayolu yok; öbür araçlar yerinde");
+    ["undefined", false, ["imlec", "yatay", "yatay-isin", "trend", "isin", "uzatilmis", "kanal", "polyline", "kutu", "avwap", "hacim-araligi", "tpo-araligi", "olcum", "metin", "firca", "vurgulayici", "ok-firca", "long", "short"], false, []], "Fibonacci dosyası olmayınca araç, düğmesi ve kısayolu yok; öbür araçlar yerinde");
   await s.tus("f");
   t.esit(await s.calistir(() => cizim.arac), "imlec", "olmayan aracın kısayolu bir şey yapmaz");
   const e0 = await s.calistir(() => durum.i);

@@ -39,6 +39,15 @@ kodu Gemini işçisi (yalnız kendi takımını koşar), Claude plan + birleşti
    cihazlar arası eşitleme, alarm, fırça, yan yana grafik, rastgele başlangıç. ("Kararlar"daki iki emir kuralı 2026-11-26'da onaylandı.) (Tur 8'in iki küçük eksiği 2026-11-26'da kapandı: "bu paritedeki
    çizimleri sil" çizimin kendi kilidini korur; 1366×768'de risk sonuçları görünür.)
 
+## Tur 25 — Fırça (2026-12-01)
+
+Osman: "replay'e fırça ekle, çizim için 2-3 seçenek olsun." Yeni dosya `js/cizim/araclar/firca.js`, üç araç: **Fırça** (B, ince
+düz çizgi), **Vurgulayıcı** (kalın, yarı saydam kalem; renk + opaklık, kalınlık 6–24 px), **Ok fırçası** (ucunda ok başı).
+Genel kodda yeni oluşturma türü `nokta: "serbest"` (js/cizim/fare.js "Serbest çizim"): basılı sürükle, bırakınca biter; tek
+tık çizmez; tekerlek yakınlaştırır. Noktalar muma yapışmaz (`serbestNoktaBul`, js/cizim/cekirdek.js); bitince türün
+`olusunca(c)`'si noktaları sadeleştirir (RDP, 0,6 px). Gövdeden taşınır, Ctrl+Z ile geri alınır. stil.js: kalınlık
+alanına türün kendi seçenekleri (`secenekler`). Yeni takım `firca` (11 kontrol); `cizim` ve `dayaniklilik` araç listeleri.
+
 ## Tur 24 — Kutu metninin hizası (2026-12-01)
 
 Osman: kutu metni hep solda kalıyor, kutu ekranın solundan taşınca görünmüyor. Çubuğa üç hiza düğmesi

@@ -270,6 +270,15 @@ function noktaBul(x, y) {
   const p = mumSerisi.coordinateToPrice(y);
   return j == null || p == null ? null : { t: dizidenZamana(j), p };
 }
+// Serbest çizim (fırça) için noktaBul'un muma YAPIŞMAYAN hâli: x'in mum içindeki yeri kesirli zamana çevrilir.
+// coordinateToLogical tam mum döndürür; komşu mumların merkezleri arasından kesir bulunur (diziX'in tersi).
+function serbestNoktaBul(x, y) {
+  const olcek = grafik.timeScale(), l = olcek.coordinateToLogical(x), p = mumSerisi.coordinateToPrice(y);
+  if (l == null || p == null) return null;
+  const xa = olcek.logicalToCoordinate(l), xb = olcek.logicalToCoordinate(l + 1);
+  const ek = xa == null || xb == null || xb === xa ? 0 : (x - xa) / (xb - xa);
+  return { t: dizidenZamana(mantiksaldanDiziye(l + ek)), p };
+}
 const fiyatYaz = (p) => mumSerisi.priceFormatter().format(p);
 const uzaklik = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
 

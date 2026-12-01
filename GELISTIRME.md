@@ -52,6 +52,7 @@ js/cizim/araclar/           yatay.js  polyline.js  kutu.js  fib.js (+ ayar panel
                             pozisyon.js (Long/Short, bekleyen emir, Emir bölümü, strateji seçici, deftere yazma)  hacim-araligi.js (+ ayar paneli)  tpo-araligi.js (Tur 21, sabit aralık TPO)
                             js/cizim/geri-al.js (Tur 22): Ctrl+Z / Ctrl+Y, cizimKaydet → cizimGecmisi.degisti()
                             Tur 8: trend.js (trend çizgisi T, ışın, uzatılmış çizgi)  kanal.js (paralel kanal)  olcum.js (ölçüm M)  metin.js (metin X)
+                            Tur 25: firca.js (Fırça B, Vurgulayıcı, Ok fırçası; nokta: "serbest", fare.js "Serbest çizim", serbestNoktaBul)
 js/risk-panel.js            Tur 8: pozisyon / risk hesaplayıcının arayüzü: sağ sütunda #risk bölümü, şeritte Risk simgesi, #ust-araclar düğmesi (css/risk.css)
 js/ekran-goruntusu.js       Tur 8: #ust-araclar'daki #ekran-goruntusu düğmesi; grafiği (çizimlerle) PNG indirir
 js/kor.js                   Tur 15: kör başlangıç: #ust-araclar'daki #kor-dugme replay'i rastgele mumda başlatır, seans boyunca

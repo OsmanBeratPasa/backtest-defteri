@@ -8,6 +8,7 @@
 //   nokta: 1                tek tıkta çizim eklenir
 //   nokta: 2                ilk tık/basış ilk nokta; ikinci nokta sürükleyip bırakınca ya da ikinci tıkta
 //   nokta: "cok"            köşe köşe (aşağıda "Köşe köşe çizim")
+//   nokta: "serbest"        fırça: basılı tutup sürüklenen yol (aşağıda "Serbest çizim"); bitince türün olusunca(c)'si
 // Sürükleme: tutulan yer (isabetBul) bir tutamaksa o nokta, gövdeyse bütün çizim taşınır; her adımda
 // türün surukleSonrasi(c)'si, bırakınca birakinca(c)'si çağrılır.
 //
@@ -59,6 +60,7 @@ function etkilesimKipi() {
   if (cizim.surukle) return false;
   if (cizim.arac === "imlec" || cokTuru(cizim.arac)) return true;
   const tur = cizim.turler[cizim.arac];
+  if (tur?.nokta === "serbest") return "tekerlek"; // sürüklemek çizer, tekerlek yakınlaştırır
   return tur && tur.nokta === 2 && typeof tur.baslat !== "function" ? "tekerlek" : false;
 }
 const etkilesimiAyarla = () => grafikEtkilesimi(etkilesimKipi());
@@ -154,6 +156,15 @@ dinle(kap, "pointerdown", (e) => {
     const tur = cizim.turler[cizim.arac];
     if (!tur) { aracSec("imlec"); return; }
     if (typeof tur.baslat === "function") { tur.baslat(n, x, y); return; }
+    if (tur.nokta === "serbest") {
+      if (y > alanYuksekligi()) return; // zaman ekseni çizim yeri değil
+      const s = serbestNoktaBul(x, y);
+      if (!s) return;
+      cizim.yapim = { c: { id: yeniId(), tur: cizim.arac, n: [s] }, serbest: true, isaretci: e.pointerId, son: { x, y } };
+      try { kap.setPointerCapture(e.pointerId); } catch { /* yakalanamadıysa bırakış grafiğin içinde beklenir */ }
+      yenidenCiz();
+      return;
+    }
     if (tur.nokta === "cok") {
       // Zaman ekseninden tutup sürüklemek grafiği sıkıştırır; orası köşe yeri değildir.
       cokBasis = y <= alanYuksekligi() ? { x, y } : null;
@@ -288,6 +299,34 @@ function onizlemeyiGuncelle() {
   if (kapanir) c.kapali = true; else delete c.kapali;
 }
 
+// ─── Serbest çizim ("serbest": fırça) ─────────────────────────────────────────
+// Basınca başlar, fare basılıyken her hareket bir nokta ekler (ekranda son noktadan SERBEST_ADIM pikselden az
+// kıpırdadıysa eklenmez; hızlı farede tarayıcının birleştirdiği ara konumlar da alınır), bırakınca biter.
+// Noktalar muma yapışmaz (serbestNoktaBul). Tek tık (iki noktadan az) bir şey çizmez, araç seçili kalır.
+// Bitince türün olusunca(c)'si çağrılır (fırça noktaları sadeleştirir), çizim seçilir, imlece dönülür.
+const SERBEST_ADIM = 2;
+function serbestEkle(x, y) {
+  const yapim = cizim.yapim;
+  if (!yapim?.serbest) return;
+  ({ x, y } = alanaSikistir(x, y));
+  if (uzaklik(x, y, yapim.son.x, yapim.son.y) < SERBEST_ADIM) return;
+  const n = serbestNoktaBul(x, y);
+  if (!n) return;
+  yapim.c.n.push(n);
+  yapim.son = { x, y };
+}
+function serbestBitir() {
+  const c = cizim.yapim?.serbest ? cizim.yapim.c : null;
+  if (!c) return;
+  yapimiBirak();
+  if (c.n.length < 2) { yenidenCiz(); return; }
+  turCagir(c, "olusunca");
+  cizimler().push(c);
+  cizim.secili = c.id;
+  cizimKaydet();
+  aracSec("imlec");
+}
+
 // ─── Fare hareketi ───────────────────────────────────────────────────────────
 // Hareket olayı yalnızca konumu yazar; iş (önizleme, sürükleme, isabet taraması, yeniden çizim) bir
 // sonraki karede, kare başına en çok bir kez yapılır. Hızlı farede bir kareye birkaç olay düşer; hepsi
@@ -305,6 +344,7 @@ function hareketiIsle() {
   if (!sonFare || !durum.mumlar || durum.secim) return;
   const { x, y, basili } = sonFare;
 
+  if (cizim.yapim?.serbest) { yenidenCiz(); return; } // noktalar pointermove'da eklendi
   if (cizim.yapim?.cok) { onizlemeyiGuncelle(); yenidenCiz(); return; }
   const n = noktaBul(x, y);
   if (cizim.yapim && n) { cizim.yapim.c.n[1] = n; yenidenCiz(); return; }
@@ -337,6 +377,10 @@ function hareketiIsle() {
 const hareketiPlanla = kareBirlestir("fare", hareketiIsle);
 
 dinle(kap, "pointermove", (e) => {
+  if (cizim.yapim?.serbest && e.buttons & 1) {
+    const ara = typeof e.getCoalescedEvents === "function" ? e.getCoalescedEvents() : [];
+    for (const o of ara.length ? ara : [e]) { const k = fareKonumu(o); serbestEkle(k.x, k.y); }
+  }
   const { x, y } = fareKonumu(e);
   sonFare = { x, y, basili: e.buttons !== 0 };
   hareketBekliyor = true;
@@ -375,6 +419,12 @@ dinle(kap, "pointerup", (e) => {
     if (cizim.yapim) yenidenCiz();
     return;
   }
+  if (cizim.yapim?.serbest) {
+    const { x, y } = fareKonumu(e);
+    serbestEkle(x, y);
+    serbestBitir();
+    return;
+  }
   if (cizim.yapim) {
     if (cizim.yapim.cok) return;
     // Sürükle-bırak ile çizildiyse burada bitir; tıklandıysa (fare kıpırdamadıysa) ikinci tıklamayı bekle.
@@ -407,6 +457,7 @@ function surukleBitir() {
 function basisiBirak() {
   hareketiIsle();
   cokBasis = null;
+  if (cizim.yapim?.serbest) serbestBitir(); // fırça: o ana kadar çizilen kalır
   if (cizim.yapim && !cizim.yapim.cok) cizim.yapim.isaretci = null; // iki noktalı: ikinci tıklama beklenir
   surukleBitir();
 }
