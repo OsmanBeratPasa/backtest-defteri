@@ -26,7 +26,7 @@ const bnIstekZamanAsimiMs = 15000;
 const bnKalpAtisiMs = 60000;
 const bnIlkBeklemeMs = 1000;
 const bnEnCokBeklemeMs = 30000;
-const bnAraliklar = { "15m": "15m", "1h": "1h", "4h": "4h", "1D": "1d" };
+const bnAraliklar = { "15m": "15m", "30m": "30m", "1h": "1h", "2h": "2h", "4h": "4h", "6h": "6h", "12h": "12h", "1D": "1d", "1W": "1w" };
 
 function bnGuvenli(f) {
   return typeof guvenli === "function" ? guvenli("binance", f) : f;

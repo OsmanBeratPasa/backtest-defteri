@@ -39,6 +39,18 @@ kodu Gemini işçisi (yalnız kendi takımını koşar), Claude plan + birleşti
    cihazlar arası eşitleme, alarm, fırça, yan yana grafik, rastgele başlangıç. ("Kararlar"daki iki emir kuralı 2026-11-26'da onaylandı.) (Tur 8'in iki küçük eksiği 2026-11-26'da kapandı: "bu paritedeki
    çizimleri sil" çizimin kendi kilidini korur; 1366×768'de risk sonuçları görünür.)
 
+## Tur 27 — Yeni zaman dilimleri: 30m, 2h, 6h, 12h, 1W (2026-12-03)
+
+Osman: "replaya 30 m ve daha fazla time frameler ekle." Üst çubukta artık dokuz dilim: 15m 30m 1h 2h 4h 6h 12h 1D 1W.
+Yeni veri indirilmedi: türetilmiş dilimler dosyası olan dilimden birleştirilir (`js/hesap/zd-birlestir.js`, saf; `ZD_KAYNAK`:
+30m ← 15m, 2h ← 1h, 6h ← 1h, 12h ← 4h, 1W ← 1D). `veriYukle` sonucu `window.VERI`'ye koyar, gerisi dosyadan gelmiş gibi
+çalışır. Birleştirme kuralı omOlusan'la aynı (hacimsiz yer tutucu mumlar OHLC'ye girmez). Gerçek veride 15m→1h, 1h→4h,
+4h→1D birleştirmesi Binance'in kendi mumlarıyla açılış/yüksek/düşük/kapanış/hacim birebir aynı (test). Haftalık mum Pazartesi
+00:00 UTC'de açılır: `zdKova` 4 gün kaydırır; aynı kayma olusan-mum, yan-grafik (oluşan mum, artı imleci) ve footprint kovasında.
+Canlı mod: Binance aralıkları eklendi (30m, 2h, 6h, 12h, 1w). Likidasyon OI periyodu, VWAP varsayılan çapası (6h/12h: hafta,
+1D/1W: ay), kör biçim ve üst çubuk tarihi (1D ve üstü yalnız gün) süreye göre. Defter ve Günlük'ün zaman dilimi listelerine de
+eklendi. 1m/5m eklenmedi: ayrı veri indirmesi ister. Yeni takım `zd-turetilmis` (27 kontrol).
+
 ## Tur 26 — Trend tabanlı Fibonacci uzatması (2026-12-03)
 
 Osman: "replay'e trend tabanlı fibonacci uzatması toolunu ekle." Araç `fib-uzatma` (`js/cizim/araclar/fib.js`, düzeltmenin

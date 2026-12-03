@@ -89,7 +89,7 @@ Testler: `node test/kos.js gunluk-hesap gunluk-depo gunluk-sayfa`; görünüm de
 temasını izler. Kural: **hiçbir şey mumların üstüne binmez**. Her parçanın sabit bir yeri var:
 
 - **Üst çubuk**, soldan sağa: sayfalar arası gezinme (**Defter · Replay · Günlük**, üç sayfada aynı), parite, zaman
-  dilimi (15m, 1h, 4h, 1D), **Göstergeler**, **Tarihe git**, **Replay**. Sağda **?** (kısa kullanım kılavuzu ve kısayol
+  dilimi (15m, 30m, 1h, 2h, 4h, 6h, 12h, 1D, 1W), **Göstergeler**, **Tarihe git**, **Replay**. Sağda **?** (kısa kullanım kılavuzu ve kısayol
   listesi) ve sağ sütunu açıp kapatan düğme.
 - **Sol araç sütunu**: imleç, çizim araçları, Long/Short; en altta çöp. Bir düğmenin üstüne gelince adı ve kısayol tuşu
   hemen görünür. İşlem varken Long/Short soluk durur (tıklanınca nedeni söylenir).
@@ -132,7 +132,7 @@ temasını izler. Kural: **hiçbir şey mumların üstüne binmez**. Her parçan
    kendiliğinden (ya da düğmeyle) yazılır.
 
 **Yerleşim (Tur 16).** Üst araçlardaki Yerleşim düğmesi: Tek, İkili (sağda bir yan bölme), Üçlü (sağda iki). Yan
-bölmeler izleyicidir: kendi zaman dilimi (15m/1h/4h/1D), mum ve hacim; parite ana grafiği izler ve hepsi aynı replay
+bölmeler izleyicidir: kendi zaman dilimi (15m … 1W), mum ve hacim; parite ana grafiği izler ve hepsi aynı replay
 saatinde ilerler. Büyük dilimin oluşmakta olan mumu o ana kadar kapanmış küçük dilim mumlarından kurulur, böylece hiçbir
 bölmede gelecek görünmez. Artı imleci bölmeler arasında eşzamanlı, kör seansta bölmelerde de tarih gizli. Canlı modda
 küçük dilimli bölme kendi Binance akışını açar. Çizimler, göstergeler ve işlemler yalnız ana grafikte.
@@ -318,7 +318,9 @@ SOL 11.08.2020. Daha eskisi Binance'te yok.
 
 Betik dosya varsa yalnızca son mumdan sonrasını indirir; güncelleme ~20 saniye sürer.
 Her şeyi baştan indirmek için `python veri_hazirla.py --sifirdan` (~15 dakika). Tek parite
-ya da zaman dilimi: `python veri_hazirla.py BTCUSDT 15m`.
+ya da zaman dilimi: `python veri_hazirla.py BTCUSDT 15m`. 30m, 2h, 6h, 12h ve 1W için dosya yoktur:
+sayfa onları 15m, 1h, 4h ve 1D dosyalarından birleştirir (haftalık mum Pazartesi 00:00 UTC'de açılır, Binance'teki gibi);
+canlı modda Binance o dilimi doğrudan verir.
 
 Beklenen çıktı her dosya için mum sayısı, tarih aralığı ve boşluk sayısı. Boşluk görmek
 normal: Binance 2017–2023 arasında bakım ve işlem durdurmaları yaptı (ör. 24.03.2023

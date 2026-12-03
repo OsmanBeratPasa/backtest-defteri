@@ -45,14 +45,14 @@ const korIki = (n) => String(n).padStart(2, "0");
 // zd: biçimlenen grafiğin zaman dilimi (yan bölmeler kendi dilimini verir; Tur 16), verilmezse ana grafiğinki.
 function korSaat(t, zd = durum.zd) {
   const d = new Date(t * 1000), gun = KOR_GUNLER[d.getUTCDay()];
-  return zd === "1D" ? gun : `${gun} ${korIki(d.getUTCHours())}:${korIki(d.getUTCMinutes())}`;
+  return ZD[zd] >= 86400 ? gun : `${gun} ${korIki(d.getUTCHours())}:${korIki(d.getUTCMinutes())}`;
 }
 // Ekseni kalıcı biçimleyici: kör değilken null → kütüphanenin kendi biçimi (davranış değişmez).
 // Tür: 0 yıl, 1 ay, 2 ayın günü, 3 saat, 4 saniyeli saat.
 function korEksen(t, tur, zd = durum.zd) {
   if (!korDurum.aktif || !Number.isFinite(t)) return null;
   const d = new Date(t * 1000);
-  return tur >= 3 && zd !== "1D" ? `${korIki(d.getUTCHours())}:${korIki(d.getUTCMinutes())}` : KOR_GUNLER[d.getUTCDay()];
+  return tur >= 3 && ZD[zd] < 86400 ? `${korIki(d.getUTCHours())}:${korIki(d.getUTCMinutes())}` : KOR_GUNLER[d.getUTCDay()];
 }
 
 // Artı imlecinin tarih etiketi. Kütüphane bir kez verilen timeFormatter'ı geri almaz (undefined ile birleştirmez); bu

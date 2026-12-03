@@ -35,7 +35,7 @@ function dfSuzgecDegerleri() {
     neden: ["stop", "hedef", "elle"].map((d) => ({ d, ad: DF_ETIKET.neden[d], ipucu: DF_IPUCU[d] })),
   };
 }
-const ZAMAN_DILIMLERI_DF = ["15m", "1h", "4h", "1D", "1W"];
+const ZAMAN_DILIMLERI_DF = ["15m", "30m", "1h", "2h", "4h", "6h", "12h", "1D", "1W"];
 
 function dfSuzgecCiz(yapi) {
   const kap = $("#suzgec");

@@ -159,9 +159,9 @@ function ygBuyukCanliTamamla(bolme) {
   const yanZd = ZD[bolme.zd];
   const saat = replaySaati();
   if (!ana?.length || !Number.isFinite(saat)) return;
-  const simdiKova = Math.floor((saat - 1) / yanZd) * yanZd;
+  const simdiKova = zdKova(saat - 1, yanZd);
   const sonYanT = bolme.yan?.length ? bolme.yan[bolme.yan.length - 1][0] : -Infinity;
-  const ilkTamKova = Math.ceil(ana[0][0] / yanZd) * yanZd;
+  const ilkTamKova = zdKova(ana[0][0] + yanZd - 1, yanZd);
   let b = Math.max(sonYanT + yanZd, ilkTamKova);
   if (b >= simdiKova) return;
   if (!bolme.yan || bolme.yan === bolme.dosyaYan) bolme.yan = bolme.dosyaYan.slice();
@@ -701,7 +701,7 @@ function ygKorUygula(bolme) {
 // Artı imleci: bir grafikte fare hangi anın üstündeyse öbürlerinde aynı anı içeren mumda dikey çizgi (fiyat
 // çizgisi de aynı fiyatta). Programla konan imleç de olay yayabildiği için ygImlecYayiyor döngüyü keser.
 let ygImlecYayiyor = false;
-const ygKova = (t, zd) => Math.floor(t / zd) * zd;
+const ygKova = (t, zd) => zdKova(t, zd);
 function ygImlecKoy(hedef, seri, zd, t, fiyat) {
   if (t == null || !Number.isFinite(fiyat)) hedef.clearCrosshairPosition();
   else hedef.setCrosshairPosition(fiyat, ygKova(t, zd), seri);

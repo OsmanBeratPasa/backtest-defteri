@@ -146,7 +146,7 @@ function dfNotKaydet(id, metin) {
 }
 
 // ─── Form (yeni / düzenle) ───────────────────────────────────────────────────
-const DF_FORM_ZD = ["15m", "1h", "4h", "1D", "1W"];
+const DF_FORM_ZD = ["15m", "30m", "1h", "2h", "4h", "6h", "12h", "1D", "1W"];
 let dfFormSon = { stratejiId: "", parite: "", zd: "4h", yon: "long", tarih: "" }; // art arda girişte korunanlar
 
 function dfPanelForm(p) {

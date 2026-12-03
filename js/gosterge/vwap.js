@@ -22,7 +22,7 @@ const DONEM = {
 };
 // Günlük grafikte "gün" VWAP'ı her mumda sıfırlanır ve mumun kendisine eşit olur; bir şey
 // söylemez. Bu yüzden 1D'de varsayılan ay.
-const varsayilanCapa = (zd) => (zd === "1D" ? "ay" : "gun");
+const varsayilanCapa = (zd) => (ZD[zd] >= 86400 ? "ay" : ZD[zd] >= 21600 ? "hafta" : "gun");
 // Seçilen dönem zaman dilimi başına saklanır (ayar.capa); yoksa varsayılan.
 const vwapCapa = () => (DONEM[ayar.capa?.[durum.zd]] ? ayar.capa[durum.zd] : varsayilanCapa(durum.zd));
 

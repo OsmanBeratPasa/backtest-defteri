@@ -244,7 +244,7 @@ function fpEkle(model, islem, zdSn) {
   if (typeof islem.m !== "boolean") return null;
   const a = islem.a == null ? null : Number(islem.a);
 
-  const mumT = Math.floor(Math.floor(T / 1000) / zdSn) * zdSn;
+  const mumT = typeof zdKova === "function" ? zdKova(Math.floor(T / 1000), zdSn) : Math.floor(Math.floor(T / 1000) / zdSn) * zdSn;
   const kova = fpKova(p, model.adim);
   if (!Number.isFinite(kova)) return null;
   // Kimlik, 500 mum sınırı yüzünden atılsa da kaydedilir: aralıklar kesintisiz kalır (o işlem hiçbir zaman sayılmaz).
@@ -1451,8 +1451,9 @@ function fpBilgiYaz() {
 // Geçmiş en çok son 6 saattir: mumu bu pencereye sığmayan zaman dilimlerinde menü ne gösterildiğini açıklar.
 function fpKismiNotu() {
   const zd = typeof durum !== "undefined" ? durum.zd : null;
-  if (zd === "1D") return "1D: 6 saatlik geçmiş mumun başını kapsamaz; yalnız açıkken akıştan biriken işlemler, mumlar “kısmi”.";
-  if (zd === "4h") return "4h: yalnız son 6 saat içinde açılan mumlar tam; öncekiler “kısmi”.";
+  if (typeof ZD === "object" && ZD[zd] >= 86400) return `${zd}: 6 saatlik geçmiş mumun başını kapsamaz; yalnız açıkken akıştan biriken işlemler, mumlar “kısmi”.`;
+  if (typeof ZD === "object" && ZD[zd] > 21600) return `${zd}: geçmiş mumun başını kapsamaz; yalnız son 6 saatin işlemleri ve akıştan birikenler, mumlar “kısmi”.`;
+  if (zd === "4h" || zd === "6h") return `${zd}: yalnız son 6 saat içinde açılan mumlar tam; öncekiler “kısmi”.`;
   if (fpDurum.sonDoldurma && fpDurum.sonDoldurma.siniraUlasti) return "400 istek sınırı doldu: en eski mumlar “kısmi”.";
   return "";
 }

@@ -68,6 +68,9 @@ js/hesap/market-profili.js  Tur 20: saf hesap: Market Profile (TPO): mpOturumBas
                             mpProfil (satırlar, TPO, POC, VA, IB), mpOturumProfili (adım önceki oturumun aralığından)
 js/gosterge/market-profili.js  Tur 20: TPO göstergesi (kimlik market-profili, önek mp): görünen oturumların profili, oturumun
                             kendi zaman aralığında, mumların arkasında; ince veriyi hpVeri ile ister. ayar.marketProfili
+js/hesap/zd-birlestir.js    Tur 27: saf hesap: türetilmiş zaman dilimleri (zdBirlestir, zdKova, zdOfset). 30m, 2h, 6h, 12h, 1W dosyadan
+                            değil, js/grafik.js ZD_KAYNAK'taki dilimden birleştirilir (veriYukle); haftalık kova Pazartesi 00:00 UTC.
+                            Bir mumun kovası Math.floor(t / sure) ile değil zdKova(t, sure) ile bulunur (hafta 4 gün kaymalı).
 js/hesap/olusan-mum.js      Tur 16: saf hesap: yan bölmenin görünümü (omSonKapanan, omOlusan, omYanGorunum); büyük dilimin
                             oluşmakta olan mumu küçük dilimin kapanmış mumlarından, geleceği sızdırmadan kurulur
 js/yan-grafik.js            Tur 16: çoklu grafik: #ust-araclar'daki Yerleşim (Tek/İkili/Üçlü), izleyici yan bölmeler (kendi LWC
@@ -134,7 +137,8 @@ Olaylar:
 
 ### Grafik ve replay
 
-`js/grafik.js`: `durum` (parite, zd, mumlar, i, ofset, bitis, replay, secim, zamanlayici), `ZD`, `grafik`, `mumSerisi`,
+`js/grafik.js`: `durum` (parite, zd, mumlar, i, ofset, bitis, replay, secim, zamanlayici), `ZD` (dokuz dilim, sıra üst
+çubuğunkidir), `ZD_KAYNAK` (türetilmiş dilim → dosyası olan kaynak dilim; Tur 27), `grafik`, `mumSerisi`,
 `hacimSerisi`, `renkler()` (Masa renkleri, tema başına bir kez okunur: zemin, yazi (eksen), anaYazi, izgara, cizgi, vurgu,
 kazanc, zarar, uyari, yukari/asagi (mumlar), hacimY/hacimA), `masaRengi(ad)` (`"cizim"` ya da `"var(--m-cizim)"` →
 o anki temadaki `#rrggbb`), `temaRengi(v)` (`"var(--m-…)"` ise çözer, değilse aynen), `masaRgba(hex, a)`,

@@ -29,6 +29,16 @@ function engelVar() {
 function veriYukle(parite, zd) {
   const anahtar = `${parite}_${zd}`;
   if (window.VERI?.[anahtar]) return Promise.resolve(window.VERI[anahtar]);
+  // Türetilmiş dilim (30m, 2h, 6h, 12h, 1W): kaynak dosya yüklenir, mumlar birleştirilip aynı yere konur. Böylece
+  // window.VERI'deki dizi bundan sonra dosyadan gelmiş gibi kullanılır (canlı mod, yan bölmeler, hacim profili).
+  const kaynak = ZD_KAYNAK[zd];
+  if (kaynak) {
+    if (typeof zdBirlestir !== "function") return Promise.reject(new Error("zd-birlestir yok"));
+    return veriYukle(parite, kaynak).then((m) => {
+      if (!window.VERI[anahtar]) window.VERI[anahtar] = zdBirlestir(m, ZD[zd]);
+      return window.VERI[anahtar];
+    });
+  }
   return new Promise((coz, reddet) => {
     const s = document.createElement("script");
     s.src = `veri/${anahtar}.js`;
@@ -62,7 +72,7 @@ async function yukleVeKonumla(parite, zd, saat, merkez) {
   try {
     mumlar = await veriYukle(parite, zd);
   } catch {
-    mesajGoster(`Veri dosyası bulunamadı: veri/${parite}_${zd}.js<br>Proje klasöründe <code>python veri_hazirla.py</code> çalıştır.`);
+    mesajGoster(`Veri dosyası bulunamadı: veri/${parite}_${ZD_KAYNAK[zd] || zd}.js<br>Proje klasöründe <code>python veri_hazirla.py</code> çalıştır.`);
     return;
   }
   await grafikYerlesti(); // ilk açılışta görünüm, fiyat ekseni yerleştikten sonra ölçülsün (js/grafik.js)
@@ -412,7 +422,7 @@ function hizKademe(yon) {
 function zamanYaz(sn) {
   const g = new Date(sn * 1000).toISOString();
   const tarih = `${g.slice(8, 10)}.${g.slice(5, 7)}.${g.slice(0, 4)}`;
-  return durum.zd === "1D" ? tarih : `${tarih} ${g.slice(11, 16)}`;
+  return ZD[durum.zd] >= 86400 ? tarih : `${tarih} ${g.slice(11, 16)}`;
 }
 
 // Metni yalnızca değişince yazar. durumYaz her mumda çağrılır; aynı metni yeniden yazmak da DOM'u değiştirir

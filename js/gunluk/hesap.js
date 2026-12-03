@@ -31,7 +31,7 @@ const GN_DUYGU_ADI = { sakin: "Sakin", sabirsiz: "Sabırsız", korku: "Korku", i
 const GN_UYUMLAR = ["evet", "kismen", "hayir"];
 const GN_UYUM_ADI = { evet: "Evet", kismen: "Kısmen", hayir: "Hayır" };
 const GN_HATALAR = ["Erken giriş", "Stopu oynattım", "Erken çıkış", "Plansız işlem", "Fazla risk", "FOMO", "Kural dışı"];
-const GN_ZAMAN_DILIMLERI = ["5m", "15m", "1h", "4h", "1D", "1W"];
+const GN_ZAMAN_DILIMLERI = ["5m", "15m", "30m", "1h", "2h", "4h", "6h", "12h", "1D", "1W"];
 const GN_PAY = 1e-9;
 
 // ─── Küçük yardımcılar ───────────────────────────────────────────────────────

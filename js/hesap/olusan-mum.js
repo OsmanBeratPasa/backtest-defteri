@@ -25,9 +25,11 @@
 
 // saat'in ait olduğu yanZd mumunun UTC açılış zamanı b (b < saat <= b + yanZd).
 // Tam sayı saat için Math.floor((saat - 1) / yanZd) * yanZd ile aynıdır; kesirli saatte de b < saat <= b + yanZd korunur.
+// Haftalık (604800 sn) mum Pazartesi 00:00 UTC'de açılır: 1970-01-01 Perşembe olduğundan 4 gün kaydırılır (Tur 27).
 function omKovaBaslangici(saat, yanZd) {
-  const k = Math.floor(saat / yanZd);
-  const b = k * yanZd;
+  const o = yanZd === 604800 ? 4 * 86400 : 0;
+  const k = Math.floor((saat - o) / yanZd);
+  const b = k * yanZd + o;
   return b === saat ? b - yanZd : b;
 }
 
