@@ -117,7 +117,7 @@ function kisayolListesi() {
     ...araclar.filter((t) => t.tus?.length === 1).map((t) => [t.tus, t.aracAdi || t.ad || t.kimlik]),
     ["Esc", "İmleç / vazgeç"], ["R", "Replay: başlangıç seç"], ["→", "Sonraki mum"], ["←", "Bir mum geri"],
     ["Boşluk", "Oynat / durdur"], ["+ / −", "Oynatma hızı"],
-    ...araclar.filter((t) => t.nokta === "cok").slice(0, 1).map((t) => ["Enter", `${t.ad}'ı bitir`]),
+    ...araclar.filter((t) => t.nokta === "cok" && !t.enCok).slice(0, 1).map((t) => ["Enter", `${t.ad}'ı bitir`]),
     ["Delete", "Seçili çizimi sil"], ["Ctrl+Z / Ctrl+Y", "Çizimde geri al / ileri al"], ["Ctrl+Alt+H", "Çizimleri gizle / göster"],
   ].map(([tus, ad]) => `<div class="kisayol"><kbd>${kacis(tus)}</kbd><span>${kacis(ad)}</span></div>`).join("");
 }

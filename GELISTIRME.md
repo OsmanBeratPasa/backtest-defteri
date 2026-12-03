@@ -52,6 +52,7 @@ js/cizim/araclar/           yatay.js  polyline.js  kutu.js  fib.js (+ ayar panel
                             pozisyon.js (Long/Short, bekleyen emir, Emir bölümü, strateji seçici, deftere yazma)  hacim-araligi.js (+ ayar paneli)  tpo-araligi.js (Tur 21, sabit aralık TPO)
                             js/cizim/geri-al.js (Tur 22): Ctrl+Z / Ctrl+Y, cizimKaydet → cizimGecmisi.degisti()
                             Tur 8: trend.js (trend çizgisi T, ışın, uzatılmış çizgi)  kanal.js (paralel kanal)  olcum.js (ölçüm M)  metin.js (metin X)
+                            Tur 26: fib.js'e trend tabanlı Fibonacci uzatması (tür fib-uzatma, 3 nokta: nokta "cok", enAz/enCok 3)
                             Tur 25: firca.js (Fırça B, Vurgulayıcı, Ok fırçası; nokta: "serbest", fare.js "Serbest çizim", serbestNoktaBul)
 js/risk-panel.js            Tur 8: pozisyon / risk hesaplayıcının arayüzü: sağ sütunda #risk bölümü, şeritte Risk simgesi, #ust-araclar düğmesi (css/risk.css)
 js/ekran-goruntusu.js       Tur 8: #ust-araclar'daki #ekran-goruntusu düğmesi; grafiği (çizimlerle) PNG indirir
@@ -277,6 +278,7 @@ cizim.turEkle("kutu", {
   sira: 30, grup: "cizim",     // araç çubuğundaki yer; grup: "cizim" (varsayılan) | "islem" (ayırıcının altı)
   ipucuEk: "…",                // ipucunun ikinci satırı (isteğe bağlı)
   nokta: 2,                    // 1: tek tık · 2: iki nokta (varsayılan) · "cok": köşe köşe (polyline)
+  enAz: 3, enCok: 3,           // yalnız "cok": en az köşe (bitirmek için; varsayılan 2), en çok köşe (orada kendiliğinden biter)
   baslat(n, x, y) {},          // verilirse çizimi araç kendisi başlatır (pozisyon); nokta'ya bakılmaz
   secilince() {},              // araç çubuğundan ya da kısayolla seçilince (Long/Short'un ipucu bildirimi)
   varsayilanStil: { renk: "#9c27b0", kalinlik: 1, cizgi: "duz", dolgu: "#9c27b0", dolguSaydamlik: 0.12 },
@@ -312,6 +314,9 @@ ekleyebilir; eski kayıtlarda bu alanlar yoktur, kod yokluğunu da karşılar:
 - **Hacim profili (`hacim-araligi`):** `n[0].t`, `n[1].t` seçilen iki mumun açılışı; `sure` sağdaki mumun süresi
   (saniye). Aralık = [soldaki mumun açılışı, sağdaki mumun açılışı + `sure`]. `sure` saklandığı için zaman dilimi
   değişince aralık aynı kalır. Yeni çizimde ilk `cizim` olayında yazılır.
+- **Fibonacci uzatması (`fib-uzatma`, Tur 26):** `n[0]` A (hareketin başı), `n[1]` B (sonu), `n[2]` C (geri çekilme);
+  seviye d = C + (B − A) × d (`fuFiyati`). Stil alanları düzeltmeyle aynı (`ters` yok sayılır). Ayar penceresi
+  `fibAyarAc(c, "fib-uzatma")`, türün farkları `FIB_TURLERI`'nde.
 - **Pozisyon (`long`, `short`):** `n[0]` giriş (sol kenar), `n[1]` hedef, `n[2]` stop (ikisi sağ kenar). `durum`
   (`"acik"` | `"kapali"`; bekleyen emir de `"acik"`tır), `bekliyor` (emir henüz dolmadı), `kilit` (işlem açıldı; giriş
   taşınmaz), `emir` (`"piyasa"` | `"limit"` | `"kirilim"`), `ilkStop` (işlemin açıldığı andaki stop: 1R buradan; eski

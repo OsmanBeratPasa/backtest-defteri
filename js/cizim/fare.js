@@ -7,7 +7,8 @@
 //   baslat(n, x, y) varsa   çizimi tür kendisi başlatır (pozisyon)
 //   nokta: 1                tek tıkta çizim eklenir
 //   nokta: 2                ilk tık/basış ilk nokta; ikinci nokta sürükleyip bırakınca ya da ikinci tıkta
-//   nokta: "cok"            köşe köşe (aşağıda "Köşe köşe çizim")
+//   nokta: "cok"            köşe köşe (aşağıda "Köşe köşe çizim"); türde enCok varsa o kadar köşede kendiliğinden
+//                           biter, enAz varsa ondan az köşeyle bitirilemez (Trend tabanlı Fibonacci uzatması: 3 ve 3)
 //   nokta: "serbest"        fırça: basılı tutup sürüklenen yol (aşağıda "Serbest çizim"); bitince türün olusunca(c)'si
 // Sürükleme: tutulan yer (isabetBul) bir tutamaksa o nokta, gövdeyse bütün çizim taşınır; her adımda
 // türün surukleSonrasi(c)'si, bırakınca birakinca(c)'si çağrılır.
@@ -231,6 +232,9 @@ const ilkKoseyeYakin = (c, x, y) => {
 };
 // İki nokta ekranda (mumlara yapışmış hâlleriyle) aynı yerde mi.
 const ayniYer = (a, b) => uzaklik(xHesapla(a.t), yHesapla(a.p), xHesapla(b.t), yHesapla(b.p)) <= TIK_PAYI;
+// Türün köşe sınırları: en az (bitirmek için; varsayılan 2) ve en çok (o kadar köşede kendiliğinden biter; yoksa sınırsız).
+const cokEnAz = (c) => Math.max(2, Number(cizim.turler[c.tur]?.enAz) || 2);
+const cokEnCok = (c) => Number(cizim.turler[c.tur]?.enCok) || Infinity;
 // Çift tıkla biten çizimin ardından gelen dblclick olayı başka bir şey yapmasın diye bitiş anı tutulur.
 let cokBitisZamani = -Infinity;
 
@@ -248,24 +252,27 @@ function koseEkle(n, x, y) {
   // Son köşenin üstüne tıklandı: çizim biter (çift tıkın ikinci tıkı da buraya düşer; tarayıcının çift tık
   // süresine bağlı değildir, yavaş çift tık da bitirir). Tek köşe varken yok sayılır.
   if (ayniYer(c.n[sayi - 1], n)) {
-    if (sayi >= 2) cokluBitir(false); else c.n[sayi] = n;
+    if (sayi >= cokEnAz(c)) cokluBitir(false); else c.n[sayi] = n;
     return;
   }
   // İlk köşeye tıklandı: şekli kapat. Kapalı bir şekil en az üç köşe ister; daha azında bu
   // tıklama sıradan bir köşedir.
-  if (sayi >= 3 && ilkKoseyeYakin(c, x, y)) return cokluBitir(true);
+  if (sayi >= 3 && cokEnCok(c) === Infinity && ilkKoseyeYakin(c, x, y)) return cokluBitir(true);
   c.n[sayi] = n;
   c.n.push({ ...n });
+  // Köşe sınırına ulaşıldı (Fibonacci uzatması: üçüncü nokta): çizim kendiliğinden biter.
+  if (sayi + 1 >= cokEnCok(c)) return cokluBitir(false);
   // Tıklama öncekinin yanında ama komşu muma yapıştı: çift tıksa bu köşe fazladır, dblclick geri alır.
   yapim.ciftAdayi = yanYana;
 }
 
-// Köşe köşe çizimi bitirir: izleyen nokta atılır. 2 köşeden azsa hiçbir şey kaydedilmez (iptal).
+// Köşe köşe çizimi bitirir: izleyen nokta atılır. Türün en az köşesinden (varsayılan 2) azsa hiçbir şey
+// kaydedilmez (iptal).
 function cokluBitir(kapat) {
   const c = cizim.yapim.c;
   c.n.pop();
   if (kapat) c.kapali = true; else delete c.kapali;
-  if (c.n.length >= 2) {
+  if (c.n.length >= cokEnAz(c)) {
     cizimler().push(c);
     cizim.secili = c.id;
     cizimKaydet();
@@ -294,7 +301,7 @@ function onizlemeyiGuncelle() {
   const n = noktaBul(sonFare.x, sonFare.y);
   if (!n) return;
   const c = cizim.yapim.c, sayi = c.n.length - 1;
-  const kapanir = sayi >= 3 && ilkKoseyeYakin(c, sonFare.x, sonFare.y);
+  const kapanir = sayi >= 3 && cokEnCok(c) === Infinity && ilkKoseyeYakin(c, sonFare.x, sonFare.y);
   c.n[sayi] = kapanir ? { ...c.n[0] } : n;
   if (kapanir) c.kapali = true; else delete c.kapali;
 }
@@ -533,7 +540,7 @@ dinle(kap, "dblclick", (e) => {
   if (cizim.yapim?.cok) {
     const c = cizim.yapim.c;
     if (cizim.yapim.ciftAdayi && c.n.length > 2) c.n.splice(c.n.length - 2, 1);
-    if (c.n.length - 1 >= 2) cokluBitir(false);
+    if (c.n.length - 1 >= cokEnAz(c)) cokluBitir(false);
     else { cizim.yapim.ciftAdayi = false; yenidenCiz(); }
     return;
   }

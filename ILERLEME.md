@@ -39,6 +39,17 @@ kodu Gemini işçisi (yalnız kendi takımını koşar), Claude plan + birleşti
    cihazlar arası eşitleme, alarm, fırça, yan yana grafik, rastgele başlangıç. ("Kararlar"daki iki emir kuralı 2026-11-26'da onaylandı.) (Tur 8'in iki küçük eksiği 2026-11-26'da kapandı: "bu paritedeki
    çizimleri sil" çizimin kendi kilidini korur; 1366×768'de risk sonuçları görünür.)
 
+## Tur 26 — Trend tabanlı Fibonacci uzatması (2026-12-03)
+
+Osman: "replay'e trend tabanlı fibonacci uzatması toolunu ekle." Araç `fib-uzatma` (`js/cizim/araclar/fib.js`, düzeltmenin
+altında, kısayolu yok). Üç tık: A hareketin başı, B sonu, C geri çekilmenin bittiği yer; seviye d'nin fiyatı C + (B − A) × d.
+Seviyeler C'den sağa, AB'nin mum genişliği kadar (en az 10 mum) uzanır. Varsayılan açık: 0 · 0,382 · 0,618 · 1 · 1,272 ·
+1,618 · 2 · 2,618 (kapalı: 0,236 · 0,5 · 0,786 · 3,618 · 4,236). Çizim ve tutma düzeltmeyle ortak (`fibCiz`, `fibIsabet`;
+uzatma yerleşime sanal iki noktalı bir çizim verir: `fuSanal`). Ayar penceresi ortak: `fibAyarAc(c, tur)`, türün farkları
+`FIB_TURLERI`'nde (kendi varsayılanı `ayar.stil["fib-uzatma"]`, kendi şablonları ve hazırları, Ters çevir yok).
+Genel kodda: köşe köşe türlere `enAz` / `enCok` (fare.js): `enCok` köşede kendiliğinden biter, `enAz`'dan azla Enter, sağ
+tık ya da çift tık kaydetmez, kapalı şekil yalnız sınırsız türde. Yeni takım `fib-uzatma` (19 kontrol); `cizim` araç listesi.
+
 ## Tur 25 — Fırça (2026-12-01)
 
 Osman: "replay'e fırça ekle, çizim için 2-3 seçenek olsun." Yeni dosya `js/cizim/araclar/firca.js`, üç araç: **Fırça** (B, ince

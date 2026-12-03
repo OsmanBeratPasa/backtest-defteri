@@ -256,6 +256,10 @@ zamana ve fiyata bağlıdır, parite başına saklanır; zaman dilimi değişinc
   **Şablon** kendi şablonlarını (kaydet, uygula, sil, varsayılan yap), **Hazır** hazır seviye
   takımlarını verir. Seçili Fibonacci yokken soldaki araç düğmesine çift tık, yeni çizimlerin
   başlayacağı varsayılanı açar.
+- **Trend tabanlı Fibonacci uzatması:** üç tık: hareketin başı (A), sonu (B), geri çekilmenin
+  bittiği yer (C). Üçüncü tıkta biter. Seviyeler C'den başlar: 1 "AB kadar bir hareket daha",
+  1,618 onun 1,618 katı. Hedef bakmak için. Noktaları tutamaktan taşı; ayar penceresi Fibonacci'yle
+  aynı (çift tık), yalnız Ters çevir yok. İki noktadayken Enter, sağ tık ya da Esc çizimi atar.
 - **Çapalı VWAP:** başlangıç mumuna tıkla. VWAP o mumdan itibaren birikir, sıfırlanmaz.
   Çapayı tutamaktan sağa-sola sürükleyerek taşı.
 - **Hacim profili (sabit aralık, `H`):** iki mum seç (iki tık ya da sürükle-bırak). Aradaki

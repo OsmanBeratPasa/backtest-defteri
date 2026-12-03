@@ -45,6 +45,7 @@ module.exports = async (t) => {
     ["polyline", "Polyline", "P", "Her tıklama bir köşe; çift tık, Enter ya da sağ tık bitirir, ilk köşeye tıklamak şekli kapatır. Backspace son köşeyi geri alır", false],
     ["kutu", "Dikdörtgen", "K", null, false],
     ["fib", "Fibonacci düzeltme", "F", "Çift tık: ayarlar", false],
+    ["fib-uzatma", "Trend tabanlı Fibonacci uzatması", null, "Üç tık: hareketin başı, sonu, geri çekilmenin bittiği yer · Çift tık: ayarlar", false],
     ["avwap", "Çapalı VWAP", "A", "Başlangıç mumuna tıkla", false],
     ["hacim-araligi", "Hacim profili (sabit aralık)", "H", "İki mum seç: aradaki hacmin dağılımı · Çift tık: ayarlar", false],
     ["tpo-araligi", "Market profile (sabit aralık)", "U", "İki mum seç: aradaki TPO profili · Çift tık: ayarlar", false],
@@ -57,7 +58,7 @@ module.exports = async (t) => {
     ["short", "Short pozisyon", "S", null, false],
   ], "araç çubuğu: araçlar, ipuçları, tuşlar");
   t.esit(await s.calistir(() => [...document.querySelector("#araclar").children].map((e) => e.dataset.arac || e.id || (e.classList.contains("arac-ayrac") ? "ayrac" : "?"))),
-    ["imlec", "ayrac", "yatay", "yatay-isin", "trend", "isin", "uzatilmis", "kanal", "polyline", "kutu", "fib", "avwap", "hacim-araligi", "tpo-araligi", "olcum", "metin", "firca", "vurgulayici", "ok-firca", "ayrac", "long", "short", "cizim-gizle", "cizim-kilit", "hepsini-sil"], "araç sütununun sırası: imleç, ayraç, çizimler, ayraç, Long/Short, gizle, kilit, çöp");
+    ["imlec", "ayrac", "yatay", "yatay-isin", "trend", "isin", "uzatilmis", "kanal", "polyline", "kutu", "fib", "fib-uzatma", "avwap", "hacim-araligi", "tpo-araligi", "olcum", "metin", "firca", "vurgulayici", "ok-firca", "ayrac", "long", "short", "cizim-gizle", "cizim-kilit", "hepsini-sil"], "araç sütununun sırası: imleç, ayraç, çizimler, ayraç, Long/Short, gizle, kilit, çöp");
   t.esit(await s.calistir(() => { const a = document.querySelector("#araclar"), c = document.querySelector("#hepsini-sil"); return Math.round(a.getBoundingClientRect().bottom - c.getBoundingClientRect().bottom) <= 8; }), true, "çöp sütunun en altında");
   t.esit(await s.calistir(() => [...document.querySelectorAll("#araclar [data-arac]")].map((b) => !!b.querySelector("svg") && b.getAttribute("aria-label") === b.dataset.ipucu).every(Boolean)), true, "her araç düğmesinde simge ve erişilebilir ad");
   t.esit(await s.calistir(() => [...document.querySelectorAll("#kisayollar > div")].map((d) => [d.querySelector("kbd").textContent, d.querySelector("span").textContent])), [
