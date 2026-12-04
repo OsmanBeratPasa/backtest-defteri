@@ -302,16 +302,18 @@ zamana ve fiyata bağlıdır, parite başına saklanır; zaman dilimi değişinc
 - **VWAP:** dönem başından itibaren biriken hacim ağırlıklı ortalama fiyat. Dönemi Gün /
   Hafta (pazartesi) / Ay, grafiğin saatinde (kripto UTC, forex NY+7: gün NY 17:00'de başlar); her dönemin başında sıfırlanır.
 - **ICT Killzone'ları (KZ):** New York saatiyle Asya 20:00–00:00, Londra 02:00–05:00, New York 07:00–10:00, Londra
-  kapanış 10:00–12:00 (varsayılan kapalı). Her biri ayrı açılır; grafikte mumların arkasında soluk bant, altında adı,
-  isteğe bağlı aralığın en yüksek / en düşük fiyatı (kesik çizgi). Yaz saati hesaba katılır: kriptoda (UTC) Londra
+  kapanış 10:00–12:00 (varsayılan kapalı). Her biri ayrı açılır; grafikte killzone'un en yüksek ile en düşük fiyatı
+  arasında soluk kutu, adı üstünde. **Pivotlar** açıksa kutunun yüksek ve düşüğü sağa uzar, fiyat o seviyeye ilk
+  değdiğinde (likidite alındı) biter; değmediyse grafiğin sağ kenarına kadar sürer. Yaz saati hesaba katılır: kriptoda (UTC) Londra
   yazın 06:00, kışın 07:00 UTC'de başlar; forexte (NY+7) hep 09:00. Yalnız 1h ve altında çizilir; replay'de
-  açılmamış mumlara uzanmaz. Varsayılan olarak kapalıdır.
+  açılmamış mumlara uzanmaz. Varsayılan olarak kapalıdır.
+
 - **Quarterly Theory (QT):** zamanı dörtlü döngülere böler (Q1–Q4), saatler New York saati. Döngüler: 90 dk seans
   (6 saatlik seans = 4 × 90 dk), Gün (18:00 → 18:00; Q1 Asya 18–00, Q2 Londra 00–06, Q3 NY AM 06–12, Q4 NY PM 12–18),
   Hafta (Pzt–Prş, Cuma dışarıda), Ay (1.–4. hafta), Yıl (Oca–Mar … Eki–Ara). **Bantlar:** seçilen döngünün çeyrekleri
-  mumların arkasında (Q2 kırmızı = manipülasyon, Q3 yeşil = dağıtım, Q1/Q4 gri), altta adı; Otomatik dilime göre
+  ince kesik dikey ayraçla ayrılır (Q2'ninki daha belirgin: True Open anı), altta adı; Otomatik dilime göre
   seçer (2h'e kadar Gün, 4h–6h Hafta, 12h–1D Ay, 1W Yıl) ya da Kapalı. **True Open çizgileri** (döngünün Q2 açılış
-  fiyatı, döngü bitene kadar; üstü premium, altı discount): TSO (19:30 · 01:30 · 07:30 · 13:30), TDO (00:00), TWO (Salı
+  fiyatı, döngü bitene kadar; üstü premium, altı discount; sürmekte olanın adı ve fiyatı fiyat ekseninde): TSO (19:30 · 01:30 · 07:30 · 13:30), TDO (00:00), TWO (Salı
   açılışı = Pzt 18:00), TMO (ayın 2. Pazartesisi), TYO (Nisan'ın ilk Pazartesisi); varsayılan TDO + TWO. İsteğe bağlı
   Q1 yüksek / düşük (Q2–Q4 boyunca kesik çizgi). Bir döngü, çeyreği en az iki mum tutan dilimde çizilir (TSO 15m/30m,
   TDO 2h'e kadar, TWO 12h'e kadar, TMO 1D'ye kadar). Grafiğin mumu Q2 anında açılmıyorsa (kriptoda 4h'te NY 18:00
@@ -429,8 +431,8 @@ parça hata verirse yalnızca o parça durur. Yapının ayrıntısı ve yeni par
 | `GELISTIRME.md`, `ILERLEME.md` | Yapı ve kurallar; yapılanların ve sıradakilerin kaydı |
 | `veri_hazirla.py`, `veri/` | Binance'ten mum verisi (indirme, sıkıştırma, artımlı güncelleme) |
 | `veri_forex.py` | Dukascopy'den forex (EURUSD) mum verisi, NY+7 seans saatinde |
-| `js/gosterge/killzone.js` | ICT killzone'ları (New York saatiyle bantlar) |
-| `js/gosterge/quarterly.js` | Quarterly Theory: çeyrek bantları ve True Open çizgileri (New York saati) |
+| `js/gosterge/killzone.js` | ICT killzone'ları (New York saatiyle kutu + pivot) |
+| `js/gosterge/quarterly.js` | Quarterly Theory: çeyrek ayraçları ve True Open çizgileri (New York saati) |
 | `vendor/lightweight-charts.js` | TradingView Lightweight Charts™ 5.2 (Apache 2.0, yerel kopya; `vendor/LIGHTWEIGHT-CHARTS-LICENSE`, `-NOTICE`) |
 | `taslak/masa.html` | Onaylanan Masa taslağı (Tur 6–7; gerçek sayfanın ölçüsü) |
 

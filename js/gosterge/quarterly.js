@@ -13,9 +13,10 @@
 // Gün 18:00'de açılır: bir günün açılışı bir önceki akşam 18:00'dir (Salı'nın açılışı Pzt 18:00).
 // True Open = döngünün Q2'sinin açılış fiyatı; döngü bitene kadar yatay çizgi. Üstü premium, altı discount.
 //
-// Grafikte: seçilen döngünün çeyrekleri mumların arkasında soluk bantlar (Q2 kırmızı: manipülasyon, Q3 yeşil: dağıtım,
-// Q1/Q4 gri), altta adı; seçilen True Open'lar kesik değil düz çizgi ve sağ ucunda adı ile fiyatı. İsteğe bağlı: Q1'in
-// yüksek/düşüğü Q2–Q4 boyunca kesik çizgi (sweep'in arandığı ekstremler).
+// Grafikte (Tur 36 tasarımı): seçilen döngünün çeyrekleri dolgusuz; her çeyreğin başında ince kesik dikey ayraç (Q2'ninki
+// daha belirgin: True Open anı), altta çeyreğin adı. Seçilen True Open'lar düz çizgi, sağ ucunda adı; sürmekte olan
+// döngünün True Open'ı fiyat ekseninde renkli etiketle. İsteğe bağlı: Q1'in yüksek/düşüğü Q2–Q4 boyunca kesik çizgi
+// (sweep'in arandığı ekstremler).
 //
 // Geleceği gizleme: yalnız açılmış mumlar (0..durum.i). Henüz açılmamış çeyrek çizilmez, bantlar ve çizgiler açılmış son
 // mumda biter. True Open fiyatı, Q2'nin açıldığı mum açıldıktan sonra görünür.
@@ -252,28 +253,27 @@ function qtHesap() {
 }
 
 // ─── Çizim ───────────────────────────────────────────────────────────────────
-const QT_BANT_RENK = ["yazi2", "zarar", "kazanc", "yazi2"];
-const QT_BANT_SAYDAM = [0.06, 0.1, 0.1, 0.06];
-
 function qtCiz(ctx, boyut) {
   if (!gosterge.acik(QT_KIMLIK)) return;
   const h = qtHesap();
   ctx.font = "11px system-ui, sans-serif";
   const x = (j) => diziX(j - 0.5);
   const y = (f) => { const v = mumSerisi.priceToCoordinate(f); return v == null ? null : Math.round(v) + 0.5; };
+  const soluk = masaRengi("yazi2");
 
+  // Çeyrek ayraçları ve adları.
   const adlar = h.bant ? qtDongusu(h.bant)[3] : [];
   ctx.textBaseline = "bottom";
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = soluk;
+  ctx.fillStyle = soluk;
+  ctx.setLineDash([3, 3]);
   for (const b of h.bantlar) {
     const x0 = x(b.a), x1 = x(b.b);
     if (x0 == null || x1 == null || x1 < 0 || x0 > boyut.width) continue;
-    const renk = masaRengi(QT_BANT_RENK[b.q]);
-    ctx.globalAlpha = QT_BANT_SAYDAM[b.q];
-    ctx.fillStyle = renk;
-    ctx.fillRect(x0, 0, x1 - x0, boyut.height);
-    // Çeyrek sınırı: ince dikey çizgi (Q2'nin başı biraz daha belirgin: True Open anı).
-    ctx.globalAlpha = b.q === 1 ? 0.45 : 0.18;
-    ctx.fillRect(Math.round(x0), 0, 1, boyut.height);
+    const xs = Math.round(x0) + 0.5;
+    ctx.globalAlpha = b.q === 1 ? 0.6 : 0.3;
+    ctx.beginPath(); ctx.moveTo(xs, 0); ctx.lineTo(xs, boyut.height); ctx.stroke();
     if (x1 - x0 > 30) {
       ctx.globalAlpha = 0.8;
       ctx.save();
@@ -284,9 +284,7 @@ function qtCiz(ctx, boyut) {
   }
 
   ctx.globalAlpha = 0.7;
-  ctx.lineWidth = 1;
   ctx.setLineDash([4, 3]);
-  ctx.strokeStyle = masaRengi("yazi2");
   for (const z of h.q1) {
     const x0 = x(z.a), x1 = x(z.b);
     if (x0 == null || x1 == null || x1 < 0 || x0 > boyut.width) continue;
@@ -298,7 +296,6 @@ function qtCiz(ctx, boyut) {
   }
   ctx.setLineDash([]);
 
-  ctx.textBaseline = "bottom";
   ctx.textAlign = "right";
   for (const c of h.acilislar) {
     const x0 = x(c.a), x1 = x(c.b), yy = y(c.fiyat);
@@ -308,13 +305,33 @@ function qtCiz(ctx, boyut) {
     ctx.strokeStyle = renk;
     ctx.lineWidth = c.tanim[0] === "tso" ? 1 : 1.5;
     ctx.beginPath(); ctx.moveTo(x0, yy); ctx.lineTo(x1, yy); ctx.stroke();
-    if (x1 - x0 > 50) {
+    if (x1 - x0 > 30) {
       ctx.fillStyle = renk;
-      ctx.fillText(`${c.tanim[1]} ${fiyatBicimle(c.fiyat)}`, Math.min(x1, boyut.width) - 3, yy - 2);
+      ctx.fillText(c.tanim[1], Math.min(x1, boyut.width) - 3, yy - 2);
     }
   }
   ctx.textAlign = "left";
   ctx.globalAlpha = 1;
+}
+
+// Sürmekte olan döngülerin True Open'ı fiyat ekseninde: adı ve fiyatı, çizginin renginde.
+function qtEksenEtiketleri() {
+  if (!gosterge.acik(QT_KIMLIK) || !durum.mumlar) return [];
+  const sag = durum.i + 1, gorulen = new Set(), sonuc = [];
+  for (const c of qtHesap().acilislar.slice().reverse()) {
+    if (c.b < sag || gorulen.has(c.tanim[0])) continue;
+    gorulen.add(c.tanim[0]);
+    const renk = () => masaRengi(c.tanim[3]);
+    sonuc.push({
+      coordinate: () => mumSerisi.priceToCoordinate(c.fiyat) ?? -100,
+      text: () => `${c.tanim[1]} ${fiyatBicimle(c.fiyat)}`,
+      textColor: () => zemineYazi(renk()),
+      backColor: () => renk(),
+      visible: () => true,
+      tickVisible: () => true,
+    });
+  }
+  return sonuc;
 }
 
 const qtKatmani = {
@@ -335,6 +352,9 @@ const qtKatmani = {
         },
       }),
     }];
+  },
+  priceAxisViews() {
+    try { return qtEksenEtiketleri(); } catch (e) { hataBildir(QT_KIMLIK, e); return []; }
   },
 };
 mumSerisi.attachPrimitive(qtKatmani);

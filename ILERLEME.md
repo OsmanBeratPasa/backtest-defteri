@@ -39,6 +39,22 @@ kodu Gemini işçisi (yalnız kendi takımını koşar), Claude plan + birleşti
    cihazlar arası eşitleme, alarm, fırça, yan yana grafik, rastgele başlangıç. ("Kararlar"daki iki emir kuralı 2026-11-26'da onaylandı.) (Tur 8'in iki küçük eksiği 2026-11-26'da kapandı: "bu paritedeki
    çizimleri sil" çizimin kendi kilidini korur; 1366×768'de risk sonuçları görünür.)
 
+## Tur 36 — Killzone ve Quarterly yeni görünüm (2026-12-04)
+
+Osman: "kill zone quartl beğenmedim, tasarımları bok gibi; internete bak, mantıklı tasarla, önce 5 seçenek sun." Tam
+boy soluk bantlar mumları kapatıyor, fiyat bilgisi taşımıyordu. TradingView'de en çok kullanılanlara bakıldı (TFO
+"ICT Killzones + Pivots", EonMetrics, WillyAlgoTrader; Quarterly için "Q1-Q4", "True Opens", Oracle). 5 seçenek
+çizildi, Osman **1. Kutu + pivot**'u seçti.
+- **Killzone** (`js/gosterge/killzone.js`): bant yerine killzone'un yüksek–düşük kutusu (soluk dolgu, ince kenar), adı
+  kutunun üstünde. "Pivotlar" (eski "Yüksek / düşük çizgileri", ayar anahtarı yine `seviye`): yüksek ve düşük kutunun
+  sağından uzar, fiyatın ilk değdiği mumda biter; değmediyse grafiğin sağ kenarına kadar. Ekranın solunda kalan
+  killzone'ların pivotu da gelsin diye hesap `KZ_GERI_GUN` (2) gün öncesinden başlar (pivot kapalıyken başlamaz).
+  `kzAraliklar()` artık `yBit`/`dBit` (alındığı mum, yoksa −1) da döndürür; alınma yalnız `durum.i`'ye kadar aranır.
+- **Quarterly** (`js/gosterge/quarterly.js`): renkli çeyrek bantları kalktı; her çeyreğin başında ince kesik ayraç
+  (Q2'ninki daha belirgin), adı altta. True Open çizgisinin ucunda yalnız adı; sürmekte olan döngünün True Open'ı fiyat
+  ekseninde renkli etiket (`priceAxisViews` → `qtEksenEtiketleri`). Hesap (`qtHesap`) değişmedi.
+- Yeni takım `killzone` (7 kontrol: kutu ve pivot alınma anı kaba kuvvetle, geleceğe bakmama, geri sarma, pivot kapalı).
+
 ## Tur 35 — DXY (ABD dolar endeksi) (2026-12-04)
 
 Osman: "dxy grafiğini de ekle." Kaynak Dukascopy `DOLLARIDXUSD` (denendi: 2024-01 saatlik dosyası 744 kayıt, 462'si hacimli,

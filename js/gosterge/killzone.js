@@ -9,8 +9,12 @@
 //   Londra         02:00 – 05:00
 //   New York       07:00 – 10:00
 //   Londra kapanış 10:00 – 12:00
-// Her biri ayrı açılıp kapanır (ayar.killzone). Grafikte mumların arkasına (zOrder "bottom") soluk bir dikey bant ve
-// altında adı (üstte gösterge satırlarıyla çakışmasın diye); "Yüksek / düşük" açıksa bandın içinde o aralığın en yüksek ve en düşük fiyatı kesik çizgiyle.
+// Her biri ayrı açılıp kapanır (ayar.killzone). Tasarım (Tur 36, TradingView'deki TFO / EonMetrics killzone'ları gibi):
+// her killzone, kendi en yüksek ile en düşük fiyatı arasında soluk dolgulu, ince kenarlı bir kutu; adı kutunun üst
+// kenarının üstünde. "Pivotlar" açıksa kutunun yüksek ve düşüğü kutunun sağından yatay çizgi olarak uzar ve fiyat o
+// seviyeye ilk değdiği mumda biter (likidite alındı); hiç değmediyse grafiğin sağ kenarına kadar sürer. Pivot, kutusu
+// ekranın solunda kalmış killzone'lardan da gelebilir: hesap ekranın KZ_GERI_GUN gün öncesinden başlar.
+// Mumların arkasına çizilir (zOrder "bottom").
 // Yalnız açılmış mumlar (0..durum.i) kullanılır: replay'de sürmekte olan killzone o ana kadar çizilir, gelecek görünmez.
 // Gün içi dilimlerde (≤ 1h) çizilir; 2h ve üstünde bir killzone bir iki muma düşüp anlamını yitirir.
 
@@ -23,7 +27,8 @@ const KZ_BOLGELER = [
   ["kapanis", "Londra kapanış", 10 * 60, 120, "gosterge-2"],
 ];
 const KZ_EN_BUYUK_ZD = 3600;
-const KZ_EN_COK_GUN = 400; // ekranda bundan çok gün varsa (çok uzaklaşınca) çizilmez: bantlar zaten okunmaz
+const KZ_EN_COK_GUN = 400; // ekranda bundan çok gün varsa (çok uzaklaşınca) çizilmez: kutular zaten okunmaz
+const KZ_GERI_GUN = 2;      // ekranın solundaki bu kadar günün killzone'u da hesaplanır: pivotları ekrana uzayabilir
 
 function kzAyar() {
   const a = ayar.killzone && typeof ayar.killzone === "object" ? ayar.killzone : {};
@@ -44,7 +49,14 @@ function kzIlkMum(m, t) {
   return lo;
 }
 
-// Ekrandaki (ve açılmış) mumlara düşen killzone'lar: [{ bolge, ja, jb, yuksek, dusuk }]. Saf: durum, ayar okur.
+// İlk değiş: j > jb, j <= durum.i içinde yüksek pivota (ust) ya da düşük pivota değen ilk mumun indeksi; yoksa -1.
+function kzDegis(m, jb, fiyat, ust) {
+  for (let j = jb + 1; j <= durum.i; j++) if (ust ? m[j][2] >= fiyat : m[j][3] <= fiyat) return j;
+  return -1;
+}
+
+// Ekrana (ya da pivotuyla ekrana) düşen, açılmış mumlardaki killzone'lar:
+// [{ bolge, ja, jb, yuksek, dusuk, yBit, dBit }]. yBit/dBit: pivotun alındığı mum, alınmadıysa -1. Saf: durum, ayar okur.
 function kzAraliklar() {
   if (!durum.mumlar || !(ZD[durum.zd] <= KZ_EN_BUYUK_ZD)) return [];
   const r = gorunenDizi();
@@ -52,19 +64,23 @@ function kzAraliklar() {
   const m = durum.mumlar, p = durum.parite, a = kzAyar();
   const bas = Math.max(0, Math.floor(r.from)), son = Math.min(durum.i, Math.ceil(r.to));
   if (bas > son) return [];
-  // Ekranın NY günleri: bir gün öncesinden başlanır (Asya bir önceki NY akşamı açılır).
-  const nyBas = Math.floor(nySaati(p, m[bas][0]) / 86400) - 1, nySon = Math.floor(nySaati(p, m[son][0]) / 86400);
-  if (nySon - nyBas > KZ_EN_COK_GUN) return [];
+  // Ekranın NY günleri: bir gün öncesinden başlanır (Asya bir önceki NY akşamı açılır); pivotlar için birkaç gün daha.
+  const nyEkran = Math.floor(nySaati(p, m[bas][0]) / 86400) - 1, nySon = Math.floor(nySaati(p, m[son][0]) / 86400);
+  if (nySon - nyEkran > KZ_EN_COK_GUN) return [];
+  const nyBas = nyEkran - (a.seviye ? KZ_GERI_GUN : 0);
   const sonuc = [];
   for (let gun = nyBas; gun <= nySon; gun++) {
     for (const bolge of KZ_BOLGELER) {
       if (!a[bolge[0]]) continue;
       const t0 = nydenGrafik(p, gun * 86400 + bolge[2] * 60), t1 = t0 + bolge[3] * 60;
       const ja = kzIlkMum(m, t0), jb = Math.min(kzIlkMum(m, t1) - 1, durum.i);
-      if (ja > jb || jb < bas || ja > son) continue;
+      if (ja > jb || ja > son) continue;
       let yuksek = -Infinity, dusuk = Infinity;
       for (let j = ja; j <= jb; j++) { if (m[j][2] > yuksek) yuksek = m[j][2]; if (m[j][3] < dusuk) dusuk = m[j][3]; }
-      sonuc.push({ bolge, ja, jb, yuksek, dusuk });
+      const yBit = a.seviye ? kzDegis(m, jb, yuksek, true) : -1, dBit = a.seviye ? kzDegis(m, jb, dusuk, false) : -1;
+      // Kutusu ekranın solunda kalan killzone yalnız pivotu ekrana uzanıyorsa tutulur.
+      if (jb < bas && !(a.seviye && [yBit, dBit].some((e) => e < 0 || e >= bas))) continue;
+      sonuc.push({ bolge, ja, jb, yuksek, dusuk, yBit, dBit });
     }
   }
   return sonuc;
@@ -75,32 +91,36 @@ function kzCiz(ctx, boyut) {
   const a = kzAyar();
   ctx.font = "11px system-ui, sans-serif";
   ctx.textBaseline = "bottom";
+  ctx.lineWidth = 1;
+  const y = (f) => { const v = mumSerisi.priceToCoordinate(f); return v == null ? null : Math.round(v) + 0.5; };
   for (const z of kzAraliklar()) {
-    const x0 = diziX(z.ja - 0.5), x1 = diziX(z.jb + 0.5);
-    if (x0 == null || x1 == null || x1 < 0 || x0 > boyut.width) continue;
+    const x0 = diziX(z.ja - 0.5), x1 = diziX(z.jb + 0.5), yu = y(z.yuksek), yd = y(z.dusuk);
+    if (x0 == null || x1 == null || yu == null || yd == null) continue;
     const renk = masaRengi(z.bolge[4]);
-    ctx.globalAlpha = 0.09;
+    ctx.strokeStyle = renk;
     ctx.fillStyle = renk;
-    ctx.fillRect(x0, 0, x1 - x0, boyut.height);
-    ctx.globalAlpha = 0.85;
-    if (x1 - x0 > 24) {
-      ctx.fillStyle = renk;
-      ctx.save();
-      ctx.beginPath(); ctx.rect(x0, boyut.height - 20, x1 - x0, 20); ctx.clip();
-      ctx.fillText(z.bolge[1], x0 + 4, boyut.height - 4);
-      ctx.restore();
+    if (x1 >= 0 && x0 <= boyut.width) {
+      const sx0 = Math.round(x0) + 0.5, sx1 = Math.round(x1) - 0.5;
+      ctx.globalAlpha = 0.12;
+      ctx.fillRect(sx0, yu, sx1 - sx0, yd - yu);
+      ctx.globalAlpha = 0.7;
+      ctx.strokeRect(sx0, yu, sx1 - sx0, Math.max(0, yd - yu));
+      if (x1 - x0 > 24) {
+        ctx.globalAlpha = 0.95;
+        ctx.save();
+        const ty = Math.max(14, yu - 3);
+        ctx.beginPath(); ctx.rect(x0, ty - 14, Math.max(x1 - x0, 90), 15); ctx.clip();
+        ctx.fillText(z.bolge[1], x0 + 2, ty);
+        ctx.restore();
+      }
     }
     if (a.seviye) {
-      ctx.strokeStyle = renk;
-      ctx.lineWidth = 1;
-      ctx.setLineDash([4, 3]);
-      for (const p of [z.yuksek, z.dusuk]) {
-        const y = mumSerisi.priceToCoordinate(p);
-        if (y == null) continue;
-        const yy = Math.round(y) + 0.5;
-        ctx.beginPath(); ctx.moveTo(x0, yy); ctx.lineTo(x1, yy); ctx.stroke();
+      ctx.globalAlpha = 0.6;
+      for (const [yy, bit] of [[yu, z.yBit], [yd, z.dBit]]) {
+        const ex = bit < 0 ? boyut.width : diziX(bit);
+        if (ex == null || ex <= x1 || ex < 0 || x1 > boyut.width) continue;
+        ctx.beginPath(); ctx.moveTo(Math.max(x1, 0), yy); ctx.lineTo(ex, yy); ctx.stroke();
       }
-      ctx.setLineDash([]);
     }
   }
   ctx.globalAlpha = 1;
@@ -154,7 +174,7 @@ gosterge.ekle({
       </div>
       ${KZ_BOLGELER.map(([k, ad, bas, sure, renk]) => `<label class="onay-kap"><input data-kz="${k}" type="checkbox" class="onay-kutu">
         <span class="hp-cizgi" style="border-color:var(--m-${renk})"></span>${ad} <span class="gosterge-not">${kzSaat(bas)} – ${kzSaat(bas + sure)}</span></label>`).join("")}
-      <label class="onay-kap"><input data-kz="seviye" type="checkbox" class="onay-kutu"> Yüksek / düşük çizgileri</label>
+      <label class="onay-kap"><input data-kz="seviye" type="checkbox" class="onay-kutu"> Pivotlar <span class="gosterge-not">yüksek / düşük, alınana kadar uzar</span></label>
       <p id="kz-bilgi" class="gosterge-not"></p>`;
     for (const el of kap.querySelectorAll("[data-kz]")) {
       dinle(el, "change", (e) => kzAyarYaz({ [e.target.dataset.kz]: e.target.checked }), KZ_KIMLIK);
