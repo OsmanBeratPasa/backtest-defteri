@@ -54,6 +54,7 @@ const GOSTERGE_TURLERI = [
   ["osilator", "Osilatörler ve momentum"],
   ["volatilite", "Volatilite"],
   ["akis", "Akış ve likidasyon"],
+  ["seans", "Seanslar ve zaman"],
 ];
 
 const gosterge = {

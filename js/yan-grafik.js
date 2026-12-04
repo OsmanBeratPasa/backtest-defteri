@@ -115,6 +115,7 @@ function ygEksikMesaji(bolme) {
 
 // ─── 16d: canlı mod yardımcıları ─────────────────────────────────────────────
 function ygCanliKaynak() {
+  if (!BINANCE_PARITELERI.has(durum.parite)) return null; // forex: canlı veri yok
   const t = window.canliTest;
   if (t?.kapali) return null;
   if (t && typeof t.eksikMumlar === "function" && typeof t.akis === "function") return t;
@@ -430,6 +431,7 @@ function ygBolmeSetData(bolme) {
     mumlar.push(ygMumNoktasi(sonuc.olusan));
     hacimler.push(ygHacimNoktasi(sonuc.olusan, r));
   }
+  bolme.mumSerisi.applyOptions({ priceFormat: fiyatSecenegi() }); // parite ondalığı (EURUSD 5)
   bolme.mumSerisi.setData(mumlar);
   bolme.hacimSerisi.setData(hacimler);
   bolme.son = sonuc.son;
@@ -618,8 +620,9 @@ function ygBolmeOlustur(indeks) {
 
   const utcEl = document.createElement("div");
   utcEl.className = "yg-utc";
+  utcEl.dataset.saatAdi = "";
   utcEl.setAttribute("aria-hidden", "true");
-  utcEl.textContent = "UTC";
+  utcEl.textContent = pariteSaatAdi(durum.parite);
 
   const mesajEl = document.createElement("div");
   mesajEl.className = "yg-mesaj";
@@ -642,7 +645,7 @@ function ygBolmeOlustur(indeks) {
   });
   const yanMumSerisi = yanGrafik.addSeries(LWC.CandlestickSeries, {
     borderVisible: false,
-    priceFormat: { type: "custom", formatter: fiyatBicimle, minMove: 0.01 },
+    priceFormat: fiyatSecenegi(),
   });
   yanMumSerisi.priceScale().applyOptions({ scaleMargins: { top: 0.12, bottom: 0.2 } });
 

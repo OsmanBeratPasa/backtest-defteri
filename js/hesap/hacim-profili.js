@@ -264,7 +264,7 @@ function hacimProfiliZaman(mumlar, mumSuresi, t0, t1, secenek) {
 // dilim seçilir. Grafiğin kendi diliminden kabası hiç seçilmez; hiçbiri sığmıyorsa grafiğin dilimi döner
 // (o mumlar zaten bellekte). aralikSaniye: profilin zaman aralığının uzunluğu (t1 − t0).
 // Türetilmiş grafik dilimlerinin süresi (Tur 27): onların da daha ince bir dosya dilimi seçilebilsin.
-const HACIM_TURETILMIS = { "30m": 1800, "2h": 7200, "6h": 21600, "12h": 43200, "1W": 604800 };
+const HACIM_TURETILMIS = { "30m": 1800, "90m": 5400, "2h": 7200, "6h": 21600, "12h": 43200, "1W": 604800 };
 function hacimKaynakDilimi(grafikZd, aralikSaniye, { sinir = HACIM_MUM_SINIRI } = {}) {
   const kendi = HACIM_DILIMLER.find(([zd]) => zd === grafikZd) || (HACIM_TURETILMIS[grafikZd] ? [grafikZd, HACIM_TURETILMIS[grafikZd]] : null);
   if (!kendi) return grafikZd; // bilinmeyen dilim: karar verilemez, olduğu gibi

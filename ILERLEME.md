@@ -39,6 +39,34 @@ kodu Gemini işçisi (yalnız kendi takımını koşar), Claude plan + birleşti
    cihazlar arası eşitleme, alarm, fırça, yan yana grafik, rastgele başlangıç. ("Kararlar"daki iki emir kuralı 2026-11-26'da onaylandı.) (Tur 8'in iki küçük eksiği 2026-11-26'da kapandı: "bu paritedeki
    çizimleri sil" çizimin kendi kilidini korur; 1366×768'de risk sonuçları görünür.)
 
+## Tur 33 — Sekme başına mod: canlı / replay (2026-12-04)
+
+Osman: "backtest için ikinci grafik açtım; Ana canlı ama ikisi aynı hareket ediyor, Ana'yı canlıya alınca backtest de
+canlıya geçiyor; ayır." (İkinci grafik = Tur 17'nin çizim sekmesi; iki soruyla netleşti.) Tur 17'de mumlar, zaman dilimi
+ve replay sekmelerde ortaktı. Şimdi `js/sekme.js` her sekmenin modunu `ayar.sekmeModu["parite~id"]`'de tutar:
+`{ replay, zd, saat, oturum }` (canlıda yalnız replay + zd). `sekmeGec`: çıkılan sekmenin modu kaydedilir
+(`sekmeModuKaydet`), çizimler değişir, girilen sekmenin modu uygulanır (`sekmeModuUygula`): replay ise oturumu geri
+yüklenir, `durum.replay = true`, `yukleVeKonumla(parite, zd, saat)`; canlı ise oturum ekrandan silinir (replay sekmesinin
+oturumu kendi kaydında, `replayBitir` çağrılmaz) ve canlıya geçilir. Kaydı olmayan sekme grafiği devralır (yeni sekme ve
+bu sürümden önceki sekmeler). Sekme kapatılınca modu silinir; etkin sekme kapanırsa komşunun modu uygulanır. Yenilemede
+etkin sekmenin hâli eskisi gibi `backtest-replay-konum`'dan gelir. Bilinen sınır (Tur 17'den): sekmede açık işlem ya da
+bekleyen emir varken sekme değişmez; Ana'da canlı Long/Short açıkken backtest sekmesine geçilemez. Yeni takım `sekme-mod`
+(15 kontrol).
+
+## Tur 31 — 90m zaman dilimi (2026-12-04)
+
+Osman: "90 dk grafikleri ekle replaye." Üst çubukta 1h ile 2h arasında **90m** (on dilim). Dosya yok: 15m'den birleşir
+(`ZD_KAYNAK["90m"] = "15m"`, Tur 27'nin yolu). Kova günün başına hizalı (86400 / 5400 = 16): kriptoda 00:00 UTC, forex'te
+seans saatinde 00:00 = NY 17:00; ikisi de TradingView'in 90m mumlarıyla aynı yerde açılır. Binance'in 90m aralığı yok, o yüzden
+canlı mod için `js/canli/binance.js`'e `bnTuretilmis` katmanı: `bnEksikMumlar(…, "90m")` 15m mumlarını sonZaman'dan sonraki
+ilk kovanın başından ister ve birleştirir (süren kova açık mum); `bnAkis(…, "90m")` 15m akışına bağlanır, kovanın parçalarını
+biriktirip 90m mumu gönderir; kovanın ortasında bağlanınca önceki parçalar REST'ten tamamlanmadan mum göndermez (yarım kova
+yanlış açılış/yüksek/düşük verirdi), son 15m parça kapanınca 90m mum kapanır. Eskiler `bnEksikMumlarHam` / `bnAkisHam`.
+Likidasyon OI periyodu 30m; hacim profili 90m'de de daha ince dosya dilimini seçebilir; Defter ve Günlük listelerine eklendi.
+Bilinen sınır: yan bölmede 90m, ana dilim 1h iken oluşan 90m mumu 1h'lik parçalardan kurulur ve 1h, 90m'yi bölmediği için
+kovanın ortasından başlayan 1h mumu sayılmaz (geleceği sızdırmaz, yalnız oluşan mum geç dolar). Testler: `zd-turetilmis`
+(gerçek veride 15m → 90m → 1D, Binance'in 1D mumlarıyla birebir), `binance` 7c (REST ve akış), `forex` (NY 17:00 hizası).
+
 ## Tur 28 — Ekran görüntüsünde çizimler (2026-12-04)
 
 Osman: "backtestte ekran görüntüsü alırken çizimlerim belli olmuyor." Neden: çizimler kütüphanenin üst (`top`)

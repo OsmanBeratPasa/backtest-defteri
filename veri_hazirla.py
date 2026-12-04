@@ -164,12 +164,16 @@ def zigzag(x: int) -> int:
     return 2 * x if x >= 0 else -2 * x - 1
 
 
-def kodla(mumlar: list[list], sure: int) -> dict:
-    """Mum listesini sürüm 2 veri dosyasına yazılacak nesneye çevirir."""
-    if any(len(m) < 7 for m in mumlar):
+def kodla(mumlar: list[list], sure: int, surum: int = BICIM_SURUMU) -> dict:
+    """Mum listesini veri dosyasına yazılacak nesneye çevirir. Sürüm 2: her mumda alıcı hacmi (7. alan)
+    var (Binance). Sürüm 1: alıcı hacmi yok (forex, veri_forex.py); CVD o veride çizilmez."""
+    if surum not in (1, 2):
+        raise ValueError(f"bilinmeyen biçim sürümü: {surum}")
+    if surum == 2 and any(len(m) < 7 for m in mumlar):
         raise ValueError("sürüm 2 için her mumda alıcı hacmi (7. alan) olmalı")
+    alan = 7 if surum == 2 else 6
     fiyat_ondalik = max(ondalik_sayisi(x) for m in mumlar for x in m[1:5])
-    hacim_ondalik = max(ondalik_sayisi(x) for m in mumlar for x in m[5:7])
+    hacim_ondalik = max(ondalik_sayisi(x) for m in mumlar for x in m[5:alan])
     if max(fiyat_ondalik, hacim_ondalik) > 12:  # veri.js'teki 10'un kuvvetleri tablosu 10^12'ye kadar
         raise ValueError(f"çok fazla ondalık basamak: {fiyat_ondalik}, {hacim_ondalik}")
 
@@ -186,7 +190,7 @@ def kodla(mumlar: list[list], sure: int) -> dict:
     for m in mumlar:
         a, y, d, k = (int(x.scaleb(fiyat_ondalik)) for x in m[1:5])
         h = int(m[5].scaleb(hacim_ondalik))
-        alici = int(m[6].scaleb(hacim_ondalik))
+        alici = int(m[6].scaleb(hacim_ondalik)) if surum == 2 else 0
         if h < 0 or alici < 0:
             raise ValueError(f"negatif hacim yazılamaz: {m}")
         # JS sayıları 2^53'e kadar tam sayıyı kayıpsız tutar; bu paritelerde en büyüğü ~10^12.
@@ -198,11 +202,12 @@ def kodla(mumlar: list[list], sure: int) -> dict:
         varint_ekle(bayt, zigzag(y - max(a, k)))   # yüksek: gövdenin üstünden fitil boyu
         varint_ekle(bayt, zigzag(min(a, k) - d))   # düşük: gövdenin altından fitil boyu
         varint_ekle(bayt, h)                       # hacim: olduğu gibi
-        varint_ekle(bayt, alici)                   # alıcı taraflı hacim: hacimOndalik ile aynı ölçek
+        if surum == 2:
+            varint_ekle(bayt, alici)               # alıcı taraflı hacim: hacimOndalik ile aynı ölçek
         onceki_k = k
 
     return {
-        "surum": BICIM_SURUMU,
+        "surum": surum,
         "adet": len(mumlar),
         "ilk": mumlar[0][0],
         "adim": sure,

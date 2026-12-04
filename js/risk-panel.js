@@ -31,6 +31,7 @@ const RK_KAPAT_IKON =
 
 const RK_GIRDI_BICIM = new Intl.NumberFormat("tr-TR", { useGrouping: false, maximumFractionDigits: 8 });
 const RK_MIKTAR_BICIM = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 0, maximumFractionDigits: 6 });
+const RK_LOT_BICIM = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 // Bölümün öğeleri ve durumu (rkKur doldurur). girisElle: kullanıcı giriş alanına yazdı, son fiyat izlenmiyor.
 const rk = { bolum: null, dugme: null, simge: null, girdiler: null, guncelle: null, girisElle: false };
@@ -39,9 +40,11 @@ function rkGirdiBicimle(v) {
   return typeof v === "number" && Number.isFinite(v) ? RK_GIRDI_BICIM.format(v) : "";
 }
 
+// Para tutarı (USDT/USD) her paritede 2 basamak; fiyat biçimi EURUSD'de 5 basamak olduğu için ondan ayrı (Tur 29).
+const RK_TUTAR_BICIM = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 function rkTutarBicimle(v) {
   if (typeof v !== "number" || !Number.isFinite(v)) return "—";
-  return (v < 0 ? "−" : "") + fiyatBicimle(Math.abs(v));
+  return (v < 0 ? "−" : "") + RK_TUTAR_BICIM.format(Math.abs(v));
 }
 
 function rkRrBicimle(v) {
@@ -51,8 +54,10 @@ function rkRrBicimle(v) {
 
 function rkMiktarBicimle(v) {
   if (typeof v !== "number" || !Number.isFinite(v)) return "—";
-  const coin = (durum.parite || "").replace(/USDT$/i, "");
-  return RK_MIKTAR_BICIM.format(v) + (coin ? " " + coin : "");
+  const coin = (durum.parite || "").replace(/USDT?$/i, "");
+  // Forex: miktar birim (EUR) ve lot (1 lot = 100.000 birim) olarak.
+  const lot = BINANCE_PARITELERI.has(durum.parite) ? "" : ` (${RK_LOT_BICIM.format(v / 100000)} lot)`;
+  return RK_MIKTAR_BICIM.format(BINANCE_PARITELERI.has(durum.parite) ? v : Math.round(v)) + (coin ? " " + coin : "") + lot;
 }
 
 function rkAyarOku() {

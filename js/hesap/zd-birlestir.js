@@ -1,7 +1,7 @@
 "use strict";
 
 // Türetilmiş zaman dilimleri (saf; Tur 27). DOM'a, grafiğe, durum'a dokunmaz; Node'da da yüklenir.
-// Veri dosyası yalnız 15m, 1h, 4h, 1D için var. 30m, 2h, 6h, 12h ve 1W bunlardan birleştirilir (js/replay.js
+// Veri dosyası yalnız 15m, 1h, 4h, 1D için var. 30m, 90m, 2h, 6h, 12h ve 1W bunlardan birleştirilir (js/replay.js
 // veriYukle; hangisinin hangisinden: js/grafik.js ZD_KAYNAK). Canlı modda Binance o dilimi doğrudan verir.
 //
 // ─── Arayüz ──────────────────────────────────────────────────────────────────

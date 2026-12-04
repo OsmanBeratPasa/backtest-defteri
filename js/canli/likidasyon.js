@@ -57,7 +57,7 @@
 
 const LK_KIMLIK = "likidasyon";
 const LKH_KIMLIK = "likidasyon-harita";
-const LK_VADELI = new Set(["BTCUSDT", "ETHUSDT", "SOLUSDT"]);
+const LK_VADELI = new Set(["BTCUSDT", "ETHUSDT", "SOLUSDT"]); // EURUSD yok: forex, vadeli verisi yok
 const LK_FAPI = "https://fapi.binance.com";
 // Ölçüldü (2026-11-26): eski /ws yolu bağlanıyor ama hiç mesaj göndermiyor (40 sn, !forceOrder@arr ve aggTrade 0);
 // /market/ws yolu forceOrder gönderiyor.
@@ -72,7 +72,7 @@ const LK_EN_COK_BEKLEME_MS = 30000;
 const LK_ZAMAN_ASIMI_MS = 15000;
 const LK_YENILEME_MS = 5 * 60000;
 const LK_OI_SN = 30 * 86400;
-const LK_PERIYOT = { "15m": "30m", "30m": "30m", "1h": "1h", "2h": "1h", "4h": "2h", "6h": "2h", "12h": "6h", "1D": "6h", "1W": "1d" };
+const LK_PERIYOT = { "15m": "30m", "30m": "30m", "1h": "1h", "90m": "30m", "2h": "1h", "4h": "2h", "6h": "2h", "12h": "6h", "1D": "6h", "1W": "1d" };
 const LK_PERIYOT_SN = { "5m": 300, "15m": 900, "30m": 1800, "1h": 3600, "2h": 7200, "4h": 14400, "6h": 21600, "12h": 43200, "1d": 86400 };
 const LK_KALDIRAC = [[10, 0.35], [25, 0.30], [50, 0.20], [100, 0.15]];
 const LK_BAKIM = 0.005;

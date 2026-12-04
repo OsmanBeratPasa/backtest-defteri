@@ -46,8 +46,8 @@ module.exports = async (t) => {
   t.dogru(p.i === p.n - 1 && p.bitis === p.i, "replay kapalıyken son mum açık ve grafikte");
   t.esit([await gorunur(s, "#serit"), await oynatmaAcik()], [true, false], "replay kapalıyken şerit görünür ama oynatma düğmeleri pasif");
   t.esit(await s.calistir(() => [...document.querySelectorAll("#zd-secici input")].map((e) => [e.value, e.checked])),
-    [["15m", false], ["30m", false], ["1h", false], ["2h", false], ["4h", true], ["6h", false], ["12h", false], ["1D", false], ["1W", false]], "zaman dilimi düğmeleri");
-  t.esit(await s.calistir(() => [...document.querySelectorAll("#parite option")].map((e) => e.value)), ["BTCUSDT", "ETHUSDT", "SOLUSDT"], "parite listesi");
+    [["15m", false], ["30m", false], ["1h", false], ["90m", false], ["2h", false], ["4h", true], ["6h", false], ["12h", false], ["1D", false], ["1W", false]], "zaman dilimi düğmeleri");
+  t.esit(await s.calistir(() => [...document.querySelectorAll("#parite option")].map((e) => e.value)), ["BTCUSDT", "ETHUSDT", "SOLUSDT", "EURUSD"], "parite listesi (Tur 29: EURUSD)");
 
   // ─── Zaman dilimi ve parite (replay kapalı): ekranın ortası korunur ────────
   let orta = await ekranOrtasi();

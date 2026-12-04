@@ -29,7 +29,7 @@ function engelVar() {
 function veriYukle(parite, zd) {
   const anahtar = `${parite}_${zd}`;
   if (window.VERI?.[anahtar]) return Promise.resolve(window.VERI[anahtar]);
-  // Türetilmiş dilim (30m, 2h, 6h, 12h, 1W): kaynak dosya yüklenir, mumlar birleştirilip aynı yere konur. Böylece
+  // Türetilmiş dilim (30m, 90m, 2h, 6h, 12h, 1W): kaynak dosya yüklenir, mumlar birleştirilip aynı yere konur. Böylece
   // window.VERI'deki dizi bundan sonra dosyadan gelmiş gibi kullanılır (canlı mod, yan bölmeler, hacim profili).
   const kaynak = ZD_KAYNAK[zd];
   if (kaynak) {
@@ -72,7 +72,7 @@ async function yukleVeKonumla(parite, zd, saat, merkez) {
   try {
     mumlar = await veriYukle(parite, zd);
   } catch {
-    mesajGoster(`Veri dosyası bulunamadı: veri/${parite}_${ZD_KAYNAK[zd] || zd}.js<br>Proje klasöründe <code>python veri_hazirla.py</code> çalıştır.`);
+    mesajGoster(`Veri dosyası bulunamadı: veri/${parite}_${ZD_KAYNAK[zd] || zd}.js<br>Proje klasöründe <code>python ${BINANCE_PARITELERI.has(parite) ? "veri_hazirla.py" : "veri_forex.py"}</code> çalıştır.`);
     return;
   }
   await grafikYerlesti(); // ilk açılışta görünüm, fiyat ekseni yerleştikten sonra ölçülsün (js/grafik.js)
@@ -80,6 +80,8 @@ async function yukleVeKonumla(parite, zd, saat, merkez) {
   durum.mumlar = canli.diziler.get(`${parite}_${zd}`) || mumlar;
   mesajGoster("");
   durum.parite = parite;
+  mumSerisi.applyOptions({ priceFormat: fiyatSecenegi() }); // parite ondalığı (EURUSD 5)
+  saatAdiYaz();
   durum.zd = zd;
   // Eski akış kapanır, yenisi açılır (aynı parite/zaman diliminde açık akış sürer). Eksik mumlar ve akış arkada
   // gelir: buradan sonra await yok, konumlama bitmeden işlenmezler.
@@ -419,6 +421,16 @@ function hizKademe(yon) {
 }
 
 // ─── Üst çubuk ───────────────────────────────────────────────────────────────
+// Grafikteki saatlerin adı paritenin saatine göre (Tur 30): kripto "UTC", forex "NY+7" (seans saati; ortak.js).
+function saatAdiYaz() {
+  const ad = pariteSaatAdi(durum.parite);
+  for (const el of document.querySelectorAll("[data-saat-adi]")) if (el.textContent !== ad) el.textContent = ad;
+  const s = document.querySelector(".saat.sayi");
+  if (s) s.dataset.ek = `Açılmış son mumun açılış anı (${ad === "UTC" ? "UTC" : "NY+7: New York saati + 7; gün NY 17:00'de kapanır"})`;
+  const u = document.querySelector(".utc");
+  if (u) u.title = ad === "UTC" ? "Saatler UTC" : "Saatler NY+7 (New York + 7 saat): 00:00 = NY 17:00 kapanışı";
+}
+
 function zamanYaz(sn) {
   const g = new Date(sn * 1000).toISOString();
   const tarih = `${g.slice(8, 10)}.${g.slice(5, 7)}.${g.slice(0, 4)}`;
@@ -524,7 +536,9 @@ function ekranOrtasi() {
 // Parite ya da zaman dilimi değişince replay'de replay saati, değilse ekranın ortası korunur.
 function degistir(parite, zd) {
   if (engelVar()) return durumYaz();
-  return yukleVeKonumla(parite, zd, durum.replay ? replaySaati() : null, durum.replay ? null : ekranOrtasi());
+  // Kripto UTC, forex NY+7 saatinde (Tur 30): parite değişince replay saati ve ekranın ortası aynı gerçek ana çevrilir.
+  const cevir = (T) => (T == null || parite === durum.parite ? T : pariteSaatCevir(durum.parite, parite, T));
+  return yukleVeKonumla(parite, zd, cevir(durum.replay ? replaySaati() : null), cevir(durum.replay ? null : ekranOrtasi()));
 }
 dinle("#parite", "change", (e) => degistir(e.target.value, durum.zd), "replay");
 dinle("#zd-secici", "change", (e) => degistir(durum.parite, e.target.value), "replay");
@@ -605,6 +619,7 @@ const canli = {
 };
 
 function canliKaynak() {
+  if (!BINANCE_PARITELERI.has(durum.parite)) return null; // forex (EURUSD): canlı veri yok
   const t = window.canliTest;
   if (t?.kapali) return null;
   if (t && typeof t.eksikMumlar === "function" && typeof t.akis === "function") return t;
@@ -879,11 +894,12 @@ const CANLI_ROZET = {
   baglaniyor: ["Bağlanıyor", "Binance'e bağlanılıyor"],
   yok: ["Bağlantı yok", "Binance'e bağlanılamadı: grafik dosyadaki veriyle"],
   replay: ["Replay", "Replay açık: canlı mumlar verinin sonuna eklenir, gösterilmez"],
+  dosya: ["Geçmiş veri", "Forex: canlı akış yok, grafik Dukascopy geçmiş verisiyle (veri_forex.py ile güncellenir)"],
 };
 function rozetYaz() {
   const el = $("#canli-rozet");
   if (!el) return;
-  const d = durum.replay ? "replay" : canli.bagli ? (canli.eksik ? "eksik" : "canli") : canli.baglaniyor ? "baglaniyor" : "yok";
+  const d = durum.replay ? "replay" : forexMi(durum.parite) ? "dosya" : canli.bagli ? (canli.eksik ? "eksik" : "canli") : canli.baglaniyor ? "baglaniyor" : "yok";
   if (el.dataset.durum === d) return;
   el.dataset.durum = d;
   const [yazi, ipucu] = CANLI_ROZET[d];

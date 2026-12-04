@@ -89,8 +89,8 @@
   <!-- Grafik: hiçbir panel üstüne binmez. -->
   <main id="grafik-alan" class="grafik-alan">
     <div id="grafik"></div>
-    <!-- Saat dilimi, fiyat ekseniyle zaman ekseninin kesiştiği köşede: grafikteki bütün saatler UTC -->
-    <div class="utc" aria-hidden="true">UTC</div>
+    <!-- Saat dilimi, fiyat ekseniyle zaman ekseninin kesiştiği köşede: kripto UTC, forex NY+7 (saatAdiYaz) -->
+    <div class="utc" aria-hidden="true" data-saat-adi>UTC</div>
     <div id="yan-bolmeler" class="yg-bolmeler" hidden></div>
     <div id="grafik-mesaj" class="grafik-mesaj" hidden></div>
   </main>
@@ -167,7 +167,7 @@
     </label>
     <div class="ayrac"></div>
     <!-- Replay saati: açılmış son mumun açılış anı (UTC) -->
-    <span class="saat sayi" data-ipucu="Replay saati" data-ek="Açılmış son mumun açılış anı (UTC)"><span id="anlik-zaman"></span><small>UTC</small><span class="kapali-yazi">Replay kapalı</span></span>
+    <span class="saat sayi" data-ipucu="Replay saati" data-ek="Açılmış son mumun açılış anı (UTC)"><span id="anlik-zaman"></span><small data-saat-adi>UTC</small><span class="kapali-yazi">Replay kapalı</span></span>
     <div id="ilerleme" class="ilerleme" data-ipucu="Verideki konum" data-ek="Çubuk verinin başından sonuna; vurgulu kısım bu oturum">
       <span id="yil-bas" class="yil sayi"></span>
       <div id="yol" class="yol" role="progressbar" aria-label="Verideki konum" aria-valuemin="0" aria-valuemax="100">
@@ -197,7 +197,7 @@
     <input id="baslangic" type="date" class="girdi">
     <button id="git" type="button" class="dugme birincil">Git</button>
   </div>
-  <p class="menu-not">Saatler UTC. Replay açıkken yalnızca geriye gidilir; ilerisi henüz açılmadı.</p>
+  <p class="menu-not">Saatler <span data-saat-adi>UTC</span>. Replay açıkken yalnızca geriye gidilir; ilerisi henüz açılmadı.</p>
 </div>
 
 <!-- Yardım -->
@@ -297,6 +297,7 @@
 <script src="js/gosterge/hacim-ort.js" data-modul="hacim-ort"></script>
 <script src="js/gosterge/cvd.js" data-modul="cvd"></script>
 <script src="js/gosterge/klasik.js" data-modul="klasik"></script>
+<script src="js/gosterge/killzone.js" data-modul="killzone"></script>
 <script src="js/canli/footprint.js" data-modul="footprint"></script>
 <script src="js/canli/likidasyon.js" data-modul="likidasyon"></script>
 <script src="js/cizim/cekirdek.js" data-modul="cizim"></script>

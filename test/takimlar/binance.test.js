@@ -86,7 +86,7 @@ async function hataFirlatir(fn) {
 const mikroBosalt = () => new Promise((coz) => setImmediate(coz));
 
 module.exports = async (t) => {
-  const b = t.betik("test/takimlar/_sahte-dom.js", "ortak.js", "js/cekirdek.js", "js/canli/binance.js");
+  const b = t.betik("test/takimlar/_sahte-dom.js", "ortak.js", "js/cekirdek.js", "js/hesap/zd-birlestir.js", "js/canli/binance.js");
   const bnAralik = b.calistir("bnAralik");
   const bnEksikMumlar = b.calistir("bnEksikMumlar");
   const bnAkis = b.calistir("bnAkis");
@@ -580,6 +580,59 @@ module.exports = async (t) => {
     acilanlar[0].kop();
     saat.ilerlet(10000);
     t.esit([acilanlar[0].kapandi, acilanlar.length, durumlar], [true, 1, ["baglandi", "kapandi"]], "bağlıyken kapat() sonrası onclose yeniden bağlamaz");
+  }
+
+  // ─── 7c. 90m: Binance'te yok, 15m'den birleştirilir (Tur 31) ─────────────
+  {
+    const K = 5400, P = 900;
+    const B1 = Math.floor(1700000000 / K) * K + K; // bir 90m kovasının başı
+    const satir = (t, k) => klineSatiri(t, 100 + k, 110 + k, 90 + k, 105 + k, 1 + k, P, 0.5);
+    // REST: B1 kovası tam (6 parça), B1+K kovasından 3 parça (sonuncusu açık).
+    const rest = [];
+    for (let k = 0; k < 9; k++) rest.push(satir(B1 + k * P, k));
+    const istekler = [];
+    const sahteFetch = async (url) => { istekler.push(url); return yanit({ body: rest }); };
+    const simdiMs = (B1 + K + 2 * P + 60) * 1000;
+    const s = await bnEksikMumlar("BTCUSDT", "90m", B1 - K, { fetch: sahteFetch, simdi: () => simdiMs });
+    t.dogru(istekler[0].includes("interval=15m") && istekler[0].includes(`startTime=${B1 * 1000}&`),
+      "90m REST: 15m aralığıyla, sonZaman'dan sonraki ilk kovanın başından istenir");
+    t.esit(s.kapali, [[B1, 100, 115, 90, 110, 21, 3]], "90m REST: tam kova tek kapalı mum (açılış ilk, yüksek/düşük uç, kapanış son, hacim toplam)");
+    t.esit(s.acik, [B1 + K, 106, 118, 96, 113, 24, 1.5], "90m REST: süren kova açık mum");
+    t.esit((await bnEksikMumlar("BTCUSDT", "90m", B1, { fetch: sahteFetch, simdi: () => simdiMs })).kapali, [],
+      "90m REST: sonZaman'daki kova dönmez");
+
+    // Akış: kovanın ortasında bağlanılır; önceki parçalar REST'ten gelene kadar mum gönderilmez.
+    const saat = sahteSaat();
+    const acilanlar = [];
+    class SahteWs {
+      constructor(url) { this.url = url; acilanlar.push(this); }
+      close() {}
+      ac() { this.onopen?.(); }
+      mesaj(t0, k, x) {
+        const r = satir(t0, k);
+        this.onmessage?.({ data: JSON.stringify({ e: "kline", k: { t: r[0], o: r[1], h: r[2], l: r[3], c: r[4], v: r[5], V: r[9], x } }) });
+      }
+    }
+    const istek2 = [];
+    const gelen = [];
+    const akis = bnAkis("BTCUSDT", "90m", { mum: (m, x) => gelen.push([m, x]) }, {
+      WebSocket: SahteWs, setTimeout: saat.setTimeout, clearTimeout: saat.clearTimeout, simdi: () => (B1 + 2 * P + 60) * 1000,
+      fetch: async (url) => { istek2.push(url); return yanit({ body: rest.slice(0, 3) }); },
+    });
+    t.esit(acilanlar[0].url, "wss://data-stream.binance.vision/ws/btcusdt@kline_15m", "90m akış: 15m akışına bağlanır");
+    acilanlar[0].ac();
+    acilanlar[0].mesaj(B1 + 2 * P, 2, false);
+    t.esit(gelen.length, 0, "90m akış: kovanın önceki parçaları yokken mum gönderilmez");
+    for (let k = 0; k < 10; k++) await mikroBosalt();
+    t.dogru(istek2.length === 1 && istek2[0].includes(`startTime=${B1 * 1000}&`), "90m akış: eksik parçalar kovanın başından istenir");
+    t.esit(gelen.at(-1), [[B1, 100, 112, 90, 107, 6, 1.5], false], "90m akış: REST parçalarıyla tamamlanan kova gönderilir");
+    for (let k = 3; k < 6; k++) acilanlar[0].mesaj(B1 + k * P, k, true);
+    t.esit(gelen.at(-1), [[B1, 100, 115, 90, 110, 21, 3], true], "90m akış: kovanın son 15m parçası kapanınca 90m mum kapanır");
+    t.esit(gelen.filter(([, x]) => x).length, 1, "90m akış: ara parçaların kapanışı 90m mumu kapatmaz");
+    acilanlar[0].mesaj(B1 + K, 6, false);
+    t.esit(gelen.at(-1), [[B1 + K, 106, 116, 96, 111, 7, 0.5], false], "90m akış: yeni kova ilk parçayla başlar, REST istenmez");
+    t.esit(istek2.length, 1, "90m akış: tam kovada ek istek yok");
+    akis.kapat();
   }
 
   // ─── 8. guvenli("binance", ...) yalıtımı ve guvenli yokken çalışma ─────────

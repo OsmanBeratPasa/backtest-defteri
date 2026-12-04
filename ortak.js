@@ -12,7 +12,46 @@ const MALIYET_ETIKETI = "%" + (MALIYET * 100).toLocaleString("tr-TR", { maximumF
 // Bu sayının altındaki örneklemde sonuç şanstan ayırt edilemez; uyarı gösterilir.
 const ORNEKLEM_ESIGI = 30;
 const DEPO_ANAHTARI = "backtest-defteri-v1";
-const VARSAYILAN_PARITELER = ["BTCUSDT", "ETHUSDT", "SOLUSDT"];
+const VARSAYILAN_PARITELER = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "EURUSD"];
+// Binance'te olan pariteler (Tur 29). EURUSD forex: verisi Dukascopy'den (veri_forex.py), canlı mod, footprint ve
+// likidasyon yalnız bu kümede çalışır.
+const BINANCE_PARITELERI = new Set(["BTCUSDT", "ETHUSDT", "SOLUSDT"]);
+// Fiyatın ondalık basamağı; listede olmayan parite 2 (USDT kriptolar).
+const PARITE_ONDALIK = { EURUSD: 5 };
+const pariteOndalik = (p) => PARITE_ONDALIK[p] ?? 2;
+
+// ─── Saat: UTC ve forex seans saati (Tur 30) ─────────────────────────────────
+// Kripto verisinin saati UTC. Forex verisi (veri_forex.py) "seans saati"nde: New York saati + 7. Böylece New York
+// 17:00 kapanışı 00:00'a düşer ve uygulamanın bütün UTC hizalı kova hesabı (1D, 4h, 1W, oluşan mum, VWAP günü)
+// değişmeden TradingView'in forex günlüğünü verir: gün NY 17:00'de kapanır, Pazar mumu yoktur. (MT4 brokerlarının
+// GMT+2 / yazın GMT+3 sunucu saati de budur.) Bu bölümdeki yaz saati kuralı veri_forex.py'deki ile aynı olmalı.
+const SEANS_KAYMASI = 7 * 3600;
+const NY_YAZ_SAATI = new Map();
+// ABD yaz saati (2007'den beri): Mart'ın 2. Pazarı 02:00 EST (07:00 UTC) → Kasım'ın 1. Pazarı 02:00 EDT (06:00 UTC).
+function nyYazAraligi(yil) {
+  if (!NY_YAZ_SAATI.has(yil)) {
+    const pazar = (ay, kacinci) => 1 + ((7 - new Date(Date.UTC(yil, ay, 1)).getUTCDay()) % 7) + 7 * (kacinci - 1);
+    NY_YAZ_SAATI.set(yil, [Date.UTC(yil, 2, pazar(2, 2), 7) / 1000, Date.UTC(yil, 10, pazar(10, 1), 6) / 1000]);
+  }
+  return NY_YAZ_SAATI.get(yil);
+}
+// New York'un UTC'den farkı (sn) gerçek UTC anı t'de: yazın −4 saat, kışın −5 saat.
+function nyFarki(t) {
+  const [bas, son] = nyYazAraligi(new Date(t * 1000).getUTCFullYear());
+  return t >= bas && t < son ? -4 * 3600 : -5 * 3600;
+}
+const forexMi = (p) => !BINANCE_PARITELERI.has(p);
+// Paritenin grafik saatinin gerçek UTC'den farkı (sn), gerçek an t'de. Kripto 0; forex +2 ya da +3 saat.
+const pariteSaatFarki = (p, t) => (forexMi(p) ? nyFarki(t) + SEANS_KAYMASI : 0);
+// Grafik saati → gerçek UTC. Yaz saati değişimi hafta sonuna (forex kapalı) denk geldiği için 2,5 saatlik tahmin yeter.
+const gercekZaman = (p, T) => (forexMi(p) ? T - pariteSaatFarki(p, T - 9000) : T);
+// Paritenin grafik saatini başka paritenin grafik saatine çevirir (replay saati parite değişince kaymasın).
+const pariteSaatCevir = (eski, yeni, T) => { const g = gercekZaman(eski, T); return g + pariteSaatFarki(yeni, g); };
+// Grafik saati → New York yerel saati (sn, "duvar saati" UTC gibi okunur) ve tersi.
+const nySaati = (p, T) => (forexMi(p) ? T - SEANS_KAYMASI : T + nyFarki(T));
+const nydenGrafik = (p, ny) => (forexMi(p) ? ny + SEANS_KAYMASI : ny - nyFarki(ny + 16200));
+// Grafikteki saatlerin adı: "UTC" ya da "NY+7".
+const pariteSaatAdi = (p) => (forexMi(p) ? "NY+7" : "UTC");
 
 const $ = (s) => document.querySelector(s);
 

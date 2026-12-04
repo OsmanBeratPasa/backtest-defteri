@@ -16,8 +16,8 @@
 const LWC = LightweightCharts;
 // Mum süresi, saniye; üst çubuktaki sıra da budur. Veri dosyası yalnız 15m, 1h, 4h, 1D için var; öbürleri
 // ZD_KAYNAK'taki dilimden birleştirilir (js/hesap/zd-birlestir.js, js/replay.js veriYukle; Tur 27).
-const ZD = { "15m": 900, "30m": 1800, "1h": 3600, "2h": 7200, "4h": 14400, "6h": 21600, "12h": 43200, "1D": 86400, "1W": 604800 };
-const ZD_KAYNAK = { "30m": "15m", "2h": "1h", "6h": "1h", "12h": "4h", "1W": "1D" };
+const ZD = { "15m": 900, "30m": 1800, "1h": 3600, "90m": 5400, "2h": 7200, "4h": 14400, "6h": 21600, "12h": 43200, "1D": 86400, "1W": 604800 };
+const ZD_KAYNAK = { "30m": "15m", "90m": "15m", "2h": "1h", "6h": "1h", "12h": "4h", "1W": "1D" };
 
 const durum = {
   parite: "BTCUSDT",
@@ -97,8 +97,17 @@ const YAZI_TIPI = getComputedStyle(document.documentElement).getPropertyValue("-
   '"Segoe UI", system-ui, sans-serif';
 
 // Fiyatlar Türkçe biçimde, eksen dahil: 46.615,99. (Sayı girişi ortak.js sayiOku'dadır; o değişmez.)
-const FIYAT_BICIMI = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const fiyatBicimle = (p) => FIYAT_BICIMI.format(p);
+// Fiyat biçimi paritenin ondalığına göre (Tur 29: EURUSD 5 basamak, kriptolar 2). Seri seçeneklerindeki adım
+// (minMove) da ona uyar: yoksa EURUSD'nin fiyat ekseni 0,01'lik adımlarla iki üç çizgiye düşerdi.
+const FIYAT_BICIMLERI = new Map();
+function fiyatBicimi(p = durum.parite) {
+  const n = pariteOndalik(p);
+  if (!FIYAT_BICIMLERI.has(n)) FIYAT_BICIMLERI.set(n, new Intl.NumberFormat("tr-TR", { minimumFractionDigits: n, maximumFractionDigits: n }));
+  return FIYAT_BICIMLERI.get(n);
+}
+const fiyatBicimle = (p) => fiyatBicimi().format(p);
+const fiyatAdimi = (p = durum.parite) => 10 ** -pariteOndalik(p);
+const fiyatSecenegi = () => ({ type: "custom", formatter: fiyatBicimle, minMove: fiyatAdimi() });
 
 const grafik = LWC.createChart($("#grafik"), {
   autoSize: true,
@@ -108,7 +117,7 @@ const grafik = LWC.createChart($("#grafik"), {
   timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false, rightOffset: 15 },
 });
 const mumSerisi = grafik.addSeries(LWC.CandlestickSeries, {
-  borderVisible: false, priceFormat: { type: "custom", formatter: fiyatBicimle, minMove: 0.01 },
+  borderVisible: false, priceFormat: fiyatSecenegi(),
 });
 // Üst pay: ölçeğe katılan seviyeler (açık işlemin hedefi) ekranın kenarına yapışmasın. Bilgi satırı ve çizim
 // ayarları artık grafiğin dışında (ikinci satır), pay yalnızca hava için.

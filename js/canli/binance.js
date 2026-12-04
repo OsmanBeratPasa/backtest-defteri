@@ -108,7 +108,82 @@ function bnAgHatasi(h) {
   return bnHata(`Binance sunucusuna ulaşılamadı: ${ayrinti}`, 0, null);
 }
 
+// ─── Binance'te olmayan dilimler (90m) ───────────────────────────────────────
+// Binance'in 90m aralığı yok. 90m mumları 15m mumlarından birleştirilir (dosyadaki veriyle aynı kural:
+// js/hesap/zd-birlestir.js zdBirlestir/zdKova; kova UTC 00:00'a hizalı, günde 16 mum). Dışarıdan bakan için
+// bnEksikMumlar ve bnAkis aynı sözleşmeyle çalışır: dönen/gelen mumlar 90m mumudur.
+const bnTuretilmis = { "90m": { kaynak: "15m", sure: 5400, kaynakSure: 900 } };
+const bnKova = (t, sure) => (typeof zdKova === "function" ? zdKova(t, sure) : Math.floor(t / sure) * sure);
+function bnBirlestir(mumlar, sure) {
+  if (typeof zdBirlestir !== "function") throw new Error("zd-birlestir yok");
+  return zdBirlestir(mumlar, sure);
+}
+
 async function bnEksikMumlar(parite, zd, sonZaman, secenek = {}) {
+  const tur = bnTuretilmis[zd];
+  if (!tur) return bnEksikMumlarHam(parite, zd, sonZaman, secenek);
+  if (typeof sonZaman !== "number" || !Number.isFinite(sonZaman)) throw new Error("Geçersiz son zaman.");
+  // sonZaman'dan sonra açılan ilk kova tam gelsin diye kaynak mumlar o kovanın başından istenir.
+  const ilkKova = bnKova(sonZaman, tur.sure) + tur.sure;
+  const s = await bnEksikMumlarHam(parite, tur.kaynak, ilkKova - 1, secenek);
+  const parcalar = s.acik ? [...s.kapali, s.acik] : s.kapali;
+  const anSn = ((secenek && secenek.simdi) || Date.now)() / 1000;
+  const kapali = [];
+  let acik = null;
+  for (const m of bnBirlestir(parcalar, tur.sure)) {
+    if (!(m[0] > sonZaman)) continue;
+    if (m[0] + tur.sure > anSn) acik = m;
+    else kapali.push(m);
+  }
+  return { kapali, acik };
+}
+
+// 15m akışını 90m mumuna toplar. Bağlantı bir kovanın ortasında açılırsa kovanın önceki 15m parçaları REST'ten
+// alınır; parçalar tamamlanmadan mum gönderilmez (yarım kova yanlış açılış/yüksek/düşük verirdi).
+function bnAkis(parite, zd, geriCagirmalar = {}, secenek = {}) {
+  const tur = bnTuretilmis[zd];
+  if (!tur) return bnAkisHam(parite, zd, geriCagirmalar, secenek);
+  const { mum, durum } = geriCagirmalar || {};
+  const simdi = (secenek && secenek.simdi) || Date.now;
+  let kova = null, doluyor = false, sonDeneme = -Infinity;
+  const parcalar = new Map();
+  const tam = () => {
+    const son = Math.max(...parcalar.keys());
+    for (let t = kova; t <= son; t += tur.kaynakSure) if (!parcalar.has(t)) return false;
+    return true;
+  };
+  const gonder = (kapandi) => {
+    if (!parcalar.size || !tam()) return;
+    const sirali = [...parcalar.values()].sort((a, b) => a[0] - b[0]);
+    bnCagir(mum, bnBirlestir(sirali, tur.sure)[0], kapandi);
+  };
+  const doldur = (b) => {
+    if (doluyor || simdi() - sonDeneme < 10000) return;
+    doluyor = true;
+    sonDeneme = simdi();
+    bnEksikMumlarHam(parite, tur.kaynak, b - 1, secenek).then((s) => {
+      doluyor = false;
+      if (b !== kova) return;
+      for (const m of [...s.kapali, ...(s.acik ? [s.acik] : [])]) {
+        if (bnKova(m[0], tur.sure) === b && !parcalar.has(m[0])) parcalar.set(m[0], m);
+      }
+      gonder(false);
+    }, () => { doluyor = false; });
+  };
+  return bnAkisHam(parite, tur.kaynak, {
+    durum,
+    mum: (m, kapandi) => {
+      const b = bnKova(m[0], tur.sure);
+      if (kova !== null && b < kova) return; // geç gelen eski kova
+      if (b !== kova) { kova = b; parcalar.clear(); }
+      parcalar.set(m[0], m);
+      if (!tam()) return doldur(b);
+      gonder(kapandi && m[0] + tur.kaynakSure >= b + tur.sure);
+    },
+  }, secenek);
+}
+
+async function bnEksikMumlarHam(parite, zd, sonZaman, secenek = {}) {
   const aralik = bnAralik(zd);
   const sembol = String(parite || "").trim().toUpperCase();
   if (!sembol) throw new Error("Geçersiz parite.");
@@ -250,7 +325,7 @@ async function bnEksikMumlar(parite, zd, sonZaman, secenek = {}) {
   return { kapali, acik };
 }
 
-function bnAkis(parite, zd, geriCagirmalar = {}, secenek = {}) {
+function bnAkisHam(parite, zd, geriCagirmalar = {}, secenek = {}) {
   const aralik = bnAralik(zd);
   const sembolKucuk = String(parite || "").trim().toLowerCase();
   if (!sembolKucuk) throw new Error("Geçersiz parite.");

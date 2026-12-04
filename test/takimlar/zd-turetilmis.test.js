@@ -1,6 +1,6 @@
 "use strict";
 
-// Türetilmiş zaman dilimleri (Tur 27): 30m, 2h, 6h, 12h, 1W dosyadan değil birleştirmeyle gelir.
+// Türetilmiş zaman dilimleri (Tur 27, 90m Tur 31): 30m, 90m, 2h, 6h, 12h, 1W dosyadan değil birleştirmeyle gelir.
 // 1) Saf hesap (js/hesap/zd-birlestir.js): elle örnekler, haftanın Pazartesi'ye hizası, gerçek veride birleştirmenin
 //    Binance'in kendi mumlarıyla aynı çıkması (15m→1h, 1h→4h, 4h→1D: bu dosyaların ikisi de Binance'ten).
 // 2) Sayfa: üst çubukta dokuz dilim; her yeni dilim açılır, mumlar kovaya hizalı; replay'de dilim değişince
@@ -31,6 +31,8 @@ module.exports = async (t) => {
   t.esit([zdKova(PZT, 604800), zdKova(PZT - 1, 604800), zdKova(PZT + 6 * 86400 + 86399, 604800)], [PZT, PZT - 604800, PZT],
     "haftalık kova Pazartesi 00:00 UTC'de başlar");
   t.esit(zdKova(PZT + 9000, 7200), PZT + 7200, "öbür dilimlerde kova UTC 00:00'a hizalı");
+  t.esit([0, 5399, 5400, 86399, 86400].map((x) => zdKova(PZT + x, 5400) - PZT), [0, 0, 5400, 81000, 86400],
+    "90m: kova günün başına (00:00) hizalı, günde 16 mum");
 
   const veriYolu = (ad) => path.join(t.kok, "veri", ad + ".js");
   const adlar = ["BTCUSDT_15m", "BTCUSDT_1h", "BTCUSDT_4h", "BTCUSDT_1D"];
@@ -59,14 +61,25 @@ module.exports = async (t) => {
     const hafta = zdBirlestir(V("BTCUSDT_1D"), 604800);
     t.dogru(hafta.every((m) => (m[0] - 4 * 86400) % 604800 === 0), `1W: ${hafta.length} mumun hepsi Pazartesi açılışlı`);
     t.dogru(hafta.every((m, k) => k === 0 || m[0] - hafta[k - 1][0] === 604800), "1W: haftalar ardışık");
+    // 90m: Binance'te 90m yok; doğrulama 90m mumlarının güne birleşince Binance'in kendi 1D mumunu vermesiyle.
+    const d90 = zdBirlestir(V("BTCUSDT_15m"), 5400), gun90 = zdBirlestir(d90, 86400), gercekGun = new Map(V("BTCUSDT_1D").map((m) => [m[0], m]));
+    let g90 = 0, f90 = 0;
+    for (const m of gun90.slice(1, -1)) {
+      const g = gercekGun.get(m[0]);
+      if (!g) continue;
+      g90++;
+      if (m[1] !== g[1] || m[2] !== g[2] || m[3] !== g[3] || m[4] !== g[4] || Math.abs(m[5] - g[5]) > 1e-6 * Math.max(1, g[5])) f90++;
+    }
+    t.dogru(g90 > 1000 && f90 === 0, `gerçek veri 15m→90m→1D: ${g90} günün hepsi Binance'in 1D mumuyla aynı (${f90} fark)`);
+    t.dogru(d90.every((m) => m[0] % 5400 === 0) && d90.filter((m) => m[0] % 86400 === 0).length > 1000, "90m: mumlar 00:00'dan başlayıp 90 dakikada bir açılır");
   }
 
   // ─── 2. Sayfa ──────────────────────────────────────────────────────────────
   const s = await ac(t, { [DEPO.konum]: replayKonumu() });
   t.esit(await s.calistir(() => [...document.querySelectorAll("#zd-secici input")].map((e) => e.value)),
-    ["15m", "30m", "1h", "2h", "4h", "6h", "12h", "1D", "1W"], "üst çubukta dokuz zaman dilimi");
+    ["15m", "30m", "1h", "90m", "2h", "4h", "6h", "12h", "1D", "1W"], "üst çubukta on zaman dilimi (90m 1h ile 2h arasında)");
   const once = await s.calistir(() => replaySaati());
-  for (const zd of ["30m", "2h", "6h", "12h", "1W"]) {
+  for (const zd of ["30m", "90m", "2h", "6h", "12h", "1W"]) {
     await s.ogeyeTikla(`#zd-secici input[value="${zd}"]`);
     await s.bekleKosul((zd) => durum.zd === zd && durum.mumlar?.length > 0, { ad: `${zd} yüklendi` }, zd);
     const r = await s.calistir(() => {
@@ -79,7 +92,7 @@ module.exports = async (t) => {
     t.dogru(r.kapanis <= once && (r.sonraki === null || r.sonraki > once), `${zd}: yalnız replay saatinden önce kapanmış mumlar açık (gelecek gizli)`);
   }
   // Yan bölme yeni dilimleri de seçebilir.
-  t.esit(await s.calistir(() => YG_ZDLER.includes("30m") && YG_ZDLER.includes("1W")), true, "yan bölmenin dilim listesinde yeni dilimler var");
+  t.esit(await s.calistir(() => YG_ZDLER.includes("30m") && YG_ZDLER.includes("90m") && YG_ZDLER.includes("1W")), true, "yan bölmenin dilim listesinde yeni dilimler var");
   // Yenilemede seçili dilim korunur.
   await s.yenile();
   await s.bekleKosul(() => typeof durum === "object" && durum.mumlar?.length > 0, { ad: "yenilendi" });

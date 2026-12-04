@@ -854,6 +854,7 @@ function fpModelAl(parite, zd) {
 }
 
 function fpKaynak() {
+  if (typeof BINANCE_PARITELERI !== "undefined" && !BINANCE_PARITELERI.has(durum.parite)) return null; // forex: işlem akışı yok
   const t = typeof window !== "undefined" ? window.canliTest : null;
   if (t && t.footprint && typeof t.footprint === "object") return t.footprint;
   if (t && t.kapali) return null;
