@@ -39,6 +39,20 @@ kodu Gemini işçisi (yalnız kendi takımını koşar), Claude plan + birleşti
    cihazlar arası eşitleme, alarm, fırça, yan yana grafik, rastgele başlangıç. ("Kararlar"daki iki emir kuralı 2026-11-26'da onaylandı.) (Tur 8'in iki küçük eksiği 2026-11-26'da kapandı: "bu paritedeki
    çizimleri sil" çizimin kendi kilidini korur; 1366×768'de risk sonuçları görünür.)
 
+## Tur 37 — Yalnız mevcut seansın çizgileri (2026-12-04)
+
+Osman (ekran görüntüsüyle): "geçmiş seanslardaki açılış kapanışlar gözükmesin, sadece mevcut olanlar gözüksün; Quarterly
+Theory'deki True Open'da da sen belirle, o da olsun." Ekranda geçmiş günlerin alınmamış killzone pivotları sağ kenara
+kadar uzayıp yığılıyordu. Kararlar:
+- **Killzone:** pivot yalnız her killzone'un en son açılmış seansında (`kzSonSeanslar` → anahtar başına `ja`; aralık
+  nesnesinde `pivot`). Geçmiş günlerin kutusu kalır (zamanla sınırlı, sağa uzamıyor), çizgisi gelmez. `KZ_GERI_GUN` 2 → 4:
+  forexte Pazartesi sabahı en son Londra seansı Cuma'nınki.
+- **Quarterly:** True Open ve Q1 çizgileri yalnız sürmekte olan döngünün (`suren`). Sunumdaki örnekler gibi: o günün
+  TDO'su Q2'de (00:00) belirir, döngü bitince (18:00) kalkar; Q1'de (Asya) TDO yoktur. Hesap (`qtHesap`) geçmiş döngüleri
+  yine döndürür (fiyat testleri onlarla), yalnız çizim ve eksen etiketi `suren`e bakar. Çeyrek ayraçları (zaman) kaldı.
+- Testler: `killzone` pivotun her killzone'un son seansında tek olduğunu ve geçmiş kutuların pivotsuz olduğunu,
+  `quarterly` çizilenin yalnız süren döngü (tür başına bir) ve eksen etiketleriyle aynı olduğunu sınar.
+
 ## Tur 36 — Killzone ve Quarterly yeni görünüm (2026-12-04)
 
 Osman: "kill zone quartl beğenmedim, tasarımları bok gibi; internete bak, mantıklı tasarla, önce 5 seçenek sun." Tam

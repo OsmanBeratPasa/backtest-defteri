@@ -14,9 +14,11 @@
 // True Open = döngünün Q2'sinin açılış fiyatı; döngü bitene kadar yatay çizgi. Üstü premium, altı discount.
 //
 // Grafikte (Tur 36 tasarımı): seçilen döngünün çeyrekleri dolgusuz; her çeyreğin başında ince kesik dikey ayraç (Q2'ninki
-// daha belirgin: True Open anı), altta çeyreğin adı. Seçilen True Open'lar düz çizgi, sağ ucunda adı; sürmekte olan
-// döngünün True Open'ı fiyat ekseninde renkli etiketle. İsteğe bağlı: Q1'in yüksek/düşüğü Q2–Q4 boyunca kesik çizgi
-// (sweep'in arandığı ekstremler).
+// daha belirgin: True Open anı), altta çeyreğin adı. Seçilen True Open'lar düz çizgi, sağ ucunda adı, fiyat ekseninde
+// renkli etiket. İsteğe bağlı: Q1'in yüksek/düşüğü Q2–Q4 boyunca kesik çizgi (sweep'in arandığı ekstremler).
+// Tur 37 (Osman: "geçmiş seansların çizgileri görünmesin, yalnız mevcut"): True Open ve Q1 çizgileri yalnız sürmekte
+// olan döngünün; geçmiş döngülerinki hesaplanır (qtHesap, testler) ama çizilmez. Sunumdaki gibi: o günün TDO'su Q2'de
+// (00:00) belirir, döngü bitince (18:00) kalkar; Q1'de (Asya) henüz TDO yoktur.
 //
 // Geleceği gizleme: yalnız açılmış mumlar (0..durum.i). Henüz açılmamış çeyrek çizilmez, bantlar ve çizgiler açılmış son
 // mumda biter. True Open fiyatı, Q2'nin açıldığı mum açıldıktan sonra görünür.
@@ -199,8 +201,8 @@ function qtAcilisFiyati(t) {
 
 // Ekranda çizilecekler. Saf değil ama yan etkisi yok (15m isteği dışında): { bant, bantlar, acilislar, q1 }.
 //   bantlar   [{ tur, q (0–3), a, b }]                   a, b: dizi indeksi (kesirli), b açılmış son mumda kesilir
-//   acilislar [{ tanim, a, b, fiyat }]                   True Open çizgileri
-//   q1        [{ a, b, yuksek, dusuk }]                  Q1 ekstremleri, Q2'den döngü sonuna
+//   acilislar [{ tanim, a, b, fiyat, suren }]            True Open çizgileri; suren: döngü açılmış son mumda sürüyor
+//   q1        [{ a, b, yuksek, dusuk, suren }]           Q1 ekstremleri, Q2'den döngü sonuna
 function qtHesap() {
   const bos = { bant: null, bantlar: [], acilislar: [], q1: [] };
   if (!durum.mumlar || !durum.mumlar.length) return bos;
@@ -230,7 +232,7 @@ function qtHesap() {
           let yuksek = -Infinity, dusuk = Infinity;
           for (let j = ja; j <= jb; j++) { if (m[j][2] > yuksek) yuksek = m[j][2]; if (m[j][3] < dusuk) dusuk = m[j][3]; }
           const ia = qtIndeks(m, T(d.s[1])), ib = Math.min(qtIndeks(m, T(d.s[4])), sag);
-          if (ib > ia) sonuc.q1.push({ a: ia, b: ib, yuksek, dusuk });
+          if (ib > ia) sonuc.q1.push({ a: ia, b: ib, yuksek, dusuk, suren: ib >= sag });
         }
       }
     }
@@ -246,7 +248,7 @@ function qtHesap() {
       const fiyat = qtAcilisFiyati(t0);
       if (fiyat == null) continue;
       const ia = qtIndeks(m, t0), ib = Math.min(qtIndeks(m, T(d.toSon)), sag);
-      if (ib > ia && ib >= bas - 1) sonuc.acilislar.push({ tanim, a: ia, b: ib, fiyat });
+      if (ib > ia && ib >= bas - 1) sonuc.acilislar.push({ tanim, a: ia, b: ib, fiyat, suren: ib >= sag });
     }
   }
   return sonuc;
@@ -286,6 +288,7 @@ function qtCiz(ctx, boyut) {
   ctx.globalAlpha = 0.7;
   ctx.setLineDash([4, 3]);
   for (const z of h.q1) {
+    if (!z.suren) continue;
     const x0 = x(z.a), x1 = x(z.b);
     if (x0 == null || x1 == null || x1 < 0 || x0 > boyut.width) continue;
     for (const f of [z.yuksek, z.dusuk]) {
@@ -298,6 +301,7 @@ function qtCiz(ctx, boyut) {
 
   ctx.textAlign = "right";
   for (const c of h.acilislar) {
+    if (!c.suren) continue;
     const x0 = x(c.a), x1 = x(c.b), yy = y(c.fiyat);
     if (x0 == null || x1 == null || yy == null || x1 < 0 || x0 > boyut.width) continue;
     const renk = masaRengi(c.tanim[3]);
@@ -317,9 +321,9 @@ function qtCiz(ctx, boyut) {
 // Sürmekte olan döngülerin True Open'ı fiyat ekseninde: adı ve fiyatı, çizginin renginde.
 function qtEksenEtiketleri() {
   if (!gosterge.acik(QT_KIMLIK) || !durum.mumlar) return [];
-  const sag = durum.i + 1, gorulen = new Set(), sonuc = [];
+  const gorulen = new Set(), sonuc = [];
   for (const c of qtHesap().acilislar.slice().reverse()) {
-    if (c.b < sag || gorulen.has(c.tanim[0])) continue;
+    if (!c.suren || gorulen.has(c.tanim[0])) continue;
     gorulen.add(c.tanim[0]);
     const renk = () => masaRengi(c.tanim[3]);
     sonuc.push({

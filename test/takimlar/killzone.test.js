@@ -2,6 +2,7 @@
 
 // Tur 36: killzone kutu + pivot tasarımı (js/gosterge/killzone.js). Kutu = killzone'un yüksek/düşüğü; pivot alındığı ilk
 // mumda biter (kaba kuvvetle karşılaştırılır), geleceğe bakmaz; pivot kapalıyken ekran soluna geri gidilmez.
+// Tur 37: pivot yalnız her killzone'un en son açılmış seansında; geçmiş seansların kutusu kalır, çizgisi yok.
 const { ac, veriBekle, DEPO } = require("./_yardimci");
 
 module.exports = async (t) => {
@@ -17,16 +18,22 @@ module.exports = async (t) => {
       let H = -Infinity, L = Infinity;
       for (let j = a.ja; j <= a.jb; j++) { H = Math.max(H, m[j][2]); L = Math.min(L, m[j][3]); }
       let yb = -1, db = -1;
-      for (let j = a.jb + 1; j <= durum.i; j++) { if (yb < 0 && m[j][2] >= H) yb = j; if (db < 0 && m[j][3] <= L) db = j; }
+      if (a.pivot) for (let j = a.jb + 1; j <= durum.i; j++) { if (yb < 0 && m[j][2] >= H) yb = j; if (db < 0 && m[j][3] <= L) db = j; }
       return a.yuksek === H && a.dusuk === L && a.yBit === yb && a.dBit === db;
     });
+    // Pivotlu olan, o killzone'un en son seansı: aynı killzone'un ondan sonra açılmış seansı yok.
+    const pivotlu = z.filter((a) => a.pivot);
+    const tek = new Set(pivotlu.map((a) => a.bolge[0])).size === pivotlu.length;
+    const enSon = pivotlu.every((a) => !z.some((b) => b.bolge === a.bolge && b.ja > a.ja));
+    const gecmis = z.filter((a) => !a.pivot && (a.yBit !== -1 || a.dBit !== -1)).length;
     const bas = Math.max(0, Math.floor(gorunenDizi().from));
-    return { sayi: z.length, dogru, alinan: z.filter((a) => a.yBit >= 0 || a.dBit >= 0).length,
+    return { sayi: z.length, dogru, pivotlu: pivotlu.length, tek, enSon, gecmis, eskiKutu: z.filter((a) => !a.pivot).length, alinan: z.filter((a) => a.yBit >= 0 || a.dBit >= 0).length,
       solda: z.filter((a) => a.jb < bas).length, gelecek: z.filter((a) => a.jb > durum.i || a.yBit > durum.i || a.dBit > durum.i).length };
   });
   t.dogru(k.sayi >= 8, `killzone'lar bulundu (${k.sayi})`);
   t.dogru(k.dogru, "kutu yüksek/düşüğü ve pivotun alındığı mum kaba kuvvetle aynı");
-  t.dogru(k.alinan > 0, `alınan pivot var (${k.alinan})`);
+  t.dogru(k.pivotlu >= 1 && k.pivotlu <= 3 && k.tek && k.enSon, `pivot yalnız her killzone'un son seansında (${k.pivotlu})`);
+  t.dogru(k.eskiKutu > 0 && k.gecmis === 0, `geçmiş seansların kutusu var, pivotu yok (${k.eskiKutu} kutu)`);
   t.esit(k.gelecek, 0, "geleceğe bakılmıyor");
   await s.ekranGoruntusu(t.cikti("killzone-15m.png"));
 

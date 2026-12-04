@@ -12,8 +12,10 @@
 // Her biri ayrı açılıp kapanır (ayar.killzone). Tasarım (Tur 36, TradingView'deki TFO / EonMetrics killzone'ları gibi):
 // her killzone, kendi en yüksek ile en düşük fiyatı arasında soluk dolgulu, ince kenarlı bir kutu; adı kutunun üst
 // kenarının üstünde. "Pivotlar" açıksa kutunun yüksek ve düşüğü kutunun sağından yatay çizgi olarak uzar ve fiyat o
-// seviyeye ilk değdiği mumda biter (likidite alındı); hiç değmediyse grafiğin sağ kenarına kadar sürer. Pivot, kutusu
-// ekranın solunda kalmış killzone'lardan da gelebilir: hesap ekranın KZ_GERI_GUN gün öncesinden başlar.
+// seviyeye ilk değdiği mumda biter (likidite alındı); hiç değmediyse grafiğin sağ kenarına kadar sürer. Pivot yalnız
+// her killzone'un en son açılmış seansında çizilir (Tur 37, Osman: "geçmiş seansların çizgileri görünmesin, yalnız
+// mevcut"); geçmiş günlerin kutusu kalır, çizgisi gelmez. O seansın kutusu ekranın solunda kalmış olabilir: hesap
+// ekranın KZ_GERI_GUN gün öncesinden başlar.
 // Mumların arkasına çizilir (zOrder "bottom").
 // Yalnız açılmış mumlar (0..durum.i) kullanılır: replay'de sürmekte olan killzone o ana kadar çizilir, gelecek görünmez.
 // Gün içi dilimlerde (≤ 1h) çizilir; 2h ve üstünde bir killzone bir iki muma düşüp anlamını yitirir.
@@ -28,7 +30,8 @@ const KZ_BOLGELER = [
 ];
 const KZ_EN_BUYUK_ZD = 3600;
 const KZ_EN_COK_GUN = 400; // ekranda bundan çok gün varsa (çok uzaklaşınca) çizilmez: kutular zaten okunmaz
-const KZ_GERI_GUN = 2;      // ekranın solundaki bu kadar günün killzone'u da hesaplanır: pivotları ekrana uzayabilir
+const KZ_GERI_GUN = 4;      // ekranın solundaki bu kadar günün killzone'u da hesaplanır: pivotları ekrana uzayabilir
+                            // (forexte hafta sonu: Pazartesi sabahı en son Londra seansı Cuma'nınki)
 
 function kzAyar() {
   const a = ayar.killzone && typeof ayar.killzone === "object" ? ayar.killzone : {};
@@ -55,8 +58,22 @@ function kzDegis(m, jb, fiyat, ust) {
   return -1;
 }
 
+// Her killzone'un en son açılmış (0..durum.i içinde mumu olan) seansının ilk mumu: anahtar → ja. Pivot yalnız ona çizilir.
+function kzSonSeanslar(m, p, a) {
+  const sonuc = new Map(), gun = Math.floor(nySaati(p, m[durum.i][0]) / 86400);
+  for (let g = gun - KZ_GERI_GUN; g <= gun; g++) {
+    for (const bolge of KZ_BOLGELER) {
+      if (!a[bolge[0]]) continue;
+      const t0 = nydenGrafik(p, g * 86400 + bolge[2] * 60), ja = kzIlkMum(m, t0);
+      if (ja <= durum.i && m[ja][0] < t0 + bolge[3] * 60) sonuc.set(bolge[0], ja);
+    }
+  }
+  return sonuc;
+}
+
 // Ekrana (ya da pivotuyla ekrana) düşen, açılmış mumlardaki killzone'lar:
-// [{ bolge, ja, jb, yuksek, dusuk, yBit, dBit }]. yBit/dBit: pivotun alındığı mum, alınmadıysa -1. Saf: durum, ayar okur.
+// [{ bolge, ja, jb, yuksek, dusuk, pivot, yBit, dBit }]. pivot: bu killzone'un en son seansı mı (pivotu yalnız onun
+// çizilir). yBit/dBit: pivotun alındığı mum, alınmadıysa ya da pivotu yoksa -1. Saf: durum, ayar okur.
 function kzAraliklar() {
   if (!durum.mumlar || !(ZD[durum.zd] <= KZ_EN_BUYUK_ZD)) return [];
   const r = gorunenDizi();
@@ -68,6 +85,7 @@ function kzAraliklar() {
   const nyEkran = Math.floor(nySaati(p, m[bas][0]) / 86400) - 1, nySon = Math.floor(nySaati(p, m[son][0]) / 86400);
   if (nySon - nyEkran > KZ_EN_COK_GUN) return [];
   const nyBas = nyEkran - (a.seviye ? KZ_GERI_GUN : 0);
+  const sonSeans = a.seviye ? kzSonSeanslar(m, p, a) : new Map();
   const sonuc = [];
   for (let gun = nyBas; gun <= nySon; gun++) {
     for (const bolge of KZ_BOLGELER) {
@@ -77,10 +95,11 @@ function kzAraliklar() {
       if (ja > jb || ja > son) continue;
       let yuksek = -Infinity, dusuk = Infinity;
       for (let j = ja; j <= jb; j++) { if (m[j][2] > yuksek) yuksek = m[j][2]; if (m[j][3] < dusuk) dusuk = m[j][3]; }
-      const yBit = a.seviye ? kzDegis(m, jb, yuksek, true) : -1, dBit = a.seviye ? kzDegis(m, jb, dusuk, false) : -1;
+      const pivot = sonSeans.get(bolge[0]) === ja;
+      const yBit = pivot ? kzDegis(m, jb, yuksek, true) : -1, dBit = pivot ? kzDegis(m, jb, dusuk, false) : -1;
       // Kutusu ekranın solunda kalan killzone yalnız pivotu ekrana uzanıyorsa tutulur.
-      if (jb < bas && !(a.seviye && [yBit, dBit].some((e) => e < 0 || e >= bas))) continue;
-      sonuc.push({ bolge, ja, jb, yuksek, dusuk, yBit, dBit });
+      if (jb < bas && !(pivot && [yBit, dBit].some((e) => e < 0 || e >= bas))) continue;
+      sonuc.push({ bolge, ja, jb, yuksek, dusuk, pivot, yBit, dBit });
     }
   }
   return sonuc;
@@ -88,7 +107,6 @@ function kzAraliklar() {
 
 function kzCiz(ctx, boyut) {
   if (!gosterge.acik(KZ_KIMLIK)) return;
-  const a = kzAyar();
   ctx.font = "11px system-ui, sans-serif";
   ctx.textBaseline = "bottom";
   ctx.lineWidth = 1;
@@ -114,7 +132,7 @@ function kzCiz(ctx, boyut) {
         ctx.restore();
       }
     }
-    if (a.seviye) {
+    if (z.pivot) {
       ctx.globalAlpha = 0.6;
       for (const [yy, bit] of [[yu, z.yBit], [yd, z.dBit]]) {
         const ex = bit < 0 ? boyut.width : diziX(bit);
@@ -174,7 +192,7 @@ gosterge.ekle({
       </div>
       ${KZ_BOLGELER.map(([k, ad, bas, sure, renk]) => `<label class="onay-kap"><input data-kz="${k}" type="checkbox" class="onay-kutu">
         <span class="hp-cizgi" style="border-color:var(--m-${renk})"></span>${ad} <span class="gosterge-not">${kzSaat(bas)} – ${kzSaat(bas + sure)}</span></label>`).join("")}
-      <label class="onay-kap"><input data-kz="seviye" type="checkbox" class="onay-kutu"> Pivotlar <span class="gosterge-not">yüksek / düşük, alınana kadar uzar</span></label>
+      <label class="onay-kap"><input data-kz="seviye" type="checkbox" class="onay-kutu"> Pivotlar <span class="gosterge-not">son seansın yüksek / düşüğü, alınana kadar uzar</span></label>
       <p id="kz-bilgi" class="gosterge-not"></p>`;
     for (const el of kap.querySelectorAll("[data-kz]")) {
       dinle(el, "change", (e) => kzAyarYaz({ [e.target.dataset.kz]: e.target.checked }), KZ_KIMLIK);

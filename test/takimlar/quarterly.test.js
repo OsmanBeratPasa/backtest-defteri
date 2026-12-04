@@ -57,7 +57,9 @@ module.exports = async (t) => {
     });
     return { bant: h.bant, bantSayisi: h.bantlar.length, q: [...new Set(h.bantlar.map((b) => b.q))].sort(), tdo,
       two: h.acilislar.filter((c) => c.tanim[0] === "two").length,
-      gelecek: [...h.bantlar, ...h.acilislar].filter((x) => x.b > durum.i + 1).length, ozet: gosterge.bul("quarterly").ozet() };
+      gelecek: [...h.bantlar, ...h.acilislar].filter((x) => x.b > durum.i + 1).length, ozet: gosterge.bul("quarterly").ozet(),
+      suren: h.acilislar.filter((c) => c.suren).map((c) => [c.tanim[0], c.b === durum.i + 1]),
+      eksen: qtEksenEtiketleri().map((e) => e.text().split(" ")[0]).sort() };
   });
   t.esit(h15.bant, "gun", "15m'de bantlar gün döngüsü");
   t.dogru(h15.bantSayisi >= 16 && h15.q.join() === "0,1,2,3", `dört çeyrek de var (${h15.bantSayisi} bant)`);
@@ -65,6 +67,11 @@ module.exports = async (t) => {
   t.dogru(h15.two >= 1, "TWO çizgisi var");
   t.esit(h15.gelecek, 0, "hiçbir şey açılmış son mumu geçmiyor");
   t.esit(h15.ozet, "Gün · TDO · TWO", "satır özeti");
+  // Tur 37: çizilen yalnız sürmekte olan döngünün True Open'ı (her türden en çok bir), sağ ucu açılmış son mumda.
+  const surenTur = h15.suren.map((x) => x[0]);
+  t.dogru(new Set(surenTur).size === surenTur.length && h15.suren.every((x) => x[1]) && surenTur.includes("two"),
+    `yalnız sürmekte olan döngünün True Open'ı çizilir (${JSON.stringify(h15.suren)})`);
+  t.esit(h15.eksen, surenTur.map((k) => k.toUpperCase()).sort(), "fiyat ekseninde yalnız sürenler");
 
 
   // ─── 1D: TDO ve TSO çizilmez, bilgi satırı söyler ───

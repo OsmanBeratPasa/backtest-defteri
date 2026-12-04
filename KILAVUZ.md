@@ -304,7 +304,8 @@ zamana ve fiyata bağlıdır, parite başına saklanır; zaman dilimi değişinc
 - **ICT Killzone'ları (KZ):** New York saatiyle Asya 20:00–00:00, Londra 02:00–05:00, New York 07:00–10:00, Londra
   kapanış 10:00–12:00 (varsayılan kapalı). Her biri ayrı açılır; grafikte killzone'un en yüksek ile en düşük fiyatı
   arasında soluk kutu, adı üstünde. **Pivotlar** açıksa kutunun yüksek ve düşüğü sağa uzar, fiyat o seviyeye ilk
-  değdiğinde (likidite alındı) biter; değmediyse grafiğin sağ kenarına kadar sürer. Yaz saati hesaba katılır: kriptoda (UTC) Londra
+  değdiğinde (likidite alındı) biter; değmediyse grafiğin sağ kenarına kadar sürer. Pivot yalnız her killzone'un en son
+  seansında çizilir; geçmiş günlerin kutusu kalır, çizgisi gelmez. Yaz saati hesaba katılır: kriptoda (UTC) Londra
   yazın 06:00, kışın 07:00 UTC'de başlar; forexte (NY+7) hep 09:00. Yalnız 1h ve altında çizilir; replay'de
   açılmamış mumlara uzanmaz. Varsayılan olarak kapalıdır.
 
@@ -313,7 +314,8 @@ zamana ve fiyata bağlıdır, parite başına saklanır; zaman dilimi değişinc
   Hafta (Pzt–Prş, Cuma dışarıda), Ay (1.–4. hafta), Yıl (Oca–Mar … Eki–Ara). **Bantlar:** seçilen döngünün çeyrekleri
   ince kesik dikey ayraçla ayrılır (Q2'ninki daha belirgin: True Open anı), altta adı; Otomatik dilime göre
   seçer (2h'e kadar Gün, 4h–6h Hafta, 12h–1D Ay, 1W Yıl) ya da Kapalı. **True Open çizgileri** (döngünün Q2 açılış
-  fiyatı, döngü bitene kadar; üstü premium, altı discount; sürmekte olanın adı ve fiyatı fiyat ekseninde): TSO (19:30 · 01:30 · 07:30 · 13:30), TDO (00:00), TWO (Salı
+  fiyatı; üstü premium, altı discount; yalnız sürmekte olan döngünün çizgisi, adı ve fiyatı fiyat ekseninde: o günün TDO'su
+  00:00'da belirir, gün 18:00'de bitince kalkar): TSO (19:30 · 01:30 · 07:30 · 13:30), TDO (00:00), TWO (Salı
   açılışı = Pzt 18:00), TMO (ayın 2. Pazartesisi), TYO (Nisan'ın ilk Pazartesisi); varsayılan TDO + TWO. İsteğe bağlı
   Q1 yüksek / düşük (Q2–Q4 boyunca kesik çizgi). Bir döngü, çeyreği en az iki mum tutan dilimde çizilir (TSO 15m/30m,
   TDO 2h'e kadar, TWO 12h'e kadar, TMO 1D'ye kadar). Grafiğin mumu Q2 anında açılmıyorsa (kriptoda 4h'te NY 18:00
