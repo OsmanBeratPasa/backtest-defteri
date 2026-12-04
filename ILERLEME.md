@@ -39,6 +39,15 @@ kodu Gemini işçisi (yalnız kendi takımını koşar), Claude plan + birleşti
    cihazlar arası eşitleme, alarm, fırça, yan yana grafik, rastgele başlangıç. ("Kararlar"daki iki emir kuralı 2026-11-26'da onaylandı.) (Tur 8'in iki küçük eksiği 2026-11-26'da kapandı: "bu paritedeki
    çizimleri sil" çizimin kendi kilidini korur; 1366×768'de risk sonuçları görünür.)
 
+## Tur 28 — Ekran görüntüsünde çizimler (2026-12-04)
+
+Osman: "backtestte ekran görüntüsü alırken çizimlerim belli olmuyor." Neden: çizimler kütüphanenin üst (`top`)
+katmanında çiziliyor; `takeScreenshot()` argümansız çağrılınca bu katmanı almıyor (imza
+`takeScreenshot(addTopLayer = false, includeCrosshair = false)`, Tur 8'deki yorum yanlıştı). Düzeltme
+`js/ekran-goruntusu.js`: `takeScreenshot(true)`; artı imleci yine dışarıda; çekim anında seçim ve üzerinde olma geçici
+bırakılır (tutamaklar görüntüye girmez), sonra geri gelir. Test (`gizle-kilit`): mor yatay çizgi PNG'nin grafik alanında
+görünüyor, üst katmansız çağrıda sıfır piksel (eski hatanın kanıtı), seçim geri geliyor. Bütün takımlar 55/55, 4231 kontrol.
+
 ## Tur 27 — Yeni zaman dilimleri: 30m, 2h, 6h, 12h, 1W (2026-12-03)
 
 Osman: "replaya 30 m ve daha fazla time frameler ekle." Üst çubukta artık dokuz dilim: 15m 30m 1h 2h 4h 6h 12h 1D 1W.

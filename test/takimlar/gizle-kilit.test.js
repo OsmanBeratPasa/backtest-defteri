@@ -208,5 +208,37 @@ module.exports = async (t) => {
   const simdi = new Date(oncesi), iki = (n) => String(n).padStart(2, "0");
   t.dogru(ind.ad.includes(`${simdi.getFullYear()}-${iki(simdi.getMonth() + 1)}-${iki(simdi.getDate())}-`), "dosya adındaki zaman şimdiki zaman");
   t.esit([ind.tur, ind.boyut > 2000, ind.adet], ["image/png", true, 1], "PNG, dolu görüntü, tek indirme");
+
+  // Tur 28: çizimler görüntüde var (üst katman). Ortada mor bir yatay çizgi, seçili; indirilen PNG'de mor piksel
+  // olmalı, seçili çizimin tutamakları (beyaz dolgulu daireler) olmamalı, seçim çekimden sonra geri gelmeli.
+  // Yalnız grafik alanında sayılır: fiyat eksenindeki mor etiket alt katmandadır, çizginin kendisi üst katmanda.
+  const morSay = async (href) => s.calistir(async (href) => {
+    const r = await fetch(href), b = await r.blob(), g = await createImageBitmap(b);
+    const tv = document.createElement("canvas"); tv.width = g.width; tv.height = g.height;
+    const x = tv.getContext("2d"); x.drawImage(g, 0, 0);
+    const oran = g.height / grafik.chartElement().clientHeight;
+    const gen = Math.floor(grafik.paneSize().width * oran) - 4;
+    const d = x.getImageData(0, 0, gen, g.height).data;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] < 60 && d[i + 2] > 200) n++;
+    return n;
+  }, href);
+  await s.calistir(() => {
+    const m = durum.mumlar, i = durum.i;
+    const p = (Math.max(...m.slice(i - 30, i + 1).map((x) => x[2])) + Math.min(...m.slice(i - 30, i + 1).map((x) => x[3]))) / 2;
+    cizim.depo.BTCUSDT = [{ id: "ss1", tur: "yatay", n: [{ t: m[i - 10][0], p }], stil: { renk: "#ff00ff", kalinlik: 3 } }];
+    cizimKaydet();
+    cizim.secili = "ss1";
+    yenidenCiz();
+    window.__indirilen = [];
+  });
+  await s.kare(3);
+  const altKatman = await s.calistir(() => grafik.takeScreenshot().toDataURL("image/png"));
+  await s.ogeyeTikla("#ekran-goruntusu");
+  await s.bekleKosul(() => window.__indirilen.length > 0, { ad: "çizimli indirme başladı", sure: 10000 });
+  const cizimli = await s.calistir(() => window.__indirilen[0].href);
+  t.dogru((await morSay(cizimli)) > 200, "ekran görüntüsünde çizim (grafik alanında mor yatay çizgi) var");
+  t.esit(await s.calistir(() => cizim.secili), "ss1", "çekimden sonra seçim geri geldi");
+  t.esit(await morSay(altKatman), 0, "kanıt: üst katmansız takeScreenshot() grafik alanında çizimi vermiyor (eski hata)");
   t.esit(s.hatalar, [], "ekran görüntüsü: sayfada hata yok");
 };
