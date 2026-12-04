@@ -55,8 +55,9 @@ function rkRrBicimle(v) {
 function rkMiktarBicimle(v) {
   if (typeof v !== "number" || !Number.isFinite(v)) return "—";
   const coin = (durum.parite || "").replace(/USDT?$/i, "");
-  // Forex: miktar birim (EUR) ve lot (1 lot = 100.000 birim) olarak.
-  const lot = BINANCE_PARITELERI.has(durum.parite) ? "" : ` (${RK_LOT_BICIM.format(v / 100000)} lot)`;
+  // Forex: miktar birim (EUR) ve lot (1 lot = 100.000 birim) olarak; DXY gibi endekste lot yok (PARITE_LOT, ortak.js).
+  const lotBirim = PARITE_LOT[durum.parite];
+  const lot = lotBirim ? ` (${RK_LOT_BICIM.format(v / lotBirim)} lot)` : "";
   return RK_MIKTAR_BICIM.format(BINANCE_PARITELERI.has(durum.parite) ? v : Math.round(v)) + (coin ? " " + coin : "") + lot;
 }
 

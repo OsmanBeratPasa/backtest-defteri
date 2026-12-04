@@ -39,6 +39,18 @@ kodu Gemini işçisi (yalnız kendi takımını koşar), Claude plan + birleşti
    cihazlar arası eşitleme, alarm, fırça, yan yana grafik, rastgele başlangıç. ("Kararlar"daki iki emir kuralı 2026-11-26'da onaylandı.) (Tur 8'in iki küçük eksiği 2026-11-26'da kapandı: "bu paritedeki
    çizimleri sil" çizimin kendi kilidini korur; 1366×768'de risk sonuçları görünür.)
 
+## Tur 35 — DXY (ABD dolar endeksi) (2026-12-04)
+
+Osman: "dxy grafiğini de ekle." Kaynak Dukascopy `DOLLARIDXUSD` (denendi: 2024-01 saatlik dosyası 744 kayıt, 462'si hacimli,
+fiyat × 1000, yani 3 basamak; `USDX` 404). EURUSD'nin (Tur 29-30) yolu: `veri_forex.py` `FOREX` artık
+`parite → (Dukascopy adı, ölçek)`; `python veri_forex.py DXY` → `veri/DXY_*.js`, önbellek `.onbellek/dukascopy/DXY/`.
+Betikte iki düzeltme: saatlik dosyası boş ay yalnız son iki ayda günlerden kurulur (eskiden her boş ay için gün gün
+sorardı; verisi 10 yıldan geç başlayan DXY'de binlerce boş istek olurdu); dakika indirmesi saatlik verinin ilk gününden
+geriye gitmez. Uygulamada: `VARSAYILAN_PARITELER`'e DXY, `PARITE_ONDALIK.DXY = 3`, yeni `PARITE_LOT` (yalnız EURUSD
+100.000; risk panelinde lot yalnız orada). DXY Binance kümesinde değil, `forexMi` → NY+7 seans saati, canlı/footprint/
+likidasyon kaynağı yok. Yeni takım `dxy` (veri yokken yalnız dosya kontrolleri kırmızı). Veri indirmesi EURUSD'ninkinden
+sonra arka planda.
+
 ## Tur 34 — Quarterly Theory göstergesi (2026-12-04)
 
 Osman: "bunun indikatörünü yazar mısın, replay'e de yap" (Winning Circle'ın Quarterly Theory sunumu, vault

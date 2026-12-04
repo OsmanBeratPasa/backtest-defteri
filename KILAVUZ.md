@@ -341,6 +341,11 @@ sayfa onları 15m, 1h, 4h ve 1D dosyalarından birleştirir (haftalık mum Pazar
 90m günün başından, kriptoda 00:00 UTC, forex'te NY 17:00, günde 16 mum). Canlı modda Binance o dilimi doğrudan verir;
 90m Binance'te olmadığı için canlıda da 15m akışından birleştirilir.
 
+**DXY (ABD dolar endeksi, Tur 35):** EURUSD'nin yolundan: `python veri_forex.py DXY` Dukascopy'nin DOLLARIDXUSD
+verisini indirir (veri, kaynağın başladığı tarihten). Fiyat 3 basamak, saatler NY+7, canlı/footprint/likidasyon yok;
+risk panelinde miktar birim olarak, lot yazılmaz. Dukascopy'nin DXY'si bir CFD'dir: ICE'nin vadeli DXY'siyle aynı
+seviyede gezer ama birebir aynı fiyat değildir.
+
 **EURUSD (forex):** Binance'te yok; `python veri_forex.py` Dukascopy'nin (İsviçre bankası) ücretsiz geçmişinden
 son 10 yılı indirir (1h/4h/1D aylık saatlik dosyalardan ~120 istek, 15m dakikalık günlerden ~3100 istek; Dukascopy
 hızlı isteğe IP'yi bir süre beklettiği için tek akış ve yavaş; yarıda kalırsa yeniden çalıştırınca devam eder, ham

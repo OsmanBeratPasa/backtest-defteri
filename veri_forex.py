@@ -5,6 +5,7 @@ anahtarsız veriyor. Biçim veri_hazirla.py ile aynı (kodla, dosya_icerigi orad
 
 Kullanım (PowerShell, proje klasöründeyken):
     python veri_forex.py                       # EURUSD, son 10 yıl
+    python veri_forex.py DXY                   # ABD dolar endeksi (Dukascopy DOLLARIDXUSD), son 10 yıl
     python veri_forex.py EURUSD 2016-12-01     # başlangıç tarihi elle
 
 Kaynak (datafeed.dukascopy.com/datafeed/<PARITE>/…, ay 0'dan sayılır, dosyalar LZMA, kayıt 24 bayt büyük sonlu:
@@ -50,8 +51,9 @@ KOK = Path(__file__).parent
 ONBELLEK = KOK / ".onbellek" / "dukascopy"
 KAYNAK = "https://datafeed.dukascopy.com/datafeed/{p}/"
 
-# parite → fiyatın tam sayı ölçeği (Dukascopy "point"): EURUSD 1,08540 → 108540.
-FOREX = {"EURUSD": 5}
+# parite → (Dukascopy'deki adı, fiyatın tam sayı ölçeği "point"): EURUSD 1,08540 → 108540; DXY 101,051 → 101051.
+# DXY (Tur 35): ABD dolar endeksi CFD'si DOLLARIDXUSD; ICE gibi gün NY 17:00'de kapanır, her gün 1 saat ara verir.
+FOREX = {"EURUSD": ("EURUSD", 5), "DXY": ("DOLLARIDXUSD", 3)}
 YIL = 10
 MOLA = 0.4            # istekler arası (sn)
 EN_FAZLA_DENEME = 8   # bekleme 1, 2, 4 … 60 sn
@@ -136,16 +138,16 @@ def coz(ham: bytes, taban: int, olcek: int) -> list[list]:
 
 
 def gun(parite: str, g: date, bugun: date) -> list[list]:
-    url = KAYNAK.format(p=parite) + f"{g.year}/{g.month - 1:02d}/{g.day:02d}/BID_candles_min_1.bi5"
+    url = KAYNAK.format(p=FOREX[parite][0]) + f"{g.year}/{g.month - 1:02d}/{g.day:02d}/BID_candles_min_1.bi5"
     ham = indir(ONBELLEK / parite / "gun" / f"{g.isoformat()}.bi5", url, onbellege=g < bugun)
-    return coz(ham, utc(g), FOREX[parite])
+    return coz(ham, utc(g), FOREX[parite][1])
 
 
 def ay(parite: str, yil: int, a: int, bugun: date) -> list[list]:
     bitti = date(yil + (a == 12), a % 12 + 1, 1) <= bugun
-    url = KAYNAK.format(p=parite) + f"{yil}/{a - 1:02d}/BID_candles_hour_1.bi5"
+    url = KAYNAK.format(p=FOREX[parite][0]) + f"{yil}/{a - 1:02d}/BID_candles_hour_1.bi5"
     ham = indir(ONBELLEK / parite / "ay" / f"{yil}-{a:02d}.bi5", url, onbellege=bitti)
-    return coz(ham, utc(date(yil, a, 1)), FOREX[parite])
+    return coz(ham, utc(date(yil, a, 1)), FOREX[parite][1])
 
 
 def birlestir(mumlar: list[list], sure: int) -> list[list]:
@@ -195,7 +197,9 @@ def main() -> None:
     print(f"{parite}: {len(aylar)} ay, saatlik mumlar…", flush=True)
     for i, (y, a) in enumerate(aylar):
         mumlar = ay(parite, y, a, bugun)
-        if not mumlar:
+        # Saatlik dosyası boş ay: yalnız son iki ayda (dosyası henüz çıkmamış olabilir) günlerden kurulur; daha eskisi
+        # verinin başlangıcından öncedir (DXY), gün gün sormak binlerce boş istek olurdu.
+        if not mumlar and (bugun - date(y, a, 1)).days < 62:
             g = date(y, a, 1)
             while g.month == a and g <= bugun:
                 if g.weekday() != 5:
@@ -205,6 +209,13 @@ def main() -> None:
         if (i + 1) % 24 == 0:
             print(f"  {i + 1}/{len(aylar)} ay", flush=True)
     saatlik = [m for m in saatlik if m[0] >= seans_saati(utc(bas))]
+    if not saatlik:
+        sys.exit(f"{parite}: {bas} sonrası veri yok")
+    # Kaynağın verisi istenen başlangıçtan sonra başlıyorsa (DXY), dakika indirmesi verinin ilk gününden geriye gitmez.
+    ilk_gun = datetime.fromtimestamp(saatlik[0][0] - SEANS_KAYMASI, tz=timezone.utc).date() - timedelta(2)
+    if ilk_gun > bas:
+        print(f"  {parite} verisi {ilk_gun + timedelta(2)} civarında başlıyor", flush=True)
+        bas = ilk_gun
     for ad, sure in (("1h", 3600), ("4h", 14400), ("1D", 86400)):
         yaz(parite, ad, sure, birlestir(saatlik, sure) if sure > 3600 else saatlik)
 
