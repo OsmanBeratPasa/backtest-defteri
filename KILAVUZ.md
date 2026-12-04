@@ -347,7 +347,8 @@ risk panelinde miktar birim olarak, lot yazılmaz. Dukascopy'nin DXY'si bir CFD'
 seviyede gezer ama birebir aynı fiyat değildir.
 
 **EURUSD (forex):** Binance'te yok; `python veri_forex.py` Dukascopy'nin (İsviçre bankası) ücretsiz geçmişinden
-son 10 yılı indirir (1h/4h/1D aylık saatlik dosyalardan ~120 istek, 15m dakikalık günlerden ~3100 istek; Dukascopy
+1h/4h/1D için son 10 yılı (aylık saatlik dosyalardan ~120 istek), 15m (ve ondan türeyen 30m/90m) için son 2 yılı
+(dakikalık günlerden ~620 istek) indirir (Dukascopy
 hızlı isteğe IP'yi bir süre beklettiği için tek akış ve yavaş; yarıda kalırsa yeniden çalıştırınca devam eder, ham
 dosyalar `.onbellek/` altında). Fiyat BID, 5 basamak; risk panelinde miktar EUR ve lot (100.000). Saatler **NY+7**
 (New York + 7, "seans saati"): New York 17:00 kapanışı 00:00 olur, böylece günlük mum TradingView'deki gibi NY

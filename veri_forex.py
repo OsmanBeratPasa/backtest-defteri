@@ -13,7 +13,7 @@ saniye, açılış, kapanış, düşük, yüksek (tam sayı, EURUSD'de × 10^5),
   - <yıl>/<ay>/BID_candles_hour_1.bi5         bir ayın saatlik mumları (saniye ay başından). 1h, 4h, 1D buradan:
                                                10 yıl ~120 istek.
   - <yıl>/<ay>/<gün>/BID_candles_min_1.bi5    bir günün dakikalık mumları (saniye gün başından). 15m buradan
-                                               (10 yıl ~3100 istek) ve saatlik dosyası henüz çıkmamış son ay buradan.
+                                               (son 2 yıl ~620 istek) ve saatlik dosyası henüz çıkmamış son ay buradan.
 Dukascopy hızlı isteğe 503 verip IP'yi bir süre bekletiyor (Tur 29'da 8 akışla engellendi): tek akış, istek arası
 mola, uzun bekleme. Dakikalık günler yeniden eskiye iner; bir gün inmezse dakika indirmesi orada durur ve 15m
 dosyası elde olan kesintisiz son günlerden yazılır. Betik yeniden çalıştırılınca kaldığı yerden devam eder.
@@ -55,6 +55,7 @@ KAYNAK = "https://datafeed.dukascopy.com/datafeed/{p}/"
 # DXY (Tur 35): ABD dolar endeksi CFD'si DOLLARIDXUSD; ICE gibi gün NY 17:00'de kapanır, her gün 1 saat ara verir.
 FOREX = {"EURUSD": ("EURUSD", 5), "DXY": ("DOLLARIDXUSD", 3)}
 YIL = 10
+DAKIKA_YIL = 2       # 15m yalnız son 2 yıl: Dukascopy bekletmesiyle 10 yıl parite başına 4-5 gün sürüyordu (Osman, 2026-12-04)
 MOLA = 0.4            # istekler arası (sn)
 EN_FAZLA_DENEME = 8   # bekleme 1, 2, 4 … 60 sn
 SEANS_KAYMASI = 7 * 3600
@@ -219,7 +220,8 @@ def main() -> None:
     for ad, sure in (("1h", 3600), ("4h", 14400), ("1D", 86400)):
         yaz(parite, ad, sure, birlestir(saatlik, sure) if sure > 3600 else saatlik)
 
-    # 2) 15m: dakikalık günler yeniden eskiye; inmeyen günde durulur, elde olan kesintisiz son günler yazılır.
+    # 2) 15m (son DAKIKA_YIL yıl): dakikalık günler yeniden eskiye; inmeyen günde durulur, elde olan kesintisiz son günler yazılır.
+    bas = max(bas, date(bugun.year - DAKIKA_YIL, bugun.month, bugun.day if (bugun.month, bugun.day) != (2, 29) else 28))
     dakika_gunleri: list[list[list]] = []
     g = bugun
     inen = 0

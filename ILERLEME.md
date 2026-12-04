@@ -51,6 +51,9 @@ geriye gitmez. Uygulamada: `VARSAYILAN_PARITELER`'e DXY, `PARITE_ONDALIK.DXY = 3
 likidasyon kaynağı yok. Yeni takım `dxy` (veri yokken yalnız dosya kontrolleri kırmızı). Veri indirmesi EURUSD'ninkinden
 sonra arka planda.
 
+Aynı gün: forex 15m'si (30m/90m de) yalnız son 2 yıl (`DAKIKA_YIL = 2`). Dukascopy bekletmesiyle saatte ~25-30 gün
+dosyası iniyordu; 10 yıl (~3100 gün) parite başına 4-5 gün sürecekti. Osman: "15m 2 yıl olsun". 1h/4h/1D 10 yıl kalır.
+
 ## Tur 34 — Quarterly Theory göstergesi (2026-12-04)
 
 Osman: "bunun indikatörünü yazar mısın, replay'e de yap" (Winning Circle'ın Quarterly Theory sunumu, vault
