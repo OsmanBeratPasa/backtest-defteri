@@ -39,6 +39,24 @@ kodu Gemini işçisi (yalnız kendi takımını koşar), Claude plan + birleşti
    cihazlar arası eşitleme, alarm, fırça, yan yana grafik, rastgele başlangıç. ("Kararlar"daki iki emir kuralı 2026-11-26'da onaylandı.) (Tur 8'in iki küçük eksiği 2026-11-26'da kapandı: "bu paritedeki
    çizimleri sil" çizimin kendi kilidini korur; 1366×768'de risk sonuçları görünür.)
 
+## Tur 34 — Quarterly Theory göstergesi (2026-12-04)
+
+Osman: "bunun indikatörünü yazar mısın, replay'e de yap" (Winning Circle'ın Quarterly Theory sunumu, vault
+`📈 800-Trade/Winning Circle/Teknik Analiz/Quarterly Theory.md`). Göstergeler → Seanslar ve zaman → **Quarterly Theory**
+(`js/gosterge/quarterly.js`, killzone'un kalıbı: mum serisine bağlı alt katman, NY saati `nySaati`/`nydenGrafik`).
+Sunumdaki tanımlar: döngü = 4 çeyrek, True Open = Q2'nin açılışı. Gün 18:00 NY'de açılır, bir günün açılışı bir önceki
+akşam 18:00; bu yüzden TWO = Salı'nın açılışı = Pzt 18:00, TMO = 2. Pazartesinin açılışı (Pazar 18:00), TYO = Nisan'ın
+ilk Pazartesisinin açılışı. Yıl çeyrekleri takvim (Oca/Nis/Tem/Eki 1'i, bir önceki akşam 18:00). Hafta döngüsünde Cuma
+ve hafta sonu bantsız; TWO çizgisi Cuma 18:00'e kadar (sunum: Cuma Q4'ün uzantısı). Saf hesap `qtDongu(tur, ny)`.
+Çizilecekler `qtHesap()`: bantlar (kesirli dizi indeksi; mum sınırına düşmeyen an mumun içinde oranıyla), True Open
+çizgileri, Q1 ekstremleri; hepsi `durum.i + 1`'de kesilir (gelecek sızmaz), True Open fiyatı Q2 anı açılmış son mumun
+kapanışından önceyse. Fiyat: grafiğin mumu tam Q2 anında açılıyorsa onun açılışı, değilse 15m verisinden (`qtInce`,
+bellekte yoksa `veriYukle` ile istenir); o da yoksa çizgi çizilmez (yanlış fiyat yerine hiç). Dilim kuralı: çeyrek en az
+iki mum (`qtDilimeUyar`); Otomatik bant 2h'e kadar Gün, 4h–6h Hafta, 12h–1D Ay, 1W Yıl. Ayar `ayar.quarterly`
+(`bant`, `tso`…`tyo`, `q1`). Bilinen sınır: canlı modda 15m verisi bellekte değilse mum sınırına düşmeyen True Open
+çizilmez; ekranda 600'den çok döngü varsa o katman çizilmez. Yeni takım `quarterly` (31 kontrol); gösterge listesini
+sayan `hacim-profili`, `likidasyon`, `stil` takımlarına `quarterly` eklendi.
+
 ## Tur 33 — Sekme başına mod: canlı / replay (2026-12-04)
 
 Osman: "backtest için ikinci grafik açtım; Ana canlı ama ikisi aynı hareket ediyor, Ana'yı canlıya alınca backtest de

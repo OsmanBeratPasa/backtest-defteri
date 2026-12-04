@@ -145,7 +145,7 @@ module.exports = async (t) => {
   t.esit([a3.gosterge, "vwap" in a3, "rvwap" in a3, a3.capa, a3.kartKucuk], [{ vwap: false, rvwap: true }, false, false, { "4h": "hafta" }, true], "eski gösterge seçimleri ayar.gosterge'ye taşındı; öbür ayarlar aynen");
   t.esit(await s.calistir(() => [vwapSerisi.options().visible, rvwapSerisi.options().visible, gosterge.liste.map((x) => [x.kimlik, x.varsayilanAcik])]),
     [false, true, [["vwap", true], ["rvwap", true], ["hacim-profili", false], ["market-profili", false], ["hacim-ort", false], ["cvd", false], ["footprint", false], ["likidasyon", false], ["likidasyon-harita", false], ["sma", false], ["ema", false], ["boll", false], ["supertrend", false],
-      ["rsi", false], ["macd", false], ["stochrsi", false], ["atr", false], ["killzone", false]]], "kapalı VWAP kapalı; ilk açılış varsayılanı gösterge kaydında");
+      ["rsi", false], ["macd", false], ["stochrsi", false], ["atr", false], ["killzone", false], ["quarterly", false]]], "kapalı VWAP kapalı; ilk açılış varsayılanı gösterge kaydında");
 
   // ─── Yenileme: hepsi yerinde ───────────────────────────────────────────────
   await yenile(s);

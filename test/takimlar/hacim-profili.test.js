@@ -47,7 +47,7 @@ module.exports = async (t) => {
     document.querySelector("#hp-deger").value, document.querySelector("#hp-genislik").value, document.querySelector("#hp-ayrim").checked]),
     [false, "24", "70", "30", true], "menü: kapalı, 24 satır, %70, genişlik %30, ayrım açık");
   t.esit(await metin(s, "#hp-bilgi"), "Kapalı", "bilgi satırı: Kapalı");
-  t.esit(await s.calistir(() => [...document.querySelectorAll("#gosterge-menu [data-gosterge]")].map((e) => e.dataset.gosterge)), ["sma", "ema", "boll", "supertrend", "vwap", "rvwap", "hacim-profili", "market-profili", "hacim-ort", "cvd", "rsi", "macd", "stochrsi", "atr", "footprint", "likidasyon", "likidasyon-harita", "killzone"], "pencerede türüne göre (Hacim ve VWAP'ın üçüncüsü)");
+  t.esit(await s.calistir(() => [...document.querySelectorAll("#gosterge-menu [data-gosterge]")].map((e) => e.dataset.gosterge)), ["sma", "ema", "boll", "supertrend", "vwap", "rvwap", "hacim-profili", "market-profili", "hacim-ort", "cvd", "rsi", "macd", "stochrsi", "atr", "footprint", "likidasyon", "likidasyon-harita", "killzone", "quarterly"], "pencerede türüne göre (Hacim ve VWAP'ın üçüncüsü)");
 
   // ─── Aç: önce grafiğin kendi mumlarıyla, 15m gelince yenilenir ─────────────
   await s.ogeyeTikla("#hacim-profili-ac");
