@@ -188,11 +188,12 @@ function klasikGosterge(t) {
     });
   }
 
-  // c.yon: yalnız o yöndeki (r.yon) parçalar görünür; öbürleri saydam çizilir. Bir parçanın rengi bitiş noktasının
-  // rengidir: yön dönünce iki bant arasına çapraz çizgi çekilmesin diye dönüşten sonraki ilk nokta da saydamdır.
+  // c.yon: yalnız o yöndeki (r.yon) parçalar görünür; öbürleri saydam çizilir. Lightweight Charts'ta i → i+1 parçasının
+  // rengi BAŞLANGIÇ noktasının (i) rengidir: parça yalnız iki ucu da o yöndeyse görünür, yön dönünce iki bant arasına
+  // çapraz çizgi çekilmez. Hesaplanan son nokta (r.yon'un sonu) sonrasına bakılmaz; o noktanın çıkan parçası yoktur.
   const nokta = (c, zaman, v, r, i) => {
     if (!Number.isFinite(v)) return { time: zaman };
-    if (c.yon && !(r.yon[i] === c.yon && i > 0 && r.yon[i - 1] === c.yon)) return { time: zaman, value: v, color: "transparent" };
+    if (c.yon && !(r.yon[i] === c.yon && (i + 1 >= r.yon.length || r.yon[i + 1] === c.yon))) return { time: zaman, value: v, color: "transparent" };
     return { time: zaman, value: v, ...(c.tip === "histogram" ? { color: histRengi(v) } : {}) };
   };
 
@@ -215,7 +216,11 @@ function klasikGosterge(t) {
     if (!gosterge.acik(t.kimlik) || !d.seriler || durum.bitis !== durum.i || durum.i < 0) return;
     const pp = p(), j = durum.i, s = Math.max(0, Math.min(durum.ofset, j) - isinma(pp));
     const r = hesap(s, j, pp), zaman = durum.mumlar[j][0];
-    t.cizgiler.forEach((c, ci) => d.seriler[ci].update(nokta(c, zaman, r[c.a][j - s], r, j - s)));
+    t.cizgiler.forEach((c, ci) => {
+      // Yönlü çizgide önceki noktanın rengi bu mumun yönüne bağlı: grafikteyse yerinde (historicalUpdate) yeniden yazılır.
+      if (c.yon && j - 1 >= durum.ofset && j - 1 >= s) d.seriler[ci].update(nokta(c, durum.mumlar[j - 1][0], r[c.a][j - 1 - s], r, j - 1 - s), true);
+      d.seriler[ci].update(nokta(c, zaman, r[c.a][j - s], r, j - s));
+    });
   }
 
   const girdiId = (q) => `${t.kimlik}-${q.a}`;

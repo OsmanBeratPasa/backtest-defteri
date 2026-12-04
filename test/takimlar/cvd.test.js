@@ -31,6 +31,12 @@ module.exports = async (t) => {
     olay.yay("kurulum");
   });
 
+  const DONEM = {
+    gun: (ts) => Math.floor(ts / 86400),
+    hafta: (ts) => Math.floor((Math.floor(ts / 86400) + 3) / 7),
+    hic: () => 0,
+  };
+
   // Bağımsız kaba kuvvet hesap: [0..bitis] arasını tek tek dolaşıp pencere aralığını döndürür.
   const kabaCvd = (sifirlama, bas, bit) => s.calistir((sif, bas, bit) => {
     const donem = {
@@ -119,6 +125,10 @@ module.exports = async (t) => {
   ], "saf hesap Hiç (sıfırlanmaz): [40, 0, 40, 20]");
   t.esit(saf.sizinti.map((x) => x.cvd), [40, -40, 0], "bitis=2 iken 3. mum sonucu etkilemez");
   t.esit(saf.v1Hesap, [null], "6 alanlı mum dizisinde cvdHesapla null üretir");
+  t.esit(await s.calistir(() => [
+    cvdEtkinSifirlama("gun", 3600), cvdEtkinSifirlama("gun", 86400), cvdEtkinSifirlama("hafta", 86400),
+    cvdEtkinSifirlama("gun", 604800), cvdEtkinSifirlama("hafta", 604800), cvdEtkinSifirlama("hic", 604800),
+  ]), ["gun", "hafta", "hafta", "hic", "hic", "hic"], "etkin sıfırlama zincirlenir: 1D'de Gün → Hafta, 1W'de Gün ve Hafta → Hiç");
 
   // ─── 2. İlk açılış: varsayılan kapalı, bölme yok, sürüm 1 veride uyarı ────
   let d = await bolmeDurumu();
@@ -175,6 +185,11 @@ module.exports = async (t) => {
     }));
     t.esit(gercek.delta, beklenen.map((x) => [x.time, x.delta]), `${ad}: delta histogramı kaba kuvvetle aynı`);
     t.esit(gercek.cvd, beklenen.map((x) => [x.time, x.cvd]), `${ad}: CVD çizgisi kaba kuvvetle aynı`);
+    // LWC'de i → i+1 parçası i'nin rengini alır: saydam olan, dönemin SON noktası olmalı (yeni dönemin ilki değil).
+    const saydam = await s.calistir(() => cvdCizgiSerisi.data().filter((x) => x.color === "transparent").map((x) => x.time));
+    const beklenenSaydam = beklenen.filter((x, k) => k + 1 < beklenen.length && DONEM[secenek](beklenen[k + 1].time) !== DONEM[secenek](x.time)).map((x) => x.time);
+    t.esit(saydam, beklenenSaydam, `${ad}: saydam yalnız dönemin son noktası (atlama çizilmez, yeni dönemin ilk parçası görünür)`);
+    if (secenek !== "hic") t.dogru(beklenenSaydam.length > 0, `${ad}: pencerede en az bir dönem sınırı var (${beklenenSaydam.length})`);
   }
 
   // Sıfırlamayı Gün'e al ve menüyü kapat.
@@ -260,6 +275,24 @@ module.exports = async (t) => {
   t.esit(await s.calistir(() => [durum.i, cvdCizgiSerisi.data().at(-1).time === durum.mumlar[durum.i][0]]),
     [i1 - 1, true], "bir mum geri alınınca son CVD noktası yeni durum.i'ye döner");
 
+  // Artımlı ilerleme gün sınırını geçince önceki günün son noktası saydamlaşır; renkler dahil baştan hesapla aynı.
+  const adim = await s.calistir(() => {
+    const g = (ts) => Math.floor(ts / 86400), k0 = g(durum.mumlar[durum.i][0]);
+    let j = durum.i + 1;
+    while (j < durum.mumlar.length && g(durum.mumlar[j][0]) === k0) j++;
+    return j - durum.i + 1; // yeni günün ilk iki mumu açılsın
+  });
+  t.dogru(adim >= 2 && adim <= 120, `gün sınırına ${adim} mum`);
+  for (let k = 0; k < adim; k++) await s.tus("ArrowRight");
+  await s.kare(2);
+  const renkliOku = () => s.calistir(() => cvdCizgiSerisi.data().slice(-30).map((x) => [x.time, Math.round(x.value * 1e6) / 1e6, x.color ?? null]));
+  const artimliRenk = await renkliOku();
+  await s.calistir(() => gosterge.bul("cvd").kur());
+  await s.kare(2);
+  t.esit(artimliRenk, await renkliOku(), "gün sınırı geçilince artımlı güncelleme = baştan hesap (renkler dahil)");
+  const sinir = artimliRenk.findIndex((x, k) => k > 0 && DONEM.gun(x[0]) !== DONEM.gun(artimliRenk[k - 1][0]));
+  t.esit([artimliRenk[sinir - 1][2], artimliRenk[sinir][2]], ["transparent", null], "artımlıda önceki günün son noktası saydam, yeni günün ilki değil");
+
   // ─── 6. Tema değişimi ──────────────────────────────────────────────────────
   await s.tema(true);
   await s.kare(2);
@@ -334,6 +367,26 @@ module.exports = async (t) => {
   t.esit([gunluk.gizli, gunluk.not], [false, "1D'de günlük sıfırlama anlamsız; haftalık kullanılıyor"], "1D'de menüde kısa not görünür");
   const kaba1D = await kabaCvd("hafta", await s.calistir(() => durum.ofset), await s.calistir(() => durum.bitis));
   t.esit(await s.calistir(() => cvdCizgiSerisi.data().map((x) => [x.time, x.value])), kaba1D.map((x) => [x.time, x.cvd]), "1D: CVD haftalık kaba kuvvetle aynı");
+
+  // ─── 9. 1W: Gün seçimi zincirlenip sıfırlamasıza iner, bütün çizgi görünür ──
+  await s.ogeyeTikla('#zd-secici input[value="1W"]');
+  await s.kare(4);
+  const haftalik = await s.calistir(() => {
+    const veri = cvdCizgiSerisi.data();
+    return {
+      etkin: cvdEtkinSifirlama(),
+      secim: ayar.cvdSifirlama,
+      gorunen: veri.filter((x) => x.color !== "transparent").length,
+      adet: veri.length,
+      not: document.querySelector("#cvd-bilgi").textContent,
+    };
+  });
+  t.esit([haftalik.etkin, haftalik.secim], ["hic", "gun"], "1W'de Gün seçimi sıfırlamasıza iner, ayardaki seçim değişmez");
+  t.dogru(haftalik.adet > 1 && haftalik.gorunen === haftalik.adet, `1W'de bütün CVD noktaları görünür (${haftalik.gorunen}/${haftalik.adet})`);
+  t.esit(haftalik.not, "1W'de günlük sıfırlama anlamsız; sıfırlamasız kullanılıyor", "1W'de menüde doğru not");
+  const kaba1W = await kabaCvd("hic", await s.calistir(() => durum.ofset), await s.calistir(() => durum.bitis));
+  const yv = (v) => Math.round(v * 1e4) / 1e4; // sıfırlamasızda toplama sırası farklı (ön toplam): kayan nokta payı
+  t.esit(await s.calistir(() => cvdCizgiSerisi.data().map((x) => [x.time, Math.round(x.value * 1e4) / 1e4])), kaba1W.map((x) => [x.time, yv(x.cvd)]), "1W: CVD sıfırlamasız kaba kuvvetle aynı");
   await menuKapat();
 
   t.esit(s.hatalar, [], "sayfada hata yok");

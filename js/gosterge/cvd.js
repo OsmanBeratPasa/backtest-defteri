@@ -11,8 +11,11 @@
 // - Replay'de geleceği hesaba katmaz: yalnızca durum.i'ye (ve pencere dilimi için durum.bitis'e) kadar bakar.
 // - Ayarlar: ayar.gosterge["cvd"] (varsayılan kapalı) ve ayar.cvdSifirlama ("gun" | "hafta" | "hic").
 // - Etkin sıfırlama (cvdEtkinSifirlama): zaman dilimi sıfırlama döneminden büyük ya da eşitse bir üst döneme geçilir
-//   (1D'de "gün" → "hafta"); yoksa her mum yeni dönem sayılır ve bütün çizgi saydam kalırdı. Seçim ayarda değişmez;
-//   menüde kısa not gösterilir.
+//   (1D'de "gün" → "hafta", 1W'de "gün"/"hafta" → "hiç"); yoksa her mum yeni dönem sayılır ve bütün çizgi saydam
+//   kalırdı. Seçim ayarda değişmez; menüde kısa not gösterilir.
+// - Dönem kopukluğu: Lightweight Charts'ta i → i+1 parçasının rengi BAŞLANGIÇ noktasının (i) rengidir. Bu yüzden
+//   saydamlık yeni dönemin ilk noktasına değil, önceki dönemin SON noktasına konur; dönemler arası dikey atlama çizilmez,
+//   yeni dönemin ilk parçası görünür.
 // - Canlı mod: sonMum() yalnız son mumun delta'sını ve CVD'sini yeniden hesaplar (ön toplam cvdSon'da).
 
 const CVD_KIMLIK = "cvd";
@@ -32,9 +35,10 @@ const CVD_DONEM_SN = { gun: 86400, hafta: 604800 };
 
 /** Seçilen sıfırlamayı zaman dilimine göre etkin sıfırlamaya çevirir (mum süresi dönemden küçük olmalı). */
 function cvdEtkinSifirlama(secim = cvdSifirlamaSecim(), mumSn = typeof ZD === "object" && durum ? ZD[durum.zd] : 0) {
-  if (secim === "gun" && mumSn >= CVD_DONEM_SN.gun) return "hafta";
-  if (secim === "hafta" && mumSn >= CVD_DONEM_SN.hafta) return "hic";
-  return secim;
+  let s = secim;
+  if (s === "gun" && mumSn >= CVD_DONEM_SN.gun) s = "hafta";
+  if (s === "hafta" && mumSn >= CVD_DONEM_SN.hafta) s = "hic"; // zincirlenir: 1W'de "gün" de "hiç"e iner
+  return s;
 }
 const cvdAliciVar = (m) => Array.isArray(m) && m.length >= 7 && Number.isFinite(m[5]) && Number.isFinite(m[6]);
 
@@ -227,7 +231,8 @@ function cvdDilimi() {
     if (!o) continue;
     const t = m[bas + k][0];
     deltaNokta.push({ time: t, value: o.delta, color: o.delta >= 0 ? rk.arti : rk.eksi });
-    cvdNokta.push({ time: t, value: o.cvd, ...(o.yeniDonem ? { color: "transparent" } : {}) });
+    if (o.yeniDonem && cvdNokta.length) cvdNokta[cvdNokta.length - 1].color = "transparent"; // önceki dönemin son noktası
+    cvdNokta.push({ time: t, value: o.cvd });
   }
 
   cvdDeltaSerisi.setData(deltaNokta);
@@ -271,7 +276,12 @@ function cvdIlerle() {
   const anahtar = CVD_DONEM[sif] || CVD_DONEM.gun;
   const yeniDonem = durum.i > 0 && anahtar(m[0]) !== anahtar(durum.mumlar[durum.i - 1][0]);
   const cvd = (yeniDonem ? 0 : cvdSon.cvd) + delta;
+  const onceki = cvdSon;
   cvdSon = { zaman: m[0], cvd, delta, yeniDonem };
+  // Yeni dönem açıldı: önceki dönemin son noktası (grafikteyse) saydam olur ki aradaki atlama çizilmesin.
+  if (yeniDonem && durum.bitis === durum.i && durum.ofset <= durum.i - 1 && onceki.zaman === durum.mumlar[durum.i - 1][0]) {
+    cvdCizgiSerisi.update({ time: onceki.zaman, value: onceki.cvd, color: "transparent" });
+  }
   cvdSonYaz(m, cvdSon);
 }
 
@@ -279,7 +289,7 @@ function cvdSonYaz(m, o) {
   if (durum.bitis !== durum.i) return;
   const rk = cvdRenkler();
   cvdDeltaSerisi.update({ time: m[0], value: o.delta, color: o.delta >= 0 ? rk.arti : rk.eksi });
-  cvdCizgiSerisi.update({ time: m[0], value: o.cvd, ...(o.yeniDonem ? { color: "transparent" } : {}) });
+  cvdCizgiSerisi.update({ time: m[0], value: o.cvd });
 }
 
 // Canlı mod: son mum (durum.i) yerinde değişti. Önceki mumların birikimi cvdSon'dan (cvd - delta) alınır; yalnız son mum

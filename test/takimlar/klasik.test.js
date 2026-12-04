@@ -73,6 +73,45 @@ module.exports = async (t) => {
     return null;
   }, kimlik, k, p);
 
+  // Supertrend yönleri 0..son arası, sayfadaki hesaptan bağımsız (kaba'daki döngünün aynısı, bütün dizi).
+  const kabaYonler = (son, p) => s.calistir((son, p) => {
+    const m = durum.mumlar.slice(0, son + 1);
+    const tr = m.map((x, i) => (i === 0 ? x[2] - x[3] : Math.max(x[2] - x[3], Math.abs(x[2] - m[i - 1][4]), Math.abs(x[3] - m[i - 1][4]))));
+    const a = []; let onc = NaN, t = 0, c = 0;
+    for (const v of tr) { if (Number.isNaN(onc)) { t += v; c++; if (c === p.uzunluk) onc = t / p.uzunluk; a.push(c === p.uzunluk ? onc : NaN); continue; } onc = (v + (p.uzunluk - 1) * onc) / p.uzunluk; a.push(onc); }
+    let ust = NaN, alt = NaN, yon = 1; const yonler = [];
+    for (let i = 0; i < m.length; i++) {
+      if (Number.isFinite(a[i])) {
+        const hl = (m[i][2] + m[i][3]) / 2, tu = hl + p.carpan * a[i], ta = hl - p.carpan * a[i], ok = i > 0 ? m[i - 1][4] : NaN;
+        const yu = Number.isNaN(ust) || tu < ust || ok > ust ? tu : ust;
+        const ya = Number.isNaN(alt) || ta > alt || ok < alt ? ta : alt;
+        if (!Number.isNaN(ust)) { if (yon === 1 && m[i][4] < ya) yon = -1; else if (yon === -1 && m[i][4] > yu) yon = 1; }
+        ust = yu; alt = ya;
+      }
+      yonler.push(yon);
+    }
+    return yonler;
+  }, son, p);
+  // Supertrend renkleri: LWC'de i → i+1 parçası i'nin rengini alır. Yükseliş çizgisinde i görünür ⇔ yon[i] ve yon[i+1]
+  // ikisi de 1 (son noktada yalnız yon[i]); düşüşte -1. Dönüşte iki bant arasına çapraz çizgi çekilmez.
+  const supertrendRenkHatasi = async (ofset, bitis) => {
+    const yon = await kabaYonler(bitis, P.supertrend);
+    const renk = await s.calistir((ofset, bitis) => {
+      const seriler = grafik.panes().flatMap((p) => p.getSeries()).filter((x) => x.__kg === "supertrend");
+      return seriler.map((x) => { const v = x.data(); return v.slice(-(bitis - ofset + 1)).map((d) => ("value" in d ? d.color !== "transparent" : null)); });
+    }, ofset, bitis);
+    let hata = 0, donus = 0;
+    for (let j = ofset; j <= bitis; j++) {
+      if (j < bitis && yon[j] !== yon[j + 1]) donus++;
+      for (const [ci, y] of [[0, 1], [1, -1]]) {
+        const g = renk[ci][j - ofset];
+        if (g === null) continue;
+        if (g !== (yon[j] === y && (j === bitis || yon[j + 1] === y))) hata++;
+      }
+    }
+    return { hata, donus };
+  };
+
   // Grafikteki seriler: göstergenin k. mumdaki değerleri (çizgi sırasıyla).
   const grafikDegeri = (kimlik, k) => s.calistir((kimlik, k) => {
     const zaman = durum.mumlar[k][0];
@@ -126,6 +165,29 @@ module.exports = async (t) => {
       }
       t.esit(g.length, seriSayisi, `${kimlik}: ${seriSayisi} seri`);
       t.dogru(g.every((x, i) => x && yakin(x[0], b[i])), `${kimlik} ${k}. mum: kaba kuvvetle aynı (${JSON.stringify(g.map((x) => x && x[0]))} / ${JSON.stringify(b)})`);
+    }
+    if (kimlik === "supertrend") {
+      const r = await supertrendRenkHatasi(ofset, bitis);
+      t.dogru(r.hata === 0 && r.donus > 0, `supertrend: görünen parçalar yalnız iki ucu aynı yöndeyken (hata ${r.hata}, pencerede ${r.donus} dönüş)`);
+      // Replay'de dönüşü geçerek ilerle: artımlı renkler (önceki noktanın yerinde güncellenmesi) baştan hesapla aynı.
+      const yonler = await kabaYonler(await s.calistir(() => durum.mumlar.length - 1), P.supertrend);
+      const i0 = await s.calistir(() => durum.i);
+      let j = i0 + 1;
+      while (j < yonler.length - 1 && yonler[j] === yonler[i0]) j++;
+      const adim = j - i0 + 1; // dönüş mumu ve bir sonrası açılsın
+      await s.calistir(() => document.activeElement.blur());
+      for (let k = 0; k < adim; k++) await s.tus("ArrowRight");
+      await s.kare(2);
+      const oku = () => s.calistir(() => grafik.panes().flatMap((p) => p.getSeries()).filter((x) => x.__kg === "supertrend")
+        .map((x) => x.data().slice(-40).map((d) => [d.time, d.value ?? null, d.color ?? null])));
+      const artimli = await oku();
+      await s.calistir(() => gosterge.bul("supertrend").kur());
+      await s.kare(2);
+      t.esit(artimli, await oku(), `supertrend: dönüşü geçen ${adim} mumluk artımlı ilerleme = baştan hesap (renkler dahil)`);
+      const r2 = await supertrendRenkHatasi(await s.calistir(() => durum.i) - 39, await s.calistir(() => durum.i));
+      t.dogru(r2.hata === 0 && r2.donus > 0, `supertrend ilerleme sonrası renkler doğru (hata ${r2.hata}, ${r2.donus} dönüş)`);
+      for (let k = 0; k < adim; k++) await s.tus("ArrowLeft");
+      await s.kare(2);
     }
     // Gelecek sızıntısı yok: açılmamış mumların kapanışı bozulunca değer değişmez.
     const once = await grafikDegeri(kimlik, bitis);

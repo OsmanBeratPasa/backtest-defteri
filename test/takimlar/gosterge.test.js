@@ -78,9 +78,11 @@ module.exports = async (t) => {
   const ornek = [i0, i0 - 1, i0 - 2, i0 - 5, i0 - 6, i0 - 17, i0 - 100, i0 - 1000];
   await vwapKontrol("ilk açılış", "gun", ornek);
   await rvwapKontrol("ilk açılış", 3 * GUN, ornek);
-  // Dönemin ilk mumu saydam: dönemler arası çizgi kopuk. 09.01.2024 00:00 mumu günün ilki (i0 − 5).
+  // Dönemler arası çizgi kopuk. LWC'de i → i+1 parçası i'nin rengini alır: önceki dönemin SON noktası saydam.
+  // 09.01.2024 00:00 mumu günün ilki (i0 − 5); önceki günün son mumu i0 − 6.
   t.esit(await s.calistir((k) => durum.mumlar[k][0], i0 - 5), Date.UTC(2024, 0, 9) / 1000, "i0 − 5 günün ilk mumu");
-  t.esit([(await seriNoktasi("vwap", i0 - 5)).color, (await seriNoktasi("vwap", i0 - 4)).color], ["transparent", null], "dönemin ilk noktası saydam, sonraki değil");
+  t.esit([(await seriNoktasi("vwap", i0 - 6)).color, (await seriNoktasi("vwap", i0 - 5)).color, (await seriNoktasi("vwap", i0 - 4)).color],
+    ["transparent", null, null], "önceki dönemin son noktası saydam; yeni dönemin ilk noktası ve sonrası değil");
 
   await menuAc();
   t.esit(await s.calistir(() => [document.querySelector("#vwap-ac").checked, document.querySelector("#rvwap-ac").checked]), [true, true], "menüde iki anahtar da açık");
@@ -92,7 +94,7 @@ module.exports = async (t) => {
   await s.kare();
   await vwapKontrol("hafta", "hafta", ornek);
   // 08.01.2024 pazartesi: haftanın ilk mumu 08.01 00:00 (i0 − 11).
-  t.esit((await seriNoktasi("vwap", i0 - 11)).color, "transparent", "hafta pazartesi 00:00 UTC'de başlar");
+  t.esit([(await seriNoktasi("vwap", i0 - 12)).color, (await seriNoktasi("vwap", i0 - 11)).color], ["transparent", null], "hafta pazartesi 00:00 UTC'de başlar (önceki haftanın son noktası saydam)");
   t.esit((await kabaVwap(i0 - 11, "hafta")).ilk, true, "kaba kuvvette de haftanın ilk mumu");
   await s.ogeyeTikla('[name="vwap-capa"][value="ay"]');
   await s.kare();

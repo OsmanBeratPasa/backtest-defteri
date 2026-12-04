@@ -61,9 +61,9 @@ const vwapSerisi = grafik.addSeries(LWC.LineSeries, {
 });
 let vwapSon = null; // son açılmış mumdaki (durum.i) birikim, yeni mumda baştan hesaplamamak için
 
-// Dönem değişen mumda çizgiye boşluk bırakmak için o noktanın rengi saydam: böylece önceki
-// dönemden yenisine dikey bir sıçrama çizilmez (TradingView'de de dönemler arası çizgi kopuktur).
-const vwapNoktasi = (m, s) => ({ time: m[0], value: s.deger, ...(s.yeniDonem ? { color: "transparent" } : {}) });
+// Dönemler arası çizgi kopuk olmalı (TradingView'de de öyle). Lightweight Charts'ta i → i+1 parçasının rengi
+// BAŞLANGIÇ noktasının (i) rengidir: saydamlık önceki dönemin SON noktasına konur, yeni dönemin ilk noktasına değil.
+const vwapNoktasi = (m, s, saydam = false) => ({ time: m[0], value: s.deger, ...(saydam ? { color: "transparent" } : {}) });
 
 function vwapKur() {
   vwapSerisi.applyOptions({ visible: gosterge.acik("vwap") });
@@ -82,7 +82,10 @@ function vwapDilimi() {
   const s = donemBasi(m, bas, capa);
   const liste = vwapHesapla(m, durum.bitis, capa, s);
   const nokta = new Array(durum.bitis - bas + 1);
-  for (let k = 0; k < nokta.length; k++) nokta[k] = vwapNoktasi(m[bas + k], liste[bas - s + k]);
+  for (let k = 0; k < nokta.length; k++) {
+    const sonraki = liste[bas - s + k + 1]; // dilimin sonunda yok (durum.bitis'ten ötesine bakılmaz)
+    nokta[k] = vwapNoktasi(m[bas + k], liste[bas - s + k], Boolean(sonraki && sonraki.yeniDonem));
+  }
   vwapSerisi.setData(nokta);
   return liste;
 }
@@ -94,8 +97,12 @@ function vwapIlerle() {
   const yeniDonem = anahtar(m[0]) !== anahtar(durum.mumlar[durum.i - 1][0]);
   const pv = (yeniDonem ? 0 : vwapSon.pv) + tipik(m) * m[5];
   const v = (yeniDonem ? 0 : vwapSon.v) + m[5];
+  const onceki = vwapSon;
   vwapSon = { deger: v > 0 ? pv / v : tipik(m), yeniDonem, pv, v };
-  if (durum.bitis === durum.i) vwapSerisi.update(vwapNoktasi(m, vwapSon)); // yeni mum grafikteyse
+  if (durum.bitis !== durum.i) return; // yeni mum grafikte değil
+  // Yeni dönem: önceki dönemin son noktası (grafikteyse) saydam olur ki aradaki atlama çizilmesin.
+  if (yeniDonem && durum.ofset <= durum.i - 1) vwapSerisi.update(vwapNoktasi(durum.mumlar[durum.i - 1], onceki, true));
+  vwapSerisi.update(vwapNoktasi(m, vwapSon));
 }
 
 // Canlı mod: son mum (durum.i) yerinde değişti. Birikim yalnız son mumun döneminden yeniden hesaplanır (dönem başı

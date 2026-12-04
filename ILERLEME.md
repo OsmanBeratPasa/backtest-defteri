@@ -39,6 +39,24 @@ kodu Gemini işçisi (yalnız kendi takımını koşar), Claude plan + birleşti
    cihazlar arası eşitleme, alarm, fırça, yan yana grafik, rastgele başlangıç. ("Kararlar"daki iki emir kuralı 2026-11-26'da onaylandı.) (Tur 8'in iki küçük eksiği 2026-11-26'da kapandı: "bu paritedeki
    çizimleri sil" çizimin kendi kilidini korur; 1366×768'de risk sonuçları görünür.)
 
+## Tur 38 — CVD denetimi: dönem kopukluğu ve 1W sıfırlaması (2026-12-04)
+
+Osman: "CVD verileri doğru mu, hesaplama ayarlarını kontrol et." Veri ve hesap doğru çıktı: dosyalardaki hacim ve alıcı
+hacmi (Binance **spot** klines, indeks 9 taker buy base) BTC/ETH/SOL × 4 dilimde örnek mumlarda API ile birebir; 15m
+deltalarının gün toplamı 1D deltasına eşit; canlı mod da spot. İki çizim hatası bulundu ve düzeltildi:
+- **Dönem kopukluğu ters yerdeydi.** Lightweight Charts'ta i → i+1 parçasının rengi BAŞLANGIÇ noktasının (i) rengidir
+  (küçük bir tuval deneyiyle doğrulandı). Saydamlık yeni dönemin ilk noktasına konduğu için dönem başındaki dikey atlama
+  çiziliyor, yeni dönemin ilk parçası gizleniyordu. Artık saydam olan önceki dönemin SON noktası; artımlı ilerlemede o
+  nokta yerinde güncellenir. Aynı kök neden **VWAP**'ta (gün/hafta/ay sıfırlaması) ve **Supertrend**'de (yön dönüşü)
+  de vardı, ikisi de düzeldi: Supertrend'de i noktası yalnız yon[i] ve yon[i+1] aynı yöndeyse görünür; önceki nokta
+  `update(…, true)` (historicalUpdate) ile yeniden yazılır.
+- **1W'de CVD görünmüyordu.** `cvdEtkinSifirlama` zincirlenmiyordu: 1W'de "Gün" → "Hafta"da kalıyor, her mum yeni dönem
+  sayılıyordu (CVD = tek mum deltası, 486 noktadan 1'i görünür). Artık 1W'de Gün ve Hafta → Hiç; menü notu da doğru.
+- Testler: `cvd` (zincir, saydamın yalnız dönem sonunda olması, gün sınırını geçen artımlı = baştan renkler dahil, 1W),
+  `gosterge` (VWAP saydam noktası), `klasik` (Supertrend görünen parçaların iki ucu aynı yönde, dönüşü geçen artımlı =
+  baştan). Eski kodda bu kontrollerden 12'si kırmızıydı.
+- Bilinen fark: bu CVD TradingView'in CVD'siyle (alt dilim mumlarından tahmin) ve vadeli (fapi) CVD'yle birebir tutmaz.
+
 ## Tur 37 — Yalnız mevcut seansın çizgileri (2026-12-04)
 
 Osman (ekran görüntüsüyle): "geçmiş seanslardaki açılış kapanışlar gözükmesin, sadece mevcut olanlar gözüksün; Quarterly
