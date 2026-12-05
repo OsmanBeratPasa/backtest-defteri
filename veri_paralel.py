@@ -24,7 +24,7 @@ from pathlib import Path
 KOK = Path(__file__).parent
 LOG = KOK / ".onbellek" / "log"
 VARSAYILAN = ["XAUUSD", "GBPUSD", "NAS100"]
-EN_FAZLA_TUR = 30     # parite başına en çok kaç kez başlatılır
+EN_FAZLA_TUR = 100    # parite başına en çok kaç kez başlatılır (15m ~520 gün, gece boyu sürer)
 BEKLEME = 10 * 60     # başarısız turdan sonra (sn)
 _kilit = threading.Lock()
 
