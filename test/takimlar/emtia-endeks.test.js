@@ -1,8 +1,8 @@
 "use strict";
 
-// Tur 39: XAUUSD (altın), GBPUSD, NAS100 (Nasdaq 100, Dukascopy USATECHIDXUSD). EURUSD gibi forex yolunda: NY+7 seans
+// Tur 39-40: XAUUSD (altın), GBPUSD, NAS100 (Nasdaq 100); veri OANDA'dan (veri_oanda.py). EURUSD gibi forex yolunda: NY+7 seans
 // saati, canlı/footprint/likidasyon yok. Ondalık: GBPUSD 5, XAUUSD ve NAS100 2. Lot: GBPUSD 100.000, XAUUSD 100 ons,
-// NAS100 yok. Veri dosyaları git'te yok: yoksa `python veri_paralel.py` (üçünü aynı anda indirir).
+// NAS100 yok. Veri dosyaları git'te yok: yoksa `python veri_oanda.py` (üçünü aynı anda indirir).
 const fs = require("fs");
 const path = require("path");
 const { ac, veriBekle, sec } = require("./_yardimci");
@@ -18,14 +18,14 @@ module.exports = async (t) => {
   const kok = path.join(__dirname, "..", "..");
   for (const [p] of PARITELER) {
     for (const zd of ["15m", "1h", "4h", "1D"]) {
-      t.dogru(fs.existsSync(path.join(kok, "veri", `${p}_${zd}.js`)), `veri/${p}_${zd}.js var (yoksa: python veri_paralel.py)`);
+      t.dogru(fs.existsSync(path.join(kok, "veri", `${p}_${zd}.js`)), `veri/${p}_${zd}.js var (yoksa: python veri_oanda.py)`);
     }
   }
 
   const s = await ac(t);
   for (const [p, ondalik, , , [ornek, bicim], [miktar, miktarYazi]] of PARITELER) {
-    t.esit(await s.calistir((p) => [VARSAYILAN_PARITELER.includes(p), BINANCE_PARITELERI.has(p), forexMi(p), pariteOndalik(p), pariteSaatAdi(p)], p),
-      [true, false, true, ondalik, "NY+7"], `${p} listede, forex yolunda (NY+7), ${ondalik} basamak`);
+    t.esit(await s.calistir((p) => [VARSAYILAN_PARITELER.includes(p), BINANCE_PARITELERI.has(p), forexMi(p), OANDA_PARITELERI.has(p), pariteOndalik(p), pariteSaatAdi(p)], p),
+      [true, false, true, true, ondalik, "NY+7"], `${p} listede, forex yolunda (NY+7), ${ondalik} basamak`);
     t.dogru(await s.calistir((p) => [...document.querySelectorAll("#parite option")].some((o) => o.value === p), p), `parite seçicide ${p} var`);
     if (!fs.existsSync(path.join(kok, "veri", `${p}_4h.js`))) continue;
 

@@ -39,6 +39,17 @@ kodu Gemini işçisi (yalnız kendi takımını koşar), Claude plan + birleşti
    cihazlar arası eşitleme, alarm, fırça, yan yana grafik, rastgele başlangıç. ("Kararlar"daki iki emir kuralı 2026-11-26'da onaylandı.) (Tur 8'in iki küçük eksiği 2026-11-26'da kapandı: "bu paritedeki
    çizimleri sil" çizimin kendi kilidini korur; 1366×768'de risk sonuçları görünür.)
 
+## Tur 40 — Altın, GBPUSD, NASDAQ verisi OANDA'dan (2026-12-05)
+
+Dukascopy Tur 39'da üç paralel akışa 3 dakikada parite başına 1 dosya veriyordu (bekletme); 10 yıl 1h + 2 yıl 15m
+günler sürecekti. Osman kaynak seçeneklerinden (Dukascopy, HistData: hacimsiz, Yahoo: 15m 60 gün, OANDA) "oanda ile
+devam edelim" dedi. Yeni `veri_oanda.py`: v20 API, BID, istek başına 5000 mum, pariteler aynı anda (thread);
+1h ve 15m OANDA'dan (ikisi de 10 yıl: 15m'deki 2 yıl sınırı Dukascopy bekletmesi yüzündendi), 4h ve 1D 1h'ten,
+seans saati ve dosya biçimi `veri_forex.py`'den (`birlestir`, `seans_saati`, `yaz`). Anahtar `OANDA_ANAHTAR` ya da
+git dışı `.oanda-anahtar`. `veri_forex.py` `FOREX`'ten üçü çıktı (iki kaynak aynı dosyaya yazmasın); `veri_paralel.py`
+artık EURUSD/DXY için. Uygulamada `OANDA_PARITELERI` (eksik dosya mesajı doğru betiği söylesin). Bekleyen: Osman'ın
+anahtarı; sonra indirme, `node test/kos.js emtia-endeks`, yayın.
+
 ## Tur 39 — Altın, GBPUSD, NASDAQ ve paralel indirme (2026-12-05)
 
 Osman: "replaya altını da ekler misin, gbpusd nasdaq, ve bunları paralel çalıştır." DXY'nin (Tur 35) yolu:

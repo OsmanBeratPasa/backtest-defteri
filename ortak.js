@@ -16,6 +16,8 @@ const VARSAYILAN_PARITELER = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "EURUSD", "GBPUSD
 // Binance'te olan pariteler (Tur 29). EURUSD forex: verisi Dukascopy'den (veri_forex.py), canlı mod, footprint ve
 // likidasyon yalnız bu kümede çalışır.
 const BINANCE_PARITELERI = new Set(["BTCUSDT", "ETHUSDT", "SOLUSDT"]);
+// Verisi OANDA'dan (veri_oanda.py, Tur 40) gelenler; kalan forex (EURUSD, DXY) Dukascopy'den (veri_forex.py).
+const OANDA_PARITELERI = new Set(["XAUUSD", "GBPUSD", "NAS100"]);
 // Fiyatın ondalık basamağı; listede olmayan parite 2 (USDT kriptolar).
 // DXY (Tur 35): ABD dolar endeksi, Dukascopy'nin DOLLARIDXUSD'si; forex gibi NY+7 seans saatinde, 3 basamak.
 // Tur 39: GBPUSD 5 basamak; XAUUSD (altın) ve NAS100 (Nasdaq 100 CFD'si, Dukascopy USATECHIDXUSD) 2 basamak.

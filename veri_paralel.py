@@ -3,8 +3,9 @@ Birden çok paritenin Dukascopy verisini aynı anda indirir (Tur 39). Her parite
 kendi içinde tek akış ve kendi önbelleği (.onbellek/dukascopy/<PARITE>/), yani birbirinin dosyasına dokunmazlar.
 
 Kullanım (PowerShell, proje klasöründeyken):
-    python veri_paralel.py                     # XAUUSD, GBPUSD, NAS100
-    python veri_paralel.py XAUUSD DXY          # istenen pariteler
+    python veri_paralel.py                     # EURUSD, DXY
+    python veri_paralel.py DXY                 # istenen pariteler
+(XAUUSD, GBPUSD, NAS100 Tur 40'tan beri OANDA'dan: veri_oanda.py, o da pariteleri aynı anda indirir.)
 
 Dukascopy hızlı isteğe 503 verip IP'yi bir süre bekletiyor (Tur 29'da 8 akışla engellendi; burada 3 akış). Süreç
 inmeyen dosyada çıkarsa (ya da 15m yarım kalırsa, çıkış kodu 3) BEKLEME kadar beklenip yeniden başlatılır; önbellek
@@ -23,7 +24,7 @@ from pathlib import Path
 
 KOK = Path(__file__).parent
 LOG = KOK / ".onbellek" / "log"
-VARSAYILAN = ["XAUUSD", "GBPUSD", "NAS100"]
+VARSAYILAN = ["EURUSD", "DXY"]
 EN_FAZLA_TUR = 30     # parite başına en çok kaç kez başlatılır
 BEKLEME = 10 * 60     # başarısız turdan sonra (sn)
 _kilit = threading.Lock()
