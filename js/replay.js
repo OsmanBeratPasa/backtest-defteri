@@ -72,7 +72,7 @@ async function yukleVeKonumla(parite, zd, saat, merkez) {
   try {
     mumlar = await veriYukle(parite, zd);
   } catch {
-    mesajGoster(`Veri dosyası bulunamadı: veri/${parite}_${ZD_KAYNAK[zd] || zd}.js<br>Proje klasöründe <code>python ${BINANCE_PARITELERI.has(parite) ? "veri_hazirla.py" : OANDA_PARITELERI.has(parite) ? "veri_oanda.py" : "veri_forex.py"}</code> çalıştır.`);
+    mesajGoster(`Veri dosyası bulunamadı: veri/${parite}_${ZD_KAYNAK[zd] || zd}.js<br>Proje klasöründe <code>python ${BINANCE_PARITELERI.has(parite) ? "veri_hazirla.py" : "veri_forex.py"}</code> çalıştır.`);
     return;
   }
   await grafikYerlesti(); // ilk açılışta görünüm, fiyat ekseni yerleştikten sonra ölçülsün (js/grafik.js)

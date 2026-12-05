@@ -1,13 +1,13 @@
 """
-Forex paritelerinin (EURUSD, DXY) mum verisini Dukascopy'den indirir ve veri/<PARITE>_<ZD>.js
+Forex paritelerinin, altının ve endekslerin (EURUSD, GBPUSD, XAUUSD, DXY, NAS100) mum verisini Dukascopy'den indirir ve veri/<PARITE>_<ZD>.js
 dosyalarına yazar. Binance'te forex yok; Dukascopy (İsviçre bankası) geçmiş forex verisini ücretsiz ve
 anahtarsız veriyor. Biçim veri_hazirla.py ile aynı (kodla, dosya_icerigi oradan gelir).
 
 Kullanım (PowerShell, proje klasöründeyken):
     python veri_forex.py                       # EURUSD, son 10 yıl
     python veri_forex.py DXY                   # ABD dolar endeksi (Dukascopy DOLLARIDXUSD), son 10 yıl
-    python veri_paralel.py                     # EURUSD ve DXY aynı anda (her biri ayrı süreç, bekletmede yeniden dener)
-XAUUSD, GBPUSD, NAS100 Tur 40'tan beri OANDA'dan: veri_oanda.py (Dukascopy bunları günlerce indirtiyordu).
+    python veri_forex.py XAUUSD                # altın (ons/USD); GBPUSD; NAS100 (Dukascopy USATECHIDXUSD)
+    python veri_paralel.py                     # XAUUSD, GBPUSD, NAS100 aynı anda (her biri ayrı süreç, bekletmede yeniden dener)
     python veri_forex.py EURUSD 2016-12-01     # başlangıç tarihi elle
 
 Kaynak (datafeed.dukascopy.com/datafeed/<PARITE>/…, ay 0'dan sayılır, dosyalar LZMA, kayıt 24 bayt büyük sonlu:
@@ -55,7 +55,9 @@ KAYNAK = "https://datafeed.dukascopy.com/datafeed/{p}/"
 
 # parite → (Dukascopy'deki adı, fiyatın tam sayı ölçeği "point"): EURUSD 1,08540 → 108540; DXY 101,051 → 101051.
 # DXY (Tur 35): ABD dolar endeksi CFD'si DOLLARIDXUSD; ICE gibi gün NY 17:00'de kapanır, her gün 1 saat ara verir.
-FOREX = {"EURUSD": ("EURUSD", 5), "DXY": ("DOLLARIDXUSD", 3)}
+# Tur 39: XAUUSD (altın, ons/USD; 2650,125 → 2650125), GBPUSD, NAS100 (Nasdaq 100 CFD'si USATECHIDXUSD; 21000,125 → 21000125).
+FOREX = {"EURUSD": ("EURUSD", 5), "DXY": ("DOLLARIDXUSD", 3), "GBPUSD": ("GBPUSD", 5), "XAUUSD": ("XAUUSD", 3),
+         "NAS100": ("USATECHIDXUSD", 3)}
 YIL = 10
 DAKIKA_YIL = 2       # 15m yalnız son 2 yıl: Dukascopy bekletmesiyle 10 yıl parite başına 4-5 gün sürüyordu (Osman, 2026-12-04)
 MOLA = 0.4            # istekler arası (sn)

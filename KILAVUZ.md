@@ -345,14 +345,12 @@ sayfa onları 15m, 1h, 4h ve 1D dosyalarından birleştirir (haftalık mum Pazar
 90m günün başından, kriptoda 00:00 UTC, forex'te NY 17:00, günde 16 mum). Canlı modda Binance o dilimi doğrudan verir;
 90m Binance'te olmadığı için canlıda da 15m akışından birleştirilir.
 
-**Altın (XAUUSD), GBPUSD, NASDAQ (NAS100), Tur 39-40: OANDA.** Veri OANDA'nın v20 API'sinden: `python veri_oanda.py`
-üç pariteyi aynı anda indirir (son 10 yıl, 1h ve 15m; birkaç dakika). Bir kez anahtar gerekir: OANDA'da ücretsiz demo
-(practice) hesap → API erişimi → kişisel anahtar (token) oluştur; proje klasöründe PowerShell'de
-`Set-Content -NoNewline .oanda-anahtar (Read-Host "OANDA anahtarı")` ile dosyaya yaz (git'e girmez, yayına gitmez).
-Gerçek hesap anahtarıysa önce `$env:OANDA_ORTAM = "live"`. Hacim OANDA'nın tick volume'u (fiyat değişikliği sayısı),
-göreli okunmalı. NAS100 OANDA'nın Nasdaq 100 CFD'si; vadeli NQ ile aynı seviyede gezer ama birebir aynı fiyat değildir.
-EURUSD ve DXY Dukascopy'de kaldı; ikisini aynı anda indirmek için `python veri_paralel.py`. Fiyat XAUUSD ve NAS100'de 2, GBPUSD'de
-5 basamak; risk panelinde lot GBPUSD'de 100.000 birim, altında 100 ons, NAS100'de yok.
+**Altın (XAUUSD), GBPUSD, NASDAQ (NAS100), Tur 39:** EURUSD/DXY'nin yolundan, Dukascopy'den. Üçünü aynı anda indirmek
+için `python veri_paralel.py` (her parite ayrı süreç; Dukascopy bekletirse 10 dk bekleyip kaldığı yerden devam eder,
+ilerleme `.onbellek/log/<PARITE>.log`). Tek tek: `python veri_forex.py XAUUSD`. Dukascopy yavaş verdiği için ilk
+indirme uzun sürer (önce 1h/4h/1D yazılır, sonra 15m). NAS100, Dukascopy'nin Nasdaq 100 CFD'si (`USATECHIDXUSD`);
+vadeli NQ ile aynı seviyede gezer ama birebir aynı fiyat değildir. Fiyat XAUUSD ve NAS100'de 2, GBPUSD'de 5 basamak;
+risk panelinde lot GBPUSD'de 100.000 birim, altında 100 ons, NAS100'de yok.
 
 **DXY (ABD dolar endeksi, Tur 35):** EURUSD'nin yolundan: `python veri_forex.py DXY` Dukascopy'nin DOLLARIDXUSD
 verisini indirir (veri, kaynağın başladığı tarihten). Fiyat 3 basamak, saatler NY+7, canlı/footprint/likidasyon yok;

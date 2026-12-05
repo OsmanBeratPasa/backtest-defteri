@@ -39,6 +39,13 @@ kodu Gemini işçisi (yalnız kendi takımını koşar), Claude plan + birleşti
    cihazlar arası eşitleme, alarm, fırça, yan yana grafik, rastgele başlangıç. ("Kararlar"daki iki emir kuralı 2026-11-26'da onaylandı.) (Tur 8'in iki küçük eksiği 2026-11-26'da kapandı: "bu paritedeki
    çizimleri sil" çizimin kendi kilidini korur; 1366×768'de risk sonuçları görünür.)
 
+## Tur 41 — Dukascopy'ye dönüş (2026-12-06)
+
+Osman OANDA hesabı açmak istemedi ("hesapsız yol"). Altın için Binance PAXGUSDT önerildi; Osman: "paxg binanceten
+alma doğru olmayabilir, güvenilir olandan devam". Tur 39'un hâline dönüldü: üçü de Dukascopy'den (`veri_forex.py`
+`FOREX`'te), `veri_paralel.py` üçünü aynı anda indiriyor; `veri_oanda.py` ve `OANDA_PARITELERI` kalktı (git geçmişinde).
+İndirme 2026-12-06 00:05'te arka planda yeniden başladı.
+
 ## Tur 40 — Altın, GBPUSD, NASDAQ verisi OANDA'dan (2026-12-05)
 
 Dukascopy Tur 39'da üç paralel akışa 3 dakikada parite başına 1 dosya veriyordu (bekletme); 10 yıl 1h + 2 yıl 15m
