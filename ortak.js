@@ -12,15 +12,17 @@ const MALIYET_ETIKETI = "%" + (MALIYET * 100).toLocaleString("tr-TR", { maximumF
 // Bu sayının altındaki örneklemde sonuç şanstan ayırt edilemez; uyarı gösterilir.
 const ORNEKLEM_ESIGI = 30;
 const DEPO_ANAHTARI = "backtest-defteri-v1";
-const VARSAYILAN_PARITELER = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "EURUSD", "DXY"];
+const VARSAYILAN_PARITELER = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "EURUSD", "GBPUSD", "XAUUSD", "NAS100", "DXY"];
 // Binance'te olan pariteler (Tur 29). EURUSD forex: verisi Dukascopy'den (veri_forex.py), canlı mod, footprint ve
 // likidasyon yalnız bu kümede çalışır.
 const BINANCE_PARITELERI = new Set(["BTCUSDT", "ETHUSDT", "SOLUSDT"]);
 // Fiyatın ondalık basamağı; listede olmayan parite 2 (USDT kriptolar).
 // DXY (Tur 35): ABD dolar endeksi, Dukascopy'nin DOLLARIDXUSD'si; forex gibi NY+7 seans saatinde, 3 basamak.
-const PARITE_ONDALIK = { EURUSD: 5, DXY: 3 };
-// Lotla işlem gören paritelerde 1 lotun birimi (risk panelinde "… lot" yazar). DXY endekstir, lot yazılmaz.
-const PARITE_LOT = { EURUSD: 100000 };
+// Tur 39: GBPUSD 5 basamak; XAUUSD (altın) ve NAS100 (Nasdaq 100 CFD'si, Dukascopy USATECHIDXUSD) 2 basamak.
+const PARITE_ONDALIK = { EURUSD: 5, GBPUSD: 5, XAUUSD: 2, NAS100: 2, DXY: 3 };
+// Lotla işlem gören paritelerde 1 lotun birimi (risk panelinde "… lot" yazar): forex 100.000 birim, altın 100 ons.
+// DXY ve NAS100 endekstir, lot yazılmaz.
+const PARITE_LOT = { EURUSD: 100000, GBPUSD: 100000, XAUUSD: 100 };
 const pariteOndalik = (p) => PARITE_ONDALIK[p] ?? 2;
 
 // ─── Saat: UTC ve forex seans saati (Tur 30) ─────────────────────────────────

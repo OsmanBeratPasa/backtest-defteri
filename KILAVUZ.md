@@ -345,6 +345,12 @@ sayfa onları 15m, 1h, 4h ve 1D dosyalarından birleştirir (haftalık mum Pazar
 90m günün başından, kriptoda 00:00 UTC, forex'te NY 17:00, günde 16 mum). Canlı modda Binance o dilimi doğrudan verir;
 90m Binance'te olmadığı için canlıda da 15m akışından birleştirilir.
 
+**Altın (XAUUSD), GBPUSD, NASDAQ (NAS100), Tur 39:** aynı yoldan; üçünü aynı anda indirmek için
+`python veri_paralel.py` (her parite ayrı süreç; Dukascopy bekletirse 10 dk bekleyip kaldığı yerden devam eder, ilerleme
+`.onbellek/log/<PARITE>.log`). Tek tek: `python veri_forex.py XAUUSD`. NAS100, Dukascopy'nin Nasdaq 100 CFD'si
+(`USATECHIDXUSD`); vadeli NQ ile aynı seviyede gezer ama birebir aynı fiyat değildir. Fiyat XAUUSD ve NAS100'de 2, GBPUSD'de
+5 basamak; risk panelinde lot GBPUSD'de 100.000 birim, altında 100 ons, NAS100'de yok.
+
 **DXY (ABD dolar endeksi, Tur 35):** EURUSD'nin yolundan: `python veri_forex.py DXY` Dukascopy'nin DOLLARIDXUSD
 verisini indirir (veri, kaynağın başladığı tarihten). Fiyat 3 basamak, saatler NY+7, canlı/footprint/likidasyon yok;
 risk panelinde miktar birim olarak, lot yazılmaz. Dukascopy'nin DXY'si bir CFD'dir: ICE'nin vadeli DXY'siyle aynı

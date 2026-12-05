@@ -57,7 +57,7 @@
 
 const LK_KIMLIK = "likidasyon";
 const LKH_KIMLIK = "likidasyon-harita";
-const LK_VADELI = new Set(["BTCUSDT", "ETHUSDT", "SOLUSDT"]); // EURUSD, DXY yok: vadeli verisi yok
+const LK_VADELI = new Set(["BTCUSDT", "ETHUSDT", "SOLUSDT"]); // EURUSD, GBPUSD, XAUUSD, NAS100, DXY yok: vadeli verisi yok
 const LK_FAPI = "https://fapi.binance.com";
 // Ölçüldü (2026-11-26): eski /ws yolu bağlanıyor ama hiç mesaj göndermiyor (40 sn, !forceOrder@arr ve aggTrade 0);
 // /market/ws yolu forceOrder gönderiyor.

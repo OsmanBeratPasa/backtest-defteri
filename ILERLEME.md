@@ -39,6 +39,17 @@ kodu Gemini işçisi (yalnız kendi takımını koşar), Claude plan + birleşti
    cihazlar arası eşitleme, alarm, fırça, yan yana grafik, rastgele başlangıç. ("Kararlar"daki iki emir kuralı 2026-11-26'da onaylandı.) (Tur 8'in iki küçük eksiği 2026-11-26'da kapandı: "bu paritedeki
    çizimleri sil" çizimin kendi kilidini korur; 1366×768'de risk sonuçları görünür.)
 
+## Tur 39 — Altın, GBPUSD, NASDAQ ve paralel indirme (2026-12-05)
+
+Osman: "replaya altını da ekler misin, gbpusd nasdaq, ve bunları paralel çalıştır." DXY'nin (Tur 35) yolu:
+`veri_forex.py` `FOREX`'e `GBPUSD` (5), `XAUUSD` (3, Dukascopy adı aynı), `NAS100` (Dukascopy `USATECHIDXUSD`, 3).
+Uygulamada `VARSAYILAN_PARITELER` sırası BTC, ETH, SOL, EURUSD, GBPUSD, XAUUSD, NAS100, DXY; `PARITE_ONDALIK` GBPUSD 5,
+XAUUSD 2, NAS100 2; `PARITE_LOT` GBPUSD 100.000, XAUUSD 100 ons (NAS100 endeks, lot yok). Üçü de `forexMi` → NY+7.
+Yeni `veri_paralel.py`: her parite ayrı `veri_forex.py` süreci (aynı anda), çıktı `.onbellek/log/<PARITE>.log`;
+süreç inmeyen dosyada çıkarsa 10 dk bekleyip yeniden başlatır (önbellekten devam). Yeni takım `emtia-endeks`
+(veri yokken yalnız dosya kontrolleri kırmızı). Başlarken Dukascopy her isteğe 503 veriyordu (önceki indirmelerin
+bekletmesi), Dukascopy adları ve ölçekleri bu yüzden veri inince takımın fiyat aralığı kontrolüyle doğrulanacak.
+
 ## Tur 38 — CVD denetimi: dönem kopukluğu ve 1W sıfırlaması (2026-12-04)
 
 Osman: "CVD verileri doğru mu, hesaplama ayarlarını kontrol et." Veri ve hesap doğru çıktı: dosyalardaki hacim ve alıcı
