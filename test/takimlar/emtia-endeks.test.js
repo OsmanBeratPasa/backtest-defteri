@@ -10,7 +10,7 @@ const { ac, veriBekle, sec } = require("./_yardimci");
 const PARITELER = [
   // [parite, ondalık, en düşük, en yüksek, biçim örneği, risk örneği]
   ["GBPUSD", 5, 1.0, 1.6, [1.2654, "1,26540"], [125000.4, "125.000 GBP (1,25 lot)"]],
-  ["XAUUSD", 2, 1000, 10000, [2650.125, "2.650,13"], [250.4, "250 XAU (2,5 lot)"]],
+  ["XAUUSD", 2, 1000, 10000, [2650.125, "2.650,13"], [250.4, "250 XAU (2,50 lot)"]],
   ["NAS100", 2, 3000, 50000, [21000.5, "21.000,50"], [3.4, "3 NAS100"]],
 ];
 
