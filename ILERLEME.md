@@ -39,6 +39,17 @@ kodu Gemini işçisi (yalnız kendi takımını koşar), Claude plan + birleşti
    cihazlar arası eşitleme, alarm, fırça, yan yana grafik, rastgele başlangıç. ("Kararlar"daki iki emir kuralı 2026-11-26'da onaylandı.) (Tur 8'in iki küçük eksiği 2026-11-26'da kapandı: "bu paritedeki
    çizimleri sil" çizimin kendi kilidini korur; 1366×768'de risk sonuçları görünür.)
 
+## Tur 42 — EURUSD 15m 10 yıl, HistData'dan hacimsiz (2026-12-07)
+
+Dukascopy 429 veriyor (bekletme); EURUSD 15m yalnız 2026-06-26'dan beriydi. Osman: "eur usd 15 dk verileri indir,
+hacim olmasa bile indir". Yeni `veri_histdata.py`: HistData.com M1 ZIP'leri (yıl başına 1 istek, bu yıl ay başına),
+15m'ye toplar, mevcut `EURUSD_15m.js`'teki hacimli Dukascopy mumlarının öncesini doldurur (hacim 0). Sonuç: 245.882 mum,
+2016-12-01 → 2026-12-04. Saat kuralı Dukascopy 1h ile karşılaştırılarak bulundu: 2019'dan beri UTC−5 + **Avrupa** yaz
+saati, 2017-2018 NY yerel; 2019-2026 açılış/yüksek/düşük %100, 2017-2018 ~%97 tutuyor. **Kaynakta delik:**
+2023-02-20 → 2023-07-31 her gün ~7 saat (seans içi dağınık) yok; o dönemde 15m boşluklu. Dukascopy açılınca o günler
+tamamlanabilir. Hacimsiz dönemde VWAP tipik fiyata düşer, hacim göstergeleri boş. Testler: forex, veri,
+zd-turetilmis, replay 210/0. `veri_forex.py EURUSD` 15m'yi yeniden yazarsa `python veri_histdata.py` tekrar.
+
 ## Tur 41 — Dukascopy'ye dönüş (2026-12-06)
 
 Osman OANDA hesabı açmak istemedi ("hesapsız yol"). Altın için Binance PAXGUSDT önerildi; Osman: "paxg binanceten
