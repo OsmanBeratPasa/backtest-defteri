@@ -39,6 +39,14 @@ kodu Gemini işçisi (yalnız kendi takımını koşar), Claude plan + birleşti
    cihazlar arası eşitleme, alarm, fırça, yan yana grafik, rastgele başlangıç. ("Kararlar"daki iki emir kuralı 2026-11-26'da onaylandı.) (Tur 8'in iki küçük eksiği 2026-11-26'da kapandı: "bu paritedeki
    çizimleri sil" çizimin kendi kilidini korur; 1366×768'de risk sonuçları görünür.)
 
+## Tur 43 — GBPUSD, altın, NASDAQ 15m de HistData'dan (2026-12-07)
+
+Osman: "gbpusd 15 dk da indir aynı şekilde", "altını filanda indir". `veri_histdata.py`'ye `NAS100` (HistData
+`nsxusd`). GBPUSD 245.886, XAUUSD 233.511 mum 2016-12-01'den; NAS100 177.811 mum **2019-01-01'den**: 2016-2018'de
+HistData NSXUSD ile Dukascopy USATECHIDXUSD arasında saat doğru ama 20 puana varan fiyat farkı var, 15m/1h çelişmesin
+diye kesildi. 2019'dan beri dördü de Dukascopy 1h ile ~%100; 2023 Şubat sonu–Temmuz deliği hepsinde var. DXY'de 15m
+yok, dokunulmadı. Testler forex, emtia-endeks, veri, zd-turetilmis, replay 248/0.
+
 ## Tur 42 — EURUSD 15m 10 yıl, HistData'dan hacimsiz (2026-12-07)
 
 Dukascopy 429 veriyor (bekletme); EURUSD 15m yalnız 2026-06-26'dan beriydi. Osman: "eur usd 15 dk verileri indir,

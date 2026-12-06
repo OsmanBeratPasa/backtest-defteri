@@ -5,6 +5,12 @@ yalnız son birkaç ay verebildi (2026-12-06'da 429); HistData yılda tek dosya 
 Kullanım (PowerShell, proje klasöründeyken):
     python veri_histdata.py                    # EURUSD, 2016-12-01'den
     python veri_histdata.py GBPUSD 2018-01-01  # parite ve başlangıç elle
+    python veri_histdata.py NAS100 2019-01-01  # NASDAQ yalnız 2019'dan (aşağıda)
+
+Yapılanlar (2026-12-07): EURUSD, GBPUSD, XAUUSD 2016-12-01'den; NAS100 2019-01-01'den. NAS100'de HistData NSXUSD ile
+Dukascopy USATECHIDXUSD 2016-2018'de saat doğru olduğu hâlde 20 puana varan fiyat farkı veriyor (farklı enstrüman/baz);
+15m ile 1h grafikleri çelişmesin diye NAS100 2019'dan başlatıldı (2019'dan beri %100 tutuyor). XAUUSD 2017-2018'de
+saatlik açılışların %97-99'u 0,5 $ içinde.
 
 Kaynak: sayfa https://www.histdata.com/download-free-forex-historical-data/?/ascii/1-minute-bar-quotes/<parite>/<yıl>
 (bu yıl için /<yıl>/<ay>), içindeki gizli form (tk anahtarı sayfa başına) /get.php'ye POST edilir, ZIP gelir.
@@ -48,7 +54,7 @@ ONBELLEK = KOK / ".onbellek" / "histdata"
 SAYFA = "https://www.histdata.com/download-free-forex-historical-data/?/ascii/1-minute-bar-quotes/{p}/{yol}"
 INDIR = "https://www.histdata.com/get.php"
 AJAN = {"User-Agent": "Mozilla/5.0 (backtest-defteri)"}
-HISTDATA = {"EURUSD": "eurusd", "GBPUSD": "gbpusd", "XAUUSD": "xauusd"}
+HISTDATA = {"EURUSD": "eurusd", "GBPUSD": "gbpusd", "XAUUSD": "xauusd", "NAS100": "nsxusd"}
 MOLA = 2.0  # istekler arası (sn), siteyi yormamak için
 
 
