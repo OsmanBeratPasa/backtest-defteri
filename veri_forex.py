@@ -234,6 +234,10 @@ def main() -> None:
             try:
                 dakika_gunleri.append(gun(parite, g, bugun))
             except Inmedi:
+                if g == bugun:  # bitmemiş gün önbelleğe yazılmaz, her turda yeniden istenir; inmezse atla, eski günlere geç
+                    print(f"  {g}: bugünün dosyası inmedi, atlandı", flush=True)
+                    g -= timedelta(1)
+                    continue
                 print(f"  {g}: inmedi, dakika indirmesi burada durdu (yeniden çalıştırınca devam eder)", flush=True)
                 break
             inen += 1
