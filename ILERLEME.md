@@ -57,6 +57,7 @@ backtest'e en çok yarayan iki şey seçildi; ayrıntı vault'ta `Rakip Taramas�
 - **Testler:** yeni `alarm` (18), `aralik` (20); `stil`/`ozellestirme` yatay çizginin yeni stil alanı; `pozisyon`'daki
   "stop ekranın %8'i" kırmızısı test zamanlamasıydı (iptal edilen kutu ölçeği birkaç kare geniş tutuyor, ölçümden önce
   6 kare beklenir). Bilinen: `dxy` DXY 15m dosyası yok (Dukascopy); `canli` yeniden deneme süresi zaman ölçümüne duyarlı.
+- Yayında: Cloudflare sürümü `d5c1a039` (2026-12-07, Osman'ın onayıyla).
 
 ## Tur 43 — GBPUSD, altın, NASDAQ 15m de HistData'dan (2026-12-07)
 
