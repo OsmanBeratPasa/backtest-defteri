@@ -399,3 +399,10 @@ kbd {
   .ust .m-gezinme a { padding: 0 8px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+
+/* Tur 44: zaman aralığı düğmeleri (js/aralik.js) */
+.aralik { display: inline-flex; align-items: center; gap: 1px; flex: none; }
+.aralik .aralik-d { min-width: 0; padding: 0 6px; height: 26px; font-size: 12px; font-weight: 600; color: var(--m-yazi2); }
+.aralik .aralik-d:hover { color: var(--m-yazi); }
+.aralik .aralik-d.aktif { color: var(--m-vurgu); background: color-mix(in srgb, var(--m-vurgu) 12%, transparent); }
+@media (max-width: 1100px) { .aralik { display: none; } .aralik + .ayrac { display: none; } }

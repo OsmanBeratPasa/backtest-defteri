@@ -363,6 +363,7 @@ function geri() {
 // (eskiden setInterval arkada saniyede bir mum açıp ekranda görülmeden ilerliyordu) ve öne dönünce kaldığı yerden sürer.
 const HIZ_BIR_KAT = 400; // ms / mum (1×)
 const HIZ_KADEMELERI = [0.5, 1, 2, 4, 8];
+const OYNATMA_TELAFI = 250; // ms: bundan kısa geride kalma telafi edilir (aşağıda oynat)
 const hizKat = () => HIZ_KADEMELERI[Math.max(0, Math.min(HIZ_KADEMELERI.length - 1, Math.round(Number($("#hiz").value) || 0)))];
 const hizAraligi = () => HIZ_BIR_KAT / hizKat();
 // "0,5×", "2×"
@@ -394,7 +395,11 @@ function oynat() {
     o.kare = requestAnimationFrame(adim);
     if (simdi < o.hedef) return;
     const aralik = hizAraligi();
-    o.hedef = simdi - o.hedef >= aralik ? simdi + aralik : o.hedef + aralik;
+    // Tur 44: geride kalma sınırı en az OYNATMA_TELAFI ms. Eskiden tek bir aralık kadar geride kalınca saat yeniden
+    // kuruluyordu: 8×'te (50 ms) tek bir takılma (çöp toplama, pencerenin yeniden kurulması) kaybedilen süreyi kalıcı
+    // yapıyor, oynatma ölçülen hızın ~%25 altına düşüyordu. Artık kısa takılma sonraki karelerde (karede en çok bir
+    // mum) telafi edilir; sekme arkadan dönünce olduğu gibi uzun bekleme yine sıfırlar (birikmiş adımlar açılmaz).
+    o.hedef = simdi - o.hedef >= Math.max(aralik, OYNATMA_TELAFI) ? simdi + aralik : o.hedef + aralik;
     ilerle();
   });
   durum.zamanlayici = o;

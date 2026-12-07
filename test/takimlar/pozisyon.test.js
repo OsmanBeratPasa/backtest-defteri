@@ -695,6 +695,9 @@ module.exports = async (t) => {
   t.esit(await oturumYazisi(), ozet(), "iptal edilen işlem oturuma katılmaz");
 
   // ─── Varsayılan boyut: tıklanan yer stop tarafında değilse ekrana göre ─────
+  // İptal edilen kutu fiyat ölçeğini birkaç kare daha genişletebilir (otomatik ölçek bir sonraki çizimde daralır):
+  // ekran ölçülmeden önce grafiğin oturması beklenir.
+  await s.kare(6);
   const ekran = await s.calistir(() => Math.abs(mumSerisi.coordinateToPrice(0) - mumSerisi.coordinateToPrice(document.querySelector("#grafik").clientHeight * 0.78)));
   a = await pozisyonAc("long", -40);
   c = await acik();

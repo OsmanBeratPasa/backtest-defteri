@@ -65,7 +65,7 @@ module.exports = async (t) => {
   }
   const R = M.koyu, rgb = (h, a) => `rgba(${parseInt(h.slice(1, 3), 16)},${parseInt(h.slice(3, 5), 16)},${parseInt(h.slice(5, 7), 16)},${a})`;
   t.esit(await s.calistir(() => Object.fromEntries(["yatay", "polyline", "kutu", "avwap"].map((ad) => [ad, cizim.turler[ad].stilAlanlari.map((a) => `${a.alan}:${a.tip}${a.saydamlik ? ":" + a.saydamlik : ""}`)]))), {
-    yatay: ["renk:renk", "kalinlik:kalinlik", "cizgi:cizgi"],
+    yatay: ["renk:renk", "kalinlik:kalinlik", "cizgi:cizgi", "alarm:anahtar"],
     polyline: ["renk:renk", "dolgu:dolgu:dolguSaydamlik", "kalinlik:kalinlik", "cizgi:cizgi"],
     kutu: ["renk:renk", "dolgu:dolgu:dolguSaydamlik", "kalinlik:kalinlik", "cizgi:cizgi", "metin:metin", "metinHiza:hiza", "uzat:anahtar", "orta:anahtar"],
     avwap: ["renk:renk", "kalinlik:kalinlik", "cizgi:cizgi"],

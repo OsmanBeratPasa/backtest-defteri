@@ -196,7 +196,7 @@ module.exports = async (t) => {
   // ─── Yatay çizgi ───────────────────────────────────────────────────────────
   a = await nokta(s, i0 - 110, 45250);
   await s.tikla(a.x, a.y);
-  t.esit([await secili(), await cubuk()], ["y1", ["Yatay çizgi", ["renk:renk", "kalinlik:kalinlik", "cizgi:cizgi"], [], true, ["Sil"]]], "yatay çizginin çubuğu");
+  t.esit([await secili(), await cubuk()], ["y1", ["Yatay çizgi", ["renk:renk", "kalinlik:kalinlik", "cizgi:cizgi", "alarm:anahtar"], [], true, ["Sil"]]], "yatay çizginin çubuğu");
   await paletten("renk", "#f23645");
   await s.tus("Escape");
   await listeden("kalinlik", 2);

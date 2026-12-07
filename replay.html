@@ -166,6 +166,9 @@
       <output id="hiz-yazi" for="hiz" class="sayi">1×</output>
     </label>
     <div class="ayrac"></div>
+    <!-- Zaman aralığı düğmeleri (js/aralik.js): 1G … Tümü, uygun zaman dilimiyle; görünüm şimdiye dayanır -->
+    <div id="aralik" class="aralik" role="group" aria-label="Zaman aralığı"></div>
+    <div class="ayrac"></div>
     <!-- Replay saati: açılmış son mumun açılış anı (UTC) -->
     <span class="saat sayi" data-ipucu="Replay saati" data-ek="Açılmış son mumun açılış anı (UTC)"><span id="anlik-zaman"></span><small data-saat-adi>UTC</small><span class="kapali-yazi">Replay kapalı</span></span>
     <div id="ilerleme" class="ilerleme" data-ipucu="Verideki konum" data-ek="Çubuk verinin başından sonuna; vurgulu kısım bu oturum">
@@ -208,7 +211,10 @@
     ya da bekleyen emir yokken), <kbd>Boşluk</kbd> oynatır ya da durdurur, <b>Bitir</b> bütün veriye döner. Oynatma
     hızı 0,5×–8× (1× = mum başına 0,4 sn); <kbd>+</kbd> ve <kbd>−</kbd> bir kademe değiştirir. Sekme arkadayken
     oynatma bekler, dönünce sürer. Şeritteki çubuk verinin neresinde olduğunu gösterir. Uzak bir tarihe takvim
-    düğmesiyle gidilir.</p>
+    düğmesiyle gidilir. Şeritteki <b>1G … Tümü</b> düğmeleri o süreyi uygun zaman dilimiyle gösterir (1Y = günlük
+    mumlarla son bir yıl); görünüm şimdiye dayanır.</p>
+  <p><b>Alarm.</b> Yatay çizgiyi ya da ışını seç, çubuktaki zile bas: oynatırken fiyat o seviyeye değince replay
+    durur ve Olaylar'a yazılır. Alarm bir kez çalar; çizginin başındaki zil açık olduğunu gösterir.</p>
   <p><b>Sağ sütun.</b> <b>Emir</b>: Long/Short, strateji, giriş/stop/hedef, R ve <b>Şimdi kapat</b>.
     <b>Oturum</b>: bu replay oturumunda kapanan işlemler, toplam net R (maliyet düşülmüş), kazanma oranı (net R'si
     sıfırdan büyük olanlar). Açık işlem katılmaz; yeni başlangıçta ya da <b>Bitir</b>'de sıfırlanır, sayfayı yenilemek
@@ -306,6 +312,7 @@
 <script src="js/cizim/fare.js" data-modul="fare"></script>
 <script src="js/cizim/cubuk.js" data-modul="cubuk"></script>
 <script src="js/cizim/stil.js" data-modul="stil"></script>
+<script src="js/alarm.js" data-modul="alarm"></script>
 <script src="js/cizim/araclar/yatay.js" data-modul="yatay"></script>
 <script src="js/cizim/araclar/yatay-isin.js" data-modul="yatay-isin"></script>
 <script src="js/cizim/araclar/polyline.js" data-modul="polyline"></script>
@@ -328,6 +335,7 @@
 <script src="js/kor.js" data-modul="kor"></script>
 <script src="js/yedek.js" data-modul="yedek"></script>
 <script src="js/yan-grafik.js" data-modul="yan-grafik"></script>
+<script src="js/aralik.js" data-modul="aralik"></script>
 <script>
   // Bütün dosyalar yüklendi. Önce eksik modül denetimi: dosyası bulunamayan ya da yüklenirken patlayan
   // modül "hazır" olamamıştır. Çekirdek (data-cekirdek) eksikse sayfa çalışamaz: açık bir mesaj gösterilir.

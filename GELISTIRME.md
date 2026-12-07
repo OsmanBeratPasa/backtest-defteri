@@ -81,6 +81,13 @@ js/cizim/araclar/yatay-isin.js  Tur 18: yatay ışın (J): tek tık, tıklanan m
 js/grafik-ayar.js           Tur 18: grafik özelleştirme: boş yere sağ tık ("bosSagTik" olayı, js/cizim/fare.js) "Grafik ayarları"
                             penceresini açar: arka plan, ızgara (renk / gizle), yükselen ve düşen mum. ayar.grafikRenk[tema];
                             js/grafik.js renkler() bunları Masa renklerinin üstüne katar (grafikRenkOzel), temaUygula() yeniden boyar.
+js/alarm.js                 Tur 44: fiyat alarmı: yatay çizgi ve yatay ışının stilinde "alarm" (anahtar, kisisel: şablona girmez;
+                            ALARM_STIL_ALANI'nı iki araç typeof ile ekler). "mum" olayında açılan mum (önceki kapanışla genişletilmiş
+                            aralık: alarmDegdi) seviyeye değerse durdur() + Olaylar + şerit mesajı; alarm kapanır (bir kez). Zil:
+                            alarmIsaretiCiz. alarm.js stil.js'ten sonra, araçlardan önce yüklenir. "alarm" olayı çalan kimlikleri yayar.
+js/aralik.js                Tur 44: alt şeritte #aralik: 1G 5G 1A 3A 6A 1Y Tümü (ARALIKLAR: gün + zaman dilimi). Dilim farklıysa
+                            #zd-secici'deki radyoya basar, "kurulum"dan bir kare sonra gorunumuKur ile [şimdi − süre, şimdi].
+                            Grafikte basınca/tekerlekte vurgu kalkar. 1100 px'ten dar ekranda gizli.
 js/sekme.js                 Tur 17: çizim sekmeleri: ikinci satırın sağında #sekmeler; aynı parite, sekme başına ayrı çizim listesi.
                             Ana = depo[parite] (eski kayıt), öbürleri depo["parite~id"]; liste ayar.sekmeler[parite]. Ortak arayüz:
                             cizimAnahtari(), sekmeAdi(). Çizim listesine erişen her kod cizimler() / cizimListesiYaz() kullanır,

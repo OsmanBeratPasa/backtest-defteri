@@ -39,6 +39,25 @@ kodu Gemini işçisi (yalnız kendi takımını koşar), Claude plan + birleşti
    cihazlar arası eşitleme, alarm, fırça, yan yana grafik, rastgele başlangıç. ("Kararlar"daki iki emir kuralı 2026-11-26'da onaylandı.) (Tur 8'in iki küçük eksiği 2026-11-26'da kapandı: "bu paritedeki
    çizimleri sil" çizimin kendi kilidini korur; 1366×768'de risk sonuçları görünür.)
 
+## Tur 44 — Rakip taraması, fiyat alarmı, aralık düğmeleri, oynatma telafisi (2026-12-07)
+
+Osman: "replay projesine testler yaz, optimize et, kullanıma uygun şeyler ekle, diğer chart uygulamalarını REA ile tara".
+REA (`capture_browser_scenario`, oturumsuz başsız Edge) ile TradingView `/chart/` ve GoCharting `/terminal` açıldı; araç
+çubukları erişilebilirlik ağacından okundu (kanıt: TV `ev_4787581a…`, `ev_…p4ok0q` replay tıklaması; GoCharting
+`ev_5f35b849…`). TV'de Bar Replay giriş istiyor ("Unlock Bar Replay" penceresi), replay içi izlenemedi. Bizde olmayan ve
+backtest'e en çok yarayan iki şey seçildi; ayrıntı vault'ta `Rakip Taraması - TradingView ve GoCharting.md`.
+- **Fiyat alarmı** (`js/alarm.js`): yatay çizgi / ışında zil; oynatırken değince durur, Olaylar'a tek satır, bir kez çalar.
+  Boşlukla (gap) geçilen seviye önceki kapanışla yakalanır. Işın başladığı mumdan önce çalmaz. Canlıda da bildirir.
+- **Zaman aralığı düğmeleri** (`js/aralik.js`): TV/GoCharting alt çubuğundaki gibi; süre + uygun dilim, şimdiye dayalı.
+- **Oynatma telafisi** (`js/replay.js` OYNATMA_TELAFI = 250 ms): tek bir aralık kadar geride kalınca saat sıfırlanıyordu;
+  8×'te (50 ms) çöp toplama ya da pencere kurulumu gibi tek bir takılma kalıcı kayıp oluyordu (ölçülen 62–69 ms/mum,
+  `oynatma` takımı kırmızıydı). Artık 250 ms'ye kadar telafi (karede en çok bir mum), uzun beklemede yine sıfırlanır.
+- **Ölçüm** `test/olcum/mum-profil.js`: "mum" dinleyicileri toplam ~0,37 ms/mum (gosterge 0,22, bilgi-satiri 0,09),
+  ilerle JS 1,36 ms, kare ortanca 5,3 ms (15m, VWAP + RVWAP açık). Darboğaz JS değil; iyileştirme döngü kuralındaydı.
+- **Testler:** yeni `alarm` (18), `aralik` (20); `stil`/`ozellestirme` yatay çizginin yeni stil alanı; `pozisyon`'daki
+  "stop ekranın %8'i" kırmızısı test zamanlamasıydı (iptal edilen kutu ölçeği birkaç kare geniş tutuyor, ölçümden önce
+  6 kare beklenir). Bilinen: `dxy` DXY 15m dosyası yok (Dukascopy); `canli` yeniden deneme süresi zaman ölçümüne duyarlı.
+
 ## Tur 43 — GBPUSD, altın, NASDAQ 15m de HistData'dan (2026-12-07)
 
 Osman: "gbpusd 15 dk da indir aynı şekilde", "altını filanda indir". `veri_histdata.py`'ye `NAS100` (HistData

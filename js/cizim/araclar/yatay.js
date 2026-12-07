@@ -13,6 +13,8 @@ cizim.turEkle("yatay", {
   stilAlanlari: [
     { alan: "renk", tip: "renk", ad: "Çizgi" },
     { alan: "kalinlik", tip: "kalinlik" }, { alan: "cizgi", tip: "cizgi" },
+    // Tur 44: fiyat alarmı (js/alarm.js; modül yoksa düğme de yok)
+    ...(typeof ALARM_STIL_ALANI === "object" ? [ALARM_STIL_ALANI] : []),
   ],
   tutamaklar: () => [],
   ciz(ctx, c, boyut, secili, stil) {
@@ -21,6 +23,7 @@ cizim.turEkle("yatay", {
     cizgiUygula(ctx, stil, secili ? 1 : 0); // seçiliyken bir piksel kalın
     const yy = cizimKeskinY(y, ctx.lineWidth); // piksele oturt: 1 px çizgi bulanık çıkmasın
     ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(boyut.width, yy); ctx.stroke();
+    if (stil.alarm && typeof alarmIsaretiCiz === "function") alarmIsaretiCiz(ctx, 6, yy, stil.renk);
   },
   isabet(c, x, y) {
     const yy = yHesapla(c.n[0].p);
