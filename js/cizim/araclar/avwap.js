@@ -32,7 +32,7 @@ cizim.turEkle("avwap", {
   ad: "Çapalı VWAP",
   ikon: '<path d="M3 15c3-1 4-6 7-6s4 3 7 1" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 12v5M1.5 17h3" stroke="currentColor" stroke-width="1.4"/>',
   tus: "A",
-  sira: 50,
+  kategori: "olcum", bolum: "Hacim", sira: 50,
   ipucuEk: "Başlangıç mumuna tıkla",
   nokta: 1,
   varsayilanStil: { renk: "var(--m-gosterge-3)", kalinlik: 2, cizgi: "duz" },

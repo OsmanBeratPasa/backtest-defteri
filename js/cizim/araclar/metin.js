@@ -167,7 +167,7 @@ cizim.turEkle("metin", {
   ad: "Metin",
   ikon: '<path d="M5 6.5V5h10v1.5M10 5v10M8 15h4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>',
   tus: "X",
-  sira: 90,
+  kategori: "notlar", sira: 90,
   nokta: 1,
   ipucuEk: "Grafiğe tıkla ve yaz · Çift tık: düzenle",
   varsayilanStil: {

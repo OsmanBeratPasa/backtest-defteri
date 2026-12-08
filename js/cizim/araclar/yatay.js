@@ -7,7 +7,7 @@ cizim.turEkle("yatay", {
   ad: "Yatay çizgi",
   ikon: '<path d="M2 10h16" stroke="currentColor" stroke-width="1.6"/><circle cx="10" cy="10" r="2" fill="currentColor"/>',
   tus: "Y",
-  sira: 10,
+  kategori: "cizgiler", bolum: "Çizgiler", sira: 14,
   nokta: 1,
   varsayilanStil: { renk: "var(--m-uyari)", kalinlik: 1, cizgi: "duz" },   // Masa: temaya göre (js/grafik.js temaRengi)
   stilAlanlari: [

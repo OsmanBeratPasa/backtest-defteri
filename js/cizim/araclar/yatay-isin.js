@@ -8,7 +8,7 @@ cizim.turEkle("yatay-isin", {
   ad: "Yatay ışın",
   ikon: '<path d="M5 10h13" stroke="currentColor" stroke-width="1.6"/><circle cx="5" cy="10" r="2" fill="currentColor"/>',
   tus: "J",
-  sira: 10.5,
+  kategori: "cizgiler", bolum: "Çizgiler", sira: 14.5,
   nokta: 1,
   varsayilanStil: { renk: "var(--m-uyari)", kalinlik: 1, cizgi: "duz" },
   stilAlanlari: [

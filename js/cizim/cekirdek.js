@@ -39,6 +39,9 @@ const cizim = {
   //   ikon          20×20 viewBox içine SVG içeriği
   //   tus           tek harf kısayol (isteğe bağlı)
   //   sira, grup    araç çubuğundaki yer; grup: "cizim" (varsayılan) | "islem" (ayırıcının altı)
+  //   kategori, bolum   Tur 45: araç sütunundaki kategori (js/cizim/cubuk.js ARAC_KATEGORILERI: "cizgiler", "fibonacci",
+  //                 "desenler", "olcum", "sekiller", "notlar") ve kategorinin menüsündeki bölüm başlığı ("Kanallar").
+  //                 Kategorisi olmayan araç sütunda tek başına düğmedir (Long/Short).
   //   ipucuEk       ipucunun ikinci satırı (isteğe bağlı)
   //   nokta         1: tek tık · 2: iki nokta (sürükle-bırak ya da iki tık) · "cok": köşe köşe
   //   baslat(n, x, y)   verilirse çizimi araç kendisi başlatır (pozisyon); nokta'ya bakılmaz
@@ -52,6 +55,7 @@ const cizim = {
   //   tutamakImleci   tutamağın üstündeki imleç (yoksa köşegen/kenar oku)
   //   govdeSabit    gövdeden sürüklenmez, yalnızca seçilir
   //   eksen(c) → { p, renk } | [ … ]   fiyat eksenindeki etiketler
+  //   zamanEkseni(c) → { t, renk } | [ … ]   Tur 45: zaman eksenindeki etiketler (dikey çizgi, artı çizgi)
   //   olcek(c) → [fiyat, …]            otomatik fiyat ölçeğine katılacak fiyatlar
   //   surukleSonrasi(c), birakinca(c)  sürüklerken her adımda / bırakınca
   //   silmeOnayi(c) → soru metni | null,  silinince(c)
@@ -118,8 +122,19 @@ const cizimGizliMi = (c) => (cizimlerGizli() && cizimGrubuMu(c)) || (typeof korG
 // Taşınamaz/boyutlandırılamaz: çizimin kendi kilidi ya da genel kilit.
 const cizimKilitliMi = (c) => !!c?.kilitli || (cizimlerKilitli() && cizimGrubuMu(c));
 
+// Tur 45: "Çizim modunda kal" (ayar.cizimdeKal). Açıkken bir çizim bitince araç seçili kalır, sıradaki çizim hemen
+// başlar (js/cizim/fare.js cizimBitti); Long/Short her zaman imlece döner. Alan yoksa kapalı.
+const cizimdeKalir = () => ayar.cizimdeKal === true;
+function cizimdeKalAyarla(acik) {
+  acik = !!acik;
+  if (cizimdeKalir() === acik) return;
+  if (acik) ayar.cizimdeKal = true; else delete ayar.cizimdeKal;
+  ayarKaydet();
+  cizimDugmeleriniGuncelle();
+}
+
 function cizimDugmeleriniGuncelle() {
-  for (const [kimlik, acik] of [["#cizim-gizle", cizimlerGizli()], ["#cizim-kilit", cizimlerKilitli()]]) {
+  for (const [kimlik, acik] of [["#cizim-gizle", cizimlerGizli()], ["#cizim-kilit", cizimlerKilitli()], ["#cizimde-kal", cizimdeKalir()]]) {
     const b = document.querySelector(kimlik);
     if (!b) continue;
     b.classList.toggle("aktif", acik);

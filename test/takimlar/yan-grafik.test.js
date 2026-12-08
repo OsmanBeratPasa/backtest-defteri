@@ -355,7 +355,7 @@ module.exports = async (t) => {
   await s.kare(3);
   t.esit(
     await s.calistir(() => ygDurum.bolmeler.map((b) => b.grafik.options().layout.background.color)),
-    ["#131313", "#131313"],
+    ["#0c0c0d", "#0c0c0d"],
     "koyu tema yan bölmelere uygulanır",
   );
   await s.tema(false);

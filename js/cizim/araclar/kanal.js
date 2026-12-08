@@ -81,7 +81,7 @@ function kanalParcaUzakligi(x, y, ax, ay, bx, by) {
 cizim.turEkle(KANAL_TUR, {
   ad: "Paralel kanal",
   ikon: KANAL_IKON,
-  sira: 18,
+  kategori: "cizgiler", bolum: "Kanallar", sira: 18,
   nokta: 2,
   varsayilanStil: { renk: "var(--m-cizim)", kalinlik: 1.5, cizgi: "duz", dolgu: "var(--m-cizim)", dolguSaydamlik: 0.1 },
   stilAlanlari: [

@@ -121,7 +121,7 @@ cizim.turEkle("olcum", {
   ad: "Ölçüm",
   ikon: '<path d="M4.5 15.5l11-11M11.5 4.5h4v4M8.5 15.5h-4v-4M8.5 8.5l1.5 1.5M10.5 6.5l1.5 1.5M6.5 10.5l1.5 1.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>',
   tus: "M",
-  sira: 80,
+  kategori: "olcum", bolum: "Ölçüm", sira: 80,
   grup: "cizim",
   ipucuEk: "İki nokta arası fiyat farkı, yüzde, mum ve süre",
   nokta: 2,
@@ -198,6 +198,103 @@ cizim.turEkle("olcum", {
   },
   silinince(c) {
     olcumEtiketYeri.delete(c.id);
+  },
+});
+
+// ─── Fiyat aralığı ve tarih aralığı (Tur 45, TradingView taramasından) ─────────
+// Ölçümün iki yarısı ayrı araç olarak ("Ölçüm ve hacim" kategorisinin "Ölçüm" bölümü). İkisi de iki noktalıdır.
+//   Fiyat aralığı   iki fiyatta yatay çizgi, aralarında dikey ok ve hafif dolgu; etiket okun ucunda: fark ve yüzde.
+//                   Renk yükselişte --m-kazanc, düşüşte --m-zarar (ölçümle aynı).
+//   Tarih aralığı   iki zamanda dikey çizgi, aralarında yatay ok; etiket okun ucunda: mum sayısı ve süre.
+// Sayılar ölçümün hesabından (olcumHesapla): mumlar dizi indeksiyle sayılır, gelecekteki mumlara bakılmaz.
+
+// Renkli zeminli tek satırlık etiket; (x, y) etiketin ortası, ekranın içine sıkıştırılır. Kutunun yerini döner.
+function olcumTekEtiket(ctx, metin, x, y, renk, boyut) {
+  ctx.font = OLCUM_YAZI_ANA;
+  const w = Math.ceil(ctx.measureText(metin).width) + 16, h = 22;
+  const bx = Math.max(4, Math.min(boyut.width - w - 4, x - w / 2)), by = Math.max(4, Math.min(boyut.height - h - 4, y - h / 2));
+  ctx.beginPath();
+  ctx.roundRect(bx, by, w, h, 4);
+  ctx.fillStyle = renk;
+  ctx.fill();
+  ctx.fillStyle = zemineYazi(renk);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(metin, bx + w / 2, by + h / 2 + 0.5);
+  return { x: bx, y: by, w, h };
+}
+// İki noktanın ekrandaki kutusu; çevrilemiyorsa null.
+function olcumKutusu(c) {
+  const x1 = xHesapla(c.n[0].t), x2 = xHesapla(c.n[1].t), y1 = yHesapla(c.n[0].p), y2 = yHesapla(c.n[1].p);
+  if ([x1, x2, y1, y2].includes(null)) return null;
+  return { x1, x2, y1, y2, sol: Math.min(x1, x2), sag: Math.max(x1, x2), ust: Math.min(y1, y2), alt: Math.max(y1, y2) };
+}
+function olcumKutuIsabet(c, x, y) {
+  const k = olcumKutusu(c);
+  if (!k) return null;
+  if (x >= k.sol - YAKINLIK && x <= k.sag + YAKINLIK && y >= k.ust - YAKINLIK && y <= k.alt + YAKINLIK) return "govde";
+  const e = olcumEtiketYeri.get(c.id);
+  return e && x >= e.x && x <= e.x + e.w && y >= e.y && y <= e.y + e.h ? "govde" : null;
+}
+const OLCUM_ARALIK_ORTAK = {
+  kategori: "olcum", bolum: "Ölçüm", grup: "cizim", nokta: 2,
+  tutamaklar: (c) => [tut(c, 0, 0), tut(c, 1, 1)],
+  isabet: olcumKutuIsabet,
+  silinince(c) { olcumEtiketYeri.delete(c.id); },
+};
+
+cizim.turEkle("fiyat-araligi", {
+  ...OLCUM_ARALIK_ORTAK,
+  ad: "Fiyat aralığı",
+  ikon: '<path d="M3 3.5h14M3 16.5h14" stroke="currentColor" stroke-width="1.4"/><path d="M10 6v8M7.6 8.4L10 6l2.4 2.4M7.6 11.6L10 14l2.4-2.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>',
+  sira: 81,
+  ipucuEk: "İki fiyat arası fark ve yüzde",
+  varsayilanStil: OLCUM_VARSAYILAN_STIL,
+  ciz(ctx, c, boyut, secili, stil) {
+    const k = olcumKutusu(c);
+    if (!k) { olcumEtiketYeri.delete(c.id); return; }
+    const o = olcumHesapla(c.n[0], c.n[1], ZD[durum.zd]);
+    const renk = o.yukselis ? stil.kazanc : stil.zarar, kal = secili ? 1.5 : 1;
+    const opaklik = Number.isFinite(Number(stil.dolguSaydamlik)) ? Number(stil.dolguSaydamlik) : OLCUM_VARSAYILAN_STIL.dolguSaydamlik;
+    ctx.fillStyle = cizimRgba(renk, opaklik);
+    ctx.fillRect(k.sol, k.ust, k.sag - k.sol, k.alt - k.ust);
+    ctx.strokeStyle = cizimRgba(renk, secili ? 0.95 : 0.75);
+    ctx.lineWidth = kal;
+    ctx.setLineDash([]);
+    const ya = cizimKeskinY(k.y1, kal), yb = cizimKeskinY(k.y2, kal);
+    ctx.beginPath(); ctx.moveTo(k.sol, ya); ctx.lineTo(k.sag, ya); ctx.moveTo(k.sol, yb); ctx.lineTo(k.sag, yb); ctx.stroke();
+    const ortaX = (k.sol + k.sag) / 2;
+    olcumOkCiz(ctx, ortaX, k.y1, ortaX, k.y2, cizimRgba(renk, 0.9));
+    // Etiket okun ucunun ötesinde: yükselişte üstte, düşüşte altta
+    const y = o.yukselis ? k.y2 - 16 : k.y2 + 16;
+    olcumEtiketYeri.set(c.id, olcumTekEtiket(ctx, o.satir1, ortaX, y, renk, boyut));
+  },
+});
+
+cizim.turEkle("tarih-araligi", {
+  ...OLCUM_ARALIK_ORTAK,
+  ad: "Tarih aralığı",
+  ikon: '<path d="M3.5 3v14M16.5 3v14" stroke="currentColor" stroke-width="1.4"/><path d="M6 10h8M8.4 7.6L6 10l2.4 2.4M11.6 7.6L14 10l-2.4 2.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>',
+  sira: 82,
+  ipucuEk: "İki zaman arası mum sayısı ve süre",
+  varsayilanStil: { renk: "var(--m-gosterge-1)", dolguSaydamlik: 0.1 },
+  ciz(ctx, c, boyut, secili, stil) {
+    const k = olcumKutusu(c);
+    if (!k) { olcumEtiketYeri.delete(c.id); return; }
+    const o = olcumHesapla(c.n[0], c.n[1], ZD[durum.zd]);
+    const renk = stil.renk, kal = secili ? 1.5 : 1;
+    const opaklik = Number.isFinite(Number(stil.dolguSaydamlik)) ? Number(stil.dolguSaydamlik) : 0.1;
+    ctx.fillStyle = cizimRgba(renk, opaklik);
+    ctx.fillRect(k.sol, k.ust, k.sag - k.sol, k.alt - k.ust);
+    ctx.strokeStyle = cizimRgba(renk, secili ? 0.95 : 0.75);
+    ctx.lineWidth = kal;
+    ctx.setLineDash([]);
+    const xa = cizimKeskinX(k.x1, kal), xb = cizimKeskinX(k.x2, kal);
+    ctx.beginPath(); ctx.moveTo(xa, k.ust); ctx.lineTo(xa, k.alt); ctx.moveTo(xb, k.ust); ctx.lineTo(xb, k.alt); ctx.stroke();
+    const ortaY = (k.ust + k.alt) / 2;
+    olcumOkCiz(ctx, k.x1, ortaY, k.x2, ortaY, cizimRgba(renk, 0.9));
+    // Etiket kutunun altında, ortada (aşağıda yer yoksa ekranın içine itilir)
+    olcumEtiketYeri.set(c.id, olcumTekEtiket(ctx, o.satir2, (k.sol + k.sag) / 2, k.alt + 16, renk, boyut));
   },
 });
 

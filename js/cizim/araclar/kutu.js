@@ -54,7 +54,7 @@ cizim.turEkle("kutu", {
   ad: "Dikdörtgen",
   ikon: '<rect x="3.5" y="5" width="13" height="10" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/>',
   tus: "K",
-  sira: 30,
+  kategori: "sekiller", bolum: "Şekiller", sira: 30,
   nokta: 2,
   varsayilanStil: { renk: "var(--m-cizim)", kalinlik: 1, cizgi: "duz", dolgu: "var(--m-cizim)", dolguSaydamlik: 0.1 },
   stilAlanlari: [

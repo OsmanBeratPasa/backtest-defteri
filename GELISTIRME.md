@@ -45,8 +45,10 @@ js/gosterge/vwap.js  rvwap.js  hacim-profili.js (görünen aralık profili + sab
                             hacim-ort.js (Tur 8: hacmin basit hareketli ortalaması, hacim ölçeğinde)
 js/cizim/cekirdek.js        çizim deposu + doğrulama, tür kaydı, tür çağrılarının yalıtımı, koordinat çevirileri, stil ve şablon modeli
 js/cizim/katman.js          çizimleri grafiğe çizen katman, tutamaklar, eksen etiketleri, ölçek; yenidenCiz()
-js/cizim/fare.js            fare ve klavye: araç seçme, yeni çizim oluşturma (tek tık, iki nokta, köşe köşe), seçme, sürükleme, silme, toparlama
-js/cizim/cubuk.js           sol araç sütunu, araç kısayolları, yardımdaki kısayol listesi, seçili çizimin ayarları (ikinci satır)
+js/cizim/fare.js            fare ve klavye: araç seçme, yeni çizim oluşturma (tek tık, iki nokta, köşe köşe), seçme, sürükleme, silme, toparlama;
+                            Tur 45: silgi, "Çizim modunda kal" (cizimBitti)
+js/cizim/cubuk.js           sol araç sütunu (Tur 45: kategori düğmeleri ve açılır araç menüleri), araç kısayolları, yardımdaki kısayol
+                            listesi, seçili çizimin ayarları (ikinci satır)
 js/cizim/stil.js            stil düzenleme arayüzü (ikinci satırdaki kontroller), şablon menüsü
 js/cizim/araclar/           yatay.js  polyline.js  kutu.js  fib.js (+ ayar paneli)  avwap.js
                             pozisyon.js (Long/Short, bekleyen emir, Emir bölümü, strateji seçici, deftere yazma)  hacim-araligi.js (+ ayar paneli)  tpo-araligi.js (Tur 21, sabit aralık TPO)
@@ -54,6 +56,11 @@ js/cizim/araclar/           yatay.js  polyline.js  kutu.js  fib.js (+ ayar panel
                             Tur 8: trend.js (trend çizgisi T, ışın, uzatılmış çizgi)  kanal.js (paralel kanal)  olcum.js (ölçüm M)  metin.js (metin X)
                             Tur 26: fib.js'e trend tabanlı Fibonacci uzatması (tür fib-uzatma, 3 nokta: nokta "cok", enAz/enCok 3)
                             Tur 25: firca.js (Fırça B, Vurgulayıcı, Ok fırçası; nokta: "serbest", fare.js "Serbest çizim", serbestNoktaBul)
+                            Tur 45 (TradingView taramasından): dikey.js (dikey çizgi V, artı çizgi C)  bilgi-cizgisi.js (bilgi
+                            çizgisi, trend açısı)  regresyon.js (regresyon trendi)  fib-zaman.js (Fibonacci zaman bölgeleri)
+                            desenler.js (XABCD, ABCD, baş ve omuzlar, üçgen deseni, Elliott itki ve düzeltme)  sekiller.js (elips,
+                            üçgen)  oklar.js (ok, yukarı/aşağı ok işareti)  notlar.js (fiyat etiketi, bayrak); olcum.js'e fiyat
+                            aralığı ve tarih aralığı
 js/risk-panel.js            Tur 8: pozisyon / risk hesaplayıcının arayüzü: sağ sütunda #risk bölümü, şeritte Risk simgesi, #ust-araclar düğmesi (css/risk.css)
 js/ekran-goruntusu.js       Tur 8: #ust-araclar'daki #ekran-goruntusu düğmesi; grafiği (çizimlerle) PNG indirir
 js/kor.js                   Tur 15: kör başlangıç: #ust-araclar'daki #kor-dugme replay'i rastgele mumda başlatır, seans boyunca
@@ -139,6 +146,7 @@ Olaylar:
 | `cizim` | Çizimlerde ya da seçimde bir şey değişti; `yenidenCiz()` her çağrıldığında (sürüklerken her fare hareketinde) | seçili çizimin ayarları (ikinci satır; kendi karşılaştırmasını yapar), Emir'in Long/Short düğmeleri (dinleyen ucuz olmalı) |
 | `cubuk` | Seçili çizimin ayarları (ikinci satır, `#cizim-ayar`; adı eskisinden kaldı) yeniden yazıldı `(c, kap)`; `kap` içindeki `[data-cubuk-ek]` | stil arayüzü (kontrollerini `kap`'a koyar) |
 | `turler` | Bir çizim türü kaydedildi `(ad)` | araç sütunu, kısayol listesi, katman, pozisyon (Long/Short soluk hâli) |
+| `arac` | Seçili araç değişti `(ad)` (Tur 45; `aracSec`) | araç sütunu (kategori düğmesinin gösterdiği araç, menüdeki işaret, `ayar.aracGrubu`) |
 | `baslangicSecimi` | Replay başlangıç mumu seçimi başladı | fare (araç imlece döner) |
 | `kor` | Kör seans açıldı ya da kapandı `(acik)` (Tur 16) | yan bölmeler (biçimleyicileri yeniden verir) |
 | `hata` | Bir parça hata verdi `(modul, hata)` | fare: yarım sürüklemeyi ve kapalı kalan kaydırmayı toparlar |
@@ -287,7 +295,9 @@ cizim.turEkle("kutu", {
   aracAdi: "…",                // araç çubuğu ipucundaki ve yardımdaki ad; verilmezse ad ("Fibonacci düzeltme", "Long pozisyon")
   ikon: '<rect …/>',           // 20×20 viewBox içine SVG içeriği
   tus: "K",                    // tek harf kısayol (isteğe bağlı)
-  sira: 30, grup: "cizim",     // araç çubuğundaki yer; grup: "cizim" (varsayılan) | "islem" (ayırıcının altı)
+  sira: 30, grup: "cizim",     // menüdeki sıra (bölüm içinde); grup: "cizim" (varsayılan) | "islem" (Long/Short: ayraçtan sonra)
+  kategori: "sekiller",        // Tur 45: araç sütunundaki kategori (cubuk.js ARAC_KATEGORILERI); yoksa sütunda tek başına düğme
+  bolum: "Şekiller",           // Tur 45: kategorinin menüsündeki bölüm başlığı (sırası kategorinin bolumler listesinde)
   ipucuEk: "…",                // ipucunun ikinci satırı (isteğe bağlı)
   nokta: 2,                    // 1: tek tık · 2: iki nokta (varsayılan) · "cok": köşe köşe (polyline)
   enAz: 3, enCok: 3,           // yalnız "cok": en az köşe (bitirmek için; varsayılan 2), en çok köşe (orada kendiliğinden biter)
@@ -305,6 +315,7 @@ cizim.turEkle("kutu", {
   tutamakImleci: "pointer",    // tutamağın üstündeki imleç (yoksa köşegen/kenar oku)
   govdeSabit: true,            // gövdeden sürüklenmez, yalnızca seçilir (pozisyon)
   eksen(c) {}, olcek(c) {},    // fiyat eksenindeki etiketler ({ p, renk } ya da dizisi); otomatik ölçeğe katılacak fiyatlar
+  zamanEkseni(c) {},           // Tur 45: zaman eksenindeki etiketler ({ t, renk } ya da dizisi; dikey ve artı çizgi)
   surukleSonrasi(c) {}, birakinca(c) {}, silmeOnayi(c) {}, silinince(c) {},
   ayarlar(c) {},               // araca özel ayar penceresi (Fibonacci, hacim profili): çizime çift tık, çubuktaki dişli; araç düğmesine çift tıkta c yoktur
   ayarCubukta: false,          // ayarlar(c) olsa da çubukta dişli çıkmaz (kutu: çift tık metni düzenler)
@@ -343,6 +354,15 @@ ekleyebilir; eski kayıtlarda bu alanlar yoktur, kod yokluğunu da karşılar:
 - **Trend / ışın / uzatılmış (`trend`, `isin`, `uzatilmis`), ölçüm (`olcum`) (Tur 8):** yalnızca iki nokta.
   Ölçümün mum sayısı zaman farkından değil dizi indeksi farkından (`zamandanDizi`; veri boşluğu sayılmaz); replay'de
   açılmış son mumdan sonrası süreyle sayılır, gelecekteki mumların zaman damgalarına bakılmaz.
+- **Tur 45 araçları:** yeni alan yok, yalnızca noktalar. Tek nokta: dikey ve artı çizgi (dikeyde `p` kayıtta durur ama
+  kullanılmaz), yukarı/aşağı ok işareti, fiyat etiketi, bayrak. İki nokta: bilgi çizgisi, trend açısı, ok, fiyat
+  aralığı, tarih aralığı, elips, regresyon, Fibonacci zaman. Köşe köşe (`nokta: "cok"`, `enAz = enCok`, son köşede
+  kendiliğinden biter): üçgen 3, XABCD 5, ABCD 4, baş ve omuzlar 7, üçgen deseni 4, Elliott itki 6, düzeltme 4.
+  Ok işaretinin isteğe bağlı yazısı stildedir (`stil.metin`). **Regresyon trendi** noktaların fiyatını kullanmaz:
+  aralıktaki kapanışlara en küçük kareler doğrusu ve ±2 standart sapma (`regresyonHesapla`; replay'de yalnız
+  `durum.i`'ye kadarki mumlar, sonuç çizim başına bellekte). **Fibonacci zaman bölgeleri** yalnız zaman konumudur
+  (0, 1, 2, 3, 5, 8 … birim; gelecekte de çizilir, veri okumaz). Bilgi çizgisi ve fiyat/tarih aralığı sayılarını
+  ölçümün hesabından (`olcumHesapla`) alır.
 
 Koordinat çevirileri (`js/cizim/cekirdek.js`): `zamandanDizi(t)` zaman → kesirli dizi indeksi (bütün diziye bakar;
 veri boşluğunda oran 1'de kesilir), `dizidenZamana(j)` tersi, `xHesapla(t)`, `yHesapla(p)`, `noktaBul(x, y)`. Mum
@@ -356,6 +376,21 @@ alanı ya da genel kilit), `cizimGrubuMu(c)`, `cizimGizle(bool)`, `cizimKilitle(
 boyutlanmaz, silinmez (Delete, sağ tık, çubuktaki Sil), çift tıkla düzenlenmez; yeni çizim yapılabilir. **Kural:** yeni
 araç yazan "kilitli mi" sorusunu `c.kilitli` ile değil `cizimKilitliMi(c)` ile sorar (genel kilit de sayılsın).
 Pozisyonun kendi `kilitli` alanı (kapanmış işlem) taşımayı engeller, silmeyi değil.
+
+**Araç sütunu (Tur 45, TradingView taramasından; kod alınmadı).** `js/cizim/cubuk.js` `ARAC_KATEGORILERI`: İmleçler,
+Çizgi araçları, Fibonacci, Desenler, Ölçüm ve hacim, Şekiller, Notlar (her birinin `bolumler` sırası; listede olmayan
+bölüm sona eklenir). Sütunda her kategori tek düğmedir ve kategoride en son seçilen aracı gösterir
+(`ayar.aracGrubu[kategori]`, yoksa menünün ilki); düğmeye basmak o aracı seçer. Sağındaki ince ok (`.arac-ac`,
+`popovertarget`) kategorinin menüsünü (`#arac-menu-<kategori>`, `role="menu"`) açar: tarayıcının popover'ı, CSS anchor
+ile düğmenin sağına bağlı (yer yoksa `@position-try` ile yukarı kayar); aynı anda tek menü açık, dışarı tık ve Esc
+kapatır, ↑/↓/Home/End satırlarda gezer, Enter seçer. Satırlar `menuitemradio` (`aria-checked` seçili araçta), kısayol
+sağda yazar, uzun açıklama (`ipucuEk`) menünün sağında ipucu olur. Kategorisi olmayan araç sütunda tek başına düğmedir
+(Long/Short). Yeni kategori `ARAC_KATEGORILERI`'ne eklenir; `cizim` takımı sütunun ve menülerin tam içeriğini sınar.
+İmleç ve silgi kayıtlı tür değildir (`js/cizim/fare.js` `OZEL_ARACLAR`; çizim oluşturmazlar). **Silgi** tıklanan
+çizimi ortak silme yoluyla siler (`cizimSil`: kilit uyarısı ve silme onayı aynı), araç seçili kalır; basıp sürüklemek
+grafiği kaydırır, Esc imlece döner. **Çizim modunda kal** (`#cizimde-kal`, `ayar.cizimdeKal`; yalnızca açıkken `true`):
+bir çizim bitince araç seçili kalır, Long/Short hep imlece döner. Araç kodu çizimi bitirince `aracSec("imlec")` değil
+`cizimBitti(c)` çağırır. Seçili araç değişince `"arac"` olayı yayılır.
 
 Oluşturma ve sürükleme akışı (`js/cizim/fare.js`): araç seçiliyken grafiğe basınca `baslat` varsa o çağrılır; yoksa
 `nokta`'ya göre çizim oluşur (1: hemen eklenir; 2: `cizim.yapim = { c, basX, basY }`, sürükle-bırak ya da ikinci tık
@@ -509,11 +544,15 @@ Ayar `ayar.risk`.
 ### Masa düzeni (Tur 7)
 
 Taslak: `taslak/masa.html` ve `taslak/cikti/` (ölçü, yerleşim, metin ve durumlar için kaynak). `#masa` dört satır
-(üst çubuk `--m-ust-h`, ikinci satır `--m-satir-h`, grafik, alt şerit `--m-serit-h`) ve üç sütundur (araçlar 44 px, grafik,
-sağ sütun `--m-sag-g`). Kurallar:
+(üst çubuk `--m-ust-h` 38 px, ikinci satır `--m-satir-h` 30 px, grafik, alt şerit `--m-serit-h`) ve dört sütundur
+(araçlar `--m-arac-g` 48 px, grafik, sağ sütun `--m-sag-g`, simge şeridi `--m-simge-g`). Tur 45'ten beri (TradingView
+taramasından) paneller ve grafik aynı siyaha yakın zemindedir (`--m-panel` = `--m-zemin`) ve aralarında çizgi değil 4 px
+aralık vardır (`--m-ara-g`: ızgaranın boş satır ve sütunları, içlerinde `.masa`'nın zemini `--m-ara` görünür; sağ
+sütunla simge şeridi arası 1 px). Ölçüler değişirse test penceresi de değişir (aşağıda "Test"). Kurallar:
 
 - **Hiçbir şey mumların üstüne binmez.** Yeni bir parça grafiğin içine (`#grafik-alan`) konmaz; yeri üst çubuk, ikinci
-  satır, sağ sütun ya da alt şerittir. Açılır menüler (Göstergeler, Tarihe git, yardım, renk seçici) geçicidir. `masa`
+  satır, sağ sütun ya da alt şerittir. Açılır menüler (Göstergeler, Tarihe git, yardım, renk seçici, araç menüleri)
+  geçicidir. `masa`
   takımı grafiğin içindeki noktalarda en üstteki öğenin grafik olduğunu ve panellerin grafikle kesişmediğini sınar.
 - **Bildirim:** `bildir(mesaj, tur)` bu sayfada `bildirimHedefi`'ne gider: `warning`/`error` Olaylar listesine ve kısa
   süre şeride; `info`/`success` yalnızca şeride. Olay niteliğindekiler (emir hazır, emir doldu, işlem kapandı, emir
@@ -528,7 +567,8 @@ sağ sütun `--m-sag-g`). Kurallar:
 - **Üst araçlar (Tur 8):** üst çubuktaki `#ust-araclar` kabı; modüller kendi `d kare` düğmelerini `insertAdjacentHTML`
   ile ekler (`#risk-dugme`, `#ekran-goruntusu`). Ekran görüntüsü kütüphanenin `takeScreenshot()`'ıyla çizimler dahil
   PNG indirir (`replay-<parite>-<zd>-<yyyy-aa-gg-ss-dd>.png`).
-- **Renkler** yalnızca `css/masa.css` değişkenleri. Kırmızı/yeşil (`--m-zarar`/`--m-kazanc`) yalnızca kâr/zarar,
+- **Renkler** yalnızca `css/masa.css` değişkenleri. Tek vurgu `--m-vurgu` (Tur 45'ten beri mavi; önce altındı), araç
+  sütunundaki simgeler `--m-ikon`. Kırmızı/yeşil (`--m-zarar`/`--m-kazanc`) yalnızca kâr/zarar,
   stop/hedef, Long/Short. Mumlar `--m-mum-yukari`/`--m-mum-asagi`; göstergeler `--m-gosterge-1/2/3/4` (4: hacim
   ortalaması); uyarı satırları `--m-uyari`; çizimlerin
   varsayılanı `--m-cizim` (yatay çizgi `--m-uyari`). Çizim türünün `varsayilanStil`'inde renk `"var(--m-…)"` yazılır;
@@ -552,14 +592,15 @@ Renk seçici, pencere (modern ayar penceresi), şablon menüsü, küçük kontro
 
 ## Adım adım: yeni çizim aracı
 
-Örnek: yatay çizgi (`js/cizim/araclar/yatay.js`, 33 satır; aracın tamamı budur).
+Örnek: yatay çizgi (`js/cizim/araclar/yatay.js`, 36 satır; aracın tamamı budur, burada kısaltıldı).
 
 1. `js/cizim/araclar/<ad>.js` dosyasını aç. Üst düzey adlara aracın ön ekini ver (çakışmasın).
 2. Aracı kaydet. Yalnızca `ciz` zorunlu; tıklanabilsin diye `isabet` de gerekir:
 
    ```js
    cizim.turEkle("yatay", {
-     ad: "Yatay çizgi", ikon: '<path d="M2 10h16" stroke="currentColor" stroke-width="1.6"/>', tus: "Y", sira: 10,
+     ad: "Yatay çizgi", ikon: '<path d="M2 10h16" stroke="currentColor" stroke-width="1.6"/>', tus: "Y",
+     kategori: "cizgiler", bolum: "Çizgiler", sira: 14,     // hangi menüde, hangi bölümde, kaçıncı
      nokta: 1,                                              // tek tıkla konur
      varsayilanStil: { renk: "#2962ff", kalinlik: 1, cizgi: "duz" },
      stilAlanlari: [{ alan: "renk", tip: "renk", ad: "Çizgi" }, { alan: "kalinlik", tip: "kalinlik" }, { alan: "cizgi", tip: "cizgi" }],
@@ -577,11 +618,13 @@ Renk seçici, pencere (modern ayar penceresi), şablon menüsü, küçük kontro
    ```
 
 3. `replay.html`'de araçların sonuna satırı ekle: `<script src="js/cizim/araclar/<ad>.js" data-modul="<ad>"></script>`.
-   Düğme, kısayol, yardımdaki kısayol satırı ve seçili çizim çubuğu kayıttan kendiliğinden gelir.
+   Kategorinin menüsündeki satır, kısayol, yardımdaki kısayol satırı ve seçili çizim çubuğu kayıttan kendiliğinden
+   gelir. Çizim bitince `aracSec("imlec")` değil `cizimBitti(c)` çağır ("Çizim modunda kal" açıksa araç seçili kalsın).
 4. Zamanı piksele `xHesapla(t)`, fiyatı `yHesapla(p)` çevirir. Dizi indeksiyle çalış; grafik indeksine çevirme.
 5. Mum verisi okuyorsan (çapalı VWAP, hacim profili gibi) replay'de `durum.i`'den sonrasına bakma; testini yaz.
 6. Takımını yaz (`test/takimlar/<ad>.test.js`): fareyle oluşturma, taşıma, silme, yenilemede kalıcılık, zaman dilimi
-   değişince yer. Araç listesini sayan kontrolleri (`cizim`, `dayaniklilik` takımları) güncelle.
+   değişince yer. Araç listesini sayan kontrolleri güncelle: `cizim` (sütun ve menülerin tam içeriği), `dayaniklilik`
+   (kayıtlı araçlar), `arac-menu` (yeni araçların menüden gerçek tıklamayla çizilmesi).
 
 İki noktalı araç için `nokta: 2` (örnek: `kutu.js`), köşe köşe için `nokta: "cok"` (`polyline.js`), kendi ayar
 penceresi için `ayarlar(c)` (`hacim-araligi.js`'teki `haAyarAc`: `pencere.ac` + `js/bilesen/` kontrolleri).
@@ -636,8 +679,12 @@ node test/kos.js cizim fib    yalnızca adı geçenler
 ```
 
 Koşucu sayfayı penceresiz Edge'de açar; fare ve klavye gerçek kullanıcı girdisi gibi gönderilir. Replay takımları sayfayı
-1680×980 açar (`_yardimci.js` `PENCERE`): Masa düzeninde grafiğin alanı Tur 6'daki 1400×900 penceredekiyle aynı kalır,
-piksel konumlarıyla kurulan sahneler değişmez. `bildirimler(s)` Defter/Günlük'te `#toast`'u, replay'de `[data-bildirim]`
+1697×988 açar (`_yardimci.js` `PENCERE`; Tur 45'te 48 px araç sütunu ve 4 px aralar için büyüdü): grafiğin alanı
+(`#grafik`) önceki turlardaki gibi 1320×868 kalır, piksel konumlarıyla kurulan sahneler değişmez (`masa` takımı sınar).
+`s.ogeyeTikla(seçici)` öğe kapalı bir araç menüsündeyse önce menünün okuna gerçek tıklamayla basar, sonra öğeye
+(kullanıcı da böyle yapar; Göstergeler penceresinde de aynı). Kategorinin düğmesinde duran araç menü açılmadan tıklanır.
+`arac-menu` takımı menüleri, klavyeyi, yeni araçları gerçek tıklamayla, zaman ekseni etiketlerini, silgiyi ve çizim
+modunda kalı sınar. `bildirimler(s)` Defter/Günlük'te `#toast`'u, replay'de `[data-bildirim]`
 taşıyan öğeleri (Olaylar, şerit mesajı, Emir'in yönlendirme ipucu) okur.
 Her takım boş bir tarayıcı deposuyla başlar. Saf hesap `t.betik(...)` ile tarayıcısız sınanır.
 Kullanımı `test/kos.js`'in başında, örnek `test/takimlar/duman.test.js`.
@@ -672,7 +719,7 @@ eski kayıt açılışta yeni biçime çevrilir (`ayar.fib` → `ayar.stil.fib`,
 | --- | --- |
 | `backtest-defteri-v1` | stratejiler ve işlemler (defterle ortak). İşlemde isteğe bağlı `neden` ("stop" \| "hedef" \| "elle"), `girisT` (giriş mumunun açılışı), `cikisT` (çıkış mumunun kapanışı), saniye; replay Tur 7'den beri yazar. Stratejide isteğe bağlı `kural`, `arsiv` (arşivdeki strateji replay'in seçicisinde görünmez). Replay bu kaydı `dfDepoOku` ile okur: JSON bozuksa **yazmaz**, kapanan işlem bellekte bekler |
 | `backtest-replay-cizimler` | çizimler, parite başına |
-| `backtest-replay-ayar` | `gosterge` (açık/kapalı), `capa`, `rvwapPencere`, `hacimProfili`, `stil` (tür başına varsayılan; `stil.fib` Fibonacci varsayılanı), `sablon` (tür başına), `stratejiId`, `sagSutun` (Tur 7), `kartKucuk` (Tur 7'den beri kullanılmıyor, dokunulmaz); Tur 8: `risk` (`{ bakiye, riskYuzde, kaldirac, komisyonYuzde, acik }`), `hacimOrtUzunluk`, `cvdSifirlama` (`"gun"` \| `"hafta"` \| `"hic"`; Delta / CVD sıfırlama dönemi), `marketProfili` (Tur 20: `{ oturum, periyot, satir, degerAlani, gorunum, ib }`), `footprintAdim` (`"oto"` \| 1 \| 5 \| 10 \| 25 \| 50 \| 100; Footprint fiyat adımı), `cizimGizli`, `cizimKilitli` (son ikisi yalnızca açıkken `true`; yoksa kapalı) |
+| `backtest-replay-ayar` | `gosterge` (açık/kapalı), `capa`, `rvwapPencere`, `hacimProfili`, `stil` (tür başına varsayılan; `stil.fib` Fibonacci varsayılanı), `sablon` (tür başına), `stratejiId`, `sagSutun` (Tur 7), `kartKucuk` (Tur 7'den beri kullanılmıyor, dokunulmaz); Tur 8: `risk` (`{ bakiye, riskYuzde, kaldirac, komisyonYuzde, acik }`), `hacimOrtUzunluk`, `cvdSifirlama` (`"gun"` \| `"hafta"` \| `"hic"`; Delta / CVD sıfırlama dönemi), `marketProfili` (Tur 20: `{ oturum, periyot, satir, degerAlani, gorunum, ib }`), `footprintAdim` (`"oto"` \| 1 \| 5 \| 10 \| 25 \| 50 \| 100; Footprint fiyat adımı), `cizimGizli`, `cizimKilitli` (son ikisi yalnızca açıkken `true`; yoksa kapalı); Tur 45: `aracGrubu` (`{ kategori: araç }`, kategori düğmesinin gösterdiği son araç), `cizimdeKal` (yalnızca açıkken `true`) |
 | `backtest-replay-konum` | parite, zaman dilimi, replay saati |
 | `backtest-replay-oturum` | oturum: `{ islemler: [{ id, yon, giris, stop, hedef, cikis, t?, neden? }], baslangic? }` (`t`, `neden`, `baslangic` Tur 7'de eklendi) |
 | `backtest-replay-kor` | Tur 15: kör seans `{ aktif, basT, sonT, sayi, gizli: [çizim kimlikleri] }`; kapalıyken `{ aktif: false }`. Kör seansta kapanan işlem defterde `kor: true` taşır ve notunda "kör seans" yazar |

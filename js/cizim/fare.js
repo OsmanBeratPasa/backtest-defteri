@@ -25,6 +25,9 @@
 //                                      basıldı. Tür o tutamağı (köşeyi) sildiyse true döner: çizim kaydedilir.
 //                                      Yoksa/false ise eskisi gibi çizimin tamamı silinir.
 //
+// Çizim bitince imlece dönülür; "Çizim modunda kal" açıksa (Tur 45, cizimdeKalir) araç seçili kalır (cizimBitti).
+// İmleç dışında çizim oluşturmayan bir araç daha var: silgi (Tur 45). Tıklanan çizimi siler (aşağıda "Silgi").
+//
 // Grafiğin kendi kaydırma/yakınlaştırması (aşağıda "Grafik etkileşimi"): köşe köşe çizerken tümüyle açık,
 // iki noktalı araçta yalnızca tekerlek, sürüklerken kapalı. Hiçbir yol grafiği kilitli bırakmaz.
 //
@@ -57,9 +60,11 @@ function grafikEtkilesimi(kip) {
   }
 }
 const cokTuru = (ad) => cizim.turler[ad]?.nokta === "cok" && typeof cizim.turler[ad].baslat !== "function";
+// Çizim oluşturmayan araçlar (js/cizim/cubuk.js "İmleçler" kategorisi): imleç ve silgi. İkisinde de grafik kaydırılır.
+const OZEL_ARACLAR = new Set(["imlec", "silgi"]);
 function etkilesimKipi() {
   if (cizim.surukle) return false;
-  if (cizim.arac === "imlec" || cokTuru(cizim.arac)) return true;
+  if (OZEL_ARACLAR.has(cizim.arac) || cokTuru(cizim.arac)) return true;
   const tur = cizim.turler[cizim.arac];
   if (tur?.nokta === "serbest") return "tekerlek"; // sürüklemek çizer, tekerlek yakınlaştırır
   return tur && tur.nokta === 2 && typeof tur.baslat !== "function" ? "tekerlek" : false;
@@ -112,23 +117,46 @@ function imlecSekli(hit) {
   return (dx > 0) === (dy > 0) ? "nesw-resize" : "nwse-resize";
 }
 
+// Silginin imleci: sayfanın iki temasında da görünsün diye beyaz dolgulu, siyah kenarlı silgi; ucu sol altta.
+const SILGI_IMLECI = `url("data:image/svg+xml,${encodeURIComponent(
+  "<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'>" +
+  "<path d='M3.9 11.9l7.4-7.4a1.5 1.5 0 012.1 0l2.9 2.9a1.5 1.5 0 010 2.1l-6.4 6.4a2 2 0 01-1.4.6H7.4a2 2 0 01-1.4-.6L3.9 14a1.5 1.5 0 010-2.1z' fill='white' stroke='black' stroke-width='1.2' stroke-linejoin='round'/>" +
+  "<path d='M7.2 8.6l5 5' stroke='black' stroke-width='1.2'/></svg>")}") 5 15, pointer`;
+const aracImleci = (ad) => (ad === "imlec" ? "" : ad === "silgi" ? SILGI_IMLECI : "crosshair");
+
+// Araç seçer. Seçili araç değişince "arac" olayı yayılır (ad): araç sütunu düğmesini ve menüsünü işaretler.
 function aracSec(ad) {
-  if (ad !== "imlec" && !cizim.turler[ad]) ad = "imlec"; // kayıtlı olmayan araç seçilemez
+  if (!OZEL_ARACLAR.has(ad) && !cizim.turler[ad]) ad = "imlec"; // kayıtlı olmayan araç seçilemez
   // Köşe köşe çizim sürerken aynı araç yeniden seçilirse (kısayoluna yeniden basmak) yarım çizim atılmaz.
   const suruyor = ad === cizim.arac && !!cizim.yapim?.cok;
   if (ad !== "imlec") secimIptal();
   // Gizliyken bir çizim aracı seçilirse çizimler yeniden görünür (yeni çizim görünmez kalmasın).
-  if (ad !== "imlec" && cizimlerGizli() && cizim.turler[ad].grup !== "islem") {
+  if (!OZEL_ARACLAR.has(ad) && cizimlerGizli() && cizim.turler[ad].grup !== "islem") {
     cizimGizle(false);
     bildir("Çizimler yeniden gösterildi.", "info");
   }
   cizim.arac = ad;
   if (!suruyor) yapimiBirak();
   cokBasis = null;
+  silgiBasis = null;
   etkilesimiAyarla();
-  kap.style.cursor = ad === "imlec" ? "" : "crosshair";
+  kap.style.cursor = aracImleci(ad);
   document.querySelectorAll("#araclar [data-arac]").forEach((b) => b.classList.toggle("aktif", b.dataset.arac === ad));
+  olay.yay("arac", ad);
   yenidenCiz();
+}
+
+// Çizim bitti (eklendi ya da yetersiz köşeyle atıldı). "Çizim modunda kal" açıksa ve çizim Long/Short değilse araç
+// seçili kalır: yarım çizim bırakılır, sıradaki tıklama yeni çizimi başlatır. Değilse imlece dönülür.
+function cizimBitti(c) {
+  if (cizimdeKalir() && cizim.turler[c?.tur]?.grup !== "islem" && cizim.arac === c?.tur) {
+    yapimiBirak();
+    cokBasis = null;
+    etkilesimiAyarla();
+    yenidenCiz();
+    return;
+  }
+  aracSec("imlec");
 }
 
 // Yarım çizimi atar (iki noktalıda basılı fare yakalanmışsa bırakır).
@@ -141,6 +169,8 @@ function yapimiBirak() {
 // Köşe köşe çizimde basılan yer: köşe basınca değil, fare kıpırdamadan BIRAKILINCA eklenir (basıp
 // sürüklemek grafiği kaydırır). { x, y }
 let cokBasis = null;
+// Silgi de böyle: basılan yer, bırakınca (fare kıpırdamadıysa) oradaki çizim silinir. { x, y }
+let silgiBasis = null;
 
 dinle(kap, "pointerdown", (e) => {
   hareketiIsle();
@@ -151,6 +181,9 @@ dinle(kap, "pointerdown", (e) => {
   if (!alanIcinde(x)) return;
   const n = noktaBul(x, y);
   if (!n) return;
+
+  // Silgi: bırakınca silinir (aşağıda pointerup); basıp sürüklemek grafiği kaydırır.
+  if (cizim.arac === "silgi") { silgiBasis = { x, y }; return; }
 
   // Bir çizim aracı seçiliyse: yeni çizim
   if (cizim.arac !== "imlec") {
@@ -176,7 +209,7 @@ dinle(kap, "pointerdown", (e) => {
       cizimler().push(c);
       cizim.secili = c.id;
       cizimKaydet();
-      aracSec("imlec");
+      cizimBitti(c);
       return;
     }
     if (!cizim.yapim) {
@@ -211,7 +244,7 @@ function yapimiBitir(n) {
   cizimler().push(c);
   cizim.secili = c.id;
   cizimKaydet();
-  aracSec("imlec");
+  cizimBitti(c);
 }
 
 // ─── Köşe köşe çizim ("cok": polyline) ───────────────────────────────────────
@@ -279,7 +312,7 @@ function cokluBitir(kapat) {
   }
   cizim.yapim = null;
   cokBitisZamani = performance.now();
-  aracSec("imlec");
+  cizimBitti(c);
 }
 
 // Son köşeyi geri alır. Tek köşe varken çizimi atar; araç seçili kalır (baştan başlanabilsin).
@@ -331,7 +364,7 @@ function serbestBitir() {
   cizimler().push(c);
   cizim.secili = c.id;
   cizimKaydet();
-  aracSec("imlec");
+  cizimBitti(c);
 }
 
 // ─── Fare hareketi ───────────────────────────────────────────────────────────
@@ -372,11 +405,11 @@ function hareketiIsle() {
     return;
   }
 
-  // İmleç: farenin altındaki çizim. Düğme basılıyken (grafik kaydırılıyor) taranmaz.
-  if (cizim.arac === "imlec" && !basili && !cizim.surukle) {
+  // İmleç ve silgi: farenin altındaki çizim (silgide silinecek olan). Düğme basılıyken (grafik kaydırılıyor) taranmaz.
+  if (OZEL_ARACLAR.has(cizim.arac) && !basili && !cizim.surukle) {
     const hit = cizimler().length ? isabetBul(x, y) : null;
     uzerindekiIsabet = hit;
-    kap.style.cursor = imlecSekli(hit);
+    kap.style.cursor = cizim.arac === "silgi" ? SILGI_IMLECI : imlecSekli(hit);
     const uzerinde = hit?.c.id ?? null;
     if (uzerinde !== cizim.uzerinde) { cizim.uzerinde = uzerinde; yenidenCiz(); }
   }
@@ -414,6 +447,15 @@ const alanaSikistir = (x, y) => ({
 
 dinle(kap, "pointerup", (e) => {
   hareketiIsle();
+  if (silgiBasis) {
+    // Silgi: kıpırdamadan bırakıldıysa tıklamadır, oradaki çizim silinir; sürüklendiyse grafik kaydırıldı.
+    const b = silgiBasis, { x, y } = fareKonumu(e);
+    silgiBasis = null;
+    if (e.button !== 0 || cizim.arac !== "silgi" || !durum.mumlar || durum.secim || uzaklik(x, y, b.x, b.y) > TIK_PAYI) return;
+    const hit = isabetBul(x, y);
+    if (hit) cizimSil(hit.c);
+    return;
+  }
   if (cokBasis) {
     // Köşe köşe çizim: kıpırdamadan bırakıldıysa tıklamadır (köşe); sürüklendiyse grafik kaydırıldı.
     const b = cokBasis, { x, y } = fareKonumu(e);
@@ -464,6 +506,7 @@ function surukleBitir() {
 function basisiBirak() {
   hareketiIsle();
   cokBasis = null;
+  silgiBasis = null;
   if (cizim.yapim?.serbest) serbestBitir(); // fırça: o ana kadar çizilen kalır
   if (cizim.yapim && !cizim.yapim.cok) cizim.yapim.isaretci = null; // iki noktalı: ikinci tıklama beklenir
   surukleBitir();
@@ -472,7 +515,7 @@ dinle(kap, "pointercancel", basisiBirak, "fare");
 dinle(kap, "lostpointercapture", () => { if (cizim.surukle) basisiBirak(); }, "fare");
 dinle(window, "blur", basisiBirak, "fare");
 // Grafiğin dışında bırakılan basış köşe sayılmaz (kap'taki dinleyiciden sonra çalışır).
-dinle(window, "pointerup", () => { cokBasis = null; }, "fare");
+dinle(window, "pointerup", () => { cokBasis = null; silgiBasis = null; }, "fare");
 
 // ─── Klavye ──────────────────────────────────────────────────────────────────
 // Köşe köşe çizilirken: Enter bitirir, Backspace ve Ctrl+Z son köşeyi geri alır, Esc çizimi atar.
@@ -580,7 +623,7 @@ dinle(kap, "contextmenu", (e) => {
 let toparlaniyor = false;
 function etkilesimiToparla() {
   if (toparlaniyor) return;
-  if (!cizim.surukle && !cizim.yapim && cizim.arac === "imlec" && grafikEtkilesimAcik) return;
+  if (!cizim.surukle && !cizim.yapim && OZEL_ARACLAR.has(cizim.arac) && grafikEtkilesimAcik) return;
   toparlaniyor = true;
   try {
     const s = cizim.surukle;
@@ -591,11 +634,13 @@ function etkilesimiToparla() {
     cizim.surukle = null;
     yapimiBirak();
     cokBasis = null;
+    silgiBasis = null;
     hareketBekliyor = false;
     cizim.arac = "imlec";
     grafikEtkilesimi(true);
     kap.style.cursor = "";
     document.querySelectorAll("#araclar [data-arac]").forEach((b) => b.classList.toggle("aktif", b.dataset.arac === "imlec"));
+    olay.yay("arac", "imlec");
     yenidenCiz();
   } catch (e) {
     console.error("[fare] toparlama", e);

@@ -36,9 +36,10 @@ async function veriBekle(s, parite, zd) {
 
 // Sayfayı açar ve veriyi bekler. depo verilirse ({ anahtar: değer }) tarayıcı deposuna yazılır ve sayfa onunla
 // yeniden açılır (kullanıcının önceki oturumdan kalan deposu gibi).
-// Pencere 1680×980: Masa düzeninde (sağ sütun 280 px, ikinci satır ve alt şerit) grafiğin alanı Tur 6'daki 1400×900
-// penceredekiyle aynı kalır (~1356×856); takımların piksel konumlarıyla kurduğu sahneler değişmez.
-const PENCERE = { genislik: 1680, yukseklik: 980 };
+// Pencere 1697×988: Masa düzeninde (araç sütunu 48, sağ sütun 280, simge şeridi 40 px, aralar 4+4+1 px; üst çubuk,
+// ikinci satır, alt şerit ve iki 4 px ara) grafiğin alanı (#grafik) Tur 44'teki gibi 1320×868 kalır; takımların piksel
+// konumlarıyla kurduğu sahneler değişmez. Düzenin ölçüleri değişirse pencere de ona göre değişir (masa takımı sınar).
+const PENCERE = { genislik: 1697, yukseklik: 988 };
 async function ac(t, depo) {
   const s = await t.sayfa("replay.html", PENCERE);
   if (depo) { await depoYaz(s, depo); await s.yenile(); }

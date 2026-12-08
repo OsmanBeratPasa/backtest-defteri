@@ -103,7 +103,7 @@ if (typeof hpVeri !== "object" || typeof hpSatirlariCiz !== "function") {
     aracAdi: "Hacim profili (sabit aralık)",
     ikon: '<path d="M3.5 3v14M16.5 3v14" stroke="currentColor" stroke-width="1.1" stroke-dasharray="2 2"/><path d="M4 5.5h5M4 8.5h10M4 11.5h7.5M4 14.5h3.5" stroke="currentColor" stroke-width="2"/>',
     tus: "H",
-    sira: 60,
+    kategori: "olcum", bolum: "Hacim", sira: 60,
     ipucuEk: "İki mum seç: aradaki hacmin dağılımı · Çift tık: ayarlar",
     nokta: 2,
     varsayilanStil: HA_VARSAYILAN,

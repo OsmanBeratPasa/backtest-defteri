@@ -34,35 +34,77 @@ module.exports = async (t) => {
   const aracDugmesi = (ad) => s.calistir((ad) => document.querySelector(`#araclar [data-arac="${ad}"]`).classList.contains("aktif"), ad);
 
   // ─── Araç çubuğu ve kısayol listesi ────────────────────────────────────────
-  t.esit(await s.calistir(() => [...document.querySelectorAll("#araclar [data-arac]")].map((b) => [b.dataset.arac, b.dataset.ipucu, b.dataset.tus, b.dataset.ek ?? null, b.disabled])), [
+  // Tur 45: araçlar kategorilere toplanır. Sütunda kategori başına tek düğme (kategorinin seçili aracı; açılışta menünün
+  // ilki), yanında menüyü açan ok; menüde bölüm başlıkları ve satırlar (simge, ad, kısayol). Menülerin açılıp kapanması,
+  // kategorinin son seçilen aracı hatırlaması ve klavye: arac-menu takımı.
+  t.esit(await s.calistir(() => [...document.querySelector("#araclar").children].map((e) =>
+    e.classList.contains("arac-grup") ? "grup:" + e.dataset.grup : e.classList.contains("arac-ayrac") ? "ayrac" : e.dataset.arac || e.id || "?")),
+    ["grup:imlecler", "ayrac", "grup:cizgiler", "grup:fibonacci", "grup:desenler", "grup:olcum", "grup:sekiller", "grup:notlar", "ayrac", "long", "short",
+      "cizimde-kal", "cizim-gizle", "cizim-kilit", "hepsini-sil"],
+    "araç sütununun sırası: imleçler, ayraç, altı kategori, ayraç, Long/Short, çizim modunda kal, gizle, kilit, çöp");
+  t.esit(await s.calistir(() => [...document.querySelectorAll("#araclar > .arac[data-arac], #araclar > .arac-grup > .arac")].map((b) =>
+    [b.dataset.arac, b.dataset.ipucu, b.dataset.tus ?? null, b.dataset.ek ?? null, b.disabled])), [
     ["imlec", "İmleç", "Esc", null, false],
-    ["yatay", "Yatay çizgi", "Y", null, false],
-    ["yatay-isin", "Yatay ışın", "J", null, false],
     ["trend", "Trend çizgisi", "T", null, false],
-    ["isin", "Işın", null, null, false],
-    ["uzatilmis", "Uzatılmış çizgi", null, null, false],
-    ["kanal", "Paralel kanal", null, null, false],
-    ["polyline", "Polyline", "P", "Her tıklama bir köşe; çift tık, Enter ya da sağ tık bitirir, ilk köşeye tıklamak şekli kapatır. Backspace son köşeyi geri alır", false],
-    ["kutu", "Dikdörtgen", "K", null, false],
     ["fib", "Fibonacci düzeltme", "F", "Çift tık: ayarlar", false],
-    ["fib-uzatma", "Trend tabanlı Fibonacci uzatması", null, "Üç tık: hareketin başı, sonu, geri çekilmenin bittiği yer · Çift tık: ayarlar", false],
-    ["avwap", "Çapalı VWAP", "A", "Başlangıç mumuna tıkla", false],
-    ["hacim-araligi", "Hacim profili (sabit aralık)", "H", "İki mum seç: aradaki hacmin dağılımı · Çift tık: ayarlar", false],
-    ["tpo-araligi", "Market profile (sabit aralık)", "U", "İki mum seç: aradaki TPO profili · Çift tık: ayarlar", false],
+    ["xabcd", "XABCD deseni", null, "5 tık: X, A, B, C, D", false],
     ["olcum", "Ölçüm", "M", "İki nokta arası fiyat farkı, yüzde, mum ve süre", false],
+    ["kutu", "Dikdörtgen", "K", null, false],
     ["metin", "Metin", "X", "Grafiğe tıkla ve yaz · Çift tık: düzenle", false],
-    ["firca", "Fırça", "B", "Basılı tutup çiz, bırakınca biter", false],
-    ["vurgulayici", "Vurgulayıcı", null, "Basılı tutup çiz, bırakınca biter · yarı saydam, kalın", false],
-    ["ok-firca", "Ok fırçası", null, "Basılı tutup çiz, bırakınca biter · ucunda ok", false],
     ["long", "Long pozisyon", "L", null, false],
     ["short", "Short pozisyon", "S", null, false],
-  ], "araç çubuğu: araçlar, ipuçları, tuşlar");
-  t.esit(await s.calistir(() => [...document.querySelector("#araclar").children].map((e) => e.dataset.arac || e.id || (e.classList.contains("arac-ayrac") ? "ayrac" : "?"))),
-    ["imlec", "ayrac", "yatay", "yatay-isin", "trend", "isin", "uzatilmis", "kanal", "polyline", "kutu", "fib", "fib-uzatma", "avwap", "hacim-araligi", "tpo-araligi", "olcum", "metin", "firca", "vurgulayici", "ok-firca", "ayrac", "long", "short", "cizim-gizle", "cizim-kilit", "hepsini-sil"], "araç sütununun sırası: imleç, ayraç, çizimler, ayraç, Long/Short, gizle, kilit, çöp");
+  ], "sütundaki düğmeler: her kategorinin ilk aracı ve Long/Short; ipucu, tuş, açıklama");
+  const menuler = await s.calistir(() => Object.fromEntries([...document.querySelectorAll("#araclar .arac-menu")].map((m) => [m.id.replace("arac-menu-", ""),
+    [...m.children].map((e) => e.classList.contains("arac-menu-baslik") ? "# " + e.textContent
+      : [e.dataset.arac, e.querySelector(".arac-satir-ad").textContent, e.querySelector(".arac-satir-tus")?.textContent ?? null, e.dataset.ek ?? null])])));
+  t.esit(menuler, {
+    imlecler: [["imlec", "İmleç", "Esc", null], ["silgi", "Silgi", null, "Tıkladığın çizimi siler · Esc: imlece dön"]],
+    cizgiler: ["# Çizgiler",
+      ["trend", "Trend çizgisi", "T", null], ["isin", "Işın", null, null], ["bilgi", "Bilgi çizgisi", null, "Fiyat farkı, yüzde, mum sayısı, süre ve açı"],
+      ["uzatilmis", "Uzatılmış çizgi", null, null], ["trend-acisi", "Trend açısı", null, null], ["yatay", "Yatay çizgi", "Y", null],
+      ["yatay-isin", "Yatay ışın", "J", null], ["dikey", "Dikey çizgi", "V", null], ["arti", "Artı çizgi", "C", null],
+      "# Kanallar", ["kanal", "Paralel kanal", null, null], ["regresyon", "Regresyon trendi", null, "Bir zaman aralığı seç: kapanışların doğrusu ve ±2 standart sapma"]],
+    fibonacci: [["fib", "Fibonacci düzeltme", "F", "Çift tık: ayarlar"],
+      ["fib-uzatma", "Trend tabanlı Fibonacci uzatması", null, "Üç tık: hareketin başı, sonu, geri çekilmenin bittiği yer · Çift tık: ayarlar"],
+      ["fib-zaman", "Fibonacci zaman bölgeleri", null, "İki tık: 0 ve 1; çizgiler 0, 1, 2, 3, 5, 8, 13 … birimde"]],
+    desenler: ["# Grafik desenleri",
+      ["xabcd", "XABCD deseni", null, "5 tık: X, A, B, C, D"], ["abcd", "ABCD deseni", null, "4 tık: A, B, C, D"],
+      ["bas-omuz", "Baş ve omuzlar", null, "7 tık: başlangıç, sol omuz, boyun, baş, boyun, sağ omuz, bitiş"], ["ucgen-desen", "Üçgen deseni", null, "4 tık: A, B, C, D"],
+      "# Elliott dalgaları", ["elliott-itki", "Elliott itki dalgası", null, "6 tık: (0) (1) (2) (3) (4) (5)"], ["elliott-duzeltme", "Elliott düzeltme dalgası", null, "4 tık: (0) (A) (B) (C)"]],
+    olcum: ["# Ölçüm",
+      ["olcum", "Ölçüm", "M", "İki nokta arası fiyat farkı, yüzde, mum ve süre"], ["fiyat-araligi", "Fiyat aralığı", null, "İki fiyat arası fark ve yüzde"],
+      ["tarih-araligi", "Tarih aralığı", null, "İki zaman arası mum sayısı ve süre"],
+      "# Hacim", ["avwap", "Çapalı VWAP", "A", "Başlangıç mumuna tıkla"],
+      ["hacim-araligi", "Hacim profili (sabit aralık)", "H", "İki mum seç: aradaki hacmin dağılımı · Çift tık: ayarlar"],
+      ["tpo-araligi", "Market profile (sabit aralık)", "U", "İki mum seç: aradaki TPO profili · Çift tık: ayarlar"]],
+    sekiller: ["# Şekiller",
+      ["kutu", "Dikdörtgen", "K", null], ["elips", "Elips", null, null], ["ucgen", "Üçgen", null, "Üç tık: üç köşe"],
+      ["polyline", "Polyline", "P", "Her tıklama bir köşe; çift tık, Enter ya da sağ tık bitirir, ilk köşeye tıklamak şekli kapatır. Backspace son köşeyi geri alır"],
+      "# Fırçalar", ["firca", "Fırça", "B", "Basılı tutup çiz, bırakınca biter"], ["vurgulayici", "Vurgulayıcı", null, "Basılı tutup çiz, bırakınca biter · yarı saydam, kalın"],
+      "# Oklar", ["ok-firca", "Ok fırçası", null, "Basılı tutup çiz, bırakınca biter · ucunda ok"], ["ok", "Ok", null, null],
+      ["ok-yukari", "Yukarı ok işareti", null, "Grafiğe tıkla: ucu tıkladığın yerde"], ["ok-asagi", "Aşağı ok işareti", null, "Grafiğe tıkla: ucu tıkladığın yerde"]],
+    notlar: [["metin", "Metin", "X", "Grafiğe tıkla ve yaz · Çift tık: düzenle"], ["fiyat-etiketi", "Fiyat etiketi", null, "Grafiğe tıkla: o noktanın fiyatı yazar"],
+      ["bayrak", "Bayrak", null, "Grafiğe tıkla: direğin dibi tıkladığın yerde"]],
+  }, "kategori menüleri: bölümler, satırlar, kısayollar, açıklamalar");
+  t.esit(await s.calistir(() => {
+    const kayitli = Object.keys(cizim.turler).sort();
+    const menude = [...new Set([...document.querySelectorAll("#araclar [data-arac]")].map((b) => b.dataset.arac))].filter((a) => a !== "imlec" && a !== "silgi").sort();
+    return menude.join() === kayitli.join();
+  }), true, "kayıtlı her araç sütunda ya da bir menüde, fazlası yok");
   t.esit(await s.calistir(() => { const a = document.querySelector("#araclar"), c = document.querySelector("#hepsini-sil"); return Math.round(a.getBoundingClientRect().bottom - c.getBoundingClientRect().bottom) <= 8; }), true, "çöp sütunun en altında");
-  t.esit(await s.calistir(() => [...document.querySelectorAll("#araclar [data-arac]")].map((b) => !!b.querySelector("svg") && b.getAttribute("aria-label") === b.dataset.ipucu).every(Boolean)), true, "her araç düğmesinde simge ve erişilebilir ad");
+  t.esit(await s.calistir(() => [...document.querySelectorAll("#araclar .arac[data-arac]")].map((b) => !!b.querySelector("svg") && b.getAttribute("aria-label") === b.dataset.ipucu).every(Boolean)), true, "her araç düğmesinde simge ve erişilebilir ad");
+  t.esit(await s.calistir(() => [...document.querySelectorAll("#araclar .arac-satir")].map((b) => !!b.querySelector("svg[aria-hidden]") && b.getAttribute("role") === "menuitemradio" &&
+    b.getAttribute("aria-checked") === String(b.dataset.arac === cizim.arac) && b.querySelector(".arac-satir-ad").textContent.trim().length > 0 &&
+    (!b.querySelector(".arac-satir-tus") || b.querySelector(".arac-satir-tus").getAttribute("aria-hidden") === "true")).every(Boolean)), true,
+    "her menü satırında simge, adı (erişilebilir ad), menuitemradio ve seçili mi bilgisi; görünen kısayol okunmaz (aria-keyshortcuts'ta)");
+  t.esit(await s.calistir(() => [...document.querySelectorAll("#araclar .arac-ac")].map((b) => {
+    const m = document.getElementById(b.getAttribute("popovertarget"));
+    return !!m && m.hasAttribute("popover") && m.getAttribute("role") === "menu" && b.getAttribute("aria-haspopup") === "menu" && b.getAttribute("aria-label") === m.getAttribute("aria-label") &&
+      b.closest(".arac-grup") === m.closest(".arac-grup");
+  }).every(Boolean)), true, "her kategorinin oku kendi menüsünü açar, adı menünün adı");
   t.esit(await s.calistir(() => [...document.querySelectorAll("#kisayollar > div")].map((d) => [d.querySelector("kbd").textContent, d.querySelector("span").textContent])), [
-    ["Y", "Yatay çizgi"], ["J", "Yatay ışın"], ["T", "Trend çizgisi"], ["P", "Polyline"], ["K", "Dikdörtgen"], ["F", "Fibonacci düzeltme"], ["A", "Çapalı VWAP"], ["H", "Hacim profili (sabit aralık)"], ["U", "Market profile (sabit aralık)"], ["M", "Ölçüm"], ["X", "Metin"], ["B", "Fırça"],
+    ["T", "Trend çizgisi"], ["Y", "Yatay çizgi"], ["J", "Yatay ışın"], ["V", "Dikey çizgi"], ["C", "Artı çizgi"], ["K", "Dikdörtgen"], ["P", "Polyline"], ["F", "Fibonacci düzeltme"], ["A", "Çapalı VWAP"],
+    ["H", "Hacim profili (sabit aralık)"], ["U", "Market profile (sabit aralık)"], ["M", "Ölçüm"], ["X", "Metin"], ["B", "Fırça"],
     ["L", "Long pozisyon"], ["S", "Short pozisyon"], ["Esc", "İmleç / vazgeç"], ["R", "Replay: başlangıç seç"],
     ["→", "Sonraki mum"], ["←", "Bir mum geri"], ["Boşluk", "Oynat / durdur"], ["+ / −", "Oynatma hızı"], ["Enter", "Polyline'ı bitir"], ["Delete", "Seçili çizimi sil"],
     ["Ctrl+Z / Ctrl+Y", "Çizimde geri al / ileri al"], ["Ctrl+Alt+H", "Çizimleri gizle / göster"],

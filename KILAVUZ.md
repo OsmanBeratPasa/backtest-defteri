@@ -86,13 +86,15 @@ Testler: `node test/kos.js gunluk-hesap gunluk-depo gunluk-sayfa`; görünüm de
 ## Replay
 
 `replay.html` (ya da üstteki **Replay**). Görünüş "Masa" tasarımı: koyu tema asıl, açık tema da tam; sayfa bilgisayarın
-temasını izler. Kural: **hiçbir şey mumların üstüne binmez**. Her parçanın sabit bir yeri var:
+temasını izler. Paneller grafikle aynı koyu zeminde, aralarında ince bir boşluk var; vurgu rengi mavi (Tur 45). Kural:
+**hiçbir şey mumların üstüne binmez**. Her parçanın sabit bir yeri var:
 
 - **Üst çubuk**, soldan sağa: sayfalar arası gezinme (**Defter · Replay · Günlük**, üç sayfada aynı), parite, zaman
   dilimi (15m, 30m, 1h, 90m, 2h, 4h, 6h, 12h, 1D, 1W), **Göstergeler**, **Tarihe git**, **Replay**. Sağda **?** (kısa kullanım kılavuzu ve kısayol
   listesi) ve sağ sütunu açıp kapatan düğme.
-- **Sol araç sütunu**: imleç, çizim araçları, Long/Short; en altta çöp. Bir düğmenin üstüne gelince adı ve kısayol tuşu
-  hemen görünür. İşlem varken Long/Short soluk durur (tıklanınca nedeni söylenir).
+- **Sol araç sütunu**: araç kategorileri (İmleçler, Çizgi araçları, Fibonacci, Desenler, Ölçüm ve hacim, Şekiller,
+  Notlar), Long/Short, çizim modunda kal, gizle, kilitle; en altta çöp. Bir düğmenin üstüne gelince adı ve kısayol tuşu
+  hemen görünür. İşlem varken Long/Short soluk durur (tıklanınca nedeni söylenir). Kategoriler aşağıda "Çizim araçları"nda.
 - **İkinci satır** (grafiğin hemen üstünde, hep açık): farenin altındaki mumun açılış, yüksek, düşük, kapanış fiyatı,
   önceki kapanışa göre değişimi ve hacmi; fare grafikte değilken son açık mum. Bir çizim seçilince aynı satırda o
   çizimin ayarları çıkar (renk, dolgu, kalınlık, çizgi tipi, şablon, sil, seçimi bırak).
@@ -191,13 +193,20 @@ bir ayar penceresi, renk seçici ya da açılır liste açıkken harfler kısayo
 
 | Tuş | İş |
 | --- | --- |
+| `T` | Trend çizgisi |
 | `Y` | Yatay çizgi |
-| `P` | Polyline |
+| `J` | Yatay ışın |
+| `V` | Dikey çizgi |
+| `C` | Artı çizgi (yatay + dikey) |
 | `K` | Dikdörtgen (kutu) |
+| `P` | Polyline |
 | `F` | Fibonacci düzeltme |
 | `A` | Çapalı VWAP |
 | `H` | Hacim profili (sabit aralık) |
 | `U` | Market profile (sabit aralık) |
+| `M` | Ölçüm |
+| `X` | Metin |
+| `B` | Fırça |
 | `L` | Long pozisyon |
 | `S` | Short pozisyon |
 | `Ctrl+Z` / `Ctrl+Y` | Çizimde geri al / ileri al (taşıma, silme, ekleme, stil; Long/Short hariç) |
@@ -215,9 +224,51 @@ Aynı liste sayfada **?** düğmesinin altında da durur; araçların satırlar�
 
 ### Çizim araçları
 
-Yatay çizgi, polyline, dikdörtgen, Fibonacci, çapalı VWAP, hacim profili (sabit aralık). Çizimler
-zamana ve fiyata bağlıdır, parite başına saklanır; zaman dilimi değişince aynı yerde durur
+Çizimler zamana ve fiyata bağlıdır, parite başına saklanır; zaman dilimi değişince aynı yerde durur
 (15m'de çizilen kutu 4h'te de aynı zaman aralığını gösterir).
+
+**Araç sütunu (Tur 45).** Araçlar kategorilere toplanır; her kategori sütunda tek düğmedir ve o kategoride **en son
+seçtiğin aracı** gösterir (sayfa yenilense de hatırlanır). Düğmeye basmak o aracı seçer. Düğmenin sağındaki ince ok
+(fare üstüne gelince belirir) kategorinin **menüsünü** açar: bölüm başlıklı liste, her satırda simge, ad ve kısayol.
+Menüde `↑` `↓` gezer, `Enter` seçer, `Esc` ya da dışarı tık kapatır. Uzun açıklaması olan aracın ipucu menünün sağında çıkar.
+
+| Kategori | Araçlar |
+| --- | --- |
+| İmleçler | İmleç, Silgi |
+| Çizgi araçları | Çizgiler: trend çizgisi, ışın, bilgi çizgisi, uzatılmış çizgi, trend açısı, yatay çizgi, yatay ışın, dikey çizgi, artı çizgi · Kanallar: paralel kanal, regresyon trendi |
+| Fibonacci | Fibonacci düzeltme, trend tabanlı uzatma, Fibonacci zaman bölgeleri |
+| Desenler | Grafik desenleri: XABCD, ABCD, baş ve omuzlar, üçgen deseni · Elliott dalgaları: itki (12345), düzeltme (ABC) |
+| Ölçüm ve hacim | Ölçüm: ölçüm, fiyat aralığı, tarih aralığı · Hacim: çapalı VWAP, hacim profili, market profile |
+| Şekiller | Şekiller: dikdörtgen, elips, üçgen, polyline · Fırçalar: fırça, vurgulayıcı · Oklar: ok fırçası, ok, yukarı ok, aşağı ok |
+| Notlar | Metin, fiyat etiketi, bayrak |
+
+- **Silgi:** İmleçler menüsünden seç; tıkladığın çizim silinir, silgi seçili kalır (art arda silersin). Basıp
+  sürüklemek grafiği kaydırır, bir şey silmez. Kilitli çizimi silmez. `Esc` imlece döner.
+- **Çizim modunda kal:** sütundaki kilitli kalem düğmesi. Açıkken bir çizim bitince araç seçili kalır, aynı araçla
+  hemen yenisini çizersin (üç yatay çizgi için üç tık). Long/Short yine imlece döner. Açık/kapalı hatırlanır.
+- **Dikey çizgi (`V`), artı çizgi (`C`):** tek tık. Dikey çizgi tıkladığın mumun zamanında boydan boya uzanır,
+  tarih ve saati zaman ekseninde yazar; sürükleyince yalnız zamanı değişir. Artı çizgi aynı noktada yatay ve dikey
+  iki çizgidir: fiyatı fiyat ekseninde, zamanı zaman ekseninde.
+- **Bilgi çizgisi, trend açısı:** iki nokta. Bilgi çizgisinin ucunda küçük bir kutu: fiyat farkı ve yüzdesi, mum
+  sayısı ve süre, açı. Trend açısı eğimi derece olarak yazar (açı ekrandaki eğimdir, yakınlaştırınca değişir).
+- **Regresyon trendi:** bir zaman aralığı seç (iki tık ya da sürükle-bırak). Aradaki mumların kapanışlarından en
+  uygun doğru (kesik orta çizgi) ve iki yanında ±2 standart sapma bandı çizilir. Noktaların fiyatı önemli değil,
+  yalnız zamanları. Replay'de yalnız açılmış mumlar hesaba girer; aralık geleceğe uzanıyorsa bant replay saatinde biter
+  ve mum açıldıkça uzar.
+- **Fibonacci zaman bölgeleri:** iki tık: ilk nokta 0, ikinci 1. Aradaki mum sayısı birimdir; dikey çizgiler 0, 1, 2,
+  3, 5, 8, 13, 21 … birimde durur, altlarında numarası yazar. Çizgiler gelecekte de görünür (yalnız zamandır, veri okumaz).
+- **Desenler (XABCD, ABCD, baş ve omuzlar, üçgen deseni, Elliott):** köşe köşe tıkla; köşe sayısı dolunca
+  kendiliğinden biter (XABCD 5, ABCD 4, baş ve omuzlar 7, üçgen 4, Elliott itki 6, düzeltme 4). Köşeler harf ya da
+  numarayla etiketlenir; XABCD ve ABCD'de oranlar (ör. AB/XA 0,618) kesik çizgilerin üstünde yazar. Baş ve omuzlarda
+  boyun çizgisi iki boyun noktasından geçer; üçgen deseninde kenarlar kesiştiği tepeye kadar uzar. Her köşe kendi
+  tutamağından, bütün desen gövdesinden taşınır.
+- **Fiyat aralığı, tarih aralığı:** ölçümün iki yarısı. Fiyat aralığı iki fiyat arasındaki farkı ve yüzdeyi, tarih
+  aralığı iki zaman arasındaki mum sayısını ve süreyi gösterir.
+- **Elips, üçgen:** elips iki köşeyle (kutu gibi), üçgen üç tıkla çizilir. Stilleri dikdörtgeninki gibi.
+- **Oklar:** ok iki noktalıdır (ucu ikinci noktada). Yukarı ve aşağı ok tek tıkla konan al/sat işaretidir; çubuktaki
+  metin düğmesiyle (ya da çift tıkla) yanına kısa bir yazı eklenir.
+- **Fiyat etiketi, bayrak:** tek tık. Fiyat etiketi o noktanın fiyatını yazar (taşıyınca fiyat da değişir); bayrak
+  bir mumu ya da olayı işaretler.
 
 - **Yatay ışın (`J`):** tıkladığın mumdan başlayıp sağa uzanan yatay çizgi. Başlangıç noktasını tutamaktan
   sürükleyerek taşırsın; fiyatı eksende yazar.
@@ -234,7 +285,7 @@ zamana ve fiyata bağlıdır, parite başına saklanır; zaman dilimi değişinc
   hâline geçer, öbürü olduğu yerde bekler. Yeni açılan sekme o anki hâli devralır.
 - **Seçmek / taşımak:** tıkla; içinden tutup sürükle. Fare üstüne gelince tutamaklar görünür.
 - **Boyutlandırmak:** dikdörtgende köşe ya da kenardan (kenarın herhangi bir yerinden) sürükle.
-- **Silmek:** ikinci satırdaki çöp, `Delete`, ya da çizime **sağ tık**. Sol alttaki çöp o paritedeki
+- **Silmek:** ikinci satırdaki çöp, `Delete`, çizime **sağ tık** ya da **Silgi**. Sol alttaki çöp o paritedeki
   bütün çizimleri siler (açık işlem hariç).
 - **Çizim ayarları:** bir çizim seçilince grafiğin üstündeki ikinci satırda çıkar (✕ ya da `Esc` seçimi bırakır). Renk, dolgu rengi ve
   opaklığı (saydamlığın tersi), kalınlık, çizgi tipi (düz, kesik, noktalı) buradan değişir;
@@ -433,7 +484,7 @@ parça hata verirse yalnızca o parça durur. Yapının ayrıntısı ve yeni par
 | `js/cizim/cekirdek.js` | Çizimlerin saklanması ve doğrulanması, çizim türü kaydı, stil ve şablon modeli |
 | `js/cizim/katman.js` | Çizimlerin grafiğe çizilmesi |
 | `js/cizim/fare.js` | Fare ve klavyeyle çizme, seçme, sürükleme, silme |
-| `js/cizim/cubuk.js` | Sol araç sütunu, araç kısayolları, seçili çizimin ayarları (ikinci satır) |
+| `js/cizim/cubuk.js` | Sol araç sütunu (kategoriler ve araç menüleri), araç kısayolları, seçili çizimin ayarları (ikinci satır) |
 | `js/cizim/stil.js` | Çizim stilini düzenleme arayüzü, şablonlar |
 | `js/cizim/araclar/` | Çizim araçları: `yatay.js`, `polyline.js`, `kutu.js`, `fib.js` (+ ayar penceresi), `avwap.js`, `pozisyon.js` (Long/Short = işlem, bekleyen emir, Emir bölümü, strateji seçici, deftere yazma), `hacim-araligi.js` (sabit aralık hacim profili) |
 | `test/` | Testler (aşağıda "Testleri çalıştırmak") |

@@ -10,10 +10,14 @@ module.exports = async (t) => {
   const liste = () => cizimListesi(s);
   const hal = () => s.calistir(() => ({ arac: cizim.arac, secili: cizim.secili, yapim: !!cizim.yapim }));
 
+  // Tur 45: araçlar Şekiller menüsünde (fırça ve vurgulayıcı "Fırçalar", ok fırçası "Oklar" bölümünde); kısayol satırın sağında.
   t.esit(await s.calistir(() => ["firca", "vurgulayici", "ok-firca"].map((a) => {
-    const b = document.querySelector(`#araclar [data-arac="${a}"]`);
-    return b ? [b.dataset.ipucu, b.dataset.tus ?? null] : null;
-  })), [["Fırça", "B"], ["Vurgulayıcı", null], ["Ok fırçası", null]], "üç fırça aracı çubukta");
+    const b = document.querySelector(`#arac-menu-sekiller [data-arac="${a}"]`);
+    if (!b) return null;
+    let baslik = b.previousElementSibling;
+    while (baslik && !baslik.classList.contains("arac-menu-baslik")) baslik = baslik.previousElementSibling;
+    return [b.querySelector(".arac-satir-ad")?.textContent, b.querySelector(".arac-satir-tus")?.textContent ?? null, baslik?.textContent ?? null];
+  })), [["Fırça", "B", "Fırçalar"], ["Vurgulayıcı", null, "Fırçalar"], ["Ok fırçası", null, "Oklar"]], "üç fırça aracı Şekiller menüsünde (ok fırçası Oklar bölümünde)");
 
   // Dalgalı bir yol: başlangıç, ortası, bitiş.
   const x0 = g.x + g.w * 0.3, y0 = g.y + g.h * 0.4;

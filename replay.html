@@ -243,6 +243,17 @@
     deftere yazılmaz.</p>
   <p><b>Çizimler.</b> Tıklayıp seç; tutamaktan, kenardan ya da gövdeden sürükle. <kbd>Delete</kbd> ya
     da sağ tık siler. Çizimler zamana ve fiyata bağlıdır: zaman dilimi değişince yerinde durur.</p>
+  <p><b>Araç sütunu.</b> Araçlar kategorilere toplanır: İmleçler, Çizgi araçları, Fibonacci, Desenler, Ölçüm ve hacim,
+    Şekiller, Notlar. Kategorinin düğmesi en son seçtiğin aracı gösterir; ona basmak o aracı seçer. Düğmenin sağındaki
+    ince ok (üstüne gelince görünür) kategorinin menüsünü açar: <kbd>↑</kbd> <kbd>↓</kbd> gezer, <kbd>Enter</kbd> seçer,
+    <kbd>Esc</kbd> kapatır. <b>Silgi</b> tıkladığın çizimi siler; sürüklemek grafiği kaydırır. Alttaki kilitli kalem
+    (<b>Çizim modunda kal</b>) açıkken çizim bitince araç seçili kalır, aynı araçla yenisini çizersin (Long/Short hariç).</p>
+  <p><b>Çizgi, desen ve ölçüm araçları.</b> Dikey ve artı çizgi zamanını eksende gösterir. Bilgi çizgisi fark, yüzde, mum
+    sayısı, süre ve açıyı; trend açısı eğimi derece olarak yazar. Regresyon trendi seçtiğin aralıktaki kapanışlardan doğru
+    ve ±2 standart sapma bandı çizer; replay'de yalnız açılmış mumlar hesaba girer. Fibonacci zaman bölgeleri iki noktanın
+    arasını birim alır (0, 1, 2, 3, 5, 8, 13 …). Desenler (XABCD, ABCD, baş ve omuzlar, üçgen, Elliott) köşe köşe
+    tıklanır, köşe sayısı dolunca biter; oranlar kesik çizgilerin üstünde yazar. Fiyat aralığı ve tarih aralığı ölçümün
+    iki yarısıdır.</p>
   <p><b>Çizim ayarları.</b> Bir çizim seçilince ikinci satırda: renk, dolgu ve opaklığı, kalınlık, çizgi
     tipi. Dikdörtgende hazır renkler, metin (çift tık da açar) ve "sağa uzat" da var. <b>Şablon</b> düğmesi görünümü
     adla kaydeder, başka çizime uygular; "Varsayılan yap" yeni çizimleri o görünümle başlatır.</p>
@@ -263,7 +274,7 @@
     göstergeyi grafiğe ekler. Grafiğin sol üstündeki satırın üstüne gelince göz gizler, dişli ayarları sağ sütunda açar,
     çöp kaldırır. RSI, MACD, Stokastik RSI ve ATR kendi bölmelerinde çizilir.</p>
   <h3>Kısayollar</h3>
-  <p class="menu-not">Yazı kutusundayken çalışmaz. Araç düğmelerinin üstüne gelince de görünür.</p>
+  <p class="menu-not">Yazı kutusundayken çalışmaz. Araç düğmelerinin üstüne gelince ve araç menülerinde de görünür.</p>
   <div id="kisayollar" class="kisayollar"></div>
   <!-- Lightweight Charts lisansının (Apache 2.0 + NOTICE) istediği atıf: grafik logosu kapalı olduğu için burada. -->
   <p class="atif">Grafikler: <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView Lightweight Charts™</a>,
@@ -327,6 +338,14 @@
 <script src="js/cizim/araclar/olcum.js" data-modul="olcum"></script>
 <script src="js/cizim/araclar/metin.js" data-modul="metin"></script>
 <script src="js/cizim/araclar/firca.js" data-modul="firca"></script>
+<script src="js/cizim/araclar/dikey.js" data-modul="dikey"></script>
+<script src="js/cizim/araclar/bilgi-cizgisi.js" data-modul="bilgi-cizgisi"></script>
+<script src="js/cizim/araclar/oklar.js" data-modul="oklar"></script>
+<script src="js/cizim/araclar/notlar.js" data-modul="notlar"></script>
+<script src="js/cizim/araclar/sekiller.js" data-modul="sekiller"></script>
+<script src="js/cizim/araclar/desenler.js" data-modul="desenler"></script>
+<script src="js/cizim/araclar/fib-zaman.js" data-modul="fib-zaman"></script>
+<script src="js/cizim/araclar/regresyon.js" data-modul="regresyon"></script>
 <script src="js/sekme.js" data-modul="sekme"></script>
 <script src="js/cizim/geri-al.js" data-modul="geri-al"></script>
 <script src="js/grafik-ayar.js" data-modul="grafik-ayar"></script>

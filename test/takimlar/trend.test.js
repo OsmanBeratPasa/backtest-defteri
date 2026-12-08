@@ -40,19 +40,18 @@ module.exports = async (t) => {
   });
 
   // ─── Araç çubuğu, sıra, simgeler, kısayol ve varsayılan stil ──────────────
-  const aracSirasi = await s.calistir(() => [...document.querySelectorAll("#araclar [data-arac]")].map((b) => ({
+  const aracSirasi = await s.calistir(() => [...document.querySelectorAll("#arac-menu-cizgiler [data-arac]")].map((b) => ({
     ad: b.dataset.arac,
-    ipucu: b.dataset.ipucu,
-    tus: b.dataset.tus ?? null,
+    ipucu: b.querySelector(".arac-satir-ad")?.textContent,
+    tus: b.querySelector(".arac-satir-tus")?.textContent ?? null,
     viewBox: b.querySelector("svg")?.getAttribute("viewBox"),
   })));
-  const yatayIdx = aracSirasi.findIndex((x) => x.ad === "yatay");
-  t.dogru(yatayIdx >= 0, "yatay çizgi araç çubuğunda");
-  t.esit(aracSirasi.slice(yatayIdx + 2, yatayIdx + 5), [
+  t.dogru(aracSirasi.some((x) => x.ad === "yatay"), "yatay çizgi Çizgi araçları menüsünde");
+  t.esit([aracSirasi[0], aracSirasi[1], aracSirasi[3]], [
     { ad: "trend", ipucu: "Trend çizgisi", tus: "T", viewBox: "0 0 20 20" },
     { ad: "isin", ipucu: "Işın", tus: null, viewBox: "0 0 20 20" },
     { ad: "uzatilmis", ipucu: "Uzatılmış çizgi", tus: null, viewBox: "0 0 20 20" },
-  ], "sıra yatay ve yatay ışından hemen sonra (trend, isin, uzatilmis), simgeler 20x20 ve tuşlar doğru");
+  ], "Çizgi araçları menüsü trend, ışın ile başlar, uzatılmış çizgi bilgi çizgisinden sonra; simgeler 20x20 ve tuşlar doğru");
 
   const tSayisi = await s.calistir(() => Object.values(cizim.turler).filter((x) => x.tus?.toUpperCase() === "T").length);
   t.esit(tSayisi, 1, "T kısayolu tek araçta (çakışma yok)");

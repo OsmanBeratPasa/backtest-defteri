@@ -34,7 +34,9 @@ module.exports = async (t) => {
     const araclar = [...document.querySelectorAll("#araclar [data-arac]")].map((b) => ({
       ad: b.dataset.arac,
       ipucu: b.dataset.ipucu,
-      aria: b.getAttribute("aria-label"),
+      aria: b.getAttribute("aria-label") || b.querySelector(".arac-satir-ad")?.textContent,
+      bolum: b.closest(".arac-menu") ? [b.closest(".arac-menu").id, [...b.closest(".arac-menu").children].filter((e) => e.classList.contains("arac-menu-baslik") &&
+        (e.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)).pop()?.textContent] : null,
       svg: !!b.querySelector("svg"),
     }));
     const cz = masaRengi("cizim");
@@ -42,11 +44,8 @@ module.exports = async (t) => {
     return { araclar, cz, stil };
   });
   const kanalDugme = siraBilgi.araclar.find((x) => x.ad === "kanal");
-  const idxYatay = siraBilgi.araclar.findIndex((x) => x.ad === "yatay");
-  const idxKanal = siraBilgi.araclar.findIndex((x) => x.ad === "kanal");
-  const idxPoly = siraBilgi.araclar.findIndex((x) => x.ad === "polyline");
-  t.dogru(!!kanalDugme && kanalDugme.aria === "Paralel kanal" && kanalDugme.svg, "kanal düğmesi, adı ve simgesi var");
-  t.dogru(idxYatay >= 0 && idxKanal > idxYatay && idxKanal < idxPoly, "kanal sırası yataydan (ve trendlerden) sonra, polyline'dan önce");
+  t.dogru(!!kanalDugme && kanalDugme.aria === "Paralel kanal" && kanalDugme.svg, "kanal satırı, adı ve simgesi var");
+  t.esit(kanalDugme?.bolum, ["arac-menu-cizgiler", "Kanallar"], "kanal Çizgi araçları menüsünün Kanallar bölümünde");
   t.esit(siraBilgi.stil, {
     renk: siraBilgi.cz,
     kalinlik: 1.5,

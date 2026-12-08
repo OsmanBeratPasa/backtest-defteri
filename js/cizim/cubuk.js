@@ -1,20 +1,54 @@
 "use strict";
 
-// Sol araç sütunu, araç kısayolları, yardımdaki kısayol listesi ve seçili çizimin ayarları (ikinci satır).
-// Hepsi tür kaydından (cizim.turler) üretilir: yeni bir araç dosyası cizim.turEkle ile kaydolunca
-// düğmesi, kısayolu ve yardım satırı kendiliğinden gelir. js/cizim/fare.js'ten sonra yüklenir.
+// Sol araç sütunu (kategoriler ve menüleri), araç kısayolları, yardımdaki kısayol listesi ve seçili çizimin ayarları
+// (ikinci satır). Hepsi tür kaydından (cizim.turler) üretilir: yeni bir araç dosyası cizim.turEkle ile kaydolunca
+// düğmesi (ya da kategorisinin menüsündeki satırı), kısayolu ve yardım satırı kendiliğinden gelir.
+// js/cizim/fare.js'ten sonra yüklenir.
 
 // ─── Araç çubuğu ─────────────────────────────────────────────────────────────
+// Tur 45 (TradingView taramasından): araçlar kategorilere toplanır. Sütunda her kategori tek düğmedir ve o kategoride
+// en son seçilen aracı gösterir (ayar.aracGrubu; yoksa menünün ilki). Düğmenin sağındaki ince ok kategorinin menüsünü
+// açar: bölüm başlıklı liste, her satırda simge, ad ve kısayol. Araç hangi kategoriye ve bölüme girdiğini kendi
+// tanımında söyler (kategori, bolum; js/cizim/cekirdek.js turEkle). Kategorisi olmayan araç sütunda tek başına
+// düğmedir: Long/Short ("islem" grubu) ayraçtan sonra, renkli. Menüler tarayıcının popover'ıdır: dışarı tıklayınca
+// ve Esc ile kapanır (js/arayuz.js), düğmeye CSS anchor ile bağlıdır.
 // Araçların simgesi kendi tanımında (ikon); buradakiler çubuğun kendi düğmeleri.
 const CUBUK_IKON = {
   imlec: '<path d="M5.5 3.5l9.5 6.3-4.2.9 2.5 4.8-1.8.9-2.5-4.8-3.5 2.6z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>',
+  silgi: '<path d="M8 16.5h8.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M3.9 11.9l7.4-7.4a1.5 1.5 0 012.1 0l2.9 2.9a1.5 1.5 0 010 2.1l-6.4 6.4a2 2 0 01-1.4.6H7.4a2 2 0 01-1.4-.6L3.9 14a1.5 1.5 0 010-2.1z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M7.2 8.6l5 5" stroke="currentColor" stroke-width="1.4"/>',
   birak: '<path d="M5.5 5.5l9 9M14.5 5.5l-9 9" stroke="currentColor" stroke-width="1.5"/>',
   sil: '<path d="M5 6h10M8 6V4.5h4V6M6.5 6l.7 10h5.6l.7-10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>',
   gizle: '<path d="M2.5 10s2.8-5 7.5-5 7.5 5 7.5 5-2.8 5-7.5 5-7.5-5-7.5-5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="10" cy="10" r="2.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4 16L16 4" stroke="currentColor" stroke-width="1.4"/>',
   kilit: '<rect x="5" y="9" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M7 9V6.5a3 3 0 016 0V9" fill="none" stroke="currentColor" stroke-width="1.4"/>',
+  // Çizim modunda kal: kalem ve küçük kilit
+  kal: '<path d="M3.5 16.5l.8-3.3 8.4-8.4 2.5 2.5-8.4 8.4z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M10.9 6.6l2.5 2.5" stroke="currentColor" stroke-width="1.4"/><rect x="12.4" y="13.4" width="5.2" height="4.1" rx=".8" fill="currentColor"/><path d="M13.6 13.4v-1.2a1.4 1.4 0 012.8 0v1.2" fill="none" stroke="currentColor" stroke-width="1.2"/>',
   ayar: '<path d="M8.9 4.5L9.2 2.7L10.8 2.7L11.1 4.5L13.1 5.3L14.6 4.3L15.7 5.4L14.7 6.9L15.5 8.9L17.3 9.2L17.3 10.8L15.5 11.1L14.7 13.1L15.7 14.6L14.6 15.7L13.1 14.7L11.1 15.5L10.8 17.3L9.2 17.3L8.9 15.5L6.9 14.7L5.4 15.7L4.3 14.6L5.3 13.1L4.5 11.1L2.7 10.8L2.7 9.2L4.5 8.9L5.3 6.9L4.3 5.4L5.4 4.3L6.9 5.3z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><circle cx="10" cy="10" r="2.2" fill="none" stroke="currentColor" stroke-width="1.3"/>',
 };
 const ikonSvg = (icerik) => `<svg viewBox="0 0 20 20" aria-hidden="true">${icerik}</svg>`;
+// Kategori düğmesinin yanındaki menü oku
+const ARAC_AC_IKON = '<svg viewBox="0 0 6 10" aria-hidden="true"><path d="M1.6 2.2L4.4 5 1.6 7.8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+// Sütundaki kategoriler, yukarıdan aşağı. bolumler: menüdeki bölümlerin sırası ("" başlıksız bölüm); listede olmayan
+// bir bölüm sona eklenir. ayrac: kategoriden sonra ince çizgi.
+const ARAC_KATEGORILERI = [
+  { kimlik: "imlecler", ad: "İmleçler", bolumler: [""], ayrac: true },
+  { kimlik: "cizgiler", ad: "Çizgi araçları", bolumler: ["Çizgiler", "Kanallar"] },
+  { kimlik: "fibonacci", ad: "Fibonacci", bolumler: [""] },
+  { kimlik: "desenler", ad: "Desenler", bolumler: ["Grafik desenleri", "Elliott dalgaları"] },
+  { kimlik: "olcum", ad: "Ölçüm ve hacim", bolumler: ["Ölçüm", "Hacim"] },
+  { kimlik: "sekiller", ad: "Şekiller", bolumler: ["Şekiller", "Fırçalar", "Oklar"] },
+  { kimlik: "notlar", ad: "Notlar", bolumler: [""] },
+];
+// İmleç ve silgi kayıtlı tür değildir (çizim oluşturmazlar; js/cizim/fare.js OZEL_ARACLAR): İmleçler kategorisi.
+const IMLEC_ARACLARI = {
+  imlec: { kimlik: "imlec", ad: "İmleç", tus: "Esc", ikon: CUBUK_IKON.imlec, kategori: "imlecler", sira: 0 },
+  silgi: { kimlik: "silgi", ad: "Silgi", ipucuEk: "Tıkladığın çizimi siler · Esc: imlece dön", ikon: CUBUK_IKON.silgi, kategori: "imlecler", sira: 1 },
+};
+const aracTanimi = (ad) => IMLEC_ARACLARI[ad] || cizim.turler[ad] || null;
+const aracGorunenAdi = (t) => t.aracAdi || t.ad || t.kimlik;
+const kategoriBul = (kimlik) => ARAC_KATEGORILERI.find((k) => k.kimlik === kimlik) || null;
+// Aracın sütundaki kategorisi; kategorisi yoksa (ya da bilinmeyen bir kategori yazdıysa) null: tek başına düğme.
+const aracKategorisi = (ad) => kategoriBul(aracTanimi(ad)?.kategori);
 
 // Kayıtlı türler araç çubuğundaki sırayla: önce "cizim" grubu, sonra "islem" grubu; grup içinde sira'ya göre.
 function aracSirasi(grup) {
@@ -22,32 +56,108 @@ function aracSirasi(grup) {
     .filter((t) => (grup ? t.grup === grup : true))
     .sort((a, b) => (a.grup === b.grup ? 0 : a.grup === "islem" ? 1 : -1) || a.sira - b.sira);
 }
+// Kategorinin araçları menüdeki sırayla: önce bölüm (kategorinin bolumler sırası), bölüm içinde sira.
+function kategoriAraclari(kat) {
+  const bolumSirasi = (t) => { const i = kat.bolumler.indexOf(t.bolum || ""); return i < 0 ? kat.bolumler.length : i; };
+  return [...Object.values(IMLEC_ARACLARI), ...Object.values(cizim.turler)]
+    .filter((t) => t.kategori === kat.kimlik)
+    .sort((a, b) => bolumSirasi(a) - bolumSirasi(b) || a.sira - b.sira);
+}
+// Kategorinin sütunda gösterdiği araç: en son seçilen (ayar.aracGrubu), yoksa menünün ilki.
+function kategoriSecili(kat, liste = kategoriAraclari(kat)) {
+  const ad = stilNesnesi(ayar.aracGrubu)?.[kat.kimlik];
+  return liste.find((t) => t.kimlik === ad) || liste[0] || null;
+}
 
 // İpucu üzerine gelince düğmenin sağında, tuşuyla birlikte çıkar (js/arayuz.js "İpucu"). Tuşlar aracın Türkçe
 // adından: Y(atay), P(olyline), K(utu), F(ibonacci), A (çapalı VWAP; "çapa"nın Ç'si Türkçe klavyede ayrı tuş,
-// İngilizce düzende yok), L(ong), S(hort).
+// İngilizce düzende yok), L(ong), S(hort); Tur 45'te V (dikey) ve C (artı, İngilizce "cross").
 function aracDugmesi(ad, ipucu, tus, ek, ikon) {
   return `<button type="button" class="arac" data-arac="${ad}" data-ipucu="${kacis(ipucu)}" ${tus ? `data-tus="${kacis(tus)}"` : ""} ${ek ? `data-ek="${kacis(ek)}"` : ""}
            aria-label="${kacis(ipucu)}" ${tus ? `aria-keyshortcuts="${tus === "Esc" ? "Escape" : kacis(tus)}"` : ""}>${ikonSvg(ikon)}</button>`;
 }
+const tanimDugmesi = (t) => aracDugmesi(t.kimlik, aracGorunenAdi(t), t.tus, t.ipucuEk, t.ikon || "");
+
+// Menüdeki bir araç satırı: simge, ad, kısayol. Uzun açıklaması olan aracın ipucu menünün sağında çıkar.
+function aracSatiri(t) {
+  const ad = aracGorunenAdi(t);
+  return `<button type="button" class="arac-satir" role="menuitemradio" aria-checked="false" data-arac="${t.kimlik}"` +
+    (t.tus ? ` aria-keyshortcuts="${t.tus === "Esc" ? "Escape" : kacis(t.tus)}"` : "") +
+    (t.ipucuEk ? ` data-ipucu="${kacis(ad)}" data-ek="${kacis(t.ipucuEk)}"` : "") + `>` +
+    `${ikonSvg(t.ikon || "")}<span class="arac-satir-ad">${kacis(ad)}</span>` +
+    (t.tus ? `<span class="arac-satir-tus" aria-hidden="true">${kacis(t.tus)}</span>` : "") + `</button>`;
+}
+
+// Bir kategori: sütundaki düğme (kategorinin seçili aracı), menüyü açan ok ve menü.
+function kategoriHtml(kat) {
+  const liste = kategoriAraclari(kat);
+  if (!liste.length) return "";
+  const secili = kategoriSecili(kat, liste), menu = `arac-menu-${kat.kimlik}`;
+  let bolum = null, satirlar = "";
+  for (const t of liste) {
+    const b = t.bolum || "";
+    if (b !== bolum) {
+      if (b) satirlar += `<div class="arac-menu-baslik" role="presentation">${kacis(b)}</div>`;
+      bolum = b;
+    }
+    satirlar += aracSatiri(t);
+  }
+  return `<div class="arac-grup" data-grup="${kat.kimlik}" style="anchor-name:--${menu}">` + tanimDugmesi(secili) +
+    `<button type="button" class="arac-ac" popovertarget="${menu}" data-grup-ac="${kat.kimlik}" aria-haspopup="menu" data-ipucu="${kacis(kat.ad)}"` +
+    ` aria-label="${kacis(kat.ad)}">${ARAC_AC_IKON}</button>` +
+    `<div class="arac-menu" id="${menu}" popover role="menu" aria-label="${kacis(kat.ad)}" style="position-anchor:--${menu}">${satirlar}</div>` +
+    `</div>` + (kat.ayrac ? `<div class="arac-ayrac"></div>` : "");
+}
 
 function aracCubugu() {
-  const dugme = (t) => aracDugmesi(t.kimlik, t.aracAdi || t.ad || t.kimlik, t.tus, t.ipucuEk, t.ikon || "");
-  const cizimAraclari = aracSirasi("cizim"), islemAraclari = aracSirasi("islem");
+  const kategorisiz = (t) => !kategoriBul(t.kategori);
+  const cizimAraclari = aracSirasi("cizim").filter(kategorisiz), islemAraclari = aracSirasi("islem").filter(kategorisiz);
   $("#araclar").innerHTML =
-    aracDugmesi("imlec", "İmleç", "Esc", "", CUBUK_IKON.imlec) + `<div class="arac-ayrac"></div>` +
-    cizimAraclari.map(dugme).join("") +
-    (islemAraclari.length ? `<div class="arac-ayrac"></div>` + islemAraclari.map(dugme).join("") : "") +
-    // Gizle / kilitle aç-kapa düğmeleri (Tur 8): durum ayar.cizimGizli / ayar.cizimKilitli; "aktif" = açık.
-    `<button type="button" class="arac arac-alt${cizimlerGizli() ? " aktif" : ""}" id="cizim-gizle" aria-pressed="${cizimlerGizli()}" data-ipucu="Çizimleri gizle" data-tus="Ctrl+Alt+H"
+    ARAC_KATEGORILERI.map(kategoriHtml).join("") +
+    cizimAraclari.map(tanimDugmesi).join("") +
+    (islemAraclari.length ? `<div class="arac-ayrac"></div>` + islemAraclari.map(tanimDugmesi).join("") : "") +
+    // Çizim modunda kal (Tur 45), gizle / kilitle (Tur 8) aç-kapa düğmeleri; "aktif" = açık.
+    `<button type="button" class="arac arac-alt${cizimdeKalir() ? " aktif" : ""}" id="cizimde-kal" aria-pressed="${cizimdeKalir()}" data-ipucu="Çizim modunda kal"
+       data-ek="Çizim bitince araç seçili kalır; Long/Short hariç" aria-label="Çizim modunda kal">${ikonSvg(CUBUK_IKON.kal)}</button>` +
+    `<button type="button" class="arac${cizimlerGizli() ? " aktif" : ""}" id="cizim-gizle" aria-pressed="${cizimlerGizli()}" data-ipucu="Çizimleri gizle" data-tus="Ctrl+Alt+H"
        data-ek="Long/Short pozisyonları gizlenmez" aria-label="Çizimleri gizle" aria-keyshortcuts="Control+Alt+H">${ikonSvg(CUBUK_IKON.gizle)}</button>` +
     `<button type="button" class="arac${cizimlerKilitli() ? " aktif" : ""}" id="cizim-kilit" aria-pressed="${cizimlerKilitli()}" data-ipucu="Çizimleri kilitle"
        data-ek="Taşınmaz ve silinmez; pozisyonlar etkilenmez" aria-label="Çizimleri kilitle">${ikonSvg(CUBUK_IKON.kilit)}</button>` +
     `<button type="button" class="arac" id="hepsini-sil" data-ipucu="Bu paritedeki çizimleri sil"
        data-ek="Açık işlem silinmez" aria-label="Bu paritedeki çizimleri sil">${ikonSvg(CUBUK_IKON.sil)}</button>`;
-  // Seçili aracın düğmesi işaretlenir (araç değişmez).
-  document.querySelectorAll("#araclar [data-arac]").forEach((b) => b.classList.toggle("aktif", b.dataset.arac === cizim.arac));
+  // Seçili aracın düğmesi ve menü satırı işaretlenir (araç değişmez).
+  aracDurumuYaz(cizim.arac);
   // Long/Short'un soluk hâli (replay kapalı ya da işlem var) pozisyon aracından gelir ("turler" olayında yeniden yazar).
+}
+
+// Seçili araç değişti (js/cizim/fare.js aracSec "arac" olayı): aracın kategorisi varsa sütundaki düğmesi o aracı
+// gösterir ve bu seçim hatırlanır; sütunda ve menülerde seçili araç işaretlenir.
+function aracDurumuYaz(ad) {
+  const kat = aracKategorisi(ad), t = aracTanimi(ad);
+  const grup = kat && t ? document.querySelector(`#araclar .arac-grup[data-grup="${kat.kimlik}"]`) : null;
+  const dugme = grup?.querySelector(":scope > .arac");
+  if (dugme && dugme.dataset.arac !== ad) {
+    dugme.outerHTML = tanimDugmesi(t);
+    ayarBolumu("aracGrubu")[kat.kimlik] = ad;
+    ayarKaydet();
+  }
+  document.querySelectorAll("#araclar [data-arac]").forEach((b) => {
+    const s = b.dataset.arac === ad;
+    b.classList.toggle("aktif", s);
+    if (b.classList.contains("arac-satir")) b.setAttribute("aria-checked", String(s));
+  });
+}
+olay.dinle("arac", aracDurumuYaz, "cubuk");
+
+const aracMenuleriniKapat = () => document.querySelectorAll("#araclar .arac-menu:popover-open").forEach((m) => m.hidePopover());
+
+// Araç düğmesine, menü satırına ya da kısayoluna basıldı: araç seçilir, açık araç menüsü kapanır. Türün seçilince
+// yapacağı bir şey varsa (Long/Short'un ipucu bildirimi) o da çalışır.
+function aracSecimi(ad) {
+  aracMenuleriniKapat();
+  aracSec(ad);
+  const tur = cizim.turler[ad];
+  if (typeof tur?.secilince === "function") guvenli(tur.kimlik, () => tur.secilince())();
 }
 
 // Araç düğmesine çift tık: aracın ayar penceresi varsa açılır (Fibonacci).
@@ -59,12 +169,8 @@ dinle("#araclar", "dblclick", (e) => {
 
 dinle("#araclar", "click", (e) => {
   const b = e.target.closest("[data-arac]");
-  if (b) {
-    aracSec(b.dataset.arac);
-    // Türün seçilince yapacağı bir şey varsa (Long/Short'un ipucu bildirimi).
-    const tur = cizim.turler[b.dataset.arac];
-    if (typeof tur?.secilince === "function") guvenli(tur.kimlik, () => tur.secilince())();
-  }
+  if (b) aracSecimi(b.dataset.arac);
+  if (e.target.closest("#cizimde-kal")) cizimdeKalAyarla(!cizimdeKalir());
   if (e.target.closest("#cizim-gizle")) cizimGizle(!cizimlerGizli());
   if (e.target.closest("#cizim-kilit")) cizimKilitle(!cizimlerKilitli());
   if (e.target.closest("#hepsini-sil")) {
@@ -85,11 +191,29 @@ dinle("#araclar", "click", (e) => {
   }
 }, "cubuk");
 
+// Menü klavyesi: açılınca odak seçili satıra (yoksa ilkine) gider; ↑/↓, Home/End satırlar arasında gezer, Enter ya da
+// Boşluk seçer, Esc kapatır (js/arayuz.js). Popover'ın toggle olayı kabarmaz: yakalama evresinde dinlenir.
+dinle("#araclar", "toggle", (e) => {
+  if (!e.target.matches?.(".arac-menu") || e.newState !== "open") return;
+  (e.target.querySelector(".arac-satir.aktif") || e.target.querySelector(".arac-satir"))?.focus({ preventScroll: true });
+}, "cubuk", true);
+dinle("#araclar", "keydown", (e) => {
+  // Düğmedeki Boşluk/Enter düğmenindir: aynı tuş sayfanın kısayoluna da gitmesin (Boşluk = oynat).
+  if ((e.key === " " || e.key === "Enter") && e.target.closest?.("button")) { e.stopPropagation(); return; }
+  const menu = e.target.closest?.(".arac-menu");
+  if (!menu || !["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const satirlar = [...menu.querySelectorAll(".arac-satir")], i = satirlar.indexOf(e.target.closest(".arac-satir"));
+  const j = e.key === "Home" ? 0 : e.key === "End" ? satirlar.length - 1 : (i + (e.key === "ArrowDown" ? 1 : -1) + satirlar.length) % satirlar.length;
+  satirlar[j]?.focus();
+}, "cubuk");
+
 // ─── Araç kısayolları ────────────────────────────────────────────────────────
-// Tek harfle araç seçilir (türün tus alanı). Araç, düğmesine tıklanmış gibi seçilir: tıklamadaki bütün
-// davranış (Long/Short'un ipucu bildirimi) aynen geçerli olsun diye. Yazı kutusunda, açık bir pencerede
-// ve Ctrl/Alt/Cmd ile basılınca çalışmaz (kisayolaKapali, js/arayuz.js). Sürükleme sürerken de
-// çalışmaz: araç değişince yarım sürükleme sahipsiz kalırdı.
+// Tek harfle araç seçilir (türün tus alanı). Araç, düğmesine (ya da menüdeki satırına) tıklanmış gibi seçilir:
+// tıklamadaki bütün davranış (Long/Short'un ipucu bildirimi, kategorinin hatırlanması) aynen geçerli olsun diye.
+// Yazı kutusunda, açık bir pencerede ve Ctrl/Alt/Cmd ile basılınca çalışmaz (kisayolaKapali, js/arayuz.js).
+// Sürükleme sürerken de çalışmaz: araç değişince yarım sürükleme sahipsiz kalırdı.
 dinle(document, "keydown", (e) => {
   const tus = e.key?.toLowerCase();
   if (!tus || tus.length !== 1) return;

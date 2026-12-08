@@ -255,6 +255,18 @@ async function sayfaAc(tarayici, baglam, url, { genislik = 1400, yukseklik = 900
       return false;
     }, secici).catch(() => false);
     if (acildi) await kare(2);
+    // Çizim araçları (Tur 45, js/cizim/cubuk.js): öğe kapalı bir araç menüsündeyse önce menünün okuna gerçek
+    // tıklamayla basılır (kullanıcı da önce oku açar). Grubun düğmesinde duran araç menüyü açmadan tıklanır.
+    const menuAcan = await calistir((sec) => {
+      const menu = document.querySelector(sec)?.closest(".arac-menu");
+      return menu && !menu.matches(":popover-open") ? `[popovertarget="${menu.id}"]` : null;
+    }, secici).catch(() => null);
+    if (menuAcan) {
+      const m = await kutu(menuAcan);
+      if (!m) throw new Error(`Menü oku yok: ${menuAcan}`);
+      await tikla(m.ox, m.oy);
+      await kare(2);
+    }
     const k = await kutu(secici);
     if (!k) throw new Error(`Öğe yok: ${secici}`);
     await tikla(k.ox, k.oy, secenek);

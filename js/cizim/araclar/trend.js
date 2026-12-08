@@ -103,8 +103,11 @@ function trendTuru(kip, ozellik) {
   };
 }
 
-cizim.turEkle("trend", trendTuru("parca", { ad: "Trend çizgisi", ikon: TREND_IKON.trend, tus: "T", sira: 11 }));
-cizim.turEkle("isin", trendTuru("isin", { ad: "Işın", ikon: TREND_IKON.isin, sira: 12 }));
-cizim.turEkle("uzatilmis", trendTuru("uzatilmis", { ad: "Uzatılmış çizgi", ikon: TREND_IKON.uzatilmis, sira: 13 }));
+// Tur 45: araç sütununda "Çizgi araçları" kategorisi (js/cizim/cubuk.js); sıra TradingView'deki gibi: trend, ışın, bilgi
+// çizgisi, uzatılmış, trend açısı, yatay, yatay ışın, dikey, artı.
+const TREND_KATEGORI = { kategori: "cizgiler", bolum: "Çizgiler" };
+cizim.turEkle("trend", trendTuru("parca", { ad: "Trend çizgisi", ikon: TREND_IKON.trend, tus: "T", sira: 11, ...TREND_KATEGORI }));
+cizim.turEkle("isin", trendTuru("isin", { ad: "Işın", ikon: TREND_IKON.isin, sira: 12, ...TREND_KATEGORI }));
+cizim.turEkle("uzatilmis", trendTuru("uzatilmis", { ad: "Uzatılmış çizgi", ikon: TREND_IKON.uzatilmis, sira: 13, ...TREND_KATEGORI }));
 
 modulHazir("trend");

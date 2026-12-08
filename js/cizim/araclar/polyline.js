@@ -34,7 +34,7 @@ cizim.turEkle("polyline", {
   ikon: '<path d="M3 15.5L7.5 6l4.5 7.5L17 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>' +
     '<g fill="currentColor"><circle cx="3" cy="15.5" r="1.8"/><circle cx="7.5" cy="6" r="1.8"/><circle cx="12" cy="13.5" r="1.8"/><circle cx="17" cy="4.5" r="1.8"/></g>',
   tus: "P",
-  sira: 20,
+  kategori: "sekiller", bolum: "Şekiller", sira: 33,
   ipucuEk: "Her tıklama bir köşe; çift tık, Enter ya da sağ tık bitirir, ilk köşeye tıklamak şekli kapatır. Backspace son köşeyi geri alır",
   nokta: "cok",
   varsayilanStil: { renk: "var(--m-cizim)", kalinlik: 1.5, cizgi: "duz", dolgu: "var(--m-cizim)", dolguSaydamlik: 0.1 },

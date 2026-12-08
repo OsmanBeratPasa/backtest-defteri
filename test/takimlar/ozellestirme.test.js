@@ -257,7 +257,8 @@ module.exports = async (t) => {
   });
   // Satırın zemini color-mix ile (rgb ya da color(srgb …) olarak gelir): bileşenler 0–1 ya da 0–255.
   const parlak = (c) => { const v = c.match(/[\d.]+/g).map(Number).slice(0, 3); const k = v.some((x) => x > 1) ? 255 : 1; return (0.299 * v[0] + 0.587 * v[1] + 0.114 * v[2]) / k; };
-  t.dogru(renkli[0] === "rgb(22, 22, 22)" && parlak(renkli[1]) < 0.2, `koyu temada renk seçici Masa panel renginde, satır koyu (${renkli})`);
+  // Tur 45: koyu panel rengi #0c0c0d (grafikle aynı); açılır pencere kenarlığı ve gölgesiyle ayrılır.
+  t.dogru(renkli[0] === "rgb(12, 12, 13)" && parlak(renkli[1]) < 0.2, `koyu temada renk seçici Masa panel renginde, satır koyu (${renkli})`);
   await s.kare(8);
   await s.ekranGoruntusu(t.cikti("ozellestirme-koyu-renk.png"));
   await s.ogeyeTikla('.bl-renk-palet [data-renk="#9c27b0"]');

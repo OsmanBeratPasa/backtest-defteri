@@ -1,6 +1,6 @@
 "use strict";
 
-// Çizim katmanı: çizimleri grafiğe çizer, tutamakları, fiyat eksenindeki etiketleri ve otomatik ölçeğe
+// Çizim katmanı: çizimleri grafiğe çizer, tutamakları, fiyat ve zaman eksenindeki etiketleri ve otomatik ölçeğe
 // katılan fiyatları verir. js/cizim/cekirdek.js'ten sonra yüklenir.
 //
 // Grafik kütüphanesinin hazır çizim aracı yok; çizimler kütüphanenin "primitive" katmanına
@@ -88,6 +88,29 @@ const cizimKatmani = {
         etiketler.push({
           coordinate: () => yHesapla(p) ?? -100,
           text: () => fiyatYaz(p),
+          textColor: () => cizimYaziRengi(renk),
+          backColor: () => renk,
+          visible: () => true,
+          tickVisible: () => true,
+        });
+      }
+    }
+    return etiketler;
+  }, []),
+  // Tur 45: zaman eksenindeki etiketler (dikey çizgi, artı çizgi): türün zamanEkseni(c) → { t, renk } | [ … ]. Yazı artı
+  // imlecinin tarih etiketiyle aynı biçimdedir ve kör seansta onun gibi tarihi gizler (js/kor.js korImlec).
+  timeAxisViews: guvenli("katman", () => {
+    if (!durum.mumlar) return [];
+    const etiketler = [];
+    for (const c of cizimler()) {
+      if (cizimGizliMi(c)) continue;
+      const e = turCagir(c, "zamanEkseni", null);
+      if (!e) continue;
+      for (const { t, renk } of [].concat(e)) {
+        if (!Number.isFinite(t)) continue;
+        etiketler.push({
+          coordinate: () => xHesapla(t) ?? -100,
+          text: () => (typeof korImlec === "function" ? korImlec(t) : zamanYaz(t)),
           textColor: () => cizimYaziRengi(renk),
           backColor: () => renk,
           visible: () => true,

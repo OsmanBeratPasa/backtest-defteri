@@ -113,7 +113,7 @@ if (typeof hpVeri !== "object" || typeof mpSatirlariCiz !== "function" || typeof
     aracAdi: "Market profile (sabit aralık)",
     ikon: '<path d="M3.5 3v14M16.5 3v14" stroke="currentColor" stroke-width="1.1" stroke-dasharray="2 2"/><path d="M5 5h2M5 8h2m1 0h2M5 11h2m1 0h2m1 0h2M5 14h2m1 0h2" stroke="currentColor" stroke-width="2"/>',
     tus: "U",
-    sira: 61,
+    kategori: "olcum", bolum: "Hacim", sira: 61,
     ipucuEk: "İki mum seç: aradaki TPO profili · Çift tık: ayarlar",
     nokta: 2,
     varsayilanStil: TA_VARSAYILAN,

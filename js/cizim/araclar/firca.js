@@ -115,7 +115,7 @@ cizim.turEkle("firca", fircaTuru("firca", {
   ad: "Fırça",
   ikon: '<path d="M3.5 14.5c2-1 2.5-4.5 5-5s2.5 3 5 2.5S16 7 17 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
   tus: "B",
-  sira: 91,
+  kategori: "sekiller", bolum: "Fırçalar", sira: 91,
   ipucuEk: FIRCA_IPUCU,
   varsayilanStil: { renk: "var(--m-cizim)", kalinlik: 2, cizgi: "duz" },
   stilAlanlari: FIRCA_KALEM_ALANLARI,
@@ -124,7 +124,7 @@ cizim.turEkle("firca", fircaTuru("firca", {
 cizim.turEkle("vurgulayici", fircaTuru("vurgulayici", {
   ad: "Vurgulayıcı",
   ikon: '<path d="M3.5 13.5c2.5-1.5 4-5 7-5s3.5 2 6-1" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" opacity=".45"/>',
-  sira: 92,
+  kategori: "sekiller", bolum: "Fırçalar", sira: 92,
   ipucuEk: `${FIRCA_IPUCU} · yarı saydam, kalın`,
   varsayilanStil: { renk: "var(--m-uyari)", saydamlik: 0.35, kalinlik: 12, cizgi: "duz" },
   stilAlanlari: [
@@ -137,7 +137,7 @@ cizim.turEkle("ok-firca", fircaTuru("ok", {
   ad: "Ok fırçası",
   ikon: '<path d="M3 15c2.5-.5 3-5 6-5.5s3.5 2 7.5-4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>' +
     '<path d="M12.3 5.2l4.2-.2.2 4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
-  sira: 93,
+  kategori: "sekiller", bolum: "Oklar", sira: 93,
   ipucuEk: `${FIRCA_IPUCU} · ucunda ok`,
   varsayilanStil: { renk: "var(--m-cizim)", kalinlik: 2, cizgi: "duz" },
   stilAlanlari: FIRCA_KALEM_ALANLARI,

@@ -115,8 +115,8 @@ module.exports = async (t) => {
   const kapat = async () => { await s.tus("Escape"); await s.kare(2); };
 
   // ─── Araç düğmesi ──────────────────────────────────────────────────────────
-  t.esit(await s.calistir(() => { const b = document.querySelector('#araclar [data-arac="hacim-araligi"]'); return [b.dataset.ipucu, b.dataset.tus, !!b.querySelector("svg")]; }),
-    ["Hacim profili (sabit aralık)", "H", true], "araç çubuğunda düğmesi: ad, kısayol H, simge");
+  t.esit(await s.calistir(() => { const b = document.querySelector('#arac-menu-olcum [data-arac="hacim-araligi"]'); return [b.dataset.ipucu, b.querySelector(".arac-satir-tus")?.textContent, b.getAttribute("aria-keyshortcuts"), !!b.querySelector("svg")]; }),
+    ["Hacim profili (sabit aralık)", "H", "H", true], "Ölçüm ve hacim menüsünde satırı: ad, kısayol H, simge");
   t.esit(await s.calistir(() => [haHesapSayisi, window.VERI.BTCUSDT_15m === undefined]), [0, true], "çizim yokken hesap yok, ince veri istenmedi");
   const olcekOnce = await olcek();
 

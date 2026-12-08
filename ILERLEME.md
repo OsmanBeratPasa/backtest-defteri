@@ -39,6 +39,38 @@ kodu Gemini işçisi (yalnız kendi takımını koşar), Claude plan + birleşti
    cihazlar arası eşitleme, alarm, fırça, yan yana grafik, rastgele başlangıç. ("Kararlar"daki iki emir kuralı 2026-11-26'da onaylandı.) (Tur 8'in iki küçük eksiği 2026-11-26'da kapandı: "bu paritedeki
    çizimleri sil" çizimin kendi kilidini korur; 1366×768'de risk sonuçları görünür.)
 
+## Tur 45 — Kategorili araç sütunu, 21 yeni çizim aracı, yeni görünüm (2026-12-08)
+
+Osman: "rea ile tradinhg wiew tara yeni toollar ve tasarımı değiştir". REA (`capture_browser_scenario`, oturumsuz başsız
+Edge) ile TradingView `/chart/`'ın sol araç sütunu tarandı: yedi kategorinin menüsü (bölüm başlıkları, kısayollar)
+erişilebilirlik ağacından okundu. **Kod, simge ve marka alınmadı**; yalnız hangi araçların olduğu ve düzen fikri. Tam
+liste, seçilenler ve alınmayanlar vault'ta `Rakip Taraması - TradingView ve GoCharting.md` (Tur 45 bölümü).
+- **Araç sütunu kategorilere bölündü** (`js/cizim/cubuk.js` `ARAC_KATEGORILERI`): İmleçler, Çizgi araçları, Fibonacci,
+  Desenler, Ölçüm ve hacim, Şekiller, Notlar. Kategori düğmesi son seçilen aracı gösterir (`ayar.aracGrubu`), yanındaki
+  ince ok bölüm başlıklı menüyü açar (popover + CSS anchor; ↑ ↓ Home End Enter Esc; dışarı tık kapatır). Long/Short,
+  çizim modunda kal, gizle, kilitle, hepsini sil tek düğme. Araç tanımına `kategori`, `bolum` eklendi.
+- **21 yeni araç:** dikey çizgi (`V`) ve artı çizgi (`C`) zamanı zaman ekseninde yazar (yeni `zamanEkseni(c)` →
+  kütüphanenin `timeAxisViews`'i); bilgi çizgisi, trend açısı; regresyon trendi (kapanışlara en küçük kareler + ±2σ,
+  replay'de yalnız açılmış mumlar); Fibonacci zaman bölgeleri; XABCD, ABCD, baş ve omuzlar, üçgen deseni, Elliott itki
+  ve düzeltme (köşe köşe, oranlar kesik çizgide); fiyat aralığı, tarih aralığı; elips, üçgen; ok, yukarı/aşağı ok işareti;
+  fiyat etiketi, bayrak. Ayrıca **Silgi** (tıklanan çizimi siler, seçili kalır) ve **Çizim modunda kal**
+  (`ayar.cizimdeKal`; araçlar çizim bitince `cizimBitti(c)` çağırır, Long/Short hep imlece döner).
+- **Görünüm:** paneller grafikle aynı siyaha yakın zeminde (`--m-panel` #0c0c0d), aralarında çizgi yerine 4 px aralık
+  (`--m-ara`, ızgaranın boş satır/sütunları); araç sütunu 44 → 48 px, simgeler büyük (`--m-ikon`); tek vurgu altından
+  maviye (#3d7cf5). Açık tema: aralık #e6e6e9, panel #ffffff. Defter ve Günlük aynı değişkenleri okur.
+- **Düzeltme (yazarken):** baş ve omuzların dolgusu boyun çizgisinin altına taşıyordu; her tümsek kendi çokgeni oldu,
+  kol boyun çizgisini kestiği yerde kesilir (`boyunKesisimi`).
+- **Testler:** yeni `arac-menu` (209): menüler gerçek tıklamayla ve klavyeyle, 21 aracın menüden çizilip seçilip
+  silinmesi, XABCD oranları ve regresyon doğrusu bağımsız hesapla, regresyonun geleceğe bakmaması (gelecekteki kapanış
+  değişince sonuç aynı), zaman ekseni etiketi (kör modda da), fib zaman çizgileri, silgi, çizim modunda kal, Masa
+  ölçüleri ve renkleri. `cizim`, `dayaniklilik`, `kanal`, `trend`, `hacim-araligi`, `tpo-araligi`, `firca`,
+  `ozellestirme`, `replay`, `yan-grafik` yeni düzene göre. `ogeyeTikla` kapalı menüdeki aracı önce menünün okuna basarak
+  tıklar. Test penceresi 1697×988 (grafik yine 1320×868). Toplam 64 takım, 4667 kontrol; tek kırmızı `dxy` (DXY 15m
+  dosyası yok, Tur 44'ten beri bilinen).
+- Uygulamada tıklanarak denendi: ABCD menüden dört tıkla (oranlar 0,525 ve 1,398), silgiyle silme, çizim modunda kalla
+  art arda iki dikey çizgi ve eksendeki tarihleri; Defter ve Günlük yeni renklerle.
+- Yayın: Osman'ın onayı bekleniyor (`.\yayinla.ps1`).
+
 ## Tur 44 — Rakip taraması, fiyat alarmı, aralık düğmeleri, oynatma telafisi (2026-12-07)
 
 Osman: "replay projesine testler yaz, optimize et, kullanıma uygun şeyler ekle, diğer chart uygulamalarını REA ile tara".

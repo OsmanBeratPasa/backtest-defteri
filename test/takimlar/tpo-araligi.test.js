@@ -52,8 +52,8 @@ module.exports = async (t) => {
   };
 
   // ─── Düğme ve kısayol ──────────────────────────────────────────────────────
-  t.esit(await s.calistir(() => { const b = document.querySelector('#araclar [data-arac="tpo-araligi"]'); return [b.dataset.ipucu, b.dataset.tus, !!b.querySelector("svg")]; }),
-    ["Market profile (sabit aralık)", "U", true], "araç çubuğunda düğmesi: ad, kısayol U, simge");
+  t.esit(await s.calistir(() => { const b = document.querySelector('#arac-menu-olcum [data-arac="tpo-araligi"]'); return [b.dataset.ipucu, b.querySelector(".arac-satir-tus")?.textContent, b.getAttribute("aria-keyshortcuts"), !!b.querySelector("svg")]; }),
+    ["Market profile (sabit aralık)", "U", "U", true], "Ölçüm ve hacim menüsünde satırı: ad, kısayol U, simge");
   await s.tus("U");
   t.esit((await hal()).arac, "tpo-araligi", "U kısayolu aracı seçer");
 

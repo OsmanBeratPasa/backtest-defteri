@@ -287,7 +287,7 @@ module.exports = async (t) => {
   await s.tema(true);
   await s.bekle(50);
   await s.kare(3);
-  t.esit(await zemin(), ["dark", "#131313", "#26a69a"], "koyu tema grafiğe de uygulanır (yükselen mum yeşil)");
+  t.esit(await zemin(), ["dark", "#0c0c0d", "#26a69a"], "koyu tema grafiğe de uygulanır (yükselen mum yeşil)");
   await s.tema(false);
   await s.bekle(50);
   await s.kare(3);
