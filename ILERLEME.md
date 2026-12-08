@@ -69,7 +69,8 @@ liste, seçilenler ve alınmayanlar vault'ta `Rakip Taraması - TradingView ve G
   dosyası yok, Tur 44'ten beri bilinen).
 - Uygulamada tıklanarak denendi: ABCD menüden dört tıkla (oranlar 0,525 ve 1,398), silgiyle silme, çizim modunda kalla
   art arda iki dikey çizgi ve eksendeki tarihleri; Defter ve Günlük yeni renklerle.
-- Yayın: Osman'ın onayı bekleniyor (`.\yayinla.ps1`).
+- Yayında: Cloudflare sürümü `1bc6117c` (2026-12-08, Osman'ın onayıyla). Canlı adreste sekiz yeni modül yüklü; Desenler
+  menüsü tıklanarak açıldı, ABCD seçildi, eksik modül ve hata yok.
 
 ## Tur 44 — Rakip taraması, fiyat alarmı, aralık düğmeleri, oynatma telafisi (2026-12-07)
 
