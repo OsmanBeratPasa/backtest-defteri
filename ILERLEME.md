@@ -39,6 +39,15 @@ kodu Gemini işçisi (yalnız kendi takımını koşar), Claude plan + birleşti
    cihazlar arası eşitleme, alarm, fırça, yan yana grafik, rastgele başlangıç. ("Kararlar"daki iki emir kuralı 2026-11-26'da onaylandı.) (Tur 8'in iki küçük eksiği 2026-11-26'da kapandı: "bu paritedeki
    çizimleri sil" çizimin kendi kilidini korur; 1366×768'de risk sonuçları görünür.)
 
+## Tur 46 — Barbarians Key Levels göstergesi (2026-12-12)
+
+Obsidian'daki `📈 800-Trade/Barbarians.md` notlarına göre **Barbarians Key Levels** (`BKL`, `js/gosterge/barbar-levels.js`) göstergesi replay ekranına eklendi:
+- **Seviye grupları:** 4H (`4H O`, `P4H H/L/EQ` — 4h altı), Günlük (`DO`, `PDH/PDL/PD EQ` — 1D altı), Monday Range (`MDay H/L/EQ` ve isteğe bağlı `Ex1±` / `Ex2±` — 1D ve altı), Haftalık (`WO`, `PWH/PWL/PW EQ` — 1W altı), Aylık (`MO`, `PMH/PML/PM EQ`), Çeyreklik (`QO`, `PQH/PQL/PQ EQ`), Yıllık (`YO`, `PYH/PYL/PY EQ`).
+- **FX Seansları (isteğe bağlı, 1h ve altı):** Asya (`19:00–00:00` NY), Londra (`03:00–08:00` NY), New York (`08:00–13:00` NY) kutuları (`nydenGrafik` ile).
+- **Görünüm ve geleceği gizleme:** Sağ kenarda yakın etiketler birleştirilir (`PDH / DO` gibi), temel açılışlar ve `MDay H/L` fiyat ekseninde renkli rozetle gösterilir; tüm hesaplar yalnızca `0..durum.i` mumlarına bakar (`bklOnbellek` ile önbellekli).
+- **Testler:** Yeni `barbar-levels` takımı (36 kontrol: dönem sınırları, kaba kuvvet karşılaştırması, dilim kuralları, Pazartesi ortası replay'de geleceği gizleme, menü/yenileme kalıcılığı) + `stil`, `hacim-profili`, `likidasyon` güncellendi. Tüm testler: 65 takım, 4703 kontrol, 64 takım yeşil (yalnız bilinen eksik `DXY_15m.js` nedeniyle `dxy` 11/13).
+- **Yayında:** Cloudflare sürümü `8ae9c902` (`https://backtest-defteri.backtest-defteri.workers.dev`).
+
 ## Tur 45 — Kategorili araç sütunu, 21 yeni çizim aracı, yeni görünüm (2026-12-08)
 
 Osman: "rea ile tradinhg wiew tara yeni toollar ve tasarımı değiştir". REA (`capture_browser_scenario`, oturumsuz başsız
