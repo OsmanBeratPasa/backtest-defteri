@@ -215,7 +215,9 @@ dinle(kap, "pointerdown", (e) => {
     if (!cizim.yapim) {
       // İlk nokta. İkinci nokta ya sürükleyip bırakınca ya da ikinci tıklamada konur. Fare yakalanır:
       // sürüklerken grafiğin (hatta pencerenin) dışında bırakılırsa da bırakış buraya gelir ve çizim biter.
-      cizim.yapim = { c: { id: yeniId(), tur: cizim.arac, n: [n, { ...n }] }, basX: x, basY: y, isaretci: e.pointerId };
+      const c = { id: yeniId(), tur: tur.hedefTur || cizim.arac, n: [n, { ...n }] };
+      if (tur.baslangicStil) c.stil = stilKopya(tur.baslangicStil);
+      cizim.yapim = { c, basX: x, basY: y, isaretci: e.pointerId };
       try { kap.setPointerCapture(e.pointerId); } catch { /* yakalanamadıysa bırakış grafiğin içinde beklenir */ }
     } else {
       yapimiBitir(n);

@@ -33,7 +33,7 @@ const ARAC_AC_IKON = '<svg viewBox="0 0 6 10" aria-hidden="true"><path d="M1.6 2
 const ARAC_KATEGORILERI = [
   { kimlik: "imlecler", ad: "İmleçler", bolumler: [""], ayrac: true },
   { kimlik: "cizgiler", ad: "Çizgi araçları", bolumler: ["Çizgiler", "Kanallar"] },
-  { kimlik: "fibonacci", ad: "Fibonacci", bolumler: [""] },
+  { kimlik: "fibonacci", ad: "Fibonacci", bolumler: ["", "Barbarians"] },
   { kimlik: "desenler", ad: "Desenler", bolumler: ["Grafik desenleri", "Elliott dalgaları"] },
   { kimlik: "olcum", ad: "Ölçüm ve hacim", bolumler: ["Ölçüm", "Hacim"] },
   { kimlik: "sekiller", ad: "Şekiller", bolumler: ["Şekiller", "Fırçalar", "Oklar"] },

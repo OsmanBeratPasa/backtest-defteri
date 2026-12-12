@@ -43,3 +43,12 @@
 .fib-hazir .bl-menu-oge { min-height: 44px; }
 .fib-hazir-ornek { display: flex; flex-direction: column; justify-content: center; gap: 2px; flex: none; width: 26px; height: 30px; padding: 0 3px; border: 1px solid var(--cizgi); border-radius: 4px; }
 .fib-hazir-ornek > i { display: block; height: 1.5px; border-radius: 1px; }
+
+/* ─── Üst çubuk hızlı şablon düğmeleri ────────────────────────────────────── */
+.fib-hizli {
+  flex: none; height: 24px; padding: 0 8px; border: 1px solid transparent; border-radius: 5px;
+  background: transparent; color: var(--m-yazi2); font: 500 12px/1 var(--m-yazi-tipi, inherit); cursor: pointer;
+  transition: background 100ms, color 100ms, border-color 100ms;
+}
+.fib-hizli:hover { background: var(--m-hover); color: var(--m-yazi); }
+.fib-hizli.aktif { background: color-mix(in srgb, var(--m-vurgu) 16%, transparent); border-color: color-mix(in srgb, var(--m-vurgu) 45%, transparent); color: var(--m-yazi); }

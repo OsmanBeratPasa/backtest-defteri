@@ -255,6 +255,32 @@ cizim.turEkle("fib", {
   isabet: (c, x, y) => fibIsabet(c, cizimStili(c), cizim.secili === c.id, x, y, c.n),
 });
 
+// Sol araç menüsünün "Barbarians" bölümündeki hazır Fibonacci araçları: doğrudan o şablonla çizer (hepsi beyaz).
+const FIB_IKON = '<path d="M3 4h14M3 8h14M3 12h14M3 16h14" stroke="currentColor" stroke-width="1.3"/><path d="M4 16L16 4" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2"/>';
+for (const [kimlik, ad, hazirAd, sira, ipucuEk] of [
+  ["fib-barbar-denge", "Barbar Denge (0,5)", "Barbar Denge (0,5)", 45, "Yalnız 0,5 orta çizgi · beyaz"],
+  ["fib-barbar-altin", "Barbar Altın Bölge", "Barbar Altın Bölge", 46, "0,5 · 0,618–0,66 · 0,786–0,886 · beyaz"],
+  ["fib-barbar-pazartesi", "Barbar Pazartesi Aralığı", "Barbar Pazartesi Aralığı", 47, "Pazartesi aralığı ve ±0,5 / ±1 uzatmalar · beyaz"],
+  ["fib-barbar-tam", "Barbar Tam Fib", "Barbar Tam Fib", 48, "Tüm Barbarians seviyeleri birlikte · beyaz"],
+]) {
+  cizim.turEkle(kimlik, {
+    ad,
+    aracAdi: ad,
+    ikon: FIB_IKON,
+    kategori: "fibonacci",
+    bolum: "Barbarians",
+    sira,
+    ipucuEk,
+    nokta: 2,
+    hedefTur: "fib",
+    baslangicStil: FIB_HAZIR.find((h) => h.ad === hazirAd)?.stil,
+    ciz(ctx, c, boyut, secili, a) {
+      fibCiz(ctx, c, a, boyut, secili, !secili && cizim.uzerinde === c.id, c.n);
+    },
+    ayarlar: (c) => fibAyarAc(c),
+  });
+}
+
 // ─── Trend tabanlı Fibonacci uzatması ────────────────────────────────────────
 // Üç tık (TradingView'deki gibi): A hareketin başı, B hareketin sonu, C geri çekilmenin bittiği yer. Seviye d'nin
 // fiyatı C + (B − A) × d: 0 C'de, 1 "AB kadar bir hareket daha", 1,618 AB'nin 1,618 katı. Seviyeler C'den başlar,
@@ -573,6 +599,63 @@ function fibAyarAc(istenen, tur = "fib") {
   ];
   return p;
 }
+
+// ─── Üst çubukta hızlı şablon ve seçenek düğmeleri ────────────────────────────
+let fibHizliCubuk = null;
+function fibHazirEslesir(s, h) {
+  const a = fibSeviyeleri(s).map(([d]) => d), b = fibSeviyeleri(h.stil).map(([d]) => d);
+  return a.length === b.length && a.every((d, k) => Math.abs(d - b[k]) < 1e-6) && !!s.dolgu === !!h.stil.dolgu;
+}
+function fibHizliGuncelle() {
+  const d = fibHizliCubuk;
+  if (!d || !d.kap.isConnected || seciliCizim() !== d.c) return;
+  const s = cizimStili(d.c);
+  for (const fn of d.guncelle) fn(s);
+}
+olay.dinle("cubuk", (c, kap) => {
+  fibHizliCubuk = null;
+  if (!kap || (c.tur !== "fib" && c.tur !== "fib-uzatma")) return;
+  const hazirListe = c.tur === "fib" ? FIB_HAZIR : FU_HAZIR;
+  const sablonlar = c.tur === "fib"
+    ? [["Denge", "Barbar Denge (0,5)"], ["Altın", "Barbar Altın Bölge"], ["Pazartesi", "Barbar Pazartesi Aralığı"], ["Tam Fib", "Barbar Tam Fib"], ["Klasik", "Klasik"]]
+    : [["Barbar Uzatma", "Barbar Uzatma"], ["Klasik", "Klasik"], ["Hedefler", "Hedefler"]];
+  const secenekler = c.tur === "fib" ? [["Ters", "ters", "Seviyeleri ters çevir"], ["Uzat", "uzat", "Çizgileri sağa uzat"]] : [["Uzat", "uzat", "Çizgileri sağa uzat"]];
+  const ayrac = () => { const s = document.createElement("span"); s.className = "cubuk-ayrac"; s.setAttribute("aria-hidden", "true"); return s; };
+  const dugme = (yazi, ipucu, veri, tikla) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "fib-hizli"; b.textContent = yazi;
+    if (ipucu) b.dataset.ipucu = ipucu;
+    Object.assign(b.dataset, veri);
+    dinle(b, "click", tikla, "fib");
+    return b;
+  };
+  const guncelle = [];
+  kap.append(ayrac());
+  for (const [kisa, hazirAd] of sablonlar) {
+    const h = hazirListe.find((x) => x.ad === hazirAd);
+    if (!h) continue;
+    const b = dugme(kisa, h.aciklama, { fibHizli: hazirAd }, () => stilYaz(c, stilKopya(h.stil)));
+    kap.append(b);
+    guncelle.push((s) => {
+      const a = fibHazirEslesir(s, h);
+      b.classList.toggle("aktif", a);
+      b.setAttribute("aria-pressed", String(a));
+    });
+  }
+  kap.append(ayrac());
+  for (const [yazi, alan, ipucu] of secenekler) {
+    const b = dugme(yazi, ipucu, { fibAnahtar: alan }, () => stilYaz(c, { ...cizimStili(c), [alan]: !cizimStili(c)[alan] }));
+    kap.append(b);
+    guncelle.push((s) => {
+      const a = !!s[alan];
+      b.classList.toggle("aktif", a);
+      b.setAttribute("aria-pressed", String(a));
+    });
+  }
+  fibHizliCubuk = { c, kap, guncelle };
+  fibHizliGuncelle();
+}, "fib");
+olay.dinle("cizim", fibHizliGuncelle, "fib");
 
 // Veri baştan kurulunca (parite, zaman dilimi) açık pencerenin çizimi ekranda olmayabilir: pencere kapanır.
 olay.dinle("kurulum", () => { if (fibAcikPencere) fibAcikPencere.p.kapat(); }, "fib");

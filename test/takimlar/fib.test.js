@@ -587,6 +587,43 @@ module.exports = async (t) => {
   await s.tema(false);
   t.esit(s.hatalar, [], "sayfada hata yok");
 
+  // ─── Üst çubuk hızlı düğmeleri & Sol menü Barbarians araçları ───────────────
+  {
+    const F6 = await fibCiz(i0 - 110, 0.25, i0 - 95, 0.75);
+    t.esit((await hal()).secili, F6.id, "yeni çizilen Fibonacci seçili");
+    t.esit(await s.calistir(() => [...document.querySelectorAll("#cizim-ayar .fib-hizli")].map((x) => x.textContent)),
+      ["Denge", "Altın", "Pazartesi", "Tam Fib", "Klasik", "Ters", "Uzat"], "üst çubukta hızlı şablon ve seçenek düğmeleri çıkar");
+    await s.ogeyeTikla('#cizim-ayar [data-fib-hizli="Barbar Pazartesi Aralığı"]');
+    await s.kare(1);
+    const f6p = await cizimi(F6.id);
+    t.esit([acikSeviyeler(f6p.stil), f6p.stil.tekRenk, f6p.stil.renk, f6p.stil.dolgu],
+      [[-1, -0.5, 0, 0.5, 0.618, 0.786, 0.886, 1, 1.5, 2], true, "#ffffff", false], "üst çubukta Pazartesi tek tıkla uygulanır");
+    t.esit(await s.calistir(() => document.querySelector('#cizim-ayar [data-fib-hizli="Barbar Pazartesi Aralığı"]').classList.contains("aktif")), true, "aktif şablon düğmesi vurgulanır");
+    await s.ogeyeTikla('#cizim-ayar [data-fib-anahtar="uzat"]');
+    await s.kare(1);
+    t.esit((await cizimi(F6.id)).stil.uzat, true, "Uzat düğmesi sağa uzatmayı açar");
+    await s.ogeyeTikla('#cizim-ayar [data-fib-hizli="Klasik"]');
+    await s.kare(1);
+    await s.tus("Delete");
+    await s.kare(1);
+
+    const ok = await s.kutu('[popovertarget="arac-menu-fibonacci"]');
+    await s.tikla(ok.ox, ok.oy);
+    await s.kare(2);
+    await s.ogeyeTikla('#arac-menu-fibonacci [data-arac="fib-barbar-altin"]');
+    await s.kare(1);
+    t.esit((await hal()).arac, "fib-barbar-altin", "sol menüden Barbar Altın Bölge aracı seçilir");
+    const p1 = await yer(s, i0 - 65, 0.7), p2 = await yer(s, i0 - 45, 0.35);
+    await s.surukle(p1.x, p1.y, p2.x, p2.y);
+    await s.kare(2);
+    const yeni = await s.calistir(() => JSON.parse(JSON.stringify(cizim.depo.BTCUSDT.at(-1))));
+    t.esit([yeni.tur, acikSeviyeler(yeni.stil), yeni.stil.tekRenk, yeni.stil.renk, yeni.stil.dolgu],
+      ["fib", [0, 0.5, 0.618, 0.66, 0.786, 0.886, 1], true, "#ffffff", false], "sol menüden çizilen Barbar Altın doğrudan beyaz ve dolgusuz fib olur");
+    await s.tus("Delete");
+    await s.kare(1);
+    await s.calistir(() => { const g = document.querySelector('#araclar .arac-grup[data-grup="fibonacci"] > .arac'); if (g) aracSec("imlec"); });
+  }
+
   // ─── Eski ortak ayarlı depo ────────────────────────────────────────────────
   // Önceki sürüm: tek ortak ayar (ayar.fib), çizimlerin kendi stili yok. Hepsi bugünkü gibi görünmeli; birini
   // düzenlemek öbürünü değiştirmemeli. Sayfa burada eski <dialog id="fib-ayar"> olmadan açılır: yeni kod ona bağlı değil.
