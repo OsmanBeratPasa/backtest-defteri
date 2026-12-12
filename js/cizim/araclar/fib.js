@@ -44,6 +44,11 @@ const FIB_YAZI_BOYUTU = { kucuk: 10, orta: 11, buyuk: 13 };
 // Hazır şablonlar (silinmez; ayar penceresindeki "Hazır" menüsü). Her biri stilin tamamını taşır: fabrika
 // ayarının seçenekleri + kendi seviyeleri.
 const fibHazirStil = (seviyeler, ek) => ({ ...FIB_VARSAYILAN, seviyeler: seviyeler.map(([d, renk, acik = true]) => ({ d, renk, acik })), ...ek });
+const FIB_BEYAZ = "#ffffff";
+const fibBarbarStil = (seviyeler, ek) => fibHazirStil(
+  seviyeler.map((s) => (Array.isArray(s) ? [s[0], FIB_BEYAZ, s[1]] : [s, FIB_BEYAZ, true])),
+  { tekRenk: true, renk: FIB_BEYAZ, trendRenk: FIB_BEYAZ, dolgu: false, dolguSaydamlik: 0, ...ek },
+);
 const FIB_HAZIR = [
   { ad: "Klasik", aciklama: "0–1 arası düzeltme seviyeleri", stil: fibHazirStil(FIB_VARSAYILAN.seviyeler.map((s) => [s.d, s.renk, s.acik])) },
   { ad: "Altın bölge", aciklama: "0,5 · 0,618 · 0,705 · 0,786 vurgulu",
@@ -52,6 +57,14 @@ const FIB_HAZIR = [
   { ad: "Uzatmalar", aciklama: "1,272 · 1,618 · 2 · 2,618 hedefleri açık",
     stil: fibHazirStil([[0, FIB_GRI], [0.236, "#6f93c6", false], [0.382, "#4f9fbf"], [0.5, "#a98fd8"], [0.618, "#d99a2b"], [0.786, "#5f7fd6", false],
       [1, FIB_GRI], [1.272, "#b77fae"], [1.618, "#9479cc"], [2, "#3fa7b5"], [2.618, "#6d6fd0"]]) },
+  { ad: "Barbar EQ", aciklama: "Yalnız 0,5 denge (12A/6A/3A/1A & Pivot EQ)",
+    stil: fibBarbarStil([[0, false], 0.5, [1, false]]) },
+  { ad: "Barbar Golden", aciklama: "0 · 0,5 · 0,618 · 0,66 · 0,786 · 0,886 · 1",
+    stil: fibBarbarStil([0, 0.5, 0.618, 0.66, 0.786, 0.886, 1]) },
+  { ad: "Barbar Monday", aciklama: "Pazartesi aralığı · EQ · Golden · 0,786–0,886 · Ex1/Ex2",
+    stil: fibBarbarStil([-1, -0.5, 0, 0.5, 0.618, 0.786, 0.886, 1, 1.5, 2]) },
+  { ad: "Barbar Full Fib X", aciklama: "0,34–0,886 + sapma/uzantı (-0,618..1,618)",
+    stil: fibBarbarStil([-0.618, -0.214, -0.114, 0, 0.34, 0.382, 0.5, 0.618, 0.66, 0.786, 0.886, 1, 1.114, 1.214, 1.382, 1.5, 1.618]) },
 ];
 
 // Eski sürüm ortak Fibonacci ayarını ayar.fib'te tutuyordu; açılışta yeni yerine (ayar.stil.fib) taşınır.
@@ -265,6 +278,8 @@ const FU_HAZIR = [
   { ad: "Hedefler", aciklama: "yalnız 1 · 1,272 · 1,618 · 2,618",
     stil: fibHazirStil([[0, FIB_GRI], [0.618, "#d99a2b", false], [1, FIB_GRI], [1.272, "#b77fae"], [1.618, "#d99a2b"], [2, "#3fa7b5", false], [2.618, "#6d6fd0"]]) },
   { ad: "Tam", aciklama: "0'dan 4,236'ya bütün seviyeler", stil: fibHazirStil(FU_VARSAYILAN.seviyeler.map((s) => [s.d, s.renk, true])) },
+  { ad: "Barbar Uzatma", aciklama: "0,5 · 0,618 · 0,66 · 0,786 · 0,886 · 1 · 1,618 · 2,618",
+    stil: fibBarbarStil([0, 0.5, 0.618, 0.66, 0.786, 0.886, 1, 1.272, 1.618, 2.618]) },
 ];
 const FU_EN_AZ_MUM = 10;
 

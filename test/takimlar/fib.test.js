@@ -483,7 +483,7 @@ module.exports = async (t) => {
 
   // ─── Hazır şablonlar ───────────────────────────────────────────────────────
   await tik("hazir");
-  t.esit(await menudekiler(), ["Klasik", "Altın bölge", "Uzatmalar"], "Hazır menüsü: üç hazır şablon");
+  t.esit(await menudekiler(), ["Klasik", "Altın bölge", "Uzatmalar", "Barbar EQ", "Barbar Golden", "Barbar Monday", "Barbar Full Fib X"], "Hazır menüsü: klasik ve Barbarians şablonları");
   await menuOgesi("Altın bölge");
   let c2 = await cizimi(F2.id);
   t.esit([acikSeviyeler(c2.stil), c2.stil.seviyeler.filter((x) => [0.618, 0.705, 0.786].includes(x.d)).map((x) => x.renk), Object.keys(c2.stil).sort()], [[0, 0.5, 0.618, 0.705, 0.786, 1], ["#d99a2b", "#d99a2b", "#d99a2b"], Object.keys(FABRIKA).sort()], "Altın bölge: 0,5–0,786 açık ve vurgulu; stilin tamamını taşır");
@@ -496,6 +496,25 @@ module.exports = async (t) => {
     const d = [1.272, 1.618, 2, 2.618], e = await yleri(F2, d), k = await cizdir(F2.id);
     const yon = Math.sign(F2.n[0].p - F2.n[1].p);
     t.dogru(e.fiyatlar.every((p) => (p - F2.n[0].p) * yon > 0) && e.ys.every((y) => k.seviyeler.some((c) => Math.abs(c.y1 - y) <= 0.5001)), `1'in üstündeki seviyeler ilk noktanın ötesinde çizilir (${e.fiyatlar.map((p) => p.toFixed(0))})`);
+  }
+  for (const [ad, beklenen] of [
+    ["Barbar EQ", [0.5]],
+    ["Barbar Golden", [0, 0.5, 0.618, 0.66, 0.786, 0.886, 1]],
+    ["Barbar Monday", [-1, -0.5, 0, 0.5, 0.618, 0.786, 0.886, 1, 1.5, 2]],
+    ["Barbar Full Fib X", [-0.618, -0.214, -0.114, 0, 0.34, 0.382, 0.5, 0.618, 0.66, 0.786, 0.886, 1, 1.114, 1.214, 1.382, 1.5, 1.618]],
+  ]) {
+    await tik("hazir");
+    await menuOgesi(ad);
+    c2 = await cizimi(F2.id);
+    t.esit(acikSeviyeler(c2.stil), beklenen, `${ad}: açık seviyeler doğru`);
+    t.esit([c2.stil.tekRenk, c2.stil.renk, c2.stil.trendRenk, c2.stil.dolgu, c2.stil.dolguSaydamlik],
+      [true, "#ffffff", "#ffffff", false, 0], `${ad}: tüm çizgiler beyaz ve dolgu/opaklık kapalı`);
+    t.dogru(c2.stil.seviyeler.every((x) => x.renk === "#ffffff"), `${ad}: bütün seviyeler beyaz`);
+  }
+  {
+    const k = await cizdir(F2.id);
+    t.dogru(k.dolgular.length === 0 && k.seviyeler.every((x) => x.renk === "#ffffff") && k.trend[0].renk === "#ffffff",
+      "Barbar Full Fib X tuvalde beyaz ve dolgusuz çizilir");
   }
   await tik("hazir");
   await menuOgesi("Klasik");

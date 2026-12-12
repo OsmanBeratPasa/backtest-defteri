@@ -39,6 +39,7 @@
 .fib-yuzde { width: 34px; color: var(--yazi2); font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; }
 
 /* ─── Hazır şablonlar menüsü ────────────────────────────────────────────── */
+.fib-hazir { max-height: min(380px, calc(100vh - 80px)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .fib-hazir .bl-menu-oge { min-height: 44px; }
 .fib-hazir-ornek { display: flex; flex-direction: column; justify-content: center; gap: 2px; flex: none; width: 26px; height: 30px; padding: 0 3px; border: 1px solid var(--cizgi); border-radius: 4px; }
 .fib-hazir-ornek > i { display: block; height: 1.5px; border-radius: 1px; }
