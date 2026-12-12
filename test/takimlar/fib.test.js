@@ -483,7 +483,7 @@ module.exports = async (t) => {
 
   // ─── Hazır şablonlar ───────────────────────────────────────────────────────
   await tik("hazir");
-  t.esit(await menudekiler(), ["Klasik", "Altın bölge", "Uzatmalar", "Barbar EQ", "Barbar Golden", "Barbar Monday", "Barbar Full Fib X"], "Hazır menüsü: klasik ve Barbarians şablonları");
+  t.esit(await menudekiler(), ["Klasik", "Altın bölge", "Uzatmalar", "Barbar Denge (0,5)", "Barbar Altın Bölge", "Barbar Pazartesi Aralığı", "Barbar Tam Fib"], "Hazır menüsü: klasik ve Barbarians şablonları");
   await menuOgesi("Altın bölge");
   let c2 = await cizimi(F2.id);
   t.esit([acikSeviyeler(c2.stil), c2.stil.seviyeler.filter((x) => [0.618, 0.705, 0.786].includes(x.d)).map((x) => x.renk), Object.keys(c2.stil).sort()], [[0, 0.5, 0.618, 0.705, 0.786, 1], ["#d99a2b", "#d99a2b", "#d99a2b"], Object.keys(FABRIKA).sort()], "Altın bölge: 0,5–0,786 açık ve vurgulu; stilin tamamını taşır");
@@ -498,10 +498,10 @@ module.exports = async (t) => {
     t.dogru(e.fiyatlar.every((p) => (p - F2.n[0].p) * yon > 0) && e.ys.every((y) => k.seviyeler.some((c) => Math.abs(c.y1 - y) <= 0.5001)), `1'in üstündeki seviyeler ilk noktanın ötesinde çizilir (${e.fiyatlar.map((p) => p.toFixed(0))})`);
   }
   for (const [ad, beklenen] of [
-    ["Barbar EQ", [0.5]],
-    ["Barbar Golden", [0, 0.5, 0.618, 0.66, 0.786, 0.886, 1]],
-    ["Barbar Monday", [-1, -0.5, 0, 0.5, 0.618, 0.786, 0.886, 1, 1.5, 2]],
-    ["Barbar Full Fib X", [-0.618, -0.214, -0.114, 0, 0.34, 0.382, 0.5, 0.618, 0.66, 0.786, 0.886, 1, 1.114, 1.214, 1.382, 1.5, 1.618]],
+    ["Barbar Denge (0,5)", [0.5]],
+    ["Barbar Altın Bölge", [0, 0.5, 0.618, 0.66, 0.786, 0.886, 1]],
+    ["Barbar Pazartesi Aralığı", [-1, -0.5, 0, 0.5, 0.618, 0.786, 0.886, 1, 1.5, 2]],
+    ["Barbar Tam Fib", [-0.618, -0.214, -0.114, 0, 0.34, 0.382, 0.5, 0.618, 0.66, 0.786, 0.886, 1, 1.114, 1.214, 1.382, 1.5, 1.618]],
   ]) {
     await tik("hazir");
     await menuOgesi(ad);
@@ -514,7 +514,7 @@ module.exports = async (t) => {
   {
     const k = await cizdir(F2.id);
     t.dogru(k.dolgular.length === 0 && k.seviyeler.every((x) => x.renk === "#ffffff") && k.trend[0].renk === "#ffffff",
-      "Barbar Full Fib X tuvalde beyaz ve dolgusuz çizilir");
+      "Barbar Tam Fib tuvalde beyaz ve dolgusuz çizilir");
   }
   await tik("hazir");
   await menuOgesi("Klasik");

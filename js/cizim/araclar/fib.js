@@ -57,13 +57,13 @@ const FIB_HAZIR = [
   { ad: "Uzatmalar", aciklama: "1,272 · 1,618 · 2 · 2,618 hedefleri açık",
     stil: fibHazirStil([[0, FIB_GRI], [0.236, "#6f93c6", false], [0.382, "#4f9fbf"], [0.5, "#a98fd8"], [0.618, "#d99a2b"], [0.786, "#5f7fd6", false],
       [1, FIB_GRI], [1.272, "#b77fae"], [1.618, "#9479cc"], [2, "#3fa7b5"], [2.618, "#6d6fd0"]]) },
-  { ad: "Barbar EQ", aciklama: "Yalnız 0,5 denge (12A/6A/3A/1A & Pivot EQ)",
+  { ad: "Barbar Denge (0,5)", aciklama: "Yalnız orta çizgi (0,5): yıllık, aylık, haftalık ve dip-tepe ortası",
     stil: fibBarbarStil([[0, false], 0.5, [1, false]]) },
-  { ad: "Barbar Golden", aciklama: "0 · 0,5 · 0,618 · 0,66 · 0,786 · 0,886 · 1",
+  { ad: "Barbar Altın Bölge", aciklama: "Geri çekilme ve altın cep (0,5 · 0,618–0,66 · 0,786–0,886)",
     stil: fibBarbarStil([0, 0.5, 0.618, 0.66, 0.786, 0.886, 1]) },
-  { ad: "Barbar Monday", aciklama: "Pazartesi aralığı · EQ · Golden · 0,786–0,886 · Ex1/Ex2",
+  { ad: "Barbar Pazartesi Aralığı", aciklama: "Pazartesi yüksek–düşük, orta (0,5) ve dış uzatmalar (±0,5 / ±1 kat)",
     stil: fibBarbarStil([-1, -0.5, 0, 0.5, 0.618, 0.786, 0.886, 1, 1.5, 2]) },
-  { ad: "Barbar Full Fib X", aciklama: "0,34–0,886 + sapma/uzantı (-0,618..1,618)",
+  { ad: "Barbar Tam Fib", aciklama: "Tüm düzeltme ve taşma hedefleri (−0,618'den 1,618'e)",
     stil: fibBarbarStil([-0.618, -0.214, -0.114, 0, 0.34, 0.382, 0.5, 0.618, 0.66, 0.786, 0.886, 1, 1.114, 1.214, 1.382, 1.5, 1.618]) },
 ];
 
@@ -278,7 +278,7 @@ const FU_HAZIR = [
   { ad: "Hedefler", aciklama: "yalnız 1 · 1,272 · 1,618 · 2,618",
     stil: fibHazirStil([[0, FIB_GRI], [0.618, "#d99a2b", false], [1, FIB_GRI], [1.272, "#b77fae"], [1.618, "#d99a2b"], [2, "#3fa7b5", false], [2.618, "#6d6fd0"]]) },
   { ad: "Tam", aciklama: "0'dan 4,236'ya bütün seviyeler", stil: fibHazirStil(FU_VARSAYILAN.seviyeler.map((s) => [s.d, s.renk, true])) },
-  { ad: "Barbar Uzatma", aciklama: "0,5 · 0,618 · 0,66 · 0,786 · 0,886 · 1 · 1,618 · 2,618",
+  { ad: "Barbar Uzatma", aciklama: "Trend hedefleri (0,5 · 0,618–0,66 · 0,786–0,886 · 1 · 1,618 · 2,618)",
     stil: fibBarbarStil([0, 0.5, 0.618, 0.66, 0.786, 0.886, 1, 1.272, 1.618, 2.618]) },
 ];
 const FU_EN_AZ_MUM = 10;
