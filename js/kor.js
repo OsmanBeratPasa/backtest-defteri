@@ -20,6 +20,7 @@ const KOR_ANAHTARI = "backtest-replay-kor";
 const KOR_GERI = 300;   // başlangıcın solunda en az bu kadar mum geçmiş kalsın (göstergeler, yapı)
 const KOR_ILERI = 300;  // başlangıcın sağında en az bu kadar açılacak mum kalsın
 const KOR_GUNLER = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
+const KOR_AYLAR = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
 const KOR_IKON = '<path d="M2.5 10s2.8-5 7.5-5 7.5 5 7.5 5-2.8 5-7.5 5-7.5-5-7.5-5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="10" cy="10" r="2.3" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4 16L16 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>';
 
 const korDurum = (() => {
@@ -47,21 +48,24 @@ function korSaat(t, zd = durum.zd) {
   const d = new Date(t * 1000), gun = KOR_GUNLER[d.getUTCDay()];
   return ZD[zd] >= 86400 ? gun : `${gun} ${korIki(d.getUTCHours())}:${korIki(d.getUTCMinutes())}`;
 }
-// Ekseni kalıcı biçimleyici: kör değilken null → kütüphanenin kendi biçimi (davranış değişmez).
+// Ekseni kalıcı biçimleyici: körken gün + saat; normal modda gün içi dilimlerde ayın gününe gün adı eklenir
+// ("Pzt 14", TradingView gibi), öbür işaretler (yıl, ay, saat, 1D+) kütüphanenin kendi biçiminde kalır.
 // Tür: 0 yıl, 1 ay, 2 ayın günü, 3 saat, 4 saniyeli saat.
 function korEksen(t, tur, zd = durum.zd) {
-  if (!korDurum.aktif || !Number.isFinite(t)) return null;
+  if (!Number.isFinite(t)) return null;
   const d = new Date(t * 1000);
-  return tur >= 3 && ZD[zd] < 86400 ? `${korIki(d.getUTCHours())}:${korIki(d.getUTCMinutes())}` : KOR_GUNLER[d.getUTCDay()];
+  if (korDurum.aktif) return tur >= 3 && ZD[zd] < 86400 ? `${korIki(d.getUTCHours())}:${korIki(d.getUTCMinutes())}` : KOR_GUNLER[d.getUTCDay()];
+  if (tur === 2 && ZD[zd] < 86400) return `${KOR_GUNLER[d.getUTCDay()]} ${d.getUTCDate()}`;
+  return null;
 }
 
 // Artı imlecinin tarih etiketi. Kütüphane bir kez verilen timeFormatter'ı geri almaz (undefined ile birleştirmez); bu
-// yüzden biçimleyici kalıcıdır ve kör değilken kütüphanenin varsayılanını (dateFormat dd.MM.yyyy + timeVisible) aynen
-// üretir: "12.03.2021   14:00" (UTC; kütüphane tarih ile saat arasına üç boşluk koyar).
+// yüzden biçimleyici kalıcıdır. Normal modda TradingView gibi gün adı + ay + yıl (+ saat): "Pzt 14 Ara 2026 08:00".
 function korImlec(t, zd = durum.zd) {
   if (korDurum.aktif) return korSaat(t, zd);
-  const g = new Date(t * 1000).toISOString();
-  return `${g.slice(8, 10)}.${g.slice(5, 7)}.${g.slice(0, 4)}   ${g.slice(11, 16)}`;
+  const d = new Date(t * 1000);
+  const tarih = `${KOR_GUNLER[d.getUTCDay()]} ${d.getUTCDate()} ${KOR_AYLAR[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+  return ZD[zd] >= 86400 ? tarih : `${tarih} ${korIki(d.getUTCHours())}:${korIki(d.getUTCMinutes())}`;
 }
 grafik.applyOptions({ localization: { timeFormatter: guvenli("kor", (t) => korImlec(t), "") } });
 

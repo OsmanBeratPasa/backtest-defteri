@@ -436,9 +436,10 @@ function saatAdiYaz() {
   if (u) u.title = ad === "UTC" ? "Saatler UTC" : "Saatler NY+7 (New York + 7 saat): 00:00 = NY 17:00 kapanışı";
 }
 
+const GUN_ADLARI = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
 function zamanYaz(sn) {
-  const g = new Date(sn * 1000).toISOString();
-  const tarih = `${g.slice(8, 10)}.${g.slice(5, 7)}.${g.slice(0, 4)}`;
+  const d = new Date(sn * 1000), g = d.toISOString();
+  const tarih = `${GUN_ADLARI[d.getUTCDay()]} ${g.slice(8, 10)}.${g.slice(5, 7)}.${g.slice(0, 4)}`;
   return ZD[durum.zd] >= 86400 ? tarih : `${tarih} ${g.slice(11, 16)}`;
 }
 

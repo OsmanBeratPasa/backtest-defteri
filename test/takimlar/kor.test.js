@@ -22,8 +22,9 @@ module.exports = async (t) => {
     "açılış: kör kapalı, düğme üst araçlarda");
   t.esit(await gizliMi("eski-yatay"), false, "kör kapalıyken eski çizim görünür");
   let e = await eksen();
-  t.esit(e.tik, [null, null, null, null], "kör kapalıyken eksen kütüphanenin kendi biçiminde");
-  t.dogru(/^\d{2}\.\d{2}\.\d{4} {3}\d{2}:\d{2}$/.test(e.imlec), `kör kapalıyken imleç etiketi tarih + saat (${e.imlec})`);
+  t.esit([e.tik[0], e.tik[1], e.tik[3]], [null, null, null], "kör kapalıyken yıl, ay, saat kütüphanenin kendi biçiminde");
+  t.dogru(/^(Paz|Pzt|Sal|Çar|Per|Cum|Cmt) \d{1,2}$/.test(e.tik[2]), `kör kapalıyken gün içi eksende gün adı + ayın günü (${e.tik[2]})`);
+  t.dogru(/^(Paz|Pzt|Sal|Çar|Per|Cum|Cmt) \d{1,2} (Oca|Şub|Mar|Nis|May|Haz|Tem|Ağu|Eyl|Eki|Kas|Ara) \d{4} \d{2}:\d{2}$/.test(e.imlec), `kör kapalıyken imleç etiketi gün + tarih + saat (${e.imlec})`);
 
   // ─── Başlatma: rastgele mum, aralığın içinde ──────────────────────────────
   await s.calistir(() => { korDurum.rastgele = () => 0.5; });
@@ -107,8 +108,9 @@ module.exports = async (t) => {
     "açıklamada işlem sayısı");
   t.esit(await gizliMi("eski-yatay"), false, "seans bitince eski çizim geri gelir");
   e = await eksen();
-  t.esit(e.tik, [null, null, null, null], "seans bitince eksen eski biçimine döner");
-  t.dogru(/^\d{2}\.\d{2}\.\d{4} {3}\d{2}:\d{2}$/.test(e.imlec), `seans bitince imleç etiketi yine tarih + saat (${e.imlec})`);
+  t.esit([e.tik[0], e.tik[1], e.tik[3]], [null, null, null], "seans bitince yıl, ay, saat eski biçimine döner");
+  t.dogru(/^(Paz|Pzt|Sal|Çar|Per|Cum|Cmt) \d{1,2}$/.test(e.tik[2]), `seans bitince gün içi eksen yine gün adı + ayın günü (${e.tik[2]})`);
+  t.dogru(/^(Paz|Pzt|Sal|Çar|Per|Cum|Cmt) \d{1,2} (Oca|Şub|Mar|Nis|May|Haz|Tem|Ağu|Eyl|Eki|Kas|Ara) \d{4} \d{2}:\d{2}$/.test(e.imlec), `seans bitince imleç etiketi yine gün + tarih + saat (${e.imlec})`);
   t.esit((await depoOku(s, KOR)).aktif, false, "depoda seans kapalı");
 
   // ─── Normal replay seçmek de kör seansı bitirir ───────────────────────────

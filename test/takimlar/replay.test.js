@@ -129,14 +129,14 @@ module.exports = async (t) => {
   r = await s.calistir(() => gorunenDizi());
   t.yakin(r.to, j0 + 15, 1e-6, "son açık mum sağda, önünde 15 mum boşluk");
   t.esit(await oynatmaAcik(), true, "replay açıkken şeritteki oynatma düğmeleri etkin");
-  t.esit(await metin(s, "#anlik-zaman"), "10.06.2023 00:00", "replay saati (açılış anı, UTC)");
+  t.esit(await metin(s, "#anlik-zaman"), "Cmt 10.06.2023 00:00", "replay saati (gün + açılış anı, UTC)");
   t.esit(await s.calistir(() => document.querySelector("#replay-sec").classList.contains("aktif")), true, "replay açıkken Replay düğmesi mavi");
   t.esit(await s.calistir(() => document.querySelector("#baslangic").value), "2023-06-10", "tarih kutusu replay gününü gösterir");
 
   // ─── İlerleme ──────────────────────────────────────────────────────────────
   await s.tus("ArrowRight");
   t.esit(await s.calistir(() => [durum.i, durum.bitis, mumSerisi.data().at(-1).time]), [j0 + 1, j0 + 1, T0 + 14400], "→ bir mum açar ve grafiğe ekler");
-  t.esit(await metin(s, "#anlik-zaman"), "10.06.2023 04:00", "replay saati ilerler");
+  t.esit(await metin(s, "#anlik-zaman"), "Cmt 10.06.2023 04:00", "replay saati ilerler");
   await s.ogeyeTikla("#sonraki");
   t.esit(await s.calistir(() => durum.i), j0 + 2, "Sonraki mum düğmesi bir mum açar");
   await pencereTutarli("iki mum sonra");
