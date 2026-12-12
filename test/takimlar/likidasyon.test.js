@@ -156,7 +156,7 @@ module.exports = async (t) => {
     "ilk açılışta iki gösterge kapalı; test ortamında ağ kaynağı yok, istek yok");
   await menuAc();
   const bolumler = await s.calistir(() => [...document.querySelectorAll("#gosterge-menu [data-gosterge]")].map((e) => e.dataset.gosterge));
-  t.esit(bolumler.slice(-4, -2), ["likidasyon", "likidasyon-harita"], "Göstergeler menüsünde iki ayrı bölüm (sonda; ardından Tur 30'un killzone'u ve Tur 34'ün Quarterly Theory'si)");
+  t.esit(bolumler.slice(-5, -3), ["likidasyon", "likidasyon-harita"], "Göstergeler menüsünde iki ayrı bölüm (sonda; ardından Tur 30'un killzone'u, Tur 34'ün Quarterly Theory'si ve Tur 46'nın Barbarians Key Levels'ı)");
   t.dogru((await metin(s, '[data-gosterge-ayar="likidasyon"]')).includes("Yalnız sayfa açıkken toplanır; Binance saniyede bir olay gönderir"), "menü: olaylar yalnız sayfa açıkken toplanır");
   t.dogru((await metin(s, '[data-gosterge="likidasyon-harita"]')).includes("tahmin"), "menü: ısı haritası 'tahmin' yazar");
   t.esit([await metin(s, "#lk-bilgi"), await metin(s, "#lkh-bilgi")], ["Kapalı", "Kapalı"], "bilgi satırları: Kapalı");
