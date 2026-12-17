@@ -61,6 +61,7 @@ Osman: "replaye 5 dk ve 3 dk grafikler ekle sonra cloudfare ile yayınla".
   4 Aralık'ta kalması ve DXY 15m dosyasının olmaması. Gerçek tarayıcıda: 5m/3m açıldı, replay seçildi, Sonraki mum
   düğmesiyle 3'er dakika ilerledi, konsol temiz.
 - Yayından önce kripto verisinin hepsi güncellendi (15m ve üstü 26 Kasım'da kalmıştı).
+- **Yayında:** Cloudflare sürümü `82606e27` (2026-12-18 00:3x). Canlı adreste 3m açıldı (350 bin mum + canlı); 3m dosyası ilk açılışta ağdan birkaç saniyede iner.
 
 ## Tur 46 — Barbarians Key Levels göstergesi (2026-12-12)
 
