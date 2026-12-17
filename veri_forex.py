@@ -9,6 +9,7 @@ Kullanım (PowerShell, proje klasöründeyken):
     python veri_forex.py XAUUSD                # altın (ons/USD); GBPUSD; NAS100 (Dukascopy USATECHIDXUSD)
     python veri_paralel.py                     # XAUUSD, GBPUSD, NAS100 aynı anda (her biri ayrı süreç, bekletmede yeniden dener)
     python veri_forex.py EURUSD 2016-12-01     # başlangıç tarihi elle
+    python veri_forex.py EURUSD --kisa         # yalnız 3m ve 5m (son KISA_GUN gün, dakikalık günlerden; Tur 47)
 
 Kaynak (datafeed.dukascopy.com/datafeed/<PARITE>/…, ay 0'dan sayılır, dosyalar LZMA, kayıt 24 bayt büyük sonlu:
 saniye, açılış, kapanış, düşük, yüksek (tam sayı, EURUSD'de × 10^5), hacim (float32); fiyat BID):
@@ -59,6 +60,7 @@ KAYNAK = "https://datafeed.dukascopy.com/datafeed/{p}/"
 FOREX = {"EURUSD": ("EURUSD", 5), "DXY": ("DOLLARIDXUSD", 3), "GBPUSD": ("GBPUSD", 5), "XAUUSD": ("XAUUSD", 3),
          "NAS100": ("USATECHIDXUSD", 3)}
 YIL = 10
+KISA_GUN = 730       # 3m/5m penceresi (veri_hazirla.py ile aynı); inmeyen günde durulur, elde olan son günler yazılır
 DAKIKA_YIL = 2       # 15m yalnız son 2 yıl: Dukascopy bekletmesiyle 10 yıl parite başına 4-5 gün sürüyordu (Osman, 2026-12-04)
 MOLA = 0.4            # istekler arası (sn)
 EN_FAZLA_DENEME = 8   # bekleme 1, 2, 4 … 60 sn
@@ -184,13 +186,16 @@ def yaz(parite: str, ad: str, sure: int, mumlar: list[list]) -> None:
 
 def main() -> None:
     sys.stdout.reconfigure(errors="replace")
-    arg = sys.argv[1:]
+    arg = [a for a in sys.argv[1:] if a != "--kisa"]
+    kisa = "--kisa" in sys.argv[1:]
     parite = (arg[0] if arg else "EURUSD").upper()
     if parite not in FOREX:
         sys.exit(f"Bilinmeyen parite: {parite}. Desteklenen: {', '.join(FOREX)}")
     bugun = datetime.now(timezone.utc).date()
     bas = date.fromisoformat(arg[1]) if len(arg) > 1 else date(bugun.year - YIL, bugun.month, 1)
     KLASOR.mkdir(exist_ok=True)
+    if kisa:
+        sys.exit(kisa_dilimler(parite, bugun))
 
     # 1) Saatlik: biten aylar aylık dosyadan; dosyası olmayan ay (çıkmamış son ay) günlerin dakikalarından.
     saatlik: list[list] = []
@@ -249,6 +254,32 @@ def main() -> None:
         yaz(parite, "15m", 900, birlestir(dakika, 900))
     if g >= bas:
         sys.exit(3)  # 15m eksik: yeniden çalıştırınca kaldığı yerden devam eder
+
+
+def kisa_dilimler(parite: str, bugun: date) -> int:
+    """3m ve 5m (Tur 47): son KISA_GUN günün dakikalık günleri yeniden eskiye; inmeyen günde durulur ve elde olan
+    kesintisiz son günler yazılır (15m'deki kural). 1h/4h/1D/15m dosyalarına dokunulmaz. Eksikse çıkış kodu 3."""
+    bas = bugun - timedelta(KISA_GUN)
+    gunler: list[list[list]] = []
+    g = bugun
+    while g >= bas:
+        if g.weekday() != 5:
+            try:
+                gunler.append(gun(parite, g, bugun))
+            except Inmedi:
+                if g == bugun:
+                    g -= timedelta(1)
+                    continue
+                print(f"  {g}: inmedi, burada durdu (yeniden çalıştırınca devam eder)", flush=True)
+                break
+            if len(gunler) % 100 == 0:
+                print(f"  kısa: {g} geriye kadar {len(gunler)} gün", flush=True)
+        g -= timedelta(1)
+    dakika = [m for gunluk in reversed(gunler) for m in gunluk]
+    if dakika:
+        for ad, sure in (("3m", 180), ("5m", 300)):
+            yaz(parite, ad, sure, birlestir(dakika, sure))
+    return 3 if g >= bas else 0
 
 
 if __name__ == "__main__":

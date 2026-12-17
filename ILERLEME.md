@@ -39,6 +39,29 @@ kodu Gemini işçisi (yalnız kendi takımını koşar), Claude plan + birleşti
    cihazlar arası eşitleme, alarm, fırça, yan yana grafik, rastgele başlangıç. ("Kararlar"daki iki emir kuralı 2026-11-26'da onaylandı.) (Tur 8'in iki küçük eksiği 2026-11-26'da kapandı: "bu paritedeki
    çizimleri sil" çizimin kendi kilidini korur; 1366×768'de risk sonuçları görünür.)
 
+## Tur 47 — 3m ve 5m zaman dilimleri (2026-12-17)
+
+Osman: "replaye 5 dk ve 3 dk grafikler ekle sonra cloudfare ile yayınla".
+- **Üst çubuk:** 3m ve 5m en başta (on iki dilim). `js/grafik.js` ZD; defter formu/süzgeci, günlük, likidasyon periyodu
+  (3m/5m → 5m), canlı Binance aralıkları (`bnAraliklar`: Binance 3m/5m'yi doğrudan veriyor) genişledi.
+- **Veri:** türetilmiş değil, kendi dosyası. Yalnız **son 2 yıl** (`veri_hazirla.py` `KISA_GUN = 730`; pencere her
+  güncellemede kayar). Neden: bütün geçmiş BTC 3m'de ~1,6 milyon mum, ~34 MB olurdu; Cloudflare dosya başına 25 MiB'tan
+  büyüğünü almıyor, açılış da ağırlaşırdı. Kripto: 3m 350 bin mum (5,3–6,8 MB), 5m 210 bin (3,3–4,2 MB).
+  Forex/altın/endeks: `veri_forex.py <PARITE> --kisa` (ya da `veri_paralel.py … --kisa`) Dukascopy dakikalık günlerinden
+  3m/5m yazar, 1h/4h/1D/15m'ye dokunmaz. 2026-12-17 gecesi Dukascopy ilk günde bile bekletti: forex 3m/5m dosyaları
+  henüz yok; o paritede 3m/5m'ye basılınca doğru komutu söyleyen mesaj çıkar.
+- **Eski tarihte geçiş:** replay 2 yıldan eski bir andayken 3m/5m'ye geçilirse mevcut kural işler (verinin başından 300
+  mum sonrası, uyarıyla).
+- **Düzeltme:** `#grafik-mesaj` grid kutusu her metin parçasını ayrı satıra yayıyordu (veri yok mesajı ekrana dağılıyordu);
+  içerik tek `<div>`'e sarılıyor.
+- **Testler:** yeni `zd-kisa` takımı (16 kontrol: gerçek veride 3m→15m ve 5m→15m Binance'in 15m mumlarıyla birebir aynı,
+  2 yıllık pencere, replay'de geçiş ve gelecek gizli, eski anda uyarı, yan bölme ve canlı aralık); `replay`,
+  `zd-turetilmis`, `binance` güncellendi. Tüm koşu: 66 takım 4741 kontrol, 9 kırmızı, hepsi önceden kalan: `arac-menu` ve
+  `cizim` Barbarians araçları / gün adları commit'lerinde güncellenmedi; `dxy`, `forex`, `emtia-endeks` forex verisinin
+  4 Aralık'ta kalması ve DXY 15m dosyasının olmaması. Gerçek tarayıcıda: 5m/3m açıldı, replay seçildi, Sonraki mum
+  düğmesiyle 3'er dakika ilerledi, konsol temiz.
+- Yayından önce kripto verisinin hepsi güncellendi (15m ve üstü 26 Kasım'da kalmıştı).
+
 ## Tur 46 — Barbarians Key Levels göstergesi (2026-12-12)
 
 Obsidian'daki `📈 800-Trade/Barbarians.md` notlarına göre **Barbarians Key Levels** (`BKL`, `js/gosterge/barbar-levels.js`) göstergesi replay ekranına eklendi:

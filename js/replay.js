@@ -72,7 +72,10 @@ async function yukleVeKonumla(parite, zd, saat, merkez) {
   try {
     mumlar = await veriYukle(parite, zd);
   } catch {
-    mesajGoster(`Veri dosyası bulunamadı: veri/${parite}_${ZD_KAYNAK[zd] || zd}.js<br>Proje klasöründe <code>python ${BINANCE_PARITELERI.has(parite) ? "veri_hazirla.py" : "veri_forex.py"}</code> çalıştır.`);
+    // 3m/5m (Tur 47) forex'te Dukascopy'nin dakikalık günlerinden ayrı indirilir (--kisa).
+    const kisa = zd === "3m" || zd === "5m";
+    const komut = BINANCE_PARITELERI.has(parite) ? `veri_hazirla.py${kisa ? " 3m 5m" : ""}` : `veri_forex.py ${parite}${kisa ? " --kisa" : ""}`;
+    mesajGoster(`Veri dosyası bulunamadı: veri/${parite}_${ZD_KAYNAK[zd] || zd}.js<br>Proje klasöründe <code>python ${komut}</code> çalıştır.`);
     return;
   }
   await grafikYerlesti(); // ilk açılışta görünüm, fiyat ekseni yerleştikten sonra ölçülsün (js/grafik.js)
@@ -523,7 +526,7 @@ function tarihSiniri() {
 
 function mesajGoster(html) {
   const k = $("#grafik-mesaj");
-  k.innerHTML = html;
+  k.innerHTML = html ? `<div>${html}</div>` : ""; // tek blok: kutu grid, yoksa her metin parçası ayrı satıra yayılır
   k.hidden = !html;
 }
 

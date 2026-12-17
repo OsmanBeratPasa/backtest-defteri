@@ -90,7 +90,7 @@ temasını izler. Paneller grafikle aynı koyu zeminde, aralarında ince bir bo�
 **hiçbir şey mumların üstüne binmez**. Her parçanın sabit bir yeri var:
 
 - **Üst çubuk**, soldan sağa: sayfalar arası gezinme (**Defter · Replay · Günlük**, üç sayfada aynı), parite, zaman
-  dilimi (15m, 30m, 1h, 90m, 2h, 4h, 6h, 12h, 1D, 1W), **Göstergeler**, **Tarihe git**, **Replay**. Sağda **?** (kısa kullanım kılavuzu ve kısayol
+  dilimi (3m, 5m, 15m, 30m, 1h, 90m, 2h, 4h, 6h, 12h, 1D, 1W), **Göstergeler**, **Tarihe git**, **Replay**. Sağda **?** (kısa kullanım kılavuzu ve kısayol
   listesi) ve sağ sütunu açıp kapatan düğme.
 - **Sol araç sütunu**: araç kategorileri (İmleçler, Çizgi araçları, Fibonacci, Desenler, Ölçüm ve hacim, Şekiller,
   Notlar), Long/Short, çizim modunda kal, gizle, kilitle; en altta çöp. Bir düğmenin üstüne gelince adı ve kısayol tuşu
@@ -388,6 +388,13 @@ python veri_hazirla.py
 
 Bütün zaman dilimleri paritenin Binance'teki ilk mumundan başlar: BTC ve ETH 17.08.2017,
 SOL 11.08.2020. Daha eskisi Binance'te yok.
+
+**3m ve 5m (Tur 47)** yalnız **son 2 yılı** tutar (bütün geçmiş BTC 3m'de ~34 MB olurdu; Cloudflare dosya başına
+25 MiB'tan büyüğünü almaz). Pencere her güncellemede kayar. Replay 2 yıldan eski bir tarihteyken 3m/5m'ye geçilirse
+replay verinin başından 300 mum sonrasına alınır ve bunu söyleyen bir uyarı çıkar. İndirmek ya da güncellemek:
+`python veri_hazirla.py 3m 5m`. Forex/altın/endekste `python veri_paralel.py EURUSD XAUUSD NAS100 GBPUSD DXY --kisa`
+(Dukascopy'nin dakikalık günlerinden; 1h/4h/1D/15m dosyalarına dokunmaz; Dukascopy bekletirse elde olan son günler
+yazılır, yeniden çalıştırınca geriye doğru devam eder).
 
 Betik dosya varsa yalnızca son mumdan sonrasını indirir; güncelleme ~20 saniye sürer.
 Her şeyi baştan indirmek için `python veri_hazirla.py --sifirdan` (~15 dakika). Tek parite

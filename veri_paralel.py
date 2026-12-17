@@ -5,6 +5,7 @@ kendi içinde tek akış ve kendi önbelleği (.onbellek/dukascopy/<PARITE>/), y
 Kullanım (PowerShell, proje klasöründeyken):
     python veri_paralel.py                     # XAUUSD, GBPUSD, NAS100
     python veri_paralel.py XAUUSD DXY          # istenen pariteler
+    python veri_paralel.py EURUSD DXY --kisa   # yalnız 3m/5m (Tur 47); "--" ile başlayanlar veri_forex.py'ye geçer
 
 Dukascopy hızlı isteğe 503 verip IP'yi bir süre bekletiyor (Tur 29'da 8 akışla engellendi; burada 3 akış). Süreç
 inmeyen dosyada çıkarsa (ya da 15m yarım kalırsa, çıkış kodu 3) BEKLEME kadar beklenip yeniden başlatılır; önbellek
@@ -34,14 +35,14 @@ def yaz(metin: str) -> None:
         print(f"[{datetime.now():%H:%M:%S}] {metin}", flush=True)
 
 
-def calistir(parite: str, sonuclar: dict) -> None:
+def calistir(parite: str, sonuclar: dict, bayraklar: list) -> None:
     LOG.mkdir(parents=True, exist_ok=True)
     for tur in range(1, EN_FAZLA_TUR + 1):
         yaz(f"{parite}: {tur}. tur başladı")
         with open(LOG / f"{parite}.log", "a", encoding="utf-8") as log:
             log.write(f"\n=== {datetime.now():%Y-%m-%d %H:%M:%S} · {tur}. tur ===\n")
             log.flush()
-            kod = subprocess.run([sys.executable, "-u", str(KOK / "veri_forex.py"), parite], cwd=KOK,
+            kod = subprocess.run([sys.executable, "-u", str(KOK / "veri_forex.py"), parite, *bayraklar], cwd=KOK,
                                  stdout=log, stderr=subprocess.STDOUT).returncode
         if kod == 0:
             yaz(f"{parite}: bitti")
@@ -54,10 +55,11 @@ def calistir(parite: str, sonuclar: dict) -> None:
 
 def main() -> None:
     sys.stdout.reconfigure(errors="replace")
-    pariteler = [p.upper() for p in sys.argv[1:]] or VARSAYILAN
+    bayraklar = [a for a in sys.argv[1:] if a.startswith("--")]
+    pariteler = [p.upper() for p in sys.argv[1:] if not p.startswith("--")] or VARSAYILAN
     yaz(f"Paralel indirme: {', '.join(pariteler)} (log: .onbellek/log/<PARITE>.log)")
     sonuclar: dict = {}
-    isler = [threading.Thread(target=calistir, args=(p, sonuclar)) for p in pariteler]
+    isler = [threading.Thread(target=calistir, args=(p, sonuclar, bayraklar)) for p in pariteler]
     for i, t in enumerate(isler):
         t.start()
         time.sleep(5)  # süreçler aynı saniyede vurmasın

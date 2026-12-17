@@ -99,8 +99,8 @@ module.exports = async (t) => {
     ["15m", "1h", "4h", "1d"],
     "bnAralik: zaman dilimleri Binance aralığına çevrilir"
   );
-  const aralikHatasi = await hataFirlatir(() => bnAralik("5m"));
-  t.dogru(aralikHatasi instanceof VmError && aralikHatasi.message.includes("5m"), "desteklenmeyen zaman dilimi Error fırlatır");
+  const aralikHatasi = await hataFirlatir(() => bnAralik("7m"));
+  t.dogru(aralikHatasi instanceof VmError && aralikHatasi.message.includes("7m"), "desteklenmeyen zaman dilimi Error fırlatır");
 
   // ─── 2. REST sayfalama: 1000 + 1000 + 37 → 2037 kapalı mum ───────────────
   {

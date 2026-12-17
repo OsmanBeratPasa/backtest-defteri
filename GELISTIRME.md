@@ -80,6 +80,8 @@ js/hesap/zd-birlestir.js    Tur 27: saf hesap: türetilmiş zaman dilimleri (zdB
                             değil, js/grafik.js ZD_KAYNAK'taki dilimden birleştirilir (veriYukle); haftalık kova Pazartesi 00:00 UTC.
                             Bir mumun kovası Math.floor(t / sure) ile değil zdKova(t, sure) ile bulunur (hafta 4 gün kaymalı).
                             90m (Tur 31) Binance'te de yok: js/canli/binance.js bnTuretilmis, REST ve akış 15m'den toplanır.
+                            3m ve 5m (Tur 47) türetilmiş değil, kendi dosyası var (son 2 yıl; veri_hazirla.py KISA_GUN,
+                            veri_forex.py --kisa). Hacim profili/TPO'da grafiğin kendi mumları kullanılır (15m'den ince).
 js/hesap/olusan-mum.js      Tur 16: saf hesap: yan bölmenin görünümü (omSonKapanan, omOlusan, omYanGorunum); büyük dilimin
                             oluşmakta olan mumu küçük dilimin kapanmış mumlarından, geleceği sızdırmadan kurulur
 js/yan-grafik.js            Tur 16: çoklu grafik: #ust-araclar'daki Yerleşim (Tek/İkili/Üçlü), izleyici yan bölmeler (kendi LWC

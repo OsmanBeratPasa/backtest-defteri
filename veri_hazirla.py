@@ -51,11 +51,19 @@ PARITELER = ["BTCUSDT", "ETHUSDT", "SOLUSDT"]
 # başlar: bir dilim daha kısa olsaydı, o dilime eski bir tarihten geçildiğinde replay verinin
 # başına düşerdi.
 ZAMAN_DILIMLERI = {
+    "3m": ("3m", 3 * 60),
+    "5m": ("5m", 5 * 60),
     "15m": ("15m", 15 * 60),
     "1h": ("1h", 60 * 60),
     "4h": ("4h", 4 * 60 * 60),
     "1D": ("1d", 24 * 60 * 60),
 }
+
+# Kısa dilimler (Tur 47) paritenin ilk mumundan değil, yalnız son KISA_GUN günden: bütün geçmiş BTC 3m'de ~1,6 milyon
+# mum, ~34 MB olurdu (Cloudflare'in dosya başına 25 MiB sınırını da aşar). Pencere her güncellemede kayar, dosya büyümez.
+# Replay daha eski bir tarihteyken 3m/5m'ye geçilirse verinin başına düşülür (forex 15m'de de böyle).
+KISA_DILIMLER = {"3m", "5m"}
+KISA_GUN = 730
 
 KLASOR = Path(__file__).parent / "veri"
 
@@ -326,15 +334,16 @@ def guncelle(parite: str, ad: str, sifirdan: bool = False) -> None:
     if mevcut and any(len(m) < 7 for m in mevcut):
         print(f"{parite:8} {ad:>3}: sürüm 1 dosya (alıcı hacmi yok), baştan indiriliyor…", flush=True)
         mevcut = []
-    # startTime=0 → Binance paritenin ilk mumundan başlar.
-    baslangic_ms = mevcut[-1][0] * 1000 + 1 if mevcut else 0
+    # startTime=0 → Binance paritenin ilk mumundan başlar. Kısa dilimde yalnız son KISA_GUN gün.
+    alt_sinir = int(time.time()) - KISA_GUN * 86400 if ad in KISA_DILIMLER else 0
+    baslangic_ms = mevcut[-1][0] * 1000 + 1 if mevcut else alt_sinir * 1000
     yeni = indir(parite, aralik, baslangic_ms)
     if mevcut:
         yeni = [m for m in yeni if m[0] > mevcut[-1][0]]
         if not yeni:
             print(f"{parite:8} {ad:>3}: güncel, {len(mevcut)} mum (son {tarih(mevcut[-1][0])})")
             return
-    mumlar = mevcut + yeni
+    mumlar = [m for m in mevcut + yeni if m[0] >= alt_sinir]
     if not mumlar:
         print(f"{parite:8} {ad:>3}: VERİ GELMEDİ")
         return

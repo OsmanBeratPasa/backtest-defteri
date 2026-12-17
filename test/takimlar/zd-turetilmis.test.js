@@ -77,7 +77,7 @@ module.exports = async (t) => {
   // ─── 2. Sayfa ──────────────────────────────────────────────────────────────
   const s = await ac(t, { [DEPO.konum]: replayKonumu() });
   t.esit(await s.calistir(() => [...document.querySelectorAll("#zd-secici input")].map((e) => e.value)),
-    ["15m", "30m", "1h", "90m", "2h", "4h", "6h", "12h", "1D", "1W"], "üst çubukta on zaman dilimi (90m 1h ile 2h arasında)");
+    ["3m", "5m", "15m", "30m", "1h", "90m", "2h", "4h", "6h", "12h", "1D", "1W"], "üst çubukta on iki zaman dilimi (3m/5m başta, 90m 1h ile 2h arasında)");
   const once = await s.calistir(() => replaySaati());
   for (const zd of ["30m", "90m", "2h", "6h", "12h", "1W"]) {
     await s.ogeyeTikla(`#zd-secici input[value="${zd}"]`);

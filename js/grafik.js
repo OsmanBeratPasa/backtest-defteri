@@ -14,9 +14,10 @@
 // KURAL: dizi indeksi ↔ grafik (mantıksal) indeksi çevirisi YALNIZCA bu dosyadadır.
 
 const LWC = LightweightCharts;
-// Mum süresi, saniye; üst çubuktaki sıra da budur. Veri dosyası yalnız 15m, 1h, 4h, 1D için var; öbürleri
+// Mum süresi, saniye; üst çubuktaki sıra da budur. Veri dosyası yalnız 3m, 5m, 15m, 1h, 4h, 1D için var; öbürleri
 // ZD_KAYNAK'taki dilimden birleştirilir (js/hesap/zd-birlestir.js, js/replay.js veriYukle; Tur 27).
-const ZD = { "15m": 900, "30m": 1800, "1h": 3600, "90m": 5400, "2h": 7200, "4h": 14400, "6h": 21600, "12h": 43200, "1D": 86400, "1W": 604800 };
+// 3m ve 5m (Tur 47) yalnız son 2 yılı tutar (veri_hazirla.py KISA_GUN); daha eski bir anda geçilirse verinin başına düşülür.
+const ZD = { "3m": 180, "5m": 300, "15m": 900, "30m": 1800, "1h": 3600, "90m": 5400, "2h": 7200, "4h": 14400, "6h": 21600, "12h": 43200, "1D": 86400, "1W": 604800 };
 const ZD_KAYNAK = { "30m": "15m", "90m": "15m", "2h": "1h", "6h": "1h", "12h": "4h", "1W": "1D" };
 
 const durum = {
