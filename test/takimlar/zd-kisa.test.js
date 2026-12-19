@@ -1,6 +1,6 @@
 "use strict";
 
-// Kısa zaman dilimleri 3m ve 5m (Tur 47). Kendi veri dosyaları var (veri_hazirla.py / veri_forex.py --kisa), yalnız son
+// Kısa zaman dilimleri 3m ve 5m (Tur 47). Kendi veri dosyaları var (veri_hazirla.py / veri_histdata.py --kisa), yalnız son
 // 2 yılı tutarlar. 1) Gerçek veri: 3m ve 5m mumları 15m'ye birleşince Binance'in kendi 15m mumunu verir (dosyalar
 // aynı kaynaktan ve tutarlı). 2) Sayfa: üst çubukta ilk iki dilim; replay'de geçince gelecek sızmaz; 2 yıldan eski
 // bir replay anında geçilirse verinin başına uyarıyla konur; yan bölme ve canlı aralık listesi yeni dilimleri bilir.
@@ -35,6 +35,30 @@ module.exports = async (t) => {
         if (k[1] !== g[1] || k[2] !== g[2] || k[3] !== g[3] || k[4] !== g[4] || Math.abs(k[5] - g[5]) > 1e-6 * Math.max(1, g[5])) fark++;
       }
       t.dogru(sayi > 50000 && fark === 0, `gerçek veri ${zd}→15m: ${sayi} mumun hepsi Binance'in 15m mumuyla aynı (${fark} fark)`);
+    }
+  }
+
+  // Forex/altın/endeks (Tur 48): HistData + Dukascopy dakikaları; saat hizası ve fiyat Dukascopy'nin 1h mumlarıyla tutar.
+  for (const [p, tolerans] of [["EURUSD", 0.0002], ["GBPUSD", 0.0003], ["XAUUSD", 1], ["NAS100", 5], ["DXY", 0.03]]) {
+    const gerekli = ["3m", "5m", "1h"].map((zd) => `${p}_${zd}`);
+    if (!gerekli.every((ad) => fs.existsSync(veriYolu(ad)))) {
+      t.dogru(false, `veri/${p}_{3m,5m,1h}.js gerekli (python veri_histdata.py ${p} --kisa)`);
+      continue;
+    }
+    b.ata("atob", atob);
+    for (const ad of gerekli) b.calistir(fs.readFileSync(veriYolu(ad), "utf8"));
+    const saatlik = new Map(b.calistir(`VERI["${p}_1h"]`).map((m) => [m[0], m]));
+    for (const zd of ["3m", "5m"]) {
+      const m = b.calistir(`VERI["${p}_${zd}"]`);
+      const gun = (m[m.length - 1][0] - m[0][0]) / 86400;
+      let sayi = 0, uyan = 0;
+      for (const k of zdBirlestir(m, 3600).slice(1, -1)) {
+        const g = saatlik.get(k[0]);
+        if (!g) continue;
+        sayi++;
+        if ([1, 2, 3, 4].every((j) => Math.abs(k[j] - g[j]) <= tolerans)) uyan++;
+      }
+      t.dogru(gun > 600 && sayi > 10000 && uyan / sayi > 0.999, `${p} ${zd}→1h: ${gun.toFixed(0)} gün, ${sayi} saatin ${uyan} tanesi uyuyor`);
     }
   }
 

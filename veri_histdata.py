@@ -6,6 +6,7 @@ Kullanım (PowerShell, proje klasöründeyken):
     python veri_histdata.py                    # EURUSD, 2016-12-01'den
     python veri_histdata.py GBPUSD 2018-01-01  # parite ve başlangıç elle
     python veri_histdata.py NAS100 2019-01-01  # NASDAQ yalnız 2019'dan (aşağıda)
+    python veri_histdata.py EURUSD --kisa      # yalnız 3m ve 5m, son KISA_GUN gün (Tur 48); 15m'ye dokunmaz
 
 Yapılanlar (2026-12-07): EURUSD, GBPUSD, XAUUSD 2016-12-01'den; NAS100 2019-01-01'den. NAS100'de HistData NSXUSD ile
 Dukascopy USATECHIDXUSD 2016-2018'de saat doğru olduğu hâlde 20 puana varan fiyat farkı veriyor (farklı enstrüman/baz);
@@ -29,6 +30,9 @@ Kurallar:
     mumundan önceki dönemi doldurur. Dosyada hacim 0'lı mum (önceki HistData çalıştırması) varsa atılıp yeniden
     kurulur; betik tekrar çalıştırılabilir. veri_forex.py 15m'yi yeniden yazarsa bu betik tekrar çalıştırılmalı.
 
+  - --kisa (Tur 48): Dukascopy önbelleğindeki kesintisiz son günler (hacimli) aynen alınır, öncesi ve sonrası
+    HistData'dan (hacimsiz) dolar. Yeni Dukascopy günü inmişse yeniden çalıştırmak yeter. DXY (UDXUSD) yalnız burada.
+
 ZIP'ler .onbellek/histdata/<PARITE>/ altında (git'e girmez). Bitmemiş ay önbelleğe yazılmaz. Yalnız Python'un kendi
 kütüphaneleri.
 """
@@ -42,11 +46,12 @@ import time
 import urllib.parse
 import urllib.request
 import zipfile
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
 
-from veri_forex import birlestir, ny_farki, seans_saati, yaz
+import veri_forex
+from veri_forex import FOREX, KISA_GUN, birlestir, ny_farki, seans_saati, utc, yaz
 from veri_hazirla import KLASOR, dosya_oku
 
 KOK = Path(__file__).parent
@@ -54,7 +59,7 @@ ONBELLEK = KOK / ".onbellek" / "histdata"
 SAYFA = "https://www.histdata.com/download-free-forex-historical-data/?/ascii/1-minute-bar-quotes/{p}/{yol}"
 INDIR = "https://www.histdata.com/get.php"
 AJAN = {"User-Agent": "Mozilla/5.0 (backtest-defteri)"}
-HISTDATA = {"EURUSD": "eurusd", "GBPUSD": "gbpusd", "XAUUSD": "xauusd", "NAS100": "nsxusd"}
+HISTDATA = {"EURUSD": "eurusd", "GBPUSD": "gbpusd", "XAUUSD": "xauusd", "NAS100": "nsxusd", "DXY": "udxusd"}
 MOLA = 2.0  # istekler arası (sn), siteyi yormamak için
 
 
@@ -136,14 +141,59 @@ def coz(ham: bytes) -> list[list]:
     return cikti
 
 
+def dukascopy_gunleri(parite: str) -> list[list]:
+    """Önbellekteki en yeni günden geriye kesintisiz günlerin dakikaları (ağa çıkmaz)."""
+    klasor = veri_forex.ONBELLEK / parite / "gun"
+    dosyalar = {date.fromisoformat(d.stem): d for d in klasor.glob("*.bi5")}
+    if not dosyalar:
+        return []
+    gunler, g = [], max(dosyalar)
+    while g in dosyalar or g.weekday() == 5:
+        if g in dosyalar:
+            gunler.append(veri_forex.coz(dosyalar[g].read_bytes(), utc(g), FOREX[parite][1]))
+        g -= timedelta(1)
+    return [m for gunluk in reversed(gunler) for m in gunluk]
+
+
+def kisa(parite: str, bugun: date) -> None:
+    """3m ve 5m: HistData dakikaları + önbellekteki Dukascopy günleri, son KISA_GUN gün."""
+    bas = bugun - timedelta(KISA_GUN)
+    dakika: dict[int, list] = {}
+    yollar = [str(yil) for yil in range(bas.year, bugun.year)] + [f"{bugun.year}/{i}" for i in range(1, bugun.month + 1)]
+    for yol in yollar:
+        bitti = yol != f"{bugun.year}/{bugun.month}"
+        try:
+            mumlar = coz(zip_indir(parite, yol, onbellege=bitti))
+        except RuntimeError as e:
+            if bitti:
+                raise
+            print(f"  {yol}: yok, atlandı ({e})", flush=True)
+            continue
+        dakika.update((m[0], m) for m in mumlar if m[0] >= utc(bas))
+    hacimli = [m for m in dukascopy_gunleri(parite) if m[0] >= utc(bas)]
+    if hacimli:
+        ilk, son = hacimli[0][0], hacimli[-1][0]
+        dakika = {t: m for t, m in dakika.items() if t < ilk or t > son}
+        dakika.update((m[0], m) for m in hacimli)
+    print(f"{parite}: {len(dakika) - len(hacimli)} dakika HistData, {len(hacimli)} dakika Dukascopy", flush=True)
+    sirali = [dakika[t] for t in sorted(dakika)]
+    for ad, sure in (("3m", 180), ("5m", 300)):
+        yaz(parite, ad, sure, birlestir(sirali, sure))
+
+
 def main() -> None:
     sys.stdout.reconfigure(errors="replace")
-    arg = sys.argv[1:]
+    arg = [a for a in sys.argv[1:] if a != "--kisa"]
     parite = (arg[0] if arg else "EURUSD").upper()
     if parite not in HISTDATA:
         sys.exit(f"Bilinmeyen parite: {parite}. Desteklenen: {', '.join(HISTDATA)}")
     bas = date.fromisoformat(arg[1]) if len(arg) > 1 else date(2016, 12, 1)
     bugun = datetime.now(timezone.utc).date()
+    if "--kisa" in sys.argv[1:]:
+        kisa(parite, bugun)
+        return
+    if parite == "DXY":
+        sys.exit("DXY yalnız --kisa ile (15m'si Dukascopy'den)")
 
     mevcut = dosya_oku(KLASOR / f"{parite}_15m.js") or []
     hacimli = [m for m in mevcut if m[5] > 0]

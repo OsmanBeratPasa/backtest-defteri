@@ -392,9 +392,10 @@ SOL 11.08.2020. Daha eskisi Binance'te yok.
 **3m ve 5m (Tur 47)** yalnız **son 2 yılı** tutar (bütün geçmiş BTC 3m'de ~34 MB olurdu; Cloudflare dosya başına
 25 MiB'tan büyüğünü almaz). Pencere her güncellemede kayar. Replay 2 yıldan eski bir tarihteyken 3m/5m'ye geçilirse
 replay verinin başından 300 mum sonrasına alınır ve bunu söyleyen bir uyarı çıkar. İndirmek ya da güncellemek:
-`python veri_hazirla.py 3m 5m`. Forex/altın/endekste `python veri_paralel.py EURUSD XAUUSD NAS100 GBPUSD DXY --kisa`
-(Dukascopy'nin dakikalık günlerinden; 1h/4h/1D/15m dosyalarına dokunmaz; Dukascopy bekletirse elde olan son günler
-yazılır, yeniden çalıştırınca geriye doğru devam eder).
+`python veri_hazirla.py 3m 5m`. Forex/altın/endekste parite başına `python veri_histdata.py EURUSD --kisa`
+(GBPUSD, XAUUSD, NAS100, DXY de olur; 1h/4h/1D/15m dosyalarına dokunmaz). Eski dönem HistData'dan gelir ve hacimsizdir;
+önbellekteki Dukascopy günleri hacimlidir. Dukascopy'nin yeni günlerini indirmek için önce
+`python veri_paralel.py EURUSD XAUUSD NAS100 GBPUSD DXY --kisa`, sonra yine `veri_histdata.py … --kisa`.
 
 Betik dosya varsa yalnızca son mumdan sonrasını indirir; güncelleme ~20 saniye sürer.
 Her şeyi baştan indirmek için `python veri_hazirla.py --sifirdan` (~15 dakika). Tek parite

@@ -139,8 +139,9 @@ def coz(ham: bytes, taban: int, olcek: int) -> list[list]:
         sn, a, k, dus, y, h = struct.unpack(">5if", d[i:i + 24])
         if h <= 0:
             continue
+        # İşlem olan mumun hacmi 0'a yuvarlanmasın: uygulama hacmi 0 mumu yer tutucu sayıp atlar (Tur 48, altın ve NAS100).
         fiyat = [Decimal(x).scaleb(-olcek) for x in (a, y, dus, k)]
-        cikti.append([seans_saati(taban + sn), *fiyat, Decimal(repr(round(h, 2)))])
+        cikti.append([seans_saati(taban + sn), *fiyat, Decimal(repr(max(0.01, round(h, 2))))])
     return cikti
 
 
@@ -276,6 +277,10 @@ def kisa_dilimler(parite: str, bugun: date) -> int:
                 print(f"  kısa: {g} geriye kadar {len(gunler)} gün", flush=True)
         g -= timedelta(1)
     dakika = [m for gunluk in reversed(gunler) for m in gunluk]
+    if g >= bas and (KLASOR / f"{parite}_3m.js").exists():
+        # Yarım inen günler HistData'yla dolmuş 2 yıllık dosyayı kısaltmasın (Tur 48).
+        print(f"  mevcut 3m/5m korundu; yeni günleri eklemek için: python veri_histdata.py {parite} --kisa", flush=True)
+        return 3
     if dakika:
         for ad, sure in (("3m", 180), ("5m", 300)):
             yaz(parite, ad, sure, birlestir(dakika, sure))

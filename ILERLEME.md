@@ -39,6 +39,20 @@ kodu Gemini işçisi (yalnız kendi takımını koşar), Claude plan + birleşti
    cihazlar arası eşitleme, alarm, fırça, yan yana grafik, rastgele başlangıç. ("Kararlar"daki iki emir kuralı 2026-11-26'da onaylandı.) (Tur 8'in iki küçük eksiği 2026-11-26'da kapandı: "bu paritedeki
    çizimleri sil" çizimin kendi kilidini korur; 1366×768'de risk sonuçları görünür.)
 
+## Tur 48 — Forex/altın/endekste 3m ve 5m (2026-12-19)
+
+Osman: "tekrardan dener misin replayde 3m grafikleri". Dukascopy hâlâ 429 (bekletme) verdi; zorlanmadı.
+- **Kaynak:** 3m/5m artık HistData'nın dakikalık dosyalarından kurulur (15m'nin eski dönemi gibi):
+  `python veri_histdata.py <PARITE> --kisa` (EURUSD, GBPUSD, XAUUSD, NAS100, DXY). Önbellekteki kesintisiz Dukascopy
+  günleri (hacimli) aynen alınır, öncesi HistData'dan (hacimsiz). 15m ve üstüne dokunmaz.
+- **Kapsam:** 2024-12-19 – 2026-12-04 (EURUSD 4 Aralık 02:00'ye kadar, DXY 3 Aralık sonuna kadar). Sonrası için Dukascopy'nin açılması ya da
+  HistData'nın Aralık dosyası gerekir (19 Aralık'ta yoktu).
+- **Koruma:** `veri_forex.py --kisa` yarım inerse dolu 3m/5m dosyasının üstüne yazmaz.
+- **Düzeltme:** Dukascopy hacmi iki basamağa yuvarlanınca altın/NAS100'de 0 oluyor, uygulama o mumu yer tutucu sayıp
+  birleştirmede atlıyordu; işlem olan mumun hacmi artık en az 0,01.
+- **Doğrulama:** 3m ve 5m → 1h, Dukascopy'nin 1h mumlarıyla saatlerin ~%99,97'sinde uyuyor, hiçbir ayda saat kayması yok.
+  `zd-kisa`'ya eklendi (26 kontrol). Bilinen kırmızılar sürüyor: `dxy` (15m yok), `forex` ve `emtia-endeks` (veri 4 Aralık'ta).
+
 ## Tur 47 — 3m ve 5m zaman dilimleri (2026-12-17)
 
 Osman: "replaye 5 dk ve 3 dk grafikler ekle sonra cloudfare ile yayınla".

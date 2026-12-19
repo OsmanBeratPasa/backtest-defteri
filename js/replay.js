@@ -72,9 +72,9 @@ async function yukleVeKonumla(parite, zd, saat, merkez) {
   try {
     mumlar = await veriYukle(parite, zd);
   } catch {
-    // 3m/5m (Tur 47) forex'te Dukascopy'nin dakikalık günlerinden ayrı indirilir (--kisa).
+    // 3m/5m forex'te dakikalık veriden ayrı kurulur (--kisa; HistData + önbellekteki Dukascopy günleri, Tur 48).
     const kisa = zd === "3m" || zd === "5m";
-    const komut = BINANCE_PARITELERI.has(parite) ? `veri_hazirla.py${kisa ? " 3m 5m" : ""}` : `veri_forex.py ${parite}${kisa ? " --kisa" : ""}`;
+    const komut = BINANCE_PARITELERI.has(parite) ? `veri_hazirla.py${kisa ? " 3m 5m" : ""}` : (kisa ? `veri_histdata.py ${parite} --kisa` : `veri_forex.py ${parite}`);
     mesajGoster(`Veri dosyası bulunamadı: veri/${parite}_${ZD_KAYNAK[zd] || zd}.js<br>Proje klasöründe <code>python ${komut}</code> çalıştır.`);
     return;
   }
