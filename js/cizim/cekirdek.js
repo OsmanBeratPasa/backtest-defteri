@@ -11,7 +11,7 @@
 // (js/grafik.js'teki diziX; grafiğe verilen pencere kaysa da doğru yer), fiyat → piksel. Grafik
 // kaydırılınca, yakınlaştırılınca ya da pencereye parça eklenince çizim kendiliğinden uyar.
 //
-// Çizim nesnesi: { id, tur, n: [{ t, p }, …], stil?, kilitli?, … }. t zaman (saniye), p fiyat.
+// Çizim: { id, tur, n: [{ t, p }, …], stil?, kilitli?, ad?, gizli?, zdGorunur? }. t saniye, p fiyat.
 
 const CIZIM_ANAHTARI = "backtest-replay-cizimler";
 // Depodan okunup geçersiz çıkan çizimler silinmez, buraya taşınır (aşağıda "Doğrulama").
@@ -108,7 +108,7 @@ function cizimler() {
 }
 // Etkin listenin yerine yenisini koyar (silme).
 const cizimListesiYaz = (liste) => { cizim.depo[cizimAnahtariBul()] = liste; };
-const seciliCizim = () => cizimler().find((c) => c.id === cizim.secili) || null;
+const seciliCizim = () => cizimler().find((c) => c.id === cizim.secili && !cizimGizliMi(c)) || null;
 
 // ─── Gizle / kilitle (Tur 8) ─────────────────────────────────────────────────
 // ayar.cizimGizli ve ayar.cizimKilitli: yalnızca "cizim" grubundaki çizimleri etkiler; "islem" grubu
@@ -118,7 +118,47 @@ const cizimGrubuMu = (c) => cizim.turler[c?.tur]?.grup !== "islem";
 const cizimlerGizli = () => ayar.cizimGizli === true;
 const cizimlerKilitli = () => ayar.cizimKilitli === true;
 // Kör seans (js/kor.js) başlamadan önce var olan çizimler de gizlidir: eski çizim "burada bulundum" diye ele verir.
-const cizimGizliMi = (c) => (cizimlerGizli() && cizimGrubuMu(c)) || (typeof korGizli === "function" && korGizli(c));
+const cizimZamanListesiGecerli = (v) => Array.isArray(v) && v.every((zd) => typeof zd === "string" && Object.hasOwn(ZD, zd));
+const cizimGizliMi = (c) => (typeof korGizli === "function" && korGizli(c)) ||
+  (cizimGrubuMu(c) && (cizimlerGizli() || c?.gizli === true ||
+  (cizimZamanListesiGecerli(c?.zdGorunur) && !c.zdGorunur.includes(durum.zd))));
+const cizimAdi = (c) => (typeof c.ad === "string" && c.ad.trim().slice(0, 60)) || cizim.turler[c.tur]?.ad || c.tur;
+
+function cizimDegisti() {
+  cizimKaydet();
+  yenidenCiz();
+}
+
+function cizimKilidiDegistir(c) {
+  if (!cizimGrubuMu(c) || !cizimler().includes(c)) return;
+  if (c.kilitli) delete c.kilitli; else c.kilitli = true;
+  cizimDegisti();
+}
+
+function cizimKopyasi(c) {
+  return c && cizimGrubuMu(c) ? { ...stilKopya(c), id: yeniId() } : null;
+}
+
+function cizimCogalt(c) {
+  const yeni = cizimKopyasi(c);
+  if (!yeni || !durum.mumlar?.length || cizimlerGizli()) return;
+  const p = yHesapla(yeni.n[0].p);
+  const dp = p == null ? 0 : (mumSerisi.coordinateToPrice(p + 12) ?? yeni.n[0].p) - yeni.n[0].p;
+  yeni.n = yeni.n.map((n) => ({ t: dizidenZamana(zamandanDizi(n.t) + 3), p: n.p + dp }));
+  cizimler().push(yeni);
+  cizim.secili = yeni.id;
+  cizimDegisti();
+}
+
+function cizimSirala(c, one) {
+  const liste = cizimler();
+  if (!cizimGrubuMu(c) || !liste.includes(c)) return;
+  const sirali = liste.filter(cizimGrubuMu).filter((x) => x !== c);
+  if (one) sirali.push(c); else sirali.unshift(c);
+  let i = 0;
+  cizimListesiYaz(liste.map((x) => cizimGrubuMu(x) ? sirali[i++] : x));
+  cizimDegisti();
+}
 // Taşınamaz/boyutlandırılamaz: çizimin kendi kilidi ya da genel kilit.
 const cizimKilitliMi = (c) => !!c?.kilitli || (cizimlerKilitli() && cizimGrubuMu(c));
 
@@ -148,7 +188,7 @@ function cizimGizle(acik) {
   ayarKaydet();
   if (acik) {
     // Gizlenen çizim seçili kalmasın; üzerinde durulan da bırakılır.
-    const s = seciliCizim();
+    const s = cizimler().find((c) => c.id === cizim.secili);
     if (s && cizimGrubuMu(s)) cizim.secili = null;
     cizim.uzerinde = null;
   }
@@ -171,7 +211,7 @@ const cizimNoktasiGecerli = (n) => !!n && Number.isFinite(n.t) && Number.isFinit
 function cizimGecerli(c) {
   if (!c || typeof c !== "object" || c.id == null) return false;
   const tur = cizim.turler[c.tur];
-  if (!tur) return false;
+  if (!Object.hasOwn(cizim.turler, c.tur)) return false;
   if (!Array.isArray(c.n) || !c.n.length || !c.n.every(cizimNoktasiGecerli)) return false;
   if (typeof tur.dogrula === "function") return !!tur.dogrula(c);
   return c.n.length >= (tur.nokta === 1 ? 1 : 2);
@@ -262,17 +302,18 @@ function turCagir(c, islev, yedek, ...args) {
 // içindeki oran. Bütün diziye bakılır, grafiğe verilen pencereye değil: pencerenin dışındaki bir
 // zaman da doğru yere düşer. Veride nadir boşluklar var (ör. 24.03.2023 12:30–14:00 UTC, Binance
 // işlemleri durdurdu); boşluğa düşen bir zaman sonraki mumu geçmesin diye oran 1'de kesilir.
-// Açılmamış mumların yalnızca zaman damgası kullanılır, fiyatı değil; geleceğe dair bilgi sızmaz.
+// Replay sınırından öte, son açık mumdan sabit süreyle uzatılır.
 function zamandanDizi(t) {
-  const m = durum.mumlar, sure = ZD[durum.zd], son = m.length - 1;
+  const m = durum.mumlar, sure = ZD[durum.zd], son = cizimSonMum();
   if (t <= m[0][0]) return (t - m[0][0]) / sure;
   if (t >= m[son][0]) return son + (t - m[son][0]) / sure;
   let lo = 0, hi = son;
   while (lo < hi) { const o = (lo + hi + 1) >> 1; if (m[o][0] <= t) lo = o; else hi = o - 1; }
   return lo + Math.min(1, (t - m[lo][0]) / sure);
 }
+const cizimSonMum = () => durum.replay ? durum.i : durum.mumlar.length - 1;
 function dizidenZamana(j) {
-  const m = durum.mumlar, sure = ZD[durum.zd], son = m.length - 1;
+  const m = durum.mumlar, sure = ZD[durum.zd], son = cizimSonMum();
   const i = Math.floor(j);
   if (i < 0) return m[0][0] + j * sure;
   if (i > son) return m[son][0] + (j - son) * sure;
@@ -341,8 +382,37 @@ function turVarsayilanStili(tur) {
   turStilBellek.set(anahtar, { kaynak: v, stil: s });
   return s;
 }
+const cizimAralik = (v, min, max) => Number.isFinite(v) && v >= min && v <= max;
+const CIZIM_STIL_KURALLARI = {
+  saydamlik: (v) => cizimAralik(v, 0, 1),
+  metinRenk: (v) => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v),
+  metinBoyut: (v) => Number.isInteger(v) && cizimAralik(v, 10, 28),
+  metinHiza: (v) => ["sol", "orta", "sag"].includes(v),
+  metinDikey: (v) => ["ust", "orta", "alt"].includes(v),
+  ucSol: (v) => ["yok", "ok", "nokta"].includes(v),
+  ucSag: (v) => ["yok", "ok", "nokta"].includes(v),
+  ortaTip: (v) => ["duz", "kesik", "nokta"].includes(v),
+  kose: (v) => Number.isInteger(v) && cizimAralik(v, 0, 24),
+};
+for (const alan of ["metinKalin", "metinItalik", "ortaNokta", "fiyatEtiketleri", "istFark", "istYuzde", "istMum", "istAci", "solaUzat"]) {
+  CIZIM_STIL_KURALLARI[alan] = (v) => typeof v === "boolean";
+}
 function cizimStili(c) {
-  return { ...turVarsayilanStili(c.tur), ...stilNesnesi(stilNesnesi(ayar.stil)?.[c.tur]), ...stilNesnesi(c.stil) };
+  const temel = turVarsayilanStili(c.tur), kullanici = stilNesnesi(stilNesnesi(ayar.stil)?.[c.tur]);
+  const s = { ...temel, ...kullanici, ...stilNesnesi(c.stil) };
+  for (const alan in s) {
+    if (!Object.hasOwn(CIZIM_STIL_KURALLARI, alan)) continue;
+    const kural = CIZIM_STIL_KURALLARI[alan];
+    if (kural(s[alan])) continue;
+    if (kural(kullanici?.[alan])) s[alan] = kullanici[alan];
+    else if (kural(temel[alan])) s[alan] = temel[alan];
+    else delete s[alan];
+  }
+  return s;
+}
+
+function cizimMetinFontu(stil, boyut = 12) {
+  return (stil.metinItalik ? "italic " : "") + (stil.metinKalin ? "bold " : "") + (stil.metinBoyut ?? boyut) + "px " + YAZI_TIPI;
 }
 
 // Değişikliği c.stil'e işler, kaydeder, yeniden çizer.
@@ -400,6 +470,7 @@ function sablonUygula(c, ad) {
 // (Desenler bileşenlerdeki çizgi tipi seçicisinin örnekleriyle aynı.)
 const CIZIM_CIZGI_DESENI = { duz: [], kesik: [6, 4], nokta: [1.5, 4] };
 function cizgiUygula(ctx, stil, ek = 0) {
+  ctx.globalAlpha = CIZIM_STIL_KURALLARI.saydamlik(stil.saydamlik) ? stil.saydamlik : 1;
   ctx.strokeStyle = stil.renk;
   ctx.lineWidth = (Number(stil.kalinlik) || 1) + ek;
   ctx.setLineDash(CIZIM_CIZGI_DESENI[stil.cizgi] || CIZIM_CIZGI_DESENI.duz);

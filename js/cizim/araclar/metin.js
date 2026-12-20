@@ -49,20 +49,22 @@ function metinKutusu(c, stil, ctx) {
   const satirlar = metinSatirlari(c);
   if (!satirlar.length) return null;
 
-  const boyut = metinYaziBoyutu(stil);
+  const boyut = stil.metinBoyut ?? metinYaziBoyutu(stil);
   const satirH = Math.round(boyut * METIN_SATIR_ORANI);
   const mCtx = ctx || metinOlcuBaglami();
   let enGenis = 16;
   if (mCtx) {
-    mCtx.font = `${boyut}px ${YAZI_TIPI}`;
+    mCtx.font = cizimMetinFontu(stil, boyut);
     for (const s of satirlar) enGenis = Math.max(enGenis, Math.ceil(mCtx.measureText(s).width));
   } else {
     for (const s of satirlar) enGenis = Math.max(enGenis, Math.ceil(s.length * boyut * 0.6));
   }
   const genislik = enGenis + METIN_DOLGU_X * 2;
   const yukseklik = satirlar.length * satirH + METIN_DOLGU_Y * 2;
-  const sol = x + METIN_KAYMA_X;
-  const alt = y - METIN_KAYMA_Y;
+  const sol = stil.metinHiza === "orta" ? x - genislik / 2 :
+    stil.metinHiza === "sag" ? x - genislik - METIN_KAYMA_X : x + METIN_KAYMA_X;
+  const alt = stil.metinDikey === "orta" ? y + yukseklik / 2 :
+    stil.metinDikey === "alt" ? y + yukseklik + METIN_KAYMA_Y : y - METIN_KAYMA_Y;
   return {
     x, y,
     sol, ust: alt - yukseklik, sag: sol + genislik, alt,
@@ -182,6 +184,7 @@ cizim.turEkle("metin", {
     { alan: "boyut", tip: "kalinlik", ad: "Yazı boyutu" },
   ],
   ayarCubukta: false,
+  metinVarsayilanlari: (stil) => ({ boyut: metinYaziBoyutu(stil), hiza: "sol", dikey: "ust" }),
   ayarlar(c) {
     if (!c || cizimKilitliMi(c)) return;   // çizimin kendi kilidi ya da genel kilit: metin düzenlenmez
     metinDuzenleAc(c, { yeni: false });
@@ -215,12 +218,14 @@ cizim.turEkle("metin", {
       ctx.stroke();
       ctx.setLineDash([]);
     }
-    ctx.font = `${k.boyut}px ${YAZI_TIPI}`;
+    ctx.font = cizimMetinFontu(stil, k.boyut);
     ctx.textBaseline = "top";
-    ctx.textAlign = "left";
-    ctx.fillStyle = stil.renk;
+    ctx.textAlign = stil.metinHiza === "orta" ? "center" : stil.metinHiza === "sag" ? "right" : "left";
+    const mx = ctx.textAlign === "center" ? sol + k.genislik / 2 :
+      ctx.textAlign === "right" ? sol + k.genislik - METIN_DOLGU_X : sol + METIN_DOLGU_X;
+    ctx.fillStyle = stil.metinRenk || stil.renk;
     for (let idx = 0; idx < k.satirlar.length; idx++) {
-      ctx.fillText(k.satirlar[idx], sol + METIN_DOLGU_X, ust + METIN_DOLGU_Y + idx * k.satirH);
+      ctx.fillText(k.satirlar[idx], mx, ust + METIN_DOLGU_Y + idx * k.satirH);
     }
   },
   isabet(c, x, y) {

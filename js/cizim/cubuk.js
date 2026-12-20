@@ -16,6 +16,9 @@
 const CUBUK_IKON = {
   imlec: '<path d="M5.5 3.5l9.5 6.3-4.2.9 2.5 4.8-1.8.9-2.5-4.8-3.5 2.6z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>',
   silgi: '<path d="M8 16.5h8.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M3.9 11.9l7.4-7.4a1.5 1.5 0 012.1 0l2.9 2.9a1.5 1.5 0 010 2.1l-6.4 6.4a2 2 0 01-1.4.6H7.4a2 2 0 01-1.4-.6L3.9 14a1.5 1.5 0 010-2.1z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M7.2 8.6l5 5" stroke="currentColor" stroke-width="1.4"/>',
+  nesne: '<path d="M7 5h9M7 10h9M7 15h9M4 5h.1M4 10h.1M4 15h.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
+  kopyala: '<rect x="7" y="7" width="9" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4 12V5.5C4 4.7 4.7 4 5.5 4H12" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+  sira: '<path d="M4 7l6-3 6 3-6 3-6-3zm0 4 6 3 6-3m-12 4 6 3 6-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>',
   birak: '<path d="M5.5 5.5l9 9M14.5 5.5l-9 9" stroke="currentColor" stroke-width="1.5"/>',
   sil: '<path d="M5 6h10M8 6V4.5h4V6M6.5 6l.7 10h5.6l.7-10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>',
   gizle: '<path d="M2.5 10s2.8-5 7.5-5 7.5 5 7.5 5-2.8 5-7.5 5-7.5-5-7.5-5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="10" cy="10" r="2.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4 16L16 4" stroke="currentColor" stroke-width="1.4"/>',
@@ -123,6 +126,7 @@ function aracCubugu() {
        data-ek="Long/Short pozisyonları gizlenmez" aria-label="Çizimleri gizle" aria-keyshortcuts="Control+Alt+H">${ikonSvg(CUBUK_IKON.gizle)}</button>` +
     `<button type="button" class="arac${cizimlerKilitli() ? " aktif" : ""}" id="cizim-kilit" aria-pressed="${cizimlerKilitli()}" data-ipucu="Çizimleri kilitle"
        data-ek="Taşınmaz ve silinmez; pozisyonlar etkilenmez" aria-label="Çizimleri kilitle">${ikonSvg(CUBUK_IKON.kilit)}</button>` +
+    `<button type="button" class="arac" id="nesne-dugme" aria-haspopup="dialog" aria-expanded="false" data-ipucu="Nesne listesi" aria-label="Nesne listesi">${ikonSvg(CUBUK_IKON.nesne)}</button>` +
     `<button type="button" class="arac" id="hepsini-sil" data-ipucu="Bu paritedeki çizimleri sil"
        data-ek="Açık işlem silinmez" aria-label="Bu paritedeki çizimleri sil">${ikonSvg(CUBUK_IKON.sil)}</button>`;
   // Seçili aracın düğmesi ve menü satırı işaretlenir (araç değişmez).
@@ -242,6 +246,9 @@ function kisayolListesi() {
     ["Esc", "İmleç / vazgeç"], ["R", "Replay: başlangıç seç"], ["→", "Sonraki mum"], ["←", "Bir mum geri"],
     ["Boşluk", "Oynat / durdur"], ["+ / −", "Oynatma hızı"],
     ...araclar.filter((t) => t.nokta === "cok" && !t.enCok).slice(0, 1).map((t) => ["Enter", `${t.ad}'ı bitir`]),
+    ["Ctrl+C / Ctrl+V", "Çizimi kopyala / yapıştır"], ["Ctrl+D", "Seçili çizimi çoğalt"],
+    ["Alt+çift tık", "Polyline kenarına köşe ekle"],
+    ["Ctrl+sürükle", "Çizimi kopyalayarak taşı"], ["Shift", "İki noktalı çizgiyi 0°, 45° veya 90° açıya oturt"],
     ["Delete", "Seçili çizimi sil"], ["Ctrl+Z / Ctrl+Y", "Çizimde geri al / ileri al"], ["Ctrl+Alt+H", "Çizimleri gizle / göster"],
   ].map(([tus, ad]) => `<div class="kisayol"><kbd>${kacis(tus)}</kbd><span>${kacis(ad)}</span></div>`).join("");
 }
@@ -269,7 +276,7 @@ function cubukBilgisi(c, tur) {
   const k = (typeof tur?.cubuk === "function" && turCagir(c, "cubuk", null)) || {};
   const islem = tur?.grup === "islem";
   return {
-    ad: k.ad ?? tur?.ad ?? c.tur,
+    ad: k.ad ?? cizimAdi(c),
     ek: k.ek ?? (c.durum === "acik" ? " · açık işlem" : c.durum === "kapali" ? " · kapandı" : ""),
     silYazi: k.silYazi ?? (islem ? (c.durum === "acik" ? "İptal et" : "Sil") : ""),
     silIpucu: k.silIpucu ?? (c.durum === "kapali" ? "Grafikten siler; defterdeki kayıt kalır" : "Sil"),
@@ -280,28 +287,51 @@ function cubukGuncelle() {
   const c = cizim.surukle || cizim.yapim ? null : seciliCizim();
   const tur = c ? cizim.turler[c.tur] : null;
   const b = c ? cubukBilgisi(c, tur) : null;
-  const d = c ? [c.id, c.tur, c.durum || "", c.kilit || "", b.ad, b.ek, b.silYazi, b.anahtar].join("|") : "";
+  const d = c ? [c.id, c.tur, c.durum || "", c.kilit || "", cizimKilitliMi(c), !!c.kilitli, b.ad, b.ek, b.silYazi, b.anahtar].join("|") : "";
   if (d === cubukDurumu) return;
   cubukDurumu = d;
   const el = $("#cizim-ayar");
   $("#satir").classList.toggle("secili", !!c);
   if (!c) { el.textContent = ""; return; }
-  const ayar = typeof tur?.ayarlar === "function" && tur.ayarCubukta !== false;
+  const normal = cizimGrubuMu(c);
+  const ayar = normal || (typeof tur?.ayarlar === "function" && tur.ayarCubukta !== false);
+  const ekDugme = (id, ad, ozellik = "") =>
+    `<button type="button" class="cubuk-dugme" data-cubuk="${id}" data-ipucu="${ad}" aria-label="${ad}" ${ozellik}>${ikonSvg(CUBUK_IKON[id])}</button>`;
   el.innerHTML = `<span class="cubuk-ad">${kacis(b.ad)}<span class="cubuk-ek">${kacis(b.ek)}</span></span><span class="cubuk-icerik" data-cubuk-ek></span>` +
     `<span class="bosluk"></span>` +
+    (normal ? ekDugme("kopyala", "Kopyala", 'data-tus="Ctrl+D"') +
+      ekDugme("kilit", c.kilitli ? "Kilidi aç" : "Kilitle", `aria-pressed="${!!c.kilitli}"`) +
+      ekDugme("sira", "Çizim sırası", 'aria-haspopup="dialog" aria-expanded="false"') : "") +
     (ayar ? `<button type="button" class="cubuk-dugme" data-cubuk="ayar" data-ipucu="Ayarlar" data-ek="Çizime çift tık da açar" aria-label="Ayarlar">${ikonSvg(CUBUK_IKON.ayar)}</button>` : "") +
     `<button type="button" class="cubuk-dugme cubuk-sil${b.silYazi ? " yazili" : ""}" data-cubuk="sil" data-ipucu="${kacis(b.silIpucu)}" data-tus="Delete"
        ${b.silYazi ? "" : `aria-label="Sil"`}>${ikonSvg(CUBUK_IKON.sil)}${b.silYazi ? `<span>${kacis(b.silYazi)}</span>` : ""}</button>` +
     `<button type="button" class="cubuk-dugme" data-cubuk="birak" data-ipucu="Seçimi bırak" data-tus="Esc" aria-label="Seçimi bırak">${ikonSvg(CUBUK_IKON.birak)}</button>`;
   olay.yay("cubuk", c, el.querySelector("[data-cubuk-ek]"));
 }
+function cubukSiraMenusu(c, capa) {
+  const icerik = blOge("div", "cizim-sira-menu");
+  for (const [yazi, one] of [["Öne al", true], ["Arkaya al", false]]) {
+    icerik.append(yaziDugme({ yazi, tikla: () => { acilirKutu.kapat(); cizimSirala(c, one); } }));
+  }
+  capa.setAttribute("aria-expanded", String(acilirKutu.ac(capa, icerik, {
+    etiket: "Çizim sırası", hiza: "sag", odak: icerik.firstElementChild,
+    kapaninca: () => capa.setAttribute("aria-expanded", "false"),
+  })));
+}
+
 dinle("#cizim-ayar", "click", (e) => {
   const b = e.target.closest("[data-cubuk]");
   const c = seciliCizim();
   if (!b || !c) return;
   if (b.dataset.cubuk === "sil") cizimSil(c);
   else if (b.dataset.cubuk === "birak") { cizim.secili = null; yenidenCiz(); }
-  else turCagir(c, "ayarlar");
+  else if (b.dataset.cubuk === "kopyala") cizimCogalt(c);
+  else if (b.dataset.cubuk === "kilit") {
+    cizimKilidiDegistir(c);
+    $("#cizim-ayar [data-cubuk='kilit']")?.focus({ preventScroll: true });
+  }
+  else if (b.dataset.cubuk === "sira") cubukSiraMenusu(c, b);
+  else cizimAyarAc(c);
 }, "cubuk");
 // Satırdaki bir düğme odaktayken Boşluk/Enter onu çalıştırır; aynı tuş sayfanın kısayoluna da gitmesin (Boşluk = oynat).
 dinle("#cizim-ayar", "keydown", (e) => {

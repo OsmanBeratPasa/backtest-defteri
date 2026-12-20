@@ -40,7 +40,7 @@ module.exports = async (t) => {
   t.esit(await s.calistir(() => [...document.querySelector("#araclar").children].map((e) =>
     e.classList.contains("arac-grup") ? "grup:" + e.dataset.grup : e.classList.contains("arac-ayrac") ? "ayrac" : e.dataset.arac || e.id || "?")),
     ["grup:imlecler", "ayrac", "grup:cizgiler", "grup:fibonacci", "grup:desenler", "grup:olcum", "grup:sekiller", "grup:notlar", "ayrac", "long", "short",
-      "cizimde-kal", "cizim-gizle", "cizim-kilit", "hepsini-sil"],
+      "cizimde-kal", "cizim-gizle", "cizim-kilit", "nesne-dugme", "hepsini-sil"],
     "araç sütununun sırası: imleçler, ayraç, altı kategori, ayraç, Long/Short, çizim modunda kal, gizle, kilit, çöp");
   t.esit(await s.calistir(() => [...document.querySelectorAll("#araclar > .arac[data-arac], #araclar > .arac-grup > .arac")].map((b) =>
     [b.dataset.arac, b.dataset.ipucu, b.dataset.tus ?? null, b.dataset.ek ?? null, b.disabled])), [
@@ -130,7 +130,7 @@ module.exports = async (t) => {
   t.dogru(l.length === 1 && Y1.tur === "yatay" && noktalarEsit(Y1.n, [a]), `yatay çizgi tıklanan fiyatta (${yaz(Y1)})`);
   h = await hal();
   t.esit([h.arac, h.secili, h.kaydirma, h.imlec], ["imlec", Y1.id, true, ""], "çizimden sonra imlece dönülür, çizim seçili, kaydırma açık");
-  t.esit(await cubuk(), ["Yatay çizgi", ["Sil"]], "seçili çizim çubuğu: yatay çizgi");
+  t.esit(await cubuk(), ["Yatay çizgi", ["Kopyala", "Kilitle", "Çizim sırası", "Ayarlar", "Sil"]], "seçili çizim çubuğu: yatay çizgi");
 
   // ─── Dikdörtgen: tık-tık ───────────────────────────────────────────────────
   await s.tus("k");
@@ -147,7 +147,7 @@ module.exports = async (t) => {
   t.dogru(l.length === 2 && K1.tur === "kutu" && noktalarEsit(K1.n, [a, b]), `kutu iki tıkla: köşeler tıklanan noktalarda (${yaz(K1)})`);
   h = await hal();
   t.esit([h.arac, h.secili, h.yapim, h.kaydirma], ["imlec", K1.id, false, true], "kutu bitti: imleç, seçili, kaydırma açık");
-  t.esit(await cubuk(), ["Dikdörtgen", ["Sil"]], "seçili çizim çubuğu: dikdörtgen");
+  t.esit(await cubuk(), ["Dikdörtgen", ["Kopyala", "Kilitle", "Çizim sırası", "Ayarlar", "Sil"]], "seçili çizim çubuğu: dikdörtgen");
 
   // ─── Dikdörtgen: sürükle-bırak (araç düğmesinden) ──────────────────────────
   await s.ogeyeTikla('#araclar [data-arac="kutu"]');
@@ -169,7 +169,7 @@ module.exports = async (t) => {
   l = await liste();
   const F1 = l.at(-1);
   t.dogru(l.length === 4 && F1.tur === "fib" && noktalarEsit(F1.n, [a, b]), `Fibonacci iki tıkla (${yaz(F1)})`);
-  t.esit(await cubuk(), ["Fibonacci", ["Ayarlar", "Sil"]], "seçili çizim çubuğu: Fibonacci (Ayarlar düğmesiyle)");
+  t.esit(await cubuk(), ["Fibonacci", ["Kopyala", "Kilitle", "Çizim sırası", "Ayarlar", "Sil"]], "seçili çizim çubuğu: Fibonacci (Ayarlar düğmesiyle)");
   await s.tus("F");
   a = await yer(s, i0 - 40, 0.50);
   b = await yer(s, i0 - 33, 0.62);
@@ -195,7 +195,7 @@ module.exports = async (t) => {
   t.dogru(l.length === 6 && P1.tur === "polyline" && !P1.kapali && noktalarEsit(P1.n, kose), `polyline çift tıkla biter, dört köşe (${yaz(P1)})`);
   h = await hal();
   t.esit([h.arac, h.secili, h.yapim, h.kaydirma], ["imlec", P1.id, false, true], "polyline bitti: imleç, seçili, kaydırma açık");
-  t.esit(await cubuk(), ["Polyline", ["Sil"]], "seçili çizim çubuğu: polyline");
+  t.esit(await cubuk(), ["Polyline", ["Kopyala", "Kilitle", "Çizim sırası", "Ayarlar", "Sil"]], "seçili çizim çubuğu: polyline");
   // Enter ile bitirme.
   await s.tus("p");
   kose = [await yer(s, i0 - 100, 0.55), await yer(s, i0 - 92, 0.65), await yer(s, i0 - 84, 0.55)];
@@ -253,7 +253,7 @@ module.exports = async (t) => {
   const A1 = l.at(-1);
   t.dogru(l.length === 10 && A1.tur === "avwap" && A1.n.length === 1 && A1.n[0].t === a.t, `çapalı VWAP tıklanan mumda (${yaz(A1)})`);
   t.yakin(await avwapSon(A1.id), await kabaAvwap(a.t), 1e-9, "çapalı VWAP'ın son değeri kaba kuvvetle aynı");
-  t.esit(await cubuk(), ["Çapalı VWAP", ["Sil"]], "seçili çizim çubuğu: çapalı VWAP");
+  t.esit(await cubuk(), ["Çapalı VWAP", ["Kopyala", "Kilitle", "Çizim sırası", "Ayarlar", "Sil"]], "seçili çizim çubuğu: çapalı VWAP");
   await s.tus("ArrowRight");
   t.yakin(await avwapSon(A1.id), await kabaAvwap(a.t), 1e-9, "yeni mumda çapalı VWAP artımlı güncellenir (kaba kuvvetle aynı)");
 

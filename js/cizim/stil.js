@@ -25,6 +25,7 @@
 
 const STIL_MODUL = "stil";
 const STIL_METIN_SINIRI = 60;
+const stilMetinAlani = { alan: "metin", tip: "metin", ad: "Metin", kisisel: true, pencerede: true };
 const STIL_IKON = {
   sablon: '<rect x="3.5" y="3.5" width="5.5" height="5.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/>' +
     '<rect x="11" y="3.5" width="5.5" height="5.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/>' +
@@ -54,8 +55,10 @@ function stilPaylasilan(c) {
 // Şablonu uygular; çizime özel alanlar (metin) yerinde kalır.
 function stilSablonUygula(c, ad) {
   const k = stilKisisel(c);
-  if (!sablonUygula(c, ad)) return false;
-  if (Object.keys(k).length) stilYaz(c, k);
+  const sablon = sablonlar(c.tur).find((s) => sablonAdiAyni(s.ad, ad));
+  if (!sablon) return false;
+  c.stil = { ...stilKopya(sablon.stil), ...k };
+  cizimDegisti();
   return true;
 }
 // "Varsayılana dön": türün kullanıcı varsayılanı silinir ve bu çizim kendi stilini bırakır (çizime özel alanlar hariç).
@@ -106,7 +109,7 @@ function stilMetinAc(c, a, capa) {
 // Seçili çizimin metin alanını düzenlemeye açar (türün ayarlar(c) kancasından: kutuya çift tık). Çubuktaki
 // metin düğmesine bağlanır; çubuk o an yoksa bir şey yapmaz.
 function stilMetinDuzenle(c) {
-  if (!c || seciliCizim() !== c) return false;
+  if (!c || cizimKilitliMi(c) || seciliCizim() !== c) return false;
   const dugme = document.querySelector("#cizim-ayar [data-stil-tip='metin']");
   if (!dugme || acilirKutu.acikMi(dugme)) return false;
   dugme.click();
@@ -121,13 +124,19 @@ const stilAyrac = () => blOge("span", "cubuk-ayrac", { "aria-hidden": "true" });
 
 // Bir stil alanının kontrolü: { el, yaz(stil) }. Bilinmeyen tipte null (alan çubukta çıkmaz).
 function stilKontrolu(c, a, alanlar) {
-  const stil = cizimStili(c), yazStil = (d) => stilYaz(c, d);
+  const stil = cizimStili(c), yazStil = (d) => {
+    if (c.tur === "metin" && c.stil) {
+      if ("boyut" in d) delete c.stil.metinBoyut;
+      if ("renk" in d) delete c.stil.metinRenk;
+    }
+    stilYaz(c, d);
+  };
   if (a.tip === "renk") {
     // Türde dolgu da varsa bu renk kenarın rengidir: içi boş çerçeve olarak görünür.
     const kenar = alanlar.some((x) => x.tip === "dolgu");
-    const el = renkDugmesi({ renk: stil[a.alan], baslik: a.ad ? `${a.ad} rengi` : "Renk", sinif: kenar ? "stil-kenar" : "",
+    const el = renkDugmesi({ renk: c.tur === "metin" ? (stil.metinRenk || stil[a.alan]) : stil[a.alan], baslik: a.ad ? `${a.ad} rengi` : "Renk", sinif: kenar ? "stil-kenar" : "",
       degisince: (renk) => yazStil({ [a.alan]: renk }) });
-    return { el, yaz: (s) => el.degerYaz(s[a.alan]) };
+    return { el, yaz: (s) => el.degerYaz(c.tur === "metin" ? (s.metinRenk || s[a.alan]) : s[a.alan]) };
   }
   if (a.tip === "dolgu") {
     const sAlan = a.saydamlik;
@@ -198,7 +207,7 @@ function stilHazirlar(c, hazirlar) {
 
 olay.dinle("cubuk", (c, kap) => {
   stilCubuk = null;
-  const tur = cizim.turler[c.tur], alanlar = stilAlanlariOf(c.tur);
+  const tur = cizim.turler[c.tur], alanlar = stilAlanlariOf(c.tur).filter((a) => !a.pencerede);
   // Bileşenler yüklenemediyse (dosyası eksik) çubuk kontrolsüz kalır; ad ve Sil yine çalışır.
   if (!kap || !alanlar.length || typeof renkDugmesi !== "function" || typeof sablonMenusu !== "object") return;
   const yazanlar = [], ekle = (k, a) => {
