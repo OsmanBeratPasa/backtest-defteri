@@ -275,10 +275,14 @@ function arayuzZdKur() {
       yildiz.setAttribute("aria-pressed", String(favori));
       yildiz.setAttribute("aria-label", z + (favori ? " favorilerden çıkar" : " favorilere ekle"));
     }
-    dugme.textContent = favoriler.size && !favoriler.has(durum.zd) ? durum.zd + " ▾" : "⋯";
+    // Seçili dilim çubukta görünmüyorsa (favori değil ya da sığmadı) adı düğmede yazar.
+    const secili = radyolar.find((r) => r.value === durum.zd);
+    const gorunmez = !secili || secili.hidden || secili.offsetTop >= grup.offsetTop + grup.clientHeight;
+    dugme.textContent = gorunmez ? durum.zd + " ▾" : "⋯";
   }
   dugme.hidden = false;
   olay.dinle("kurulum", yaz, "arayuz");
+  dinle(window, "resize", yaz, "arayuz");
   dinle(menu, "keydown", (e) => e.stopPropagation(), "arayuz");
   dinle(dugme, "keydown", (e) => { if (e.key === " ") e.stopPropagation(); }, "arayuz");
   yaz();

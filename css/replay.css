@@ -89,7 +89,8 @@ kbd {
 .parite-sec:focus-visible { outline: 2px solid var(--m-vurgu); outline-offset: 1px; }
 .parite-sec option { background: var(--m-kutu); color: var(--m-yazi); font-weight: 400; }
 .parite-kap .ok { position: absolute; right: 6px; width: 14px; height: 14px; color: var(--m-yazi2); pointer-events: none; }
-.zd-grup { display: inline-flex; gap: 1px; flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+/* Sığmayan dilim yarım görünmez: alt satıra iner ve gizlenir; hepsi yandaki ⋯ menüsündedir. */
+.zd-grup { display: inline-flex; flex-wrap: wrap; gap: 0 1px; flex: 0 1 auto; min-width: 0; height: 26px; overflow: hidden; }
 /* Zaman dilimi: radyo düğmeleri; yazısı aria-label'dan, seçili olan vurgulu */
 .zd {
   appearance: none; display: inline-flex; align-items: center; height: 26px; margin: 0; padding: 0 6px; border: 0;
@@ -430,7 +431,6 @@ kbd {
   .ust { padding: 0 4px; }
   .ust > .ayrac { display: none; }
   .ust .m-gezinme a, .ust .zd { padding-inline: 4px; }
-  .ust .zd-grup { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
   .ust-araclar:not(:empty) { padding-right: 0; border-right: 0; }
   .ust .canli-rozet { margin-left: 0; padding-inline: 4px; }
 }

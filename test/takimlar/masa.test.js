@@ -356,6 +356,20 @@ module.exports = async (t) => {
   await yenile(s);
   t.esit(await gorunenZdler(), await s.calistir(() => Object.keys(ZD)), "bozuk zdFavori yok sayılır");
 
+  // Sığmayan dilim yarım kesilmez; seçiliyken adı menü düğmesinde yazar.
+  for (const g of [1440, 1100]) {
+    await s.boyut(g, 860);
+    await s.kare(3);
+    t.esit(await s.calistir(() => {
+      const k = document.querySelector("#zd-secici").getBoundingClientRect();
+      return [...document.querySelectorAll("#zd-secici input")].filter((e) => { const r = e.getBoundingClientRect(); return r.top < k.bottom - 1 && r.right > k.right + 1; }).map((e) => e.value);
+    }), [], `${g} px: hiçbir zaman dilimi düğmesi yarım kesilmez`);
+  }
+  await s.ogeyeTikla("#zd-menu-dugme");
+  await s.ogeyeTikla('#zd-menu [data-zd="1W"]');
+  await s.bekleKosul(() => durum.zd === "1W" && !!durum.mumlar, { ad: "1W seçildi" });
+  t.esit(await s.calistir(() => $("#zd-menu-dugme").textContent), "1W ▾", "sığmayan seçili dilimin adı menü düğmesinde yazar");
+
   // ─── 10. Kısa ekranda araç sütunu kaydırılabilir ────────────────────────────
   await s.boyut(1366, 560);
   await s.kare(3);
