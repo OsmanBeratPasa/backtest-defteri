@@ -106,5 +106,11 @@ module.exports = async (t) => {
   await s.bekleKosul(() => !!durum.mumlar, { ad: "bozuk tercih sonrası veri" });
   await s.kare(2);
   t.esit(await s.calistir(() => $("#aralik-mevcut-zd").checked), false, "bozuk aralikMevcutZd yok sayılır");
+  // Mevcut dilim korunurken (Tümü) pencere yüz binlerce muma şişmez.
+  t.esit(await s.calistir(() => ARALIK_EN_FAZLA_MUM <= 20000), true, "aralık görünümü mum sayısıyla sınırlı");
+  await s.calistir(() => { ayar.aralikMevcutZd = true; });
+  await s.calistir(() => aralikGoster("Tümü"));
+  await s.kare(3);
+  t.dogru(await s.calistir(() => { const r = gorunenDizi(); return r.to - r.from <= 20000 + 5; }), "mevcut dilimle Tümü en çok 20000 mum gösterir");
   t.esit(s.hatalar, [], "sayfada hata yok");
 };

@@ -109,8 +109,21 @@ module.exports = async (t) => {
   bos = await bosNoktaBul();
   await s.sagTikla(bos.x, bos.y);
   await s.kare(2);
+  const sigdirOnce = await s.calistir(() => {
+    const r = gorunenDizi();
+    grafik.priceScale("right").applyOptions({ autoScale: false });
+    return { genis: r.to - r.from, bitis: durum.bitis, ofset: durum.ofset };
+  });
   await menuTik("sigdir");
   t.esit(await s.calistir(() => grafik.priceScale("right").options().autoScale), true, "Görünümü sığdır otomatik ölçeği açar");
+  const sigdirSonra = await s.calistir(() => {
+    const r = gorunenDizi();
+    return { genis: r.to - r.from, to: r.to, i: durum.i, pencere: durum.bitis - durum.ofset };
+  });
+  t.dogru(Math.abs(sigdirSonra.genis - sigdirOnce.genis) < 2 && sigdirSonra.to >= sigdirSonra.i && sigdirSonra.to < sigdirSonra.i + 200,
+    "Görünümü sığdır açılmış son mumlara döner, yakınlığı korur (bütün veriyi göstermez)");
+  t.dogru(sigdirSonra.pencere <= sigdirOnce.bitis - sigdirOnce.ofset + 200 || sigdirSonra.pencere < 30000,
+    "Görünümü sığdır pencereyi bütün veriye genişletmez");
   await s.calistir(() => sagaYasla());
   await s.kare(2);
 

@@ -18,6 +18,7 @@ const ARALIKLAR = [
 ];
 const ARALIK_SAG_PAY = 0.04; // son mumun sağında görünümün bu kadarı boş kalsın (yeni mum için yer)
 
+const ARALIK_EN_FAZLA_MUM = 20000; // mevcut dilim korunurken (Tümü) pencere yüz binlerce muma şişmesin
 let aralikBekleyen = null;
 let aralikCalisiyor = false;
 
@@ -32,6 +33,7 @@ function aralikUygula(a) {
     while (lo < hi) { const o = (lo + hi) >> 1; if (m[o][0] < basSaat) lo = o + 1; else hi = o; }
     bas = lo;
   }
+  bas = Math.max(bas, son - ARALIK_EN_FAZLA_MUM + 1);
   bas = Math.min(bas, Math.max(0, son - 5)); // çok kısa veride bile birkaç mum görünsün
   const genislik = son - bas + 1;
   gorunumuKur(bas - 0.5, son + 0.5 + genislik * ARALIK_SAG_PAY); // js/grafik.js

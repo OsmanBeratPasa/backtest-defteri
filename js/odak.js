@@ -47,6 +47,8 @@
   dinle(window, "keydown", (e) => {
     const odakTusu = e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && e.key.toLowerCase() === "f";
     if (!(odakTusu || (acik && e.key === "Escape")) || e.isComposing) return;
+    // Esc önce yarım çizimi, seçimi, aracı ve replay başlangıç seçimini bırakır; odaktan sonra çıkılır.
+    if (!odakTusu && (durum.secim || (typeof cizim !== "undefined" && (cizim.yapim || cizim.surukle || cizim.secili || cizim.arac !== "imlec")))) return;
     if (kisayolaKapali(e) && !(acik && e.target === $("#hiz") && !e.ctrlKey && !e.altKey && !e.metaKey && !bilesenAcik())) return;
     e.preventDefault();
     e.stopImmediatePropagation();

@@ -13,7 +13,7 @@ const KISAYOL_ISLEVLER = [
   ["panel", "Sağ paneli aç / kapat", "Ctrl+B"],
 ];
 const KISAYOL_SABIT = [
-  ["Esc", "İmleç / vazgeç"], ["R", "Replay başlangıcını seç"], ["→", "Sonraki mum"],
+  ["Esc", "İmleç / vazgeç"], ["R", "Replay başlangıcını seç"], ["Shift+F", "Odak kipi"], ["→", "Sonraki mum"],
   ["←", "Bir mum geri"], ["Boşluk", "Oynat / durdur"], ["+ / −", "Oynatma hızı"],
   ["Ctrl+sürükle", "Çizimi kopyalayarak taşı"], ["Shift", "Çizimi açıya oturt"],
 ];
@@ -26,8 +26,18 @@ function kisayolTanimlari() {
     ...KISAYOL_ISLEVLER,
   ];
 }
+function kisayolOzelVarMi() {
+  for (const _ in kisayolOzel) return true;
+  return false;
+}
 const kisayolTusu = (id, ilk = "") => kisayolOzel[id] ?? ilk;
+let kisayolOnbellekOlay = null, kisayolOnbellekTus = "";
 function kisayolOlayTusu(e) {
+  if (e === kisayolOnbellekOlay) return kisayolOnbellekTus; // aynı olay için tek hesap
+  kisayolOnbellekOlay = e;
+  return (kisayolOnbellekTus = kisayolOlayTusuHesapla(e));
+}
+function kisayolOlayTusuHesapla(e) {
   let tus = /^[a-zçğıöşü\d]$/iu.test(e.key) ? e.key.toUpperCase() : e.key;
   if (e.ctrlKey && e.altKey && !e.getModifierState?.("AltGraph") && !/^[a-zçğıöşü\d]$/iu.test(e.key)) {
     const kod = /^Key([A-Z])$/.exec(e.code)?.[1];
@@ -46,7 +56,7 @@ function kisayolAtanabilir(tus, id) {
   const islev = KISAYOL_ISLEVLER.find(([ad]) => ad === id);
   if (islev?.[2] === tus) return true;
   // Tek harf/rakam, Shift ve Ctrl+Alt atanabilir. Tarayıcı ve işletim sistemi tuşları ayrılmıştır.
-  return /^(?:Ctrl\+Alt\+|Shift\+)?[A-ZÇĞİÖŞÜ0-9]$/.test(tus) && !["R", "Shift+R"].includes(tus);
+  return /^(?:Ctrl\+Alt\+|Shift\+)?[A-ZÇĞİÖŞÜ0-9]$/.test(tus) && !["R", "Shift+R", "Shift+F"].includes(tus);
 }
 
 function kisayolPanelDugmesiYaz() {
@@ -160,6 +170,7 @@ function kisayolAyarAc() {
 
 // Panel ve geçmiş kendi modüllerinde varsayılan dinleyicilerini korur. Özel bir eşleme varsa burada devral.
 dinle(window, "keydown", (e) => {
+  if (!kisayolOzelVarMi()) return; // özel kısayol yokken eski hızlı çıkış
   if (e.defaultPrevented || e.isComposing || e.target.closest?.("input, textarea, select, [contenteditable]") ||
       bilesenAcik() || document.querySelector("dialog[open], [popover]:popover-open")) return;
   const tus = kisayolOlayTusu(e);
@@ -168,7 +179,7 @@ dinle(window, "keydown", (e) => {
     if (kisayolEslesir(e, id, ilk, ek)) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (id === "panel") { if (!e.repeat) $("#sag-dugme")?.click(); }
+      if (id === "panel") { if (!e.repeat) (!$("#masa")?.classList.contains("odak") && $("#sag-dugme")?.click()); }
       else if (typeof cizimGecmisi !== "undefined") cizimGecmisi.uygula(id);
       return;
     }

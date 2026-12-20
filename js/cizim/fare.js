@@ -560,6 +560,8 @@ dinle(window, "pointerup", () => { cokBasis = null; silgiBasis = null; }, "fare"
 let fareCizimPanosi = null;
 olay.dinle("kor", () => { fareCizimPanosi = null; }, "fare");
 dinle(document, "keydown", (e) => {
+  // Ok, F tuşları, Shift gibi bu dinleyicinin ilgilenmediği tuşlar hemen çıkar.
+  if (e.key.length !== 1 && e.key !== "Escape" && e.key !== "Enter" && e.key !== "Delete" && e.key !== "Backspace") return;
   if (e.target.closest?.("input, select, textarea, [contenteditable]") || bilesenAcik() || document.querySelector("dialog[open]")) return;
   const tus = e.key?.toLowerCase();
   const eslesir = (id, ilk, ek, yedek) => typeof kisayolEslesir === "function" ? kisayolEslesir(e, id, ilk, ek) : yedek;

@@ -725,7 +725,7 @@ function emirImza() {
 function emirIpucu(metin) {
   emirIpucuDurumu.metin = metin;
   emirIpucuDurumu.imza = emirImza();
-  if ($("#masa")?.classList.contains("sag-kapali")) seritMesaji(metin, "info", 6000);
+  if ($("#masa")?.matches(".sag-kapali, .odak")) seritMesaji(metin, "info", 6000);
   emirPaneli();
 }
 

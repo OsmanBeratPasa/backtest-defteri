@@ -81,6 +81,25 @@ module.exports = async (t) => {
   t.esit(await s.calistir(() => sagSutunAcik()), !panelOnce, "yeni panel kısayolu (Shift+B) sağ paneli açar/kapatır");
   await s.tus("b", { shift: true });
 
+  // Denetim bulguları: Shift+F sabit; özel tuş varken eski sabit tuşlar popover açıkken de ölüdür.
+  t.esit(await s.calistir(() => [kisayolAtanabilir("Shift+F", "arac-trend"), kisayolAtanabilir("Shift+F", "panel"), KISAYOL_SABIT.some(([k]) => k === "Shift+F")]),
+    [false, false, true], "Shift+F atanamaz ve sabit listede görünür");
+  await s.calistir(() => {
+    ayar.kisayol = { ...ayar.kisayol, geri: "Shift+Z" };
+    kisayolOku();
+    window.__geriSayi = 0;
+    const eski = cizimGecmisi.uygula.bind(cizimGecmisi);
+    cizimGecmisi.uygula = (ad) => { if (ad === "geri") window.__geriSayi++; return eski(ad); };
+  });
+  await yardimAc();
+  t.esit(await s.calistir(() => !!document.querySelector("[popover]:popover-open")), true, "yardım popover'ı açık");
+  const panelAcikMi = await s.calistir(() => sagSutunAcik());
+  await s.tus("b", { ctrl: true });
+  await s.tus("z", { ctrl: true });
+  t.esit(await s.calistir(() => [sagSutunAcik(), window.__geriSayi]), [panelAcikMi, 0], "popover açıkken eski Ctrl+B ve Ctrl+Z özel tuş varken çalışmaz");
+  await s.tus("Escape");
+  await s.calistir(() => { delete ayar.kisayol.geri; kisayolOku(); });
+
   // Yenilemede korunma ve #sag-dugme ipucu
   await yenile(s);
   t.esit(await s.calistir(() => [document.querySelector("#sag-dugme").dataset.tus, ayar.kisayol]),
@@ -98,6 +117,15 @@ module.exports = async (t) => {
   t.esit(await s.calistir(() => [ayar.kisayol ?? null, document.querySelector('[data-kisayol-duzenle="gizle"]').value, document.querySelector("#sag-dugme").dataset.tus]),
     [null, "Ctrl+Alt+H", "Ctrl+B"], "toptan sıfırlama ayar.kisayol'u temizler ve varsayılanları döndürür");
   await s.tus("Escape");
+  // Özel kısayol yokken ok tuşu kısayol eşleme işi yapmaz (hızlı çıkış).
+  await s.calistir(() => {
+    window.__hesap = 0;
+    const eski = kisayolOlayTusuHesapla;
+    kisayolOlayTusuHesapla = (e) => { window.__hesap++; return eski(e); };
+  });
+  for (let k = 0; k < 3; k++) await s.tus("ArrowRight");
+  t.dogru((await s.calistir(() => window.__hesap)) <= 3, "ok tuşu başına en çok bir kez tuş hesaplanır");
+  t.esit(await s.calistir(() => window.__hesap), 0, "özel kısayol yokken ok tuşu hiç hesap yaptırmaz");
   t.esit(s.hatalar, [], "sayfada hata yok");
   await s.kapat();
 

@@ -17,9 +17,11 @@ function sagMenuImleciYaz() {
   }
 }
 const sagMenuImleciGuncelle = kareBirlestir(SAG_MENU_MODUL, sagMenuImleciYaz);
-grafik.timeScale().subscribeVisibleLogicalRangeChange(guvenli(SAG_MENU_MODUL, sagMenuImleciGuncelle));
-grafik.timeScale().subscribeSizeChange(guvenli(SAG_MENU_MODUL, sagMenuImleciGuncelle));
-olay.dinle("mum", sagMenuImleciGuncelle, SAG_MENU_MODUL);
+// Kilit yokken (çoğu zaman) kare planlamaz.
+const sagMenuKilitliysaGuncelle = () => { if (sagMenuKilitliZaman != null) sagMenuImleciGuncelle(); };
+grafik.timeScale().subscribeVisibleLogicalRangeChange(guvenli(SAG_MENU_MODUL, sagMenuKilitliysaGuncelle));
+grafik.timeScale().subscribeSizeChange(guvenli(SAG_MENU_MODUL, sagMenuKilitliysaGuncelle));
+olay.dinle("mum", sagMenuKilitliysaGuncelle, SAG_MENU_MODUL);
 olay.dinle("kurulum", () => {
   sagMenuKilitliZaman = null;
   sagMenuImleciYaz();
@@ -105,8 +107,9 @@ function sagMenuAc(e, c, n, j) {
       sagMenuImleciYaz();
     }, kilitli || acikMum);
     ekle("sigdir", "Görünümü sığdır", () => {
+      // Bütün veriyi yüklemez: açılmış son mumlara döner, fiyat ölçeği otomatik olur.
       grafik.priceScale("right").applyOptions({ autoScale: true });
-      gorunumuKur(-1, Math.max(1, durum.i + 1));
+      sagaYasla(false);
     });
     ekle("gizle", cizimlerGizli() ? "Çizimleri göster" : "Çizimleri gizle", () => cizimGizle(!cizimlerGizli()));
     ekle("sil", "Bütün çizimleri sil", () => $("#hepsini-sil")?.click());

@@ -145,9 +145,10 @@ dinle("#sag-kapat", "click", () => {
 dinle(window, "keydown", (e) => {
   if (!e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || e.key.toLowerCase() !== "b" ||
       e.isComposing || e.target.closest?.("input, textarea, select, [contenteditable]") ||
-      bilesenAcik() || document.querySelector("dialog[open]")) return;
+      bilesenAcik() || document.querySelector("dialog[open]") ||
+      (typeof kisayolOzel !== "undefined" && Object.hasOwn(kisayolOzel, "panel"))) return; // özel tuş varken eski tuş ölü
   e.preventDefault();
-  if (e.repeat) return;
+  if (e.repeat || $("#masa").classList.contains("odak")) return; // odakta sağ sütun görünmez: durumu değiştirme
   const panelde = $("#sag").contains(document.activeElement);
   sagSutun(!sagSutunAcik(), true);
   if (panelde) $("#sag-dugme").focus();

@@ -80,6 +80,7 @@ dinle(document, "keydown", (e) => {
   const geri = tus === "z" && !e.shiftKey, ileri = tus === "y" || (tus === "z" && e.shiftKey);
   if (!geri && !ileri) return;
   if (e.target.closest?.("input, select, textarea, [contenteditable]") || (typeof bilesenAcik === "function" && bilesenAcik())) return;
+  if (typeof kisayolOzel !== "undefined" && Object.hasOwn(kisayolOzel, geri ? "geri" : "ileri")) return; // özel tuş varken eski tuş ölü
   if (cizim.yapim || cizim.surukle) return; // çizim sürerken (köşe geri alma fare.js'te)
   e.preventDefault();
   cizimGecmisi.uygula(geri ? "geri" : "ileri");
