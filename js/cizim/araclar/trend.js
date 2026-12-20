@@ -12,11 +12,12 @@ const TREND_STIL_ALANLARI = [
 ];
 const TREND_UC_SECENEKLERI = [["yok", "Yok"], ["ok", "Ok"], ["nokta", "Nokta"]];
 const TREND_EK_ALANLAR = [
-  { alan: "ucSol", tip: "secim", ad: "Sol uç", ilk: "yok", secenekler: TREND_UC_SECENEKLERI, pencerede: true },
-  { alan: "ucSag", tip: "secim", ad: "Sağ uç", ilk: "yok", secenekler: TREND_UC_SECENEKLERI, pencerede: true },
-  ...[["ortaNokta", "Orta nokta"], ["fiyatEtiketleri", "Fiyat etiketleri"], ["istFark", "Fiyat farkı"],
+  { alan: "ucSol", tip: "secim", ad: "Sol uç", ilk: "yok", secenekler: TREND_UC_SECENEKLERI, pencerede: true, bolum: "Uçlar" },
+  { alan: "ucSag", tip: "secim", ad: "Sağ uç", ilk: "yok", secenekler: TREND_UC_SECENEKLERI, pencerede: true, bolum: "Uçlar" },
+  { alan: "ortaNokta", tip: "anahtar", ad: "Orta nokta", pencerede: true, bolum: "Uçlar" },
+  ...[["fiyatEtiketleri", "Fiyat etiketleri"], ["istFark", "Fiyat farkı"],
     ["istYuzde", "Yüzde değişim"], ["istMum", "Mum sayısı"], ["istAci", "Ekran açısı"]]
-    .map(([alan, ad]) => ({ alan, ad, tip: "anahtar", pencerede: true })),
+    .map(([alan, ad]) => ({ alan, ad, tip: "anahtar", pencerede: true, bolum: "Bilgiler" })),
 ];
 const TREND_IKON = {
   trend: '<path d="M4.5 15.5L15.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>' +

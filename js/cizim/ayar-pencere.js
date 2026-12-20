@@ -1,8 +1,8 @@
 "use strict";
 
 const CIZIM_AYAR_MODUL = "cizim-ayar";
-const cizimAyarSatir = (ad, el) => blOge("div", "bl-satir cizim-ayar-satir", null, [
-  blOge("span", "bl-etiket", { yazi: ad }), el,
+const cizimAyarSatir = (ad, ...ogeler) => blOge("div", "bl-satir cizim-ayar-satir", null, [
+  blOge("span", "bl-etiket", { yazi: ad }), ...ogeler,
 ]);
 const cizimAyarKap = () => blOge("div", "cizim-ayar-form");
 const cizimAyarSecim = (ad, deger, secenekler, degisince) => secimListesi({
@@ -11,6 +11,7 @@ const cizimAyarSecim = (ad, deger, secenekler, degisince) => secimListesi({
 
 function cizimAyarStil(c, alanlar) {
   const kap = cizimAyarKap(), stil = cizimStili(c);
+  const bolumler = new Map([["Çizgi", []]]);
   for (const a of alanlar) {
     if (a.tip === "metin" || a.tip === "hiza") continue;
     const ad = a.ad || (a.tip === "cizgi" ? "Çizgi tipi" : a.tip === "kalinlik" ? "Kalınlık" : "Renk");
@@ -20,12 +21,23 @@ function cizimAyarStil(c, alanlar) {
     else if (a.tip === "secim") el = cizimAyarSecim(ad, stil[a.alan] ?? a.ilk, a.secenekler, yaz);
     else if (a.tip === "sayi") el = sayiKutusu({ baslik: ad, deger: stil[a.alan] ?? a.min, min: a.min, max: a.max, degisince: (v) => yaz(Math.round(v)) });
     else el = stilKontrolu(c, a, alanlar)?.el;
-    if (el) kap.append(cizimAyarSatir(ad, el));
+    if (!el) continue;
+    const bolum = a.bolum || (a.tip === "dolgu" ? "Dolgu" : "Çizgi");
+    if (!bolumler.has(bolum)) bolumler.set(bolum, []);
+    bolumler.get(bolum).push(cizimAyarSatir(ad, el));
   }
-  kap.append(cizimAyarSatir("Çizgi opaklığı (%)", sayiKutusu({
-    baslik: "Çizgi opaklığı (%)", deger: Math.round((stil.saydamlik ?? 1) * 100), min: 0, max: 100,
-    degisince: (v) => stilYaz(c, { saydamlik: v / 100 }),
-  })));
+  const ad = "Çizgi opaklığı", baslangic = Math.round((stil.saydamlik ?? 1) * 100);
+  const yuzde = blOge("span", "cizim-ayar-yuzde", { "aria-hidden": "true", yazi: "%" + baslangic });
+  const opaklik = kaydirici({ deger: baslangic, baslik: ad, degisince(v) {
+    yuzde.textContent = "%" + v;
+    opaklik.setAttribute("aria-valuetext", yuzde.textContent);
+    stilYaz(c, { saydamlik: v / 100 });
+  } });
+  opaklik.setAttribute("aria-valuetext", yuzde.textContent);
+  bolumler.get("Çizgi").push(cizimAyarSatir(ad, opaklik, yuzde));
+  for (const [baslik, satirlar] of bolumler) {
+    if (satirlar.length) kap.append(blOge("h3", "bl-bolum", { yazi: baslik }), ...satirlar);
+  }
   return kap;
 }
 
@@ -67,6 +79,7 @@ function cizimAyarMetin(c, alan, tur) {
 function cizimAyarKoordinat(c) {
   const kap = cizimAyarKap(), kilitli = cizimKilitliMi(c);
   const kor = typeof korAcik === "function" && korAcik();
+  const ondalik = pariteOndalik(durum.parite), adim = fiyatAdimi();
   if (kilitli) kap.append(blOge("p", "bl-not", { yazi: "Koordinatları düzenlemek için çizimin kilidini aç." }));
   const grup = blOge("fieldset", "cizim-ayar-noktalar", { disabled: kilitli ? "" : null });
   for (const [i, n] of c.n.entries()) {
@@ -77,9 +90,17 @@ function cizimAyarKoordinat(c) {
       turCagir(c, "birakinca");
       cizimDegisti();
     };
-    grup.append(cizimAyarSatir(ad + " fiyatı", sayiKutusu({
-      baslik: ad + " fiyatı", deger: n.p, adim: 0.01, genislik: 120, degisince: (v) => degistir("p", v),
-    })));
+    const fiyat = sayiKutusu({
+      baslik: ad + " fiyatı", deger: Number(n.p.toFixed(ondalik)), adim, genislik: 120, degisince: (v) => degistir("p", v),
+    });
+    const fiyatGoster = () => {
+      const yazi = n.p.toFixed(ondalik);
+      fiyat.degerYaz(Number(yazi));
+      fiyat.girdi.value = yazi;
+    };
+    fiyatGoster();
+    dinle(fiyat.girdi, "blur", fiyatGoster, CIZIM_AYAR_MODUL);
+    grup.append(cizimAyarSatir(ad + " fiyatı", fiyat));
     if (kor) continue;
     const tarih = blOge("input", "bl-girdi cizim-ayar-tarih", {
       type: "datetime-local", step: "1", "aria-label": ad + " tarihi ve saati (UTC)",
