@@ -247,17 +247,19 @@ function arayuzZdKur() {
     const z = radyo.value;
     const satir = document.createElement("div");
     satir.className = "zd-menu-satir";
-    satir.innerHTML = `<button type="button" class="d zd-menu-sec">${z}</button>
+    satir.innerHTML = `<button type="button" class="d zd-menu-sec" data-zd="${z}">${z}</button>
       <button type="button" class="d kare zd-yildiz" data-zd-favori="${z}"></button>`;
     const [sec, yildiz] = satir.children;
-    dinle(sec, "click", () => {
+    dinle(sec, "click", (e) => {
       menu.hidePopover();
       radyo.click();
-      dugme.focus();
+      if (e.detail > 0) document.activeElement?.blur();
+      else dugme.focus();
     }, "arayuz");
     dinle(yildiz, "click", () => {
       if (!favoriler.delete(z)) favoriler.add(z);
-      ayar.zdFavori = radyolar.map((r) => r.value).filter((ad) => favoriler.has(ad));
+      if (favoriler.size > 0) ayar.zdFavori = radyolar.map((r) => r.value).filter((ad) => favoriler.has(ad));
+      else delete ayar.zdFavori;
       ayarKaydet();
       yaz();
     }, "arayuz");

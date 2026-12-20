@@ -49,7 +49,7 @@
     </label>
     <div class="ayrac"></div>
     <div id="zd-secici" class="zd-grup" role="radiogroup" aria-label="Zaman dilimi"></div>
-    <button id="zd-menu-dugme" class="d" type="button" aria-label="Zaman dilimleri ve favoriler"
+    <button id="zd-menu-dugme" class="d" type="button" aria-label="Zaman dilimleri ve favoriler" aria-haspopup="menu"
             data-ipucu="Zaman dilimleri ve favoriler" popovertarget="zd-menu" hidden>⋯</button>
     <div id="zd-menu" class="replay-menu" popover aria-label="Zaman dilimleri ve favoriler"></div>
     <div class="ayrac"></div>
@@ -171,7 +171,7 @@
     <div class="ayrac"></div>
     <!-- Zaman aralığı düğmeleri (js/aralik.js): 1G … Tümü, uygun zaman dilimiyle; görünüm şimdiye dayanır -->
     <div id="aralik" class="aralik" role="group" aria-label="Zaman aralığı"></div>
-    <button id="aralik-menu-dugme" type="button" class="d" popovertarget="aralik-menu" aria-label="Zaman aralığı seçenekleri"
+    <button id="aralik-menu-dugme" type="button" class="d" popovertarget="aralik-menu" aria-haspopup="menu" aria-label="Zaman aralığı seçenekleri"
             data-ipucu="Zaman aralığı seçenekleri" hidden><span>Aralık</span><span aria-hidden="true">▾</span></button>
     <div id="aralik-menu" class="replay-menu" popover aria-label="Zaman aralığı seçenekleri"></div>
     <div class="ayrac"></div>
@@ -188,6 +188,7 @@
     </div>
     <div id="serit-mesaj" class="serit-mesaj" role="status" hidden></div>
     <span id="ozet-cip" class="ozet-cip sayi" hidden></span>
+    <button id="odak-ekran" type="button" class="d kare" aria-label="Tam ekran" aria-pressed="false" data-ipucu="Tam ekran" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 8V4h4M12 4h4v4M16 12v4h-4M8 16H4v-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button id="replay-bitir" type="button" class="d" data-ipucu="Bitir" data-ek="Replay'den çık, bütün veriyi göster">
       <svg viewBox="0 0 20 20"><path d="M8 4H5a1.5 1.5 0 0 0-1.5 1.5v9A1.5 1.5 0 0 0 5 16h3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M8.5 10h8m-3-3l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span class="yazi-orta">Bitir</span>

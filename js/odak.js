@@ -3,6 +3,7 @@
 (function odakKur() {
   const masa = $("#masa"), serit = $("#serit"), tamEkran = $("#odak-tam-ekran");
   if (!masa || !serit || !$("#ust-araclar")) return;
+  const tamEkranDugmeleri = [tamEkran, $("#odak-ekran")].filter(Boolean);
   const dugme = document.createElement("button");
   dugme.id = "odak-dugme";
   dugme.type = "button";
@@ -16,27 +17,35 @@
   $("#ust-araclar").append(dugme);
 
   let acik = false;
+  let seritAcik = false;
+  function seritDurumYaz(goster) {
+    if (seritAcik === goster) return;
+    seritAcik = goster;
+    masa.classList.toggle("odak-serit-acik", goster);
+  }
   function degistir() {
     document.activeElement?.blur();
     acik = !acik;
+    if (acik) {
+      document.querySelectorAll("[popover]:popover-open").forEach((el) => el.hidePopover());
+      if (typeof acilirKutu !== "undefined" && acilirKutu.acik) acilirKutu.kapat({ odak: false });
+    }
     masa.classList.toggle("odak", acik);
-    masa.classList.remove("odak-serit-acik");
+    seritDurumYaz(false);
     dugme.setAttribute("aria-pressed", String(acik));
     if (!acik) dugme.focus({ preventScroll: true });
   }
   function seritGoster(e) {
     if (!acik) return;
-    masa.classList.toggle("odak-serit-acik", innerHeight - e.clientY <= 62);
+    seritDurumYaz(innerHeight - e.clientY <= 62 || !!e.target?.closest?.("#serit"));
   }
   dinle(dugme, "click", degistir, "odak");
   dinle(window, "pointermove", seritGoster, "odak", { passive: true });
   dinle(window, "pointerdown", seritGoster, "odak", { capture: true, passive: true });
-  dinle(window, "blur", () => masa.classList.remove("odak-serit-acik"), "odak");
-  dinle(serit, "keydown", (e) => {
-    if (acik && e.key === " " && e.target.matches("button")) e.stopPropagation();
-  }, "odak");
+  dinle(document, "pointerleave", () => seritDurumYaz(false), "odak");
+  dinle(window, "blur", () => seritDurumYaz(false), "odak");
   dinle(window, "keydown", (e) => {
-    const odakTusu = e.shiftKey && e.key.toLowerCase() === "f";
+    const odakTusu = e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && e.key.toLowerCase() === "f";
     if (!(odakTusu || (acik && e.key === "Escape")) || e.isComposing) return;
     if (kisayolaKapali(e) && !(acik && e.target === $("#hiz") && !e.ctrlKey && !e.altKey && !e.metaKey && !bilesenAcik())) return;
     e.preventDefault();
@@ -44,20 +53,35 @@
     if (!e.repeat) degistir();
   }, "odak", true);
 
-  if (tamEkran && document.fullscreenEnabled) {
-    tamEkran.hidden = false;
-    dinle(tamEkran, "click", async () => {
-      try {
-        if (document.fullscreenElement) await document.exitFullscreen();
-        else await document.documentElement.requestFullscreen();
-        tamEkran.closest("[popover]")?.hidePopover();
-      } catch {
-        bildir("Tam ekran açılamadı.", "warning");
+  async function tamEkranDegistir(el) {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+      el.closest("[popover]")?.hidePopover();
+    } catch {
+      bildir("Tam ekran açılamadı.", "warning");
+    }
+  }
+  function tamEkranYaz() {
+    const aktif = !!document.fullscreenElement;
+    const metin = aktif ? "Tam ekrandan çık" : "Tam ekran";
+    for (const el of tamEkranDugmeleri) {
+      if (el === tamEkran) {
+        el.textContent = metin;
+      } else {
+        el.setAttribute("aria-label", metin);
+        el.dataset.ipucu = metin;
+        el.setAttribute("aria-pressed", String(aktif));
       }
-    }, "odak");
-    dinle(document, "fullscreenchange", () => {
-      tamEkran.textContent = document.fullscreenElement ? "Tam ekrandan çık" : "Tam ekran";
-    }, "odak");
+    }
+  }
+  if (tamEkranDugmeleri.length && document.fullscreenEnabled) {
+    for (const el of tamEkranDugmeleri) {
+      el.hidden = false;
+      dinle(el, "click", () => tamEkranDegistir(el), "odak");
+    }
+    tamEkranYaz();
+    dinle(document, "fullscreenchange", tamEkranYaz, "odak");
   }
 })();
 

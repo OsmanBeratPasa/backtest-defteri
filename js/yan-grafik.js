@@ -363,9 +363,10 @@ function ygBolmeCalistir(bolme, fn) {
 
 function ygTemaBolme(bolme, r) {
   const ana = grafik.options();
+  const o = typeof grafikGorunum === "object" && grafikGorunum ? grafikGorunum : null;
   bolme.grafik.applyOptions({
     layout: {
-      background: { color: r.zemin },
+      background: ana.layout.background,
       textColor: ana.layout.textColor,
       fontSize: ana.layout.fontSize,
       fontFamily: YAZI_TIPI,
@@ -380,12 +381,19 @@ function ygTemaBolme(bolme, r) {
       axisDoubleClickReset: { price: !ygDurum.olcekEsle },
     },
   });
+  const saydam = "rgba(0,0,0,0)";
+  const govdeAcik = !o || o.govde !== false;
   bolme.mumSerisi.applyOptions({
-    upColor: r.yukari,
-    downColor: r.asagi,
-    wickUpColor: r.yukari,
-    wickDownColor: r.asagi,
+    upColor: govdeAcik ? r.yukari : saydam,
+    downColor: govdeAcik ? r.asagi : saydam,
+    borderVisible: !!o?.kenar,
+    borderUpColor: o?.kenarY || r.yukari,
+    borderDownColor: o?.kenarA || r.asagi,
+    wickVisible: !o || o.fitil !== false,
+    wickUpColor: o?.fitilY || r.yukari,
+    wickDownColor: o?.fitilA || r.asagi,
   });
+  bolme.hacimSerisi.applyOptions({ visible: !o || o.hacim !== false });
 }
 
 function ygHacimYenile(bolme, r) {
@@ -830,19 +838,24 @@ function ygMenuKur() {
   }
   const ayarlar = document.createElement("div");
   ayarlar.className = "yg-menu-ayar";
-  ayarlar.innerHTML = `<label>Grafik yönü
-    <select class="yg-yon" aria-label="Grafik yönü">
-      <option value="yatay">Yan yana</option><option value="dikey">Üst üste</option>
-    </select></label>
+  ayarlar.innerHTML = `<div class="yg-menu-satir"><span>Yön</span>
+    <div class="secenekler yg-yon" role="radiogroup" aria-label="Grafik yönü">
+      <input type="radio" class="secenek" name="yg-yon" value="yatay" aria-label="Yan yana">
+      <input type="radio" class="secenek" name="yg-yon" value="dikey" aria-label="Üst üste">
+    </div>
+  </div>
     <label><input type="checkbox" class="yg-imlec-esle"> İmleçleri eşle</label>
     <label><input type="checkbox" class="yg-olcek-esle"> Fiyat ölçeklerini eşle</label>`;
-  const yon = ayarlar.querySelector(".yg-yon");
-  yon.value = ygDurum.yon;
-  dinle(yon, "change", () => {
-    ygDurum.yon = yon.value;
-    ygAyarYaz({ yon: yon.value });
-    ygOlculeriYaz();
-  }, YG_MODUL);
+  const yonler = ayarlar.querySelectorAll('input[name="yg-yon"]');
+  for (const r of yonler) {
+    r.checked = r.value === ygDurum.yon;
+    dinle(r, "change", () => {
+      if (!r.checked) return;
+      ygDurum.yon = r.value;
+      ygAyarYaz({ yon: r.value });
+      ygOlculeriYaz();
+    }, YG_MODUL);
+  }
   for (const [sinif, alan] of [[".yg-imlec-esle", "imlecEsle"], [".yg-olcek-esle", "olcekEsle"]]) {
     const girdi = ayarlar.querySelector(sinif);
     girdi.checked = ygDurum[alan];
@@ -924,7 +937,7 @@ function ygTema(r) {
 }
 
 const ygOlcekKare = kareBirlestir(YG_MODUL, () => {
-  if (!ygDurum.olcekEsle || !ygDurum.bolmeler.length) return;
+  if (!ygDurum.olcekEsle || !ygDurum.bolmeler.length || ygDurum.alan?.closest(".odak")) return;
   const aralik = grafik.priceScale("right").getVisibleRange();
   if (!aralik || !Number.isFinite(aralik.from) || !Number.isFinite(aralik.to) || aralik.from >= aralik.to) return;
   for (const b of ygDurum.bolmeler) {

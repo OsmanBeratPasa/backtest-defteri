@@ -78,15 +78,16 @@ module.exports = async (t) => {
   t.dogru(g.i === (await s.calistir(() => durum.mumlar.length - 1)) && g.sag >= g.i, "6A: verinin son mumuna dayanır");
 
   await s.calistir(() => {
-    const eski = veriYukle;
+    window.__eskiAralikVeriYukle = veriYukle;
     veriYukle = (parite, zd) => zd === "1D"
-      ? new Promise((coz) => { window.aralikTestDevam = () => coz(eski(parite, zd)); })
-      : eski(parite, zd);
+      ? new Promise((coz) => { window.aralikTestDevam = () => coz(window.__eskiAralikVeriYukle(parite, zd)); })
+      : window.__eskiAralikVeriYukle(parite, zd);
   });
   await s.ogeyeTikla('#aralik [data-aralik="1Y"]');
   await s.ogeyeTikla('#aralik [data-aralik="3A"]');
   await s.calistir(() => window.aralikTestDevam());
   await s.bekleKosul(() => $('#aralik [data-aralik="3A"]').classList.contains("aktif"), { ad: "son aralık uygulandı" });
+  await s.calistir(() => { veriYukle = window.__eskiAralikVeriYukle; delete window.__eskiAralikVeriYukle; });
   t.esit([(await gorunum()).zd, (await gorunum()).aktif], ["4h", ["3A"]], "yükleme sürerken son aralık seçimi geçerli");
 
   await s.boyut(960, 768);
@@ -96,5 +97,14 @@ module.exports = async (t) => {
   await s.ogeyeTikla('#aralik-menu [data-aralik="1G"]');
   t.esit([(await gorunum()).zd, (await gorunum()).aktif, (await depoOku(s, DEPO.ayar)).aralikMevcutZd],
     ["4h", ["1G"], true], "dar menüde aralık seçilir ve mum dilimi korunur");
+  await s.yenile();
+  await s.bekleKosul(() => !!durum.mumlar, { ad: "yenileme sonrası veri" });
+  await s.kare(2);
+  t.esit(await s.calistir(() => $("#aralik-mevcut-zd").checked), true, "aralikMevcutZd yenilemede korunur");
+  await s.calistir(() => { localStorage.setItem("backtest-replay-ayar", JSON.stringify({ aralikMevcutZd: "evet" })); });
+  await s.yenile();
+  await s.bekleKosul(() => !!durum.mumlar, { ad: "bozuk tercih sonrası veri" });
+  await s.kare(2);
+  t.esit(await s.calistir(() => $("#aralik-mevcut-zd").checked), false, "bozuk aralikMevcutZd yok sayılır");
   t.esit(s.hatalar, [], "sayfada hata yok");
 };
