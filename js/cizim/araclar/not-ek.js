@@ -609,6 +609,26 @@ function notEkSimgeCiz(ctx, kimlik, r, renk, secili) {
   ctx.restore();
 }
 
+// 20×20 viewBox içine giren (<svg> etiketi olmayan) hazır stil simgesi SVG içeriği.
+function notEkSimgeIkon(kimlik, renk) {
+  const ic = typeof zemineYazi === "function" ? zemineYazi(renk) : "#ffffff";
+  const ikonlar = {
+    onay: `<circle cx="10" cy="10" r="8" fill="${renk}"/><path d="M6.3 10.2L8.9 12.7L13.8 7.4" fill="none" stroke="${ic}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`,
+    carpi: `<circle cx="10" cy="10" r="8" fill="${renk}"/><path d="M7 7L13 13M13 7L7 13" fill="none" stroke="${ic}" stroke-width="1.8" stroke-linecap="round"/>`,
+    yildiz: `<polygon points="10,1.7 12.1,7.2 17.9,7.4 13.3,11.1 14.9,16.7 10,13.5 5.1,16.7 6.7,11.1 2.1,7.4 7.9,7.2" fill="${renk}" stroke="${ic}" stroke-opacity="0.28" stroke-width="0.9" stroke-linejoin="round"/>`,
+    unlem: `<polygon points="10,2.3 17.6,16.2 2.4,16.2" fill="${renk}" stroke-linejoin="round"/><path d="M10 7.2V11.8" fill="none" stroke="${ic}" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="14" r="1.2" fill="${ic}"/>`,
+    soru: `<circle cx="10" cy="10" r="8" fill="${renk}"/><path d="M7.8 7.9A2.24 2.24 0 1 1 12 9.3Q11.9 10.6 10 11.6V12.2" fill="none" stroke="${ic}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="14.3" r="1.2" fill="${ic}"/>`,
+    hedef: `<circle cx="10" cy="10" r="8" fill="${renk}"/><circle cx="10" cy="10" r="5" fill="none" stroke="${ic}" stroke-width="1.5"/><circle cx="10" cy="10" r="1.9" fill="${ic}"/>`,
+    bayrak: `<path d="M6.2 17V3.4" fill="none" stroke="${renk}" stroke-width="1.8" stroke-linecap="round"/><polygon points="6.5,3.8 16.1,6.3 13.4,9.2 16.1,11.8 6.5,11.3" fill="${renk}"/>`,
+    ates: `<path d="M10 2C14.4 6.4 17.2 9.6 15.8 13.8C14.4 17.7 5.6 17.7 4.2 13.8C2.8 9.6 6.4 7.4 8.6 5.2Q9.4 3.9 10 2Z" fill="${renk}"/><path d="M10 8.6Q13 11.6 12.1 14.2Q10 16.2 7.9 14.2Q7 11.6 10 8.6Z" fill="${ic}" fill-opacity="0.8"/>`,
+    elmas: `<polygon points="10,2 16.6,10 10,18 3.4,10" fill="${renk}"/><path d="M6.3 9.4L10 5L13.7 9.4" fill="none" stroke="${ic}" stroke-opacity="0.45" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>`,
+    yukari: `<polygon points="10,2.6 17,10.3 12.7,10.3 12.7,17.2 7.3,17.2 7.3,10.3 3,10.3" fill="${renk}"/>`,
+    asagi: `<polygon points="10,17.4 17,9.7 12.7,9.7 12.7,2.8 7.3,2.8 7.3,9.7 3,9.7" fill="${renk}"/>`,
+    goz: `<path d="M1.8 10Q10 2.4 18.2 10Q10 17.6 1.8 10Z" fill="${renk}"/><circle cx="10" cy="10" r="2.7" fill="${ic}"/><circle cx="9.3" cy="9.3" r="1" fill="${renk}"/>`,
+  };
+  return ikonlar[kimlik] || ikonlar.onay;
+}
+
 cizim.turEkle("simge", {
   ad: "Simge",
   ikon: '<path d="M10 2.8l2.2 4.5 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>',
@@ -620,7 +640,7 @@ cizim.turEkle("simge", {
     { alan: "renk", tip: "renk", ad: "Simge" },
     { alan: "boyut", tip: "kalinlik", ad: "Boyut" },
   ],
-  hazirStiller: NOT_EK_SIMGELER.map(({ kimlik, ad, renk }) => ({ ad, stil: { simge: kimlik, renk } })),
+  hazirStiller: NOT_EK_SIMGELER.map(({ kimlik, ad, renk }) => ({ ad, ikon: notEkSimgeIkon(kimlik, renk), stil: { simge: kimlik, renk } })),
   tutamakImleci: "move",
   tutamaklar: (c) => [tut(c, 0, 0)],
   ciz(ctx, c, boyut, secili, stil) {
