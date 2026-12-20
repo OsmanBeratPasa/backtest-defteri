@@ -556,6 +556,7 @@ dinle(document, "keydown", (e) => {
   const tus = e.key?.toLowerCase();
   if (e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && ["c", "v", "d"].includes(tus) &&
       !cizim.yapim && !cizim.surukle) {
+    if (tus === "c" && window.getSelection()?.toString()) return;
     const c = seciliCizim();
     if (tus === "v" && fareCizimPanosi && !(typeof korGizli === "function" && korGizli(fareCizimPanosi))) {
       e.preventDefault();

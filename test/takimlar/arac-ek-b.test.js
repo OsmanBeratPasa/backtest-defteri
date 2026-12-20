@@ -196,6 +196,40 @@ module.exports = async (t) => {
   t.dogru(donguSonuc.kucukSinirli && donguSonuc.kucukSure < 100, `çok küçük aralıkta donma yok (${donguSonuc.kucukSure.toFixed(1)} ms)`);
   t.dogru(donguSonuc.sifirAdet <= 1 && donguSonuc.sifirSure < 100, `sıfır aralıkta tek çizgi ve hızlı (${donguSonuc.sifirSure.toFixed(1)} ms)`);
 
+  t.esit(await s.calistir((i0) => {
+    const eskiAralik = gorunenDizi, eskiDiziX = diziX;
+    let hesap = 0;
+    try {
+      diziX = () => {
+        if (++hesap > DES_EK_DONGU_MAX) throw new Error("Döngü örnekleme sınırı aşıldı");
+        return -1;
+      };
+      gorunenDizi = () => ({ from: -(2 ** 70), to: -(2 ** 70) });
+      const uzak = { n: [{ t: dizidenZamana(2 ** 60) }, { t: dizidenZamana(2 ** 60 + 512) }] };
+      const uzakSonuc = [desEkDonguCizgileri(uzak, 100).length, hesap];
+      gorunenDizi = () => ({ from: i0 - 200, to: i0 + 200 });
+      const sik = { n: [{ t: dizidenZamana(i0) }, { t: dizidenZamana(i0) + 1 }] };
+      const sikSonuc = desEkDonguCizgileri(sik, 100).length;
+      return [uzakSonuc, sikSonuc, hesap > 0 && hesap <= DES_EK_DONGU_MAX];
+    } finally {
+      gorunenDizi = eskiAralik;
+      diziX = eskiDiziX;
+    }
+  }, i0), [[0, 0], 0, true], "güvensiz döngü sayaçları reddedilir ve ekran dışına düşen örnekler de sınıra sayılır");
+
+  t.esit(await s.calistir((i0) => {
+    const c = { id: "genis-sinus", tur: "sinus-cizgisi",
+      n: [i0 - 35, i0 - 20].map((i) => ({ t: durum.mumlar[i][0], p: durum.mumlar[i][4] })) };
+    let adet = 0, sonX = 0;
+    const ctx = { setLineDash() {}, beginPath() {}, moveTo() {}, stroke() {}, lineTo(x) {
+      if (++adet > DES_EK_SINUS_MAX + 1) throw new Error("Sinüs örnekleme sınırı aşıldı");
+      sonX = x;
+    } };
+    const genislik = 2 ** 60;
+    cizim.turler[c.tur].ciz(ctx, c, { width: genislik, height: 600 }, false, cizimStili(c));
+    return [adet, sonX === genislik];
+  }, i0), [4096, true], "sinüs geniş ekranda sınırlı sayıda örnekle sağ kenara ulaşır");
+
   // ─── Metinler kisisel: true ve uzun metin sarma ────────────────────────────
   const kisiselKontrol = await s.calistir(() => ["balon", "not", "fiyat-notu", "tabela"].every((ad) =>
     cizim.turler[ad].stilAlanlari.some((a) => a.alan === "metin" && a.kisisel === true)));
@@ -210,6 +244,38 @@ module.exports = async (t) => {
   });
   t.dogru(sarma.cumleSatir >= 3 && sarma.cumleGenis <= 141, `uzun cümle sarıldı (${sarma.cumleSatir} satır, en geniş ${sarma.cumleGenis} px)`);
   t.dogru(sarma.kelimeSatir >= 2 && sarma.kelimeGenis <= 101, `tek uzun kelime kırıldı (${sarma.kelimeSatir} satır, en geniş ${sarma.kelimeGenis} px)`);
+
+  const bicimler = await s.calistir((i0) => {
+    const n = [i0 - 45, i0 - 26].map((i) => ({ t: durum.mumlar[i][0], p: durum.mumlar[i][4] }));
+    const boyut = { width: grafik.timeScale().width(), height: 600 };
+    const ctx = document.createElement("canvas").getContext("2d");
+    const olcumler = new Map(), yazilar = [];
+    const olc = ctx.measureText.bind(ctx);
+    ctx.measureText = (metin) => { olcumler.set(metin, ctx.font); return olc(metin); };
+    ctx.fillText = (metin, x) => { yazilar.push([metin, x, ctx.font, ctx.fillStyle, ctx.textAlign]); };
+    return ["balon", "not", "fiyat-notu", "tabela"].map((tur) => {
+      const arac = cizim.turler[tur], c = { id: "metin-bicim-" + tur, tur, n };
+      const metin = "Açılış notu";
+      const stil = { ...cizimStili(c), metin };
+      arac.ciz(ctx, c, boyut, true, stil);
+      const once = notEkYerler.get(c.id);
+      yazilar.length = 0;
+      olcumler.clear();
+      arac.ciz(ctx, c, boyut, true, { ...stil, metinBoyut: 24, metinKalin: true, metinItalik: true,
+        metinRenk: "#125abc", metinHiza: "sag" });
+      const sonra = notEkYerler.get(c.id);
+      const kutu = sonra.kart || sonra.kutu, eskiKutu = once.kart || once.kutu;
+      const metinAlani = arac.stilAlanlari.find((a) => a.alan === "metin");
+      const ayarlar = cizimAyarMetin(c, metinAlani, arac);
+      arac.silinince(c);
+      return [tur, kutu.h > eskiKutu.h, yazilar.length > 0 && yazilar.every(([yazi, x, font, renk, hiza]) =>
+        olcumler.get(yazi) === font && /italic.*(?:bold|700).*24px/.test(font) && renk === "#125abc" &&
+        hiza === "right" && x === kutu.x + kutu.w - NOT_EK_DOLGU_X),
+      ayarlar.querySelector('[aria-label="Dikey hiza"]') === null];
+    });
+  }, i0);
+  t.esit(bicimler, ["balon", "not", "fiyat-notu", "tabela"].map((tur) => [tur, true, true, true]),
+    "not araçları aynı metin biçimiyle ölçer ve çizer, desteklenmeyen dikey hizayı göstermez");
 
   // ─── Not aracı: üstüne gelince metin kartı açılır ──────────────────────────
   const notYer = await yer(s, i0 - 80, 0.5);
@@ -256,6 +322,10 @@ module.exports = async (t) => {
   const simgeSonra = await bolgeOku(simgeYer.x, simgeYer.y, 24);
   t.esit(simgeDurum, "yildiz", "hazır işaret düğmesine tıklayınca simge değişir");
   t.dogru(pikselFarki(simgeOnce, simgeSonra) > 10, "işaret değişince tuval pikselleri değişir");
+  await s.ogeyeTikla('#cizim-ayar [data-cubuk="ayar"]');
+  t.esit(await s.calistir(() => [...document.querySelectorAll(".bl-pencere [role=tab]")].map((el) => el.textContent)),
+    ["Stil", "Koordinatlar", "Görünürlük"], "vektör simge metin sekmesi sunmaz");
+  await s.tus("Escape");
 
   // ─── Açık / koyu tema geçişinde hata yok ───────────────────────────────────
   await s.tema(false);

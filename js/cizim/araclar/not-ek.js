@@ -9,9 +9,6 @@
 // Tüm metin alanları kisisel: true (şablona ve varsayılana girmez). Uzun metinler satırlara sarılır.
 
 const NOT_EK_YAZI_BOYUT = 12;
-const NOT_EK_YAZI = `${NOT_EK_YAZI_BOYUT}px ${YAZI_TIPI}`;
-const NOT_EK_BASLIK_YAZI = `600 ${NOT_EK_YAZI_BOYUT}px ${YAZI_TIPI}`;
-const NOT_EK_SATIR_H = 16;
 const NOT_EK_DOLGU_X = 9;
 const NOT_EK_DOLGU_Y = 7;
 const NOT_EK_NOT_BOY = { en: 22, boy: 18, ayak: 6 };
@@ -47,10 +44,12 @@ function notEkDortgenYolu(ctx, x, y, w, h, r) {
 }
 
 // Uzun metni maxGenislik (piksel) içinde kelimelere göre sarar; tek kelime sığmazsa harf harf kırar.
-function notEkSatirSar(ctx, metin, maxGenislik) {
+function notEkSatirSar(ctx, metin, maxGenislik, stil = {}) {
+  const boyut = stil.metinBoyut ?? NOT_EK_YAZI_BOYUT;
+  const font = cizimMetinFontu(stil, boyut), satirH = Math.ceil(boyut * 4 / 3);
   const mCtx = ctx || notEkCtxAl();
-  const olc = (s) => (mCtx ? mCtx.measureText(s).width : s.length * 7.2);
-  if (mCtx) mCtx.font = NOT_EK_YAZI;
+  const olc = (s) => (mCtx ? mCtx.measureText(s).width : s.length * boyut * 0.6);
+  if (mCtx) mCtx.font = font;
   const temiz = String(metin ?? "").replace(/\r\n?/g, "\n");
   const paragraflar = temiz.split("\n");
   const satirlar = [];
@@ -96,8 +95,17 @@ function notEkSatirSar(ctx, metin, maxGenislik) {
     }
     if (satir) satirEkle(satir);
   }
-  if (!satirlar.length) return { satirlar: [""], enGenis: 0 };
-  return { satirlar, enGenis };
+  return { satirlar: satirlar.length ? satirlar : [""], enGenis, font, satirH };
+}
+
+function notEkMetinCiz(ctx, metin, x, y, w, stil, renk, varsayilanHiza = "sol") {
+  const hiza = stil.metinHiza ?? varsayilanHiza;
+  ctx.font = metin.font;
+  ctx.textAlign = hiza === "orta" ? "center" : hiza === "sag" ? "right" : "left";
+  ctx.textBaseline = "top";
+  ctx.fillStyle = stil.metinRenk || renk;
+  const mx = hiza === "orta" ? x + w / 2 : hiza === "sag" ? x + w - NOT_EK_DOLGU_X : x + NOT_EK_DOLGU_X;
+  metin.satirlar.forEach((s, i) => ctx.fillText(s, mx, y + i * metin.satirH));
 }
 
 function notEkDuzenle(c) {
@@ -112,6 +120,14 @@ function notEkOpaklik(stil, varsayilan = 0.92) {
 function notEkYaziRengi(dolgu, opaklik) {
   return opaklik >= 0.55 ? zemineYazi(dolgu) : renkler().anaYazi;
 }
+
+// Kartlar yazıya göre boylanır; dikey hizaya ayrılmış boş alan yoktur.
+const NOT_EK_METIN_AYARLARI = {
+  metinDikeyHiza: false,
+  metinVarsayilanlari: (stil) => ({
+    hiza: "sol", renk: notEkYaziRengi(stil.dolgu || renkler().zemin, notEkOpaklik(stil, 0.94)),
+  }),
+};
 
 function notEkKutuCiz(ctx, x, y, w, h, r, stil, secili, varsayilanOp = 0.92) {
   const op = notEkOpaklik(stil, varsayilanOp);
@@ -150,6 +166,7 @@ function notEkTemizMetin(stil) {
 
 // ─── 1. Balon (callout: 2 nokta — hedef, kutu merkezi) ──────────────────────
 cizim.turEkle("balon", {
+  ...NOT_EK_METIN_AYARLARI,
   ad: "Balon",
   ikon: '<path d="M3.5 4h13a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5H9.5l-4.5 3.8v-3.8H3.5A1.5 1.5 0 0 1 2 11.5v-6A1.5 1.5 0 0 1 3.5 4z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M5.5 7.5h9M5.5 10h6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>',
   kategori: "notlar", sira: 97,
@@ -176,9 +193,9 @@ cizim.turEkle("balon", {
     const x1 = xHesapla(c.n[1].t), y1 = yHesapla(c.n[1].p);
     if (![x0, y0, x1, y1].every((v) => v != null && Number.isFinite(v))) { notEkYerler.delete(c.id); return; }
     const metin = notEkTemizMetin(stil) || "Balon";
-    const sar = notEkSatirSar(ctx, metin, 180);
+    const sar = notEkSatirSar(ctx, metin, 180, stil);
     const w = Math.max(52, sar.enGenis + NOT_EK_DOLGU_X * 2);
-    const h = sar.satirlar.length * NOT_EK_SATIR_H + NOT_EK_DOLGU_Y * 2;
+    const h = sar.satirlar.length * sar.satirH + NOT_EK_DOLGU_Y * 2;
     const kx = x1 - w / 2, ky = y1 - h / 2;
     const kes = notEkKenarKesisimi(x1, y1, w, h, x0, y0);
     if (kes) {
@@ -208,11 +225,7 @@ cizim.turEkle("balon", {
       ctx.fill();
     }
     const { op, dolgu } = notEkKutuCiz(ctx, kx, ky, w, h, 5, stil, secili, 0.94);
-    ctx.font = NOT_EK_YAZI;
-    ctx.textAlign = "left";
-    ctx.textBaseline = "top";
-    ctx.fillStyle = notEkYaziRengi(dolgu, op);
-    sar.satirlar.forEach((s, i) => ctx.fillText(s, kx + NOT_EK_DOLGU_X, ky + NOT_EK_DOLGU_Y + i * NOT_EK_SATIR_H + 1));
+    notEkMetinCiz(ctx, sar, kx, ky + NOT_EK_DOLGU_Y + 1, w, stil, notEkYaziRengi(dolgu, op));
     notEkYerler.set(c.id, { kutu: { x: kx, y: ky, w, h }, uc: { x: x0, y: y0 }, hedef: { x: x1, y: y1 } });
   },
   isabet(c, x, y) {
@@ -236,6 +249,8 @@ function notEkNotSimgesiKutusu(x, y) {
 }
 
 cizim.turEkle("not", {
+  ...NOT_EK_METIN_AYARLARI,
+  metinVarsayilanlari: () => ({ hiza: "sol", renk: renkler().anaYazi }),
   ad: "Not",
   ikon: '<path d="M4.5 3.5h8l3 3v10h-11z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M12.5 3.5v3h3M7 9.5h6M7 12.5h4.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>',
   kategori: "notlar", sira: 98,
@@ -292,9 +307,9 @@ cizim.turEkle("not", {
       return;
     }
     const metin = notEkTemizMetin(stil) || "Not eklemek için çift tıkla";
-    const sar = notEkSatirSar(ctx, metin, 200);
+    const sar = notEkSatirSar(ctx, metin, 200, stil);
     const w = Math.max(88, sar.enGenis + NOT_EK_DOLGU_X * 2);
-    const h = sar.satirlar.length * NOT_EK_SATIR_H + NOT_EK_DOLGU_Y * 2;
+    const h = sar.satirlar.length * sar.satirH + NOT_EK_DOLGU_Y * 2;
     let kx = x + en / 2 + 6;
     if (kx + w > boyut.width - 4) kx = x - en / 2 - 6 - w;
     kx = Math.max(4, Math.min(Math.max(4, boyut.width - w - 4), kx));
@@ -303,11 +318,7 @@ cizim.turEkle("not", {
     ky = Math.max(4, ky);
     const kartStil = { renk: stil.renk, dolgu: renkler().zemin, dolguSaydamlik: 0.96, kalinlik: 1.2 };
     notEkKutuCiz(ctx, kx, ky, w, h, 4, kartStil, secili, 0.96);
-    ctx.font = NOT_EK_YAZI;
-    ctx.textAlign = "left";
-    ctx.textBaseline = "top";
-    ctx.fillStyle = renkler().anaYazi;
-    sar.satirlar.forEach((s, i) => ctx.fillText(s, kx + NOT_EK_DOLGU_X, ky + NOT_EK_DOLGU_Y + i * NOT_EK_SATIR_H + 1));
+    notEkMetinCiz(ctx, sar, kx, ky + NOT_EK_DOLGU_Y + 1, w, stil, renkler().anaYazi);
     notEkYerler.set(c.id, { kutu: simgeKutu, kart: { x: kx, y: ky, w, h } });
   },
   isabet(c, x, y) {
@@ -324,6 +335,7 @@ cizim.turEkle("not", {
 
 // ─── 3. Fiyat notu (2 nokta: fiyat noktası, not kutusu) ──────────────────────
 cizim.turEkle("fiyat-notu", {
+  ...NOT_EK_METIN_AYARLARI,
   ad: "Fiyat notu",
   ikon: '<circle cx="4.5" cy="14.5" r="2" fill="currentColor"/><path d="M6 13l3.5-4.5" stroke="currentColor" stroke-width="1.3"/><rect x="8.5" y="3.5" width="9" height="7" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.35"/><path d="M10.5 6.8h5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>',
   kategori: "notlar", sira: 99,
@@ -351,12 +363,14 @@ cizim.turEkle("fiyat-notu", {
     if (![x0, y0, x1, y1].every((v) => v != null && Number.isFinite(v))) { notEkYerler.delete(c.id); return; }
     const fiyatMetin = fiyatYaz(c.n[0].p);
     const notMetin = notEkTemizMetin(stil);
-    ctx.font = NOT_EK_BASLIK_YAZI;
+    const baslikFont = (stil.metinKalin == null ? "600 " : "") + cizimMetinFontu(stil);
+    const satirH = Math.ceil((stil.metinBoyut ?? NOT_EK_YAZI_BOYUT) * 4 / 3);
+    ctx.font = baslikFont;
     const baslikG = Math.ceil(ctx.measureText(fiyatMetin).width);
-    const sar = notMetin ? notEkSatirSar(ctx, notMetin, 190) : null;
+    const sar = notMetin ? notEkSatirSar(ctx, notMetin, 190, stil) : null;
     const icG = Math.max(baslikG, sar ? sar.enGenis : 0, 56);
     const w = icG + NOT_EK_DOLGU_X * 2;
-    const h = NOT_EK_DOLGU_Y * 2 + NOT_EK_SATIR_H + (sar ? 5 + sar.satirlar.length * NOT_EK_SATIR_H : 0);
+    const h = NOT_EK_DOLGU_Y * 2 + satirH + (sar ? 5 + sar.satirlar.length * sar.satirH : 0);
     const kx = x1 - w / 2, ky = y1 - h / 2;
     const kes = notEkKenarKesisimi(x1, y1, w, h, x0, y0);
     ctx.setLineDash([]);
@@ -374,22 +388,17 @@ cizim.turEkle("fiyat-notu", {
     ctx.fill();
     const { op, dolgu } = notEkKutuCiz(ctx, kx, ky, w, h, 4, stil, secili, 0.94);
     const yaziR = notEkYaziRengi(dolgu, op);
-    ctx.font = NOT_EK_BASLIK_YAZI;
-    ctx.textAlign = "left";
-    ctx.textBaseline = "top";
-    ctx.fillStyle = op >= 0.55 ? yaziR : stil.renk;
-    ctx.fillText(fiyatMetin, kx + NOT_EK_DOLGU_X, ky + NOT_EK_DOLGU_Y + 1);
+    notEkMetinCiz(ctx, { font: baslikFont, satirH, satirlar: [fiyatMetin] },
+      kx, ky + NOT_EK_DOLGU_Y + 1, w, stil, op >= 0.55 ? yaziR : stil.renk);
     if (sar) {
-      const ay = cizimKeskinY(ky + NOT_EK_DOLGU_Y + NOT_EK_SATIR_H + 1, 1);
+      const ay = cizimKeskinY(ky + NOT_EK_DOLGU_Y + satirH + 1, 1);
       ctx.strokeStyle = cizimRgba(stil.renk, 0.35);
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(kx + NOT_EK_DOLGU_X, ay);
       ctx.lineTo(kx + w - NOT_EK_DOLGU_X, ay);
       ctx.stroke();
-      ctx.font = NOT_EK_YAZI;
-      ctx.fillStyle = yaziR;
-      sar.satirlar.forEach((s, i) => ctx.fillText(s, kx + NOT_EK_DOLGU_X, ky + NOT_EK_DOLGU_Y + NOT_EK_SATIR_H + 6 + i * NOT_EK_SATIR_H));
+      notEkMetinCiz(ctx, sar, kx, ky + NOT_EK_DOLGU_Y + satirH + 6, w, stil, yaziR);
     }
     notEkYerler.set(c.id, { kutu: { x: kx, y: ky, w, h }, uc: { x: x0, y: y0 }, hedef: { x: x1, y: y1 } });
   },
@@ -409,6 +418,8 @@ cizim.turEkle("fiyat-notu", {
 
 // ─── 4. Tabela (1 nokta: direğin dibi, üstte levha) ──────────────────────────
 cizim.turEkle("tabela", {
+  ...NOT_EK_METIN_AYARLARI,
+  metinVarsayilanlari: (stil) => ({ ...NOT_EK_METIN_AYARLARI.metinVarsayilanlari(stil), hiza: "orta" }),
   ad: "Tabela",
   ikon: '<rect x="3" y="3.5" width="14" height="8" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 7.5h8M10 11.5v5.5M7.5 17h5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>',
   kategori: "notlar", sira: 100,
@@ -434,9 +445,9 @@ cizim.turEkle("tabela", {
     const x = xHesapla(c.n[0].t), y = yHesapla(c.n[0].p);
     if (x == null || y == null || !Number.isFinite(x) || !Number.isFinite(y)) { notEkYerler.delete(c.id); return; }
     const metin = notEkTemizMetin(stil) || "Tabela";
-    const sar = notEkSatirSar(ctx, metin, 180);
+    const sar = notEkSatirSar(ctx, metin, 180, stil);
     const w = Math.max(58, sar.enGenis + NOT_EK_DOLGU_X * 2);
-    const h = sar.satirlar.length * NOT_EK_SATIR_H + NOT_EK_DOLGU_Y * 2;
+    const h = sar.satirlar.length * sar.satirH + NOT_EK_DOLGU_Y * 2;
     const xx = cizimKeskinX(x, stil.kalinlik || 1.5);
     const tepe = y - NOT_EK_TABELA_DIREK;
     const kx = x - w / 2, ky = tepe - h;
@@ -452,11 +463,7 @@ cizim.turEkle("tabela", {
     ctx.fillStyle = stil.renk;
     ctx.fill();
     const { op, dolgu } = notEkKutuCiz(ctx, kx, ky, w, h, 4, stil, secili, 0.94);
-    ctx.font = NOT_EK_YAZI;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "top";
-    ctx.fillStyle = notEkYaziRengi(dolgu, op);
-    sar.satirlar.forEach((s, i) => ctx.fillText(s, x, ky + NOT_EK_DOLGU_Y + i * NOT_EK_SATIR_H + 1));
+    notEkMetinCiz(ctx, sar, kx, ky + NOT_EK_DOLGU_Y + 1, w, stil, notEkYaziRengi(dolgu, op), "orta");
     notEkYerler.set(c.id, { kutu: { x: kx, y: ky, w, h }, direk: { x: xx, y0: tepe, y1: y } });
   },
   isabet(c, x, y) {

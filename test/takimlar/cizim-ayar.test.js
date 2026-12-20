@@ -77,6 +77,26 @@ module.exports = async (t) => {
   t.esit((await liste()).length, 1, "çoğaltma geri alınır");
 
   await ilkSec();
+  await s.calistir(() => {
+    const metin = document.createElement("span");
+    metin.id = "cizim-test-kopya";
+    metin.textContent = "Sayfadan kopyalanacak metin";
+    metin.style.position = "fixed";
+    document.body.append(metin);
+    const aralik = document.createRange();
+    aralik.selectNodeContents(metin);
+    document.getSelection().removeAllRanges();
+    document.getSelection().addRange(aralik);
+    window.addEventListener("keydown", (e) => { metin.dataset.yutuldu = String(e.defaultPrevented); }, { once: true });
+  });
+  await s.tus("c", { ctrl: true });
+  t.esit(await s.calistir(() => {
+    const metin = document.getElementById("cizim-test-kopya");
+    const sonuc = [metin.dataset.yutuldu, fareCizimPanosi];
+    document.getSelection().removeAllRanges();
+    metin.remove();
+    return sonuc;
+  }), ["false", null], "seçili sayfa metninde Ctrl+C tarayıcıya kalır");
   await s.tus("c", { ctrl: true });
   await s.tus("v", { ctrl: true });
   await s.kare(2);

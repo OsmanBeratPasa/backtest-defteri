@@ -126,8 +126,8 @@ function fibEkKamaHesapla(p0, p1, p2, oranlar = FIBEK_ORANLAR) {
   const aci1 = Math.atan2(p1.y - p0.y, p1.x - p0.x);
   const aci2 = Math.atan2(p2.y - p0.y, p2.x - p0.x);
   let dAci = aci2 - aci1;
-  while (dAci <= -Math.PI) dAci += Math.PI * 2;
-  while (dAci > Math.PI) dAci -= Math.PI * 2;
+  if (dAci <= -Math.PI) dAci += Math.PI * 2;
+  else if (dAci > Math.PI) dAci -= Math.PI * 2;
   const basAci = dAci >= 0 ? aci1 : aci2;
   const bitAci = basAci + Math.abs(dAci);
   return {
