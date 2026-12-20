@@ -228,7 +228,8 @@ function sekEkYayOlcu(k) {
   return { tip: "yay", cx, cy, r, a0, a1, ccw, p0, p1 };
 }
 
-function sekEkYayNoktalari(y, adim = 40) {
+function sekEkYayNoktalari(y) {
+  const adim = 40;
   const liste = [];
   if (y.tip === "egri") {
     for (let i = 0; i <= adim; i++) {
@@ -300,7 +301,7 @@ cizim.turEkle("yay", {
     if (k.length < 3) return sekEkParcaUzaklik(x, y, k[0].x, k[0].y, k[1].x, k[1].y) <= YAKINLIK ? "govde" : null;
     const yay = sekEkYayOlcu(k);
     if (!yay) return null;
-    const noktalar = sekEkYayNoktalari(yay, 40);
+    const noktalar = sekEkYayNoktalari(yay);
     if (sekEkCizgiyeYakin(noktalar, x, y, false)) return "govde";
     if (sekEkOpaklik(cizimStili(c)) > 0 && sekEkCokgende(noktalar, x, y)) return "govde";
     return null;
@@ -308,7 +309,8 @@ cizim.turEkle("yay", {
 });
 
 // ─── 4. Eğri (3 nokta: başlangıç, bitiş, kontrol) ────────────────────────────
-function sekEkKuadratikNoktalar(p0, p1, p2, adim = 32) {
+function sekEkKuadratikNoktalar(p0, p1, p2) {
+  const adim = 32;
   const liste = [];
   for (let i = 0; i <= adim; i++) {
     const t = i / adim, mt = 1 - t;
@@ -348,12 +350,13 @@ cizim.turEkle("egri", {
     const k = sekEkKoseler(c);
     if (!k || k.length < 2) return null;
     if (k.length < 3) return sekEkParcaUzaklik(x, y, k[0].x, k[0].y, k[1].x, k[1].y) <= YAKINLIK ? "govde" : null;
-    return sekEkCizgiyeYakin(sekEkKuadratikNoktalar(k[0], k[1], k[2], 32), x, y, false) ? "govde" : null;
+    return sekEkCizgiyeYakin(sekEkKuadratikNoktalar(k[0], k[1], k[2]), x, y, false) ? "govde" : null;
   },
 });
 
 // ─── 5. Çift eğri (4 nokta: başlangıç, bitiş, kontrol 1, kontrol 2) ──────────
-function sekEkKubikNoktalar(p0, p1, p2, p3, adim = 40) {
+function sekEkKubikNoktalar(p0, p1, p2, p3) {
+  const adim = 40;
   const liste = [];
   for (let i = 0; i <= adim; i++) {
     const t = i / adim, mt = 1 - t;
@@ -396,8 +399,8 @@ cizim.turEkle("cift-egri", {
     const k = sekEkKoseler(c);
     if (!k || k.length < 2) return null;
     if (k.length === 2) return sekEkParcaUzaklik(x, y, k[0].x, k[0].y, k[1].x, k[1].y) <= YAKINLIK ? "govde" : null;
-    if (k.length === 3) return sekEkCizgiyeYakin(sekEkKuadratikNoktalar(k[0], k[1], k[2], 32), x, y, false) ? "govde" : null;
-    return sekEkCizgiyeYakin(sekEkKubikNoktalar(k[0], k[1], k[2], k[3], 40), x, y, false) ? "govde" : null;
+    if (k.length === 3) return sekEkCizgiyeYakin(sekEkKuadratikNoktalar(k[0], k[1], k[2]), x, y, false) ? "govde" : null;
+    return sekEkCizgiyeYakin(sekEkKubikNoktalar(k[0], k[1], k[2], k[3]), x, y, false) ? "govde" : null;
   },
 });
 

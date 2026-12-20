@@ -59,9 +59,9 @@ function cizimAyarMetin(c, alan, tur) {
     if (metin !== c.metin) { c.metin = metin; cizimDegisti(); }
   }, CIZIM_AYAR_MODUL);
   kap.append(cizimAyarSatir("Metin", girdi));
-  const vars = yalnizMetin ? tur.metinVarsayilanlari(stil) : tur.metinVarsayilanlari || {};
+  const vars = (typeof tur.metinVarsayilanlari === "function" ? tur.metinVarsayilanlari(stil) : tur.metinVarsayilanlari) || {};
   const kontroller = [
-    ["Metin rengi", renkDugmesi({ baslik: "Metin rengi", renk: stil.metinRenk || stil.renk,
+    ["Metin rengi", renkDugmesi({ baslik: "Metin rengi", renk: stil.metinRenk || vars.renk || stil.renk,
       degisince: (v) => stilYaz(c, { metinRenk: v }) })],
     ["Yazı boyutu", sayiKutusu({ baslik: "Yazı boyutu", deger: stil.metinBoyut ?? vars.boyut ?? 12, min: 10, max: 28,
       degisince: (v) => stilYaz(c, { metinBoyut: Math.round(v) }) })],
@@ -69,9 +69,11 @@ function cizimAyarMetin(c, alan, tur) {
     ["İtalik", onayKutusu({ baslik: "İtalik", deger: stil.metinItalik, degisince: (v) => stilYaz(c, { metinItalik: v }) })],
     ["Yatay hiza", cizimAyarSecim("Yatay hiza", stil.metinHiza ?? vars.hiza ?? "orta",
       [["sol", "Sol"], ["orta", "Orta"], ["sag", "Sağ"]], (v) => stilYaz(c, { metinHiza: v }))],
-    ["Dikey hiza", cizimAyarSecim("Dikey hiza", stil.metinDikey ?? vars.dikey ?? (c.tur === "ok-yukari" ? "alt" : "ust"),
-      [["ust", "Üst"], ["orta", "Orta"], ["alt", "Alt"]], (v) => stilYaz(c, { metinDikey: v }))],
   ];
+  if (tur.metinDikeyHiza !== false) kontroller.push([
+    "Dikey hiza", cizimAyarSecim("Dikey hiza", stil.metinDikey ?? vars.dikey ?? (c.tur === "ok-yukari" ? "alt" : "ust"),
+      [["ust", "Üst"], ["orta", "Orta"], ["alt", "Alt"]], (v) => stilYaz(c, { metinDikey: v })),
+  ]);
   kap.append(...kontroller.map(([ad, el]) => cizimAyarSatir(ad, el)));
   return kap;
 }

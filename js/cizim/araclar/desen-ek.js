@@ -11,6 +11,7 @@ const DES_EK_ORAN_BICIMI = new Intl.NumberFormat("tr-TR", { minimumFractionDigit
 const DES_EK_STIL = { renk: "var(--m-gosterge-2)", kalinlik: 1.5, dolgu: "var(--m-gosterge-2)", dolguSaydamlik: 0.12 };
 const DES_EK_ELLIOTT_STIL = { renk: "var(--m-gosterge-4)", kalinlik: 1.5 };
 const DES_EK_DONGU_MAX = 250; // çok küçük aralıkta donmayı önleyen üst çizgi sınırı
+const DES_EK_SINUS_MAX = 4096;
 
 function desEkKoseler(c) {
   if (!Array.isArray(c?.n) || !c.n.length) return null;
@@ -232,20 +233,23 @@ function desEkDonguCizgileri(c, genislik) {
   const j0 = zamandanDizi(c.n[0].t), j1 = zamandanDizi(c.n[1].t);
   if (!Number.isFinite(j0) || !Number.isFinite(j1)) return [];
   const adim = Math.abs(j1 - j0);
+  if (!Number.isFinite(adim)) return [];
   if (adim < 1e-6) {
     const x0 = diziX(j0);
     return x0 != null && Number.isFinite(x0) && x0 >= 0 && x0 <= genislik ? [x0] : [];
   }
   let kBas = Math.floor((aralik.from - j0) / adim);
   const kSon = Math.ceil((aralik.to - j0) / adim);
+  if (!Number.isSafeInteger(kBas) || !Number.isSafeInteger(kSon) || kSon < kBas) return [];
   const adet = kSon - kBas + 1;
   let kat = 1;
   if (adet > DES_EK_DONGU_MAX) {
     kat = Math.ceil(adet / DES_EK_DONGU_MAX);
     kBas = Math.ceil(kBas / kat) * kat;
   }
+  if (!Number.isSafeInteger(kBas)) return [];
   const liste = [];
-  for (let k = kBas; k <= kSon; k += kat) {
+  for (let i = 0, k = kBas; i < DES_EK_DONGU_MAX && k <= kSon; i++, k += kat) {
     const x = diziX(j0 + k * adim);
     if (x == null || !Number.isFinite(x) || x < 0 || x > genislik) continue;
     liste.push(x);
@@ -333,10 +337,14 @@ cizim.turEkle("sinus-cizgisi", {
       ctx.moveTo(o.x0, o.y0);
       ctx.lineTo(o.x1, o.y1);
     } else {
-      const adim = 2;
+      const adim = Math.max(2, Math.ceil(boyut.width / DES_EK_SINUS_MAX));
+      const adet = Math.min(DES_EK_SINUS_MAX, Math.floor(boyut.width / adim));
       ctx.moveTo(0, desEkSinusY(o, 0));
-      for (let x = adim; x <= boyut.width; x += adim) ctx.lineTo(x, desEkSinusY(o, x));
-      if (boyut.width % adim !== 0) ctx.lineTo(boyut.width, desEkSinusY(o, boyut.width));
+      for (let i = 1; i <= adet; i++) {
+        const x = i * adim;
+        ctx.lineTo(x, desEkSinusY(o, x));
+      }
+      if (adet * adim < boyut.width) ctx.lineTo(boyut.width, desEkSinusY(o, boyut.width));
     }
     ctx.stroke();
   },
