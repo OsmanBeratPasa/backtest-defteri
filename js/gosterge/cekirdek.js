@@ -112,6 +112,99 @@ const gosterge = {
     gostergeListesiYaz();
   },
 
+  // Lejant görünümü: "tam" (Ad ve özet) | "ad" (Yalnız ad) | "dar" (Daraltılmış).
+  // Eski ayar.gostergeLejantDar okunur; yazımda yeni ayar.gostergeLejantModu kullanılır.
+  lejantModu() {
+    if (GL_MODLAR.includes(ayar.gostergeLejantModu)) return ayar.gostergeLejantModu;
+    return ayar.gostergeLejantDar === true ? "dar" : "tam";
+  },
+  lejantModuYaz(mod, kaydet = true) {
+    if (!GL_MODLAR.includes(mod)) return;
+    if (mod !== "dar") glSonAcikMod = mod;
+    ayar.gostergeLejantModu = mod;
+    delete ayar.gostergeLejantDar;
+    if (kaydet) ayarKaydet();
+    gpLejantSeciciYaz();
+    gostergeLejantYaz();
+  },
+
+  // Gösterge setleri: ayar.gostergeSetleri = [{ ad, secili, gizli }].
+  setler() {
+    if (!Array.isArray(ayar.gostergeSetleri)) return [];
+    const sonuc = [];
+    for (const s of ayar.gostergeSetleri) {
+      const d = gpSetDogrula(s);
+      if (d) sonuc.push(d);
+    }
+    return sonuc;
+  },
+  setKaydet(ad) {
+    const temiz = String(ad ?? "").trim().slice(0, GP_SET_AD_SINIRI);
+    if (!temiz) return null;
+    const secili = gosterge.liste.filter((g) => gosterge.secili(g.kimlik)).map((g) => g.kimlik);
+    const gizli = secili.filter((k) => gosterge.gizli(k));
+    const kayit = { ad: temiz, secili, gizli };
+    const liste = gosterge.setler().filter((s) => !gpAyniAd(s.ad, temiz));
+    liste.push(kayit);
+    ayar.gostergeSetleri = liste;
+    ayarKaydet();
+    gpSetMenuYaz();
+    return { ad: kayit.ad, secili: [...kayit.secili], gizli: [...kayit.gizli] };
+  },
+  setSil(ad) {
+    const hedef = String(ad ?? "");
+    const onceki = gosterge.setler();
+    const yeni = onceki.filter((s) => !gpAyniAd(s.ad, hedef));
+    if (yeni.length === onceki.length) return false;
+    ayar.gostergeSetleri = yeni;
+    ayarKaydet();
+    gpSetMenuYaz();
+    return true;
+  },
+  // Seçili/gizli listesini topluca uygular: yalnız durumu değişen (veya zorlaKur'daki) göstergeler yeniden kurulur;
+  // tanınmayan kimlikler atlanır; kaydet true ise ayar bir kez yazılır.
+  durumUygula(seciliListe, gizliListe, { kaydet = true, zorlaKur = null } = {}) {
+    const bilinen = new Set(gosterge.liste.map((g) => g.kimlik));
+    const hedefSecili = new Set((Array.isArray(seciliListe) ? seciliListe : []).filter((k) => typeof k === "string" && bilinen.has(k)));
+    const hedefGizli = new Set((Array.isArray(gizliListe) ? gizliListe : []).filter((k) => typeof k === "string" && hedefSecili.has(k)));
+    const oncekiAcik = new Map();
+    const oncekiAcilan = new Map();
+    for (const g of gosterge.liste) {
+      oncekiAcik.set(g.kimlik, gosterge.acik(g.kimlik));
+      oncekiAcilan.set(g.kimlik, gosterge.acik(g.kimlik));
+    }
+    const yeniGizli = ayar.gostergeGizli && typeof ayar.gostergeGizli === "object" && !Array.isArray(ayar.gostergeGizli)
+      ? { ...ayar.gostergeGizli } : {};
+    for (const g of gosterge.liste) {
+      ayar.gosterge[g.kimlik] = hedefSecili.has(g.kimlik);
+      if (hedefGizli.has(g.kimlik)) yeniGizli[g.kimlik] = true;
+      else delete yeniGizli[g.kimlik];
+    }
+    if (Object.keys(yeniGizli).length) ayar.gostergeGizli = yeniGizli;
+    else delete ayar.gostergeGizli;
+    if (kaydet) ayarKaydet();
+    const degisen = [];
+    for (const g of gosterge.liste) {
+      const yeniAcik = gosterge.acik(g.kimlik);
+      const zorla = !!zorlaKur?.has(g.kimlik);
+      if (yeniAcik !== oncekiAcik.get(g.kimlik) || zorla) {
+        degisen.push(g.kimlik);
+        if (durum.mumlar) {
+          gostergeCagir(g, "kur");
+          if (yeniAcik && !oncekiAcilan.get(g.kimlik)) gostergeCagir(g, "acildi");
+        }
+      }
+    }
+    gostergeMenusunuYaz();
+    return { degisen };
+  },
+  setUygula(ad) {
+    const hedef = String(ad ?? "");
+    const set = gosterge.setler().find((s) => gpAyniAd(s.ad, hedef));
+    if (!set) return null;
+    return gosterge.durumUygula(set.secili, set.gizli, { kaydet: true });
+  },
+
   // Göstergenin ayar bölümündeki ad satırı: çizgi renginde küçük örnek ve ad. Ekleme/kaldırma anahtarı artık
   // Göstergeler penceresinin satırındadır; burada yalnızca renk kaydedilir (pencere ve grafikteki satır da kullanır).
   // renk: Masa değişkeni ("var(--m-gosterge-1)") verilir ki tema değişince örnek de değişsin.
@@ -146,6 +239,37 @@ const gostergeTur = (g) => (GOSTERGE_TURLERI.some(([k]) => k === g.tur) ? g.tur 
 const gostergeKod = (g) => g.kod || g.ad;
 const gostergeAyarBolumu = (kimlik) => document.querySelector(`[data-gosterge-ayar="${CSS.escape(kimlik)}"]`);
 
+// ─── Gösterge setleri ve lejant modu sabitleri ───────────────────────────────
+const GL_MODLAR = ["tam", "ad", "dar"];
+const GL_MOD_AD = { tam: "Ad ve özet", ad: "Yalnız ad", dar: "Daraltılmış" };
+let glSonAcikMod = ayar.gostergeLejantModu === "ad" ? "ad" : "tam";
+
+const GP_SET_AD_SINIRI = 40;
+const gpAyniAd = (a, b) => a.toLocaleLowerCase("tr-TR") === b.toLocaleLowerCase("tr-TR");
+
+function gpTekrarsizKimlik(liste) {
+  if (!Array.isArray(liste)) return [];
+  const goruldu = new Set();
+  const sonuc = [];
+  for (const k of liste) {
+    if (typeof k !== "string" || !k || k.length > 64 || goruldu.has(k)) continue;
+    goruldu.add(k);
+    sonuc.push(k);
+  }
+  return sonuc;
+}
+
+function gpSetDogrula(s) {
+  if (!s || typeof s !== "object" || Array.isArray(s)) return null;
+  if (typeof s.ad !== "string") return null;
+  const ad = s.ad.trim().slice(0, GP_SET_AD_SINIRI);
+  if (!ad) return null;
+  const secili = gpTekrarsizKimlik(s.secili);
+  const seciliKume = new Set(secili);
+  const gizli = gpTekrarsizKimlik(s.gizli).filter((k) => seciliKume.has(k));
+  return { ad, secili, gizli };
+}
+
 function gostergeYenidenKur(kimlik) {
   const g = gosterge.bul(kimlik);
   if (g && durum.mumlar) gostergeCagir(g, "kur");
@@ -153,12 +277,12 @@ function gostergeYenidenKur(kimlik) {
 }
 
 // ─── Göstergeler penceresi ───────────────────────────────────────────────────
-// Üst çubuktaki Göstergeler düğmesi ortada bir pencere açar: başlık ve açık gösterge sayısı, arama kutusu, solda
-// kişisel listeler (Favoriler, Bütün göstergeler, Grafikteki) ve gösterge türleri, sağda türlere ayrılmış liste. Her
-// satırda yıldız (favori), ad, kısa kod, ayar düğmesi (grafikteyse) ve ekleme anahtarı (#<kimlik>-ac) vardır; satırın
-// boş yerine tıklamak da anahtarı çevirir. Göstergenin kendi ayarları (menu(kap)) gizli bir saklama yerinde kurulur
-// ve ayar panelinde gösterilir.
-const gp = { filtre: "hepsi", ara: "" };
+// Üst çubuktaki Göstergeler düğmesi ortada bir pencere açar: başlık, açık gösterge sayısı, Set menüsü, arama kutusu,
+// solda kişisel listeler (Favoriler, Bütün göstergeler, Grafikteki) ve gösterge türleri, sağda lejant modu seçici ve
+// türlere ayrılmış liste. Her satırda yıldız (favori), ad, kısa kod, ayar düğmesi (grafikteyse) ve ekleme anahtarı
+// (#<kimlik>-ac) vardır; satırın boş yerine tıklamak da anahtarı çevirir. Göstergenin kendi ayarları (menu(kap)) gizli
+// bir saklama yerinde kurulur ve ayar panelinde gösterilir.
+const gp = { filtre: "hepsi", ara: "", setAcik: false };
 
 const GP_IKON = {
   yildiz: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.8l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5L2.8 8.1l5-.7z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>',
@@ -169,7 +293,79 @@ const GP_IKON = {
   gozKapali: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 7.5C5 9.5 7.3 11 10 11s5-1.5 6.5-3.5M6 10.3l-1.3 2M10 11v2.4M14 10.3l1.3 2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>',
   cop: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 6h10M8 6V4.5h4V6M6.5 6l.7 10h5.6l.7-10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>',
   kapat: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+  ok: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
+
+function gpSetMenuYaz() {
+  const menu = $("#gp-set-menu");
+  if (!menu) return;
+  const liste = menu.querySelector(".gp-set-liste");
+  if (!liste) return;
+  const setler = gosterge.setler();
+  if (!setler.length) {
+    liste.innerHTML = `<p class="gp-set-bos">Kayıtlı set yok.</p>`;
+    return;
+  }
+  const bilinen = new Set(gosterge.liste.map((g) => g.kimlik));
+  liste.innerHTML = setler.map((s) => {
+    const gecerli = s.secili.filter((k) => bilinen.has(k));
+    const gizliSayi = s.gizli.filter((k) => bilinen.has(k)).length;
+    const ozet = gizliSayi ? `${gecerli.length} · ${gizliSayi} gizli` : String(gecerli.length);
+    return `<div class="gp-set-satir" data-set-ad="${kacis(s.ad)}">
+      <button type="button" class="gp-set-uygula" data-set-uygula="${kacis(s.ad)}" title="${kacis(s.ad)} setini uygula">
+        <span class="gp-set-isim">${kacis(s.ad)}</span>
+        <span class="gp-set-sayi">${kacis(ozet)}</span>
+      </button>
+      <button type="button" class="gp-set-sil" data-set-sil="${kacis(s.ad)}" aria-label="${kacis(s.ad)} setini sil" title="Sil">${GP_IKON.cop}</button>
+    </div>`;
+  }).join("");
+}
+
+function gpSetMenuAcKapat(acik, odakDondur = false) {
+  const menu = $("#gp-set-menu");
+  const dugme = $("#gp-set-dugme");
+  if (!menu || !dugme) return;
+  gp.setAcik = !!acik;
+  menu.hidden = !gp.setAcik;
+  dugme.setAttribute("aria-expanded", String(gp.setAcik));
+  if (gp.setAcik) {
+    menu.setAttribute("data-kisayol-kapali", "");
+    gpSetMenuYaz();
+    const ilk = menu.querySelector(".gp-set-uygula") || menu.querySelector("#gp-set-ad");
+    ilk?.focus({ preventScroll: true });
+  } else {
+    menu.removeAttribute("data-kisayol-kapali");
+    const girdi = menu.querySelector("#gp-set-ad");
+    if (girdi) girdi.classList.remove("hatali");
+    if (odakDondur) dugme.focus({ preventScroll: true });
+  }
+}
+
+function gpSetKaydetForm() {
+  const girdi = $("#gp-set-ad");
+  if (!girdi) return;
+  const ad = girdi.value.trim();
+  if (!ad) {
+    girdi.classList.add("hatali");
+    girdi.focus({ preventScroll: true });
+    return;
+  }
+  girdi.classList.remove("hatali");
+  gosterge.setKaydet(ad);
+  girdi.value = "";
+  girdi.focus({ preventScroll: true });
+}
+
+function gpLejantSeciciYaz() {
+  const sec = $("#gp-lejant-sec");
+  if (!sec) return;
+  const mod = gosterge.lejantModu();
+  for (const b of sec.querySelectorAll("[data-gl-mod]")) {
+    const etkin = b.dataset.glMod === mod;
+    b.setAttribute("aria-pressed", String(etkin));
+    b.classList.toggle("secili", etkin);
+  }
+}
 
 // Pencerenin iskeleti bir kez kurulur; liste ve sayılar her değişimde yeniden yazılır.
 function gpIskeletKur(menu) {
@@ -177,6 +373,20 @@ function gpIskeletKur(menu) {
   menu.innerHTML = `<div class="gp-bas">
       <h2 class="gp-baslik">Göstergeler</h2>
       <span id="gp-sayac" class="gp-sayac" title="Grafikteki gösterge sayısı"></span>
+      <div class="gp-set-kap">
+        <button id="gp-set-dugme" type="button" class="d gp-set-dugme" aria-haspopup="dialog" aria-expanded="false" aria-controls="gp-set-menu" aria-label="Gösterge setleri">
+          <span>Set</span>${GP_IKON.ok}
+        </button>
+        <div id="gp-set-menu" class="gp-set-menu" role="dialog" aria-label="Gösterge setleri" hidden>
+          <div class="gp-set-baslik">Gösterge setleri</div>
+          <div class="gp-set-liste"></div>
+          <div class="gp-set-ayrac"></div>
+          <div class="gp-set-form">
+            <input id="gp-set-ad" type="text" class="girdi gp-set-ad" maxlength="${GP_SET_AD_SINIRI}" placeholder="Yeni set adı" aria-label="Set adı" autocomplete="off" spellcheck="false">
+            <button id="gp-set-kaydet" type="button" class="dugme birincil">Kaydet</button>
+          </div>
+        </div>
+      </div>
       <button type="button" class="d kare gp-kapat" popovertarget="gosterge-menu" popovertargetaction="hide" aria-label="Kapat">${GP_IKON.kapat}</button>
     </div>
     <div class="gp-ara-kap">
@@ -185,7 +395,14 @@ function gpIskeletKur(menu) {
     <div class="gp-govde">
       <nav id="gp-yan" class="gp-yan" aria-label="Gösterge listeleri"></nav>
       <div class="gp-sag">
-        <div class="gp-sutunlar"><span>Adı</span></div>
+        <div class="gp-sutunlar">
+          <span>Adı</span>
+          <div id="gp-lejant-sec" class="gp-lejant-sec" role="group" aria-label="Lejant görünümü">
+            <span class="gp-lejant-etiket">Lejant</span>
+            <div class="gp-lejant-grup">${GL_MODLAR.map((m) =>
+              `<button type="button" class="gp-lejant-d" data-gl-mod="${m}" aria-pressed="false">${kacis(GL_MOD_AD[m])}</button>`).join("")}</div>
+          </div>
+        </div>
         <div id="gp-liste" class="gp-liste"></div>
       </div>
     </div>`;
@@ -195,6 +412,40 @@ function gpIskeletKur(menu) {
     if (!b) return;
     gp.filtre = b.dataset.gpFiltre;
     gostergeListesiYaz();
+  }, "gosterge");
+  // Set menüsü (#gosterge-menu popover top-layer içinde olduğu için acilirKutu yerine kendi içinde açılır).
+  dinle(menu.querySelector("#gp-set-dugme"), "click", () => gpSetMenuAcKapat(!gp.setAcik), "gosterge");
+  dinle(menu.querySelector("#gp-set-kaydet"), "click", gpSetKaydetForm, "gosterge");
+  dinle(menu.querySelector("#gp-set-ad"), "input", (e) => e.target.classList.remove("hatali"), "gosterge");
+  dinle(menu.querySelector("#gp-set-ad"), "keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); gpSetKaydetForm(); }
+    else if (e.key === " ") e.stopPropagation();
+  }, "gosterge");
+  dinle(menu.querySelector("#gp-set-menu"), "click", (e) => {
+    const sil = e.target.closest("[data-set-sil]");
+    if (sil) {
+      const satir = sil.closest(".gp-set-satir");
+      const sira = [...menu.querySelectorAll(".gp-set-satir")].indexOf(satir);
+      gosterge.setSil(sil.dataset.setSil);
+      const kalan = [...menu.querySelectorAll(".gp-set-satir")];
+      if (kalan.length) kalan[Math.min(Math.max(0, sira), kalan.length - 1)].querySelector(".gp-set-uygula")?.focus({ preventScroll: true });
+      else menu.querySelector("#gp-set-ad")?.focus({ preventScroll: true });
+      return;
+    }
+    const uygula = e.target.closest("[data-set-uygula]");
+    if (uygula) {
+      gosterge.setUygula(uygula.dataset.setUygula);
+      gpSetMenuAcKapat(false, true);
+    }
+  }, "gosterge");
+  // Set menüsü dışına tıklandığında (Göstergeler penceresi içinde) yalnız Set menüsü kapanır.
+  dinle(menu, "pointerdown", (e) => {
+    if (gp.setAcik && !e.target.closest(".gp-set-kap")) gpSetMenuAcKapat(false);
+  }, "gosterge");
+  // Lejant görünümü seçici.
+  dinle(menu.querySelector("#gp-lejant-sec"), "click", (e) => {
+    const b = e.target.closest("[data-gl-mod]");
+    if (b) gosterge.lejantModuYaz(b.dataset.glMod);
   }, "gosterge");
   // Satır: yıldız favoriyi, ayar düğmesi paneli açar; satırın kalanı anahtarı çevirir (anahtarın kendisi change ile).
   dinle(menu.querySelector("#gp-liste"), "click", (e) => {
@@ -216,11 +467,23 @@ function gpIskeletKur(menu) {
   dinle(menu, "beforetoggle", (e) => {
     if (e.newState !== "open") return;
     if (typeof pencere !== "undefined") pencere.kapat();
+    gpLejantSeciciYaz();
+    gpSetMenuYaz();
     gostergeListesiYaz();
   }, "gosterge");
   dinle(menu, "toggle", (e) => {
     if (e.newState === "open" && !menu.contains(document.activeElement)) menu.querySelector("#gp-ara").focus({ preventScroll: true });
+    else if (e.newState === "closed" && gp.setAcik) gpSetMenuAcKapat(false);
   }, "gosterge");
+  // Esc: Set menüsü açıksa yalnız onu kapat, odağı Set düğmesine döndür (js/arayuz.js popover'ı kapatmasın).
+  dinle(window, "keydown", (e) => {
+    if (e.key !== "Escape" || !gp.setAcik) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    gpSetMenuAcKapat(false, true);
+  }, "gosterge", true);
+  gpLejantSeciciYaz();
+  gpSetMenuYaz();
 }
 
 // Yandaki listeler: kişisel üç liste ve sayılarıyla türler (yalnız göstergesi olan türler).
@@ -274,10 +537,41 @@ function gostergeListesiYaz() {
     }
   }
   if (!html.length) html.push(`<p class="gp-bos">${gp.filtre === "favori" && !ara ? "Favori yok: satırdaki yıldızla ekle." : "Uyan gösterge yok."}</p>`);
-  // Odak listedeki bir anahtardaysa yeniden yazımdan sonra aynı anahtara döner (klavyeyle gezinme bozulmasın).
-  const odak = document.activeElement?.closest?.("#gp-liste") ? document.activeElement.id : "";
+  // Odak listedeki bir anahtar, yıldız veya ayar düğmesindeyse yeniden yazımdan sonra korunur (klavyeyle gezinme bozulmasın).
+  let odakBilgi = null;
+  const aktif = document.activeElement;
+  if (aktif?.closest?.("#gp-liste")) {
+    const satirEl = aktif.closest("[data-gosterge]");
+    const satirlar = [...liste.querySelectorAll("[data-gosterge]")];
+    const rol = aktif.classList.contains("gp-yildiz") ? ".gp-yildiz"
+      : aktif.classList.contains("gp-ayar") ? ".gp-ayar"
+      : aktif.classList.contains("anahtar") ? ".anahtar" : "";
+    odakBilgi = {
+      id: aktif.id || "",
+      kimlik: satirEl?.dataset.gosterge || "",
+      rol,
+      sira: satirEl ? satirlar.indexOf(satirEl) : -1,
+    };
+  }
   liste.innerHTML = html.join("");
-  if (odak) document.getElementById(odak)?.focus({ preventScroll: true });
+  if (odakBilgi) {
+    let hedef = odakBilgi.id ? document.getElementById(odakBilgi.id) : null;
+    if (!hedef && odakBilgi.kimlik && odakBilgi.rol) {
+      const aday = liste.querySelector(`[data-gosterge="${CSS.escape(odakBilgi.kimlik)}"] ${odakBilgi.rol}`);
+      if (aday && !aday.hidden) hedef = aday;
+    }
+    if (!hedef) {
+      const satirlar = [...liste.querySelectorAll("[data-gosterge]")];
+      if (satirlar.length && odakBilgi.sira >= 0) {
+        const idx = Math.min(odakBilgi.sira, satirlar.length - 1);
+        const aday = odakBilgi.rol ? satirlar[idx].querySelector(odakBilgi.rol) : null;
+        hedef = aday && !aday.hidden ? aday : satirlar[idx].querySelector(".gp-yildiz, .anahtar");
+      } else {
+        hedef = $("#gp-ara");
+      }
+    }
+    hedef?.focus({ preventScroll: true });
+  }
 }
 
 // Göstergelerin ayar bölümleri: kayıttan, gizli saklama yerine (#gosterge-ayarlar). Her yeni kayıtta baştan kurulur
@@ -309,6 +603,8 @@ function gostergeMenusuKur() {
 // değişebildiği için her kurulumda yeniden yazılır.
 function gostergeMenusunuYaz() {
   for (const g of gosterge.liste) gostergeCagir(g, "menuYaz");
+  gpLejantSeciciYaz();
+  gpSetMenuYaz();
   gostergeListesiYaz();
   gostergeLejantYaz();
 }
@@ -320,8 +616,9 @@ for (const tur of ["change", "input"]) {
 
 // ─── Grafikteki gösterge satırları ───────────────────────────────────────────
 // Grafiğin sol üstünde, grafiğe eklenmiş her gösterge için bir satır: renk örneği, kısa kod, özet (tanımın ozet()'i;
-// örn. "Gün", "20"). Üstüne gelince gizle/göster, ayarlar ve kaldır düğmeleri çıkar. Ayrı bölmede çizilen göstergenin
-// (tanımın bolmeSerisi()'i bir seri döndürür) satırı o bölmenin sol üstüne konur. Sağdaki küçük düğme listeyi daraltır.
+// örn. "Gün", "20"). Üstüne gelince veya klavyeyle odaklanınca gizle/göster, ayarlar ve kaldır düğmeleri görünür.
+// Ayrı bölmede çizilen göstergenin (tanımın bolmeSerisi()'i bir seri döndürür) satırı o bölmenin sol üstüne konur.
+// Sağdaki küçük düğme listeyi daraltır / son açık moda ("tam" veya "ad") döndürür.
 // Bir karede birden çok istek tek yazıma iner. Kare gelmezse (görünmeyen sekme, kare üretmeyen gömülü görünüm) kısa bir
 // zamanlayıcı yazar; hangisi önce gelirse o yazar.
 let gostergeLejantSirada = false;
@@ -344,11 +641,12 @@ function gostergeLejantHemenYaz() {
     alan.appendChild(kap);
   }
   const secili = gosterge.liste.filter((g) => gosterge.secili(g.kimlik));
-  const daralt = !!ayar.gostergeLejantDar;
+  const mod = gosterge.lejantModu();
+  const daralt = mod === "dar", ozetGoster = mod === "tam";
   const alanUst = alan.getBoundingClientRect().top;
   const satir = (g) => {
     const gizli = gosterge.gizli(g.kimlik), renk = gosterge.renk[g.kimlik] || "var(--m-yazi2)";
-    const ozet = gizli ? "" : String(gostergeCagir(g, "ozet") ?? "");
+    const ozet = gizli || !ozetGoster ? "" : String(gostergeCagir(g, "ozet") ?? "");
     const ayarVar = !!gostergeAyarBolumu(g.kimlik);
     return `<div class="gl-satir${gizli ? " gizli" : ""}" data-gosterge="${g.kimlik}">
       <span class="cizgi-ornek" style="background:${renk}"></span>
@@ -380,8 +678,36 @@ function gostergeLejantHemenYaz() {
         aria-label="${daralt ? "Gösterge listesini aç" : "Gösterge listesini gizle"}" aria-expanded="${!daralt}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${daralt ? "M6 4l4 4-4 4" : "M4 6l4 4 4-4"}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>${daralt ? `<span>${secili.length}</span>` : ""}</button>` : ""}
     </div>${daralt ? "" : bolmede.map(({ g }) => `<div class="gl-bolme" data-gl-bolme="${g.kimlik}">${satir(g)}</div>`).join("")}`;
   if (kap.dataset.html !== html) {
+    let glOdak = null;
+    const aktif = document.activeElement;
+    if (aktif && kap.contains(aktif)) {
+      const satirEl = aktif.closest("[data-gosterge]");
+      const satirlar = [...kap.querySelectorAll(".gl-satir")];
+      glOdak = {
+        kimlik: satirEl?.dataset.gosterge || "",
+        gl: aktif.dataset?.gl || "",
+        sira: satirEl ? satirlar.indexOf(satirEl) : -1,
+      };
+    }
     kap.innerHTML = html;
     kap.dataset.html = html;
+    if (glOdak) {
+      let hedef = null;
+      if (glOdak.gl === "daralt") hedef = kap.querySelector('[data-gl="daralt"]');
+      else if (glOdak.kimlik && glOdak.gl) {
+        hedef = kap.querySelector(`[data-gosterge="${CSS.escape(glOdak.kimlik)}"] [data-gl="${CSS.escape(glOdak.gl)}"]`);
+      }
+      if (!hedef && glOdak.sira >= 0) {
+        const satirlar = [...kap.querySelectorAll(".gl-satir")];
+        if (satirlar.length) {
+          const s = satirlar[Math.min(glOdak.sira, satirlar.length - 1)];
+          hedef = s.querySelector(`[data-gl="${CSS.escape(glOdak.gl || "goz")}"]`) || s.querySelector("[data-gl]");
+        } else {
+          hedef = kap.querySelector('[data-gl="daralt"]');
+        }
+      }
+      hedef?.focus({ preventScroll: true });
+    }
   }
   for (const { g, ust } of bolmede) {
     const el = kap.querySelector(`[data-gl-bolme="${CSS.escape(g.kimlik)}"]`);
@@ -393,9 +719,7 @@ dinle(document, "click", (e) => {
   const d = e.target.closest?.("#gosterge-lejant [data-gl]");
   if (!d) return;
   if (d.dataset.gl === "daralt") {
-    ayar.gostergeLejantDar = !ayar.gostergeLejantDar;
-    ayarKaydet();
-    return gostergeLejantYaz();
+    return gosterge.lejantModuYaz(gosterge.lejantModu() === "dar" ? glSonAcikMod : "dar");
   }
   const kimlik = d.closest("[data-gosterge]")?.dataset.gosterge;
   if (!kimlik) return;

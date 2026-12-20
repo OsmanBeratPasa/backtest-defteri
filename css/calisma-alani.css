@@ -1,0 +1,70 @@
+/* Çalışma alanı menüsü (js/calisma-alani.js).
+   Renkler ve ölçüler yalnızca css/masa.css değişkenlerinden okunur; sınıflar ca- ile başlar. */
+
+.ca-acilir { padding: 0; }
+.ca-menu {
+  width: 296px; max-width: calc(100vw - 16px); padding: 10px;
+  display: flex; flex-direction: column; gap: 6px;
+  background: var(--m-panel); color: var(--m-yazi);
+  border-radius: var(--m-kose-kutu);
+}
+.ca-bas { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px; }
+.ca-baslik { font-size: 12.5px; font-weight: 600; color: var(--m-yazi); }
+.ca-sayac { font-size: 11px; color: var(--m-yazi2); }
+
+.ca-geri-al {
+  display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 30px; padding: 0 10px;
+  border: 1px solid var(--m-vurgu); border-radius: var(--m-kose);
+  background: color-mix(in srgb, var(--m-vurgu) 12%, transparent);
+  color: var(--m-vurgu); font-size: 12px; font-weight: 600;
+}
+.ca-geri-al:hover { background: color-mix(in srgb, var(--m-vurgu) 20%, transparent); }
+.ca-geri-al svg { width: 15px; height: 15px; flex: none; }
+
+.ca-liste { display: flex; flex-direction: column; gap: 2px; max-height: 240px; overflow-y: auto; }
+.ca-bos { padding: 10px 4px; color: var(--m-yazi2); font-size: 12px; }
+.ca-satir {
+  display: flex; align-items: center; gap: 4px; min-height: 30px; padding: 0 2px;
+  border-radius: var(--m-kose);
+}
+.ca-satir:hover { background: var(--m-hover); }
+.ca-satir.secili .ca-uygula-ad { color: var(--m-vurgu); font-weight: 600; }
+.ca-uygula {
+  display: flex; align-items: center; flex: 1; min-width: 0; height: 28px; padding: 0 6px;
+  border-radius: var(--m-kose); color: var(--m-yazi); font-size: 12.5px; text-align: left;
+}
+.ca-uygula-ad { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ca-islemler { display: inline-flex; align-items: center; gap: 1px; flex: none; }
+.ca-ikon-d {
+  display: inline-grid; place-items: center; width: 24px; height: 24px;
+  border-radius: var(--m-kose); color: var(--m-yazi2);
+}
+.ca-ikon-d:hover { background: var(--m-kutu); color: var(--m-yazi); }
+.ca-sil-d:hover { color: var(--m-zarar); }
+.ca-ikon-d svg { width: 15px; height: 15px; }
+
+.ca-onay {
+  display: flex; flex-direction: column; gap: 6px; padding: 8px;
+  border: 1px solid var(--m-cizgi); border-radius: var(--m-kose); background: var(--m-kutu);
+}
+.ca-onay-yazi { font-size: 12px; color: var(--m-yazi); }
+.ca-onay-dugmeler { display: flex; align-items: center; gap: 6px; }
+.ca-tehlike { border-color: var(--m-zarar); background: var(--m-zarar); color: var(--m-zarar-yazi); }
+.ca-tehlike:hover { background: color-mix(in srgb, var(--m-zarar) 86%, var(--m-yazi)); }
+
+.ca-adlandir { display: flex; align-items: center; gap: 4px; padding: 2px; }
+.ca-ad-girdi { flex: 1; min-width: 0; font-size: 12px; }
+
+.ca-ayrac { height: 1px; background: var(--m-cizgi); }
+.ca-form { display: flex; align-items: center; gap: 6px; }
+.ca-yeni-ad { flex: 1; min-width: 0; font-size: 12px; }
+.ca-hata { color: var(--m-zarar); font-size: 11.5px; }
+
+.ca-alt { display: flex; align-items: center; gap: 6px; }
+.ca-alt-d {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px; flex: 1;
+  height: 28px; padding: 0 8px; border: 1px solid var(--m-cizgi); border-radius: var(--m-kose);
+  color: var(--m-yazi); font-size: 12px; font-weight: 500;
+}
+.ca-alt-d:hover { background: var(--m-hover); }
+.ca-alt-d svg { width: 15px; height: 15px; color: var(--m-yazi2); }

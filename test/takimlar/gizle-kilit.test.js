@@ -198,6 +198,7 @@ module.exports = async (t) => {
   });
   const oncesi = Date.now();
   await s.ogeyeTikla("#ekran-goruntusu");
+  await s.ogeyeTikla("#eg-indir"); // Tur 51: düğme menü açar
   await s.bekleKosul(() => window.__indirilen.length > 0, { ad: "indirme başladı", sure: 10000 });
   const ind = await s.calistir(async () => {
     const i = window.__indirilen[0], r = await fetch(i.href), b = await r.blob();
@@ -235,6 +236,7 @@ module.exports = async (t) => {
   await s.kare(3);
   const altKatman = await s.calistir(() => grafik.takeScreenshot().toDataURL("image/png"));
   await s.ogeyeTikla("#ekran-goruntusu");
+  await s.ogeyeTikla("#eg-indir"); // Tur 51: düğme menü açar
   await s.bekleKosul(() => window.__indirilen.length > 0, { ad: "çizimli indirme başladı", sure: 10000 });
   const cizimli = await s.calistir(() => window.__indirilen[0].href);
   t.dogru((await morSay(cizimli)) > 200, "ekran görüntüsünde çizim (grafik alanında mor yatay çizgi) var");
