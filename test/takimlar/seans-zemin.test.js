@@ -1,6 +1,6 @@
 "use strict";
 
-const { DEPO, replayKonumu, ac, yenile, veriBekle, depoOku } = require("./_yardimci");
+const { DEPO, replayKonumu, ac, yenile, veriBekle, depoOku, sec } = require("./_yardimci");
 
 module.exports = async (t) => {
   // ─── Saf hesap testleri (tarayıcısız) ──────────────────────────────────────
@@ -16,11 +16,11 @@ module.exports = async (t) => {
     newYork: [false, 14, "13:00", "22:00"],
   }, "seanslar varsayılan kapalı ve doğru UTC saatleriyle tanımlı");
 
-  const aralikMetni = (gun, sadece) => b.calistir((g, s) => {
+  const aralikMetni = (gun, sadece, parite = "BTCUSDT") => b.calistir((g, s, p) => {
     const ay = seansZemin.ayarlar();
     const liste = s ? [ay[s]] : Object.values(ay);
-    return seansZemin.araliklar(g, g + 86400, liste).map((x) => [x.sol, x.sag]);
-  }, gun, sadece).map(([a, z]) => [fmt(a), fmt(z)]);
+    return seansZemin.araliklar(g, g + 86400, liste, p).map((x) => [x.sol, x.sag]);
+  }, gun, sadece, parite).map(([a, z]) => [fmt(a), fmt(z)]);
 
   // Kış (2024-01-15): standart UTC saatleri
   t.esit(aralikMetni(Date.UTC(2024, 0, 15) / 1000), [
@@ -71,6 +71,21 @@ module.exports = async (t) => {
     const ikiGun = seansZemin.araliklar(g, g + 2 * 86400, [ay.londra]);
     return [gece.length, gece.every((x) => x.sag - x.sol === 8 * 3600), bos.length, ikiGun.length];
   }), [2, true, 0, 2], "gece devreden aralık bölünmez, eşit saat boş, yalnız istenen aralık hesaplanır");
+
+  // Forex (NY+7) paritelerinde saat çevirisi: GBPUSD kış (+2), yaz (+3), ara dönem (ABD yaz / İngiltere kış: +3); BTCUSDT değişmez.
+  t.esit([
+    aralikMetni(Date.UTC(2024, 0, 17) / 1000, "londra", "GBPUSD"),
+    aralikMetni(Date.UTC(2024, 6, 17) / 1000, "londra", "GBPUSD"),
+    aralikMetni(Date.UTC(2024, 2, 18) / 1000, "londra", "GBPUSD"),
+    aralikMetni(Date.UTC(2024, 0, 17) / 1000, "londra", "BTCUSDT"),
+    aralikMetni(Date.UTC(2024, 6, 17) / 1000, "londra", "BTCUSDT"),
+  ], [
+    [["2024-01-17T10:00", "2024-01-17T19:00"]],
+    [["2024-07-17T10:00", "2024-07-17T19:00"]],
+    [["2024-03-18T11:00", "2024-03-18T20:00"]],
+    [["2024-01-17T08:00", "2024-01-17T17:00"]],
+    [["2024-07-17T07:00", "2024-07-17T16:00"]],
+  ], "GBPUSD (NY+7) Londra saatleri grafik saatine çevrilir, BTCUSDT değişmez");
 
   // ─── Tarayıcı testleri ─────────────────────────────────────────────────────
   const s = await ac(t, { [DEPO.konum]: replayKonumu() });
@@ -182,6 +197,85 @@ module.exports = async (t) => {
   // Çizim sonraki karelerde gelir; yüklü bilgisayarda üç kare yetmeyebilir: gelene kadar (en çok 5 sn) bakılır.
   for (let k = 0; k < 50 && (await seritMorSayisi(2)) === 0; k++) await s.bekle(100);
   t.dogru((await seritMorSayisi(2)) > 0, "kör seans bitince seans şeridi yeniden çizilir");
+
+  // ─── GBPUSD (NY+7) kış ve yaz Londra açılışı + BTCUSDT önbellek geçişi ───
+  await s.ogeyeTikla("#replay-bitir");
+  await s.bekleKosul(() => !durum.replay, { ad: "replay bitti (GBPUSD seans)" });
+  await sec(s, "#parite", "GBPUSD");
+  await veriBekle(s, "GBPUSD", "4h");
+  await s.ogeyeTikla('#zd-secici input[value="1h"]');
+  await veriBekle(s, "GBPUSD", "1h");
+
+  await s.ogeyeTikla("#gorunum-dugme");
+  await s.ogeyeTikla('[data-ga-bolum="5"]');
+  t.esit(await s.calistir(() => [...document.querySelectorAll(".ga-ist")].map((e) => e.textContent)),
+    await s.calistir(() => Object.entries(seansZemin.ayarlar()).flatMap(([k, x]) => [
+      seansZemin.istanbulSaati(k, x.bas) + " TSİ", seansZemin.istanbulSaati(k, x.bit) + " TSİ",
+    ])), "GBPUSD seçiliyken paneldeki saat etiketleri İstanbul saati olarak kalır");
+
+  const gaKaydirTikla = async (secici) => {
+    await s.calistir((sc) => { document.querySelector(sc)?.scrollIntoView({ block: "center" }); }, secici);
+    await s.kare(1);
+    await s.ogeyeTikla(secici);
+  };
+  await gaKaydirTikla('[data-ga="seansBicim"]');
+  await s.ogeyeTikla('.bl-acilir [role="option"][data-deger="bant"]');
+  await gaKaydirTikla('[aria-label="Asya seansını göster"]');
+  await gaKaydirTikla('[aria-label="Londra seansını göster"]');
+  await gaKaydirTikla('[aria-label="Londra opaklığı"]');
+  await s.tus("End");
+  await s.ogeyeTikla(".ga-alt .bl-birincil");
+  await s.kare(3);
+
+  const maviMu = (p) => p[3] > 200 && p[2] > 140 && p[1] > 100 && p[2] - p[0] > 80;
+  const saatMaviMi = async (yil, ay, gun, saat) => {
+    const an = Date.UTC(yil, ay, gun, saat) / 1000; // ad t olamaz: test nesnesini gölgeler
+    const x = await s.calistir((hedef) => {
+      const idx = durum.mumlar.findIndex((m) => m[0] === hedef);
+      if (idx < 0) return null;
+      gorunumuKur(idx - 30, idx + 30);
+      return idx;
+    }, an);
+    t.dogru(x !== null, `${yil}-${String(ay + 1).padStart(2, "0")}-${String(gun).padStart(2, "0")} ${String(saat).padStart(2, "0")}:00 mumu bulundu`);
+    await s.kare(3);
+    // Mumun ortasından ızgara çizgisi geçebilir; aynı mumun içinde 4 piksel yanı okunur (mum ~22 piksel).
+    const px = (await mumX(x)) + 4;
+    return maviMu(await pikselOku(px, 18));
+  };
+
+  // GBPUSD kış (2024-01-17, Çarşamba): 08:00 UTC + 2s (EST+7) = 10:00 açılış, 19:00 kapanış.
+  t.esit([
+    await saatMaviMi(2024, 0, 17, 8),
+    await saatMaviMi(2024, 0, 17, 9),
+    await saatMaviMi(2024, 0, 17, 10),
+    await saatMaviMi(2024, 0, 17, 18),
+    await saatMaviMi(2024, 0, 17, 19),
+  ], [false, false, true, true, false], "GBPUSD kış günü (2024-01-17) Londra 10:00–19:00 mumlarında çizilir");
+
+  // GBPUSD yaz (2024-07-17, Çarşamba): 07:00 UTC + 3s (EDT+7) = 10:00 açılış, 19:00 kapanış.
+  t.esit([
+    await saatMaviMi(2024, 6, 17, 7),
+    await saatMaviMi(2024, 6, 17, 9),
+    await saatMaviMi(2024, 6, 17, 10),
+    await saatMaviMi(2024, 6, 17, 18),
+    await saatMaviMi(2024, 6, 17, 19),
+  ], [false, false, true, true, false], "GBPUSD yaz günü (2024-07-17) Londra 10:00–19:00 mumlarında çizilir");
+
+  // BTCUSDT (UTC): aynı günlerle hem değişmediğini hem bellek.forex önbelleğinin geçersizlendiğini sına.
+  await sec(s, "#parite", "BTCUSDT");
+  await veriBekle(s, "BTCUSDT", "1h");
+  t.esit([
+    await saatMaviMi(2024, 6, 17, 6),
+    await saatMaviMi(2024, 6, 17, 7),
+    await saatMaviMi(2024, 6, 17, 15),
+    await saatMaviMi(2024, 6, 17, 16),
+  ], [false, true, true, false], "BTCUSDT yaz günü (2024-07-17) Londra 07:00–16:00 UTC mumlarında çizilir");
+  t.esit([
+    await saatMaviMi(2024, 0, 17, 7),
+    await saatMaviMi(2024, 0, 17, 8),
+    await saatMaviMi(2024, 0, 17, 16),
+    await saatMaviMi(2024, 0, 17, 17),
+  ], [false, true, true, false], "BTCUSDT kış günü (2024-01-17) Londra 08:00–17:00 UTC mumlarında çizilir");
 
   t.esit(s.hatalar, [], "sayfada hata yok");
 };

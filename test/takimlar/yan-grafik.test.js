@@ -480,6 +480,40 @@ module.exports = async (t) => {
     return [sonuc.yon, sonuc.anaOran, sonuc.imlecEsle, sonuc.olcekEsle];
   }), ["yatay", 62, true, false], "bozuk ayar.yerlesim değerleri varsayılanlara döner");
 
+  // ygYerlesimUygula: tüm yerleşim alanlarını tek çağrıyla uygular; eksik alanlarda varsayılana döner.
+  await s.calistir(() => {
+    ygYerlesimUygula({ duzen: "ikili", zd: ["1h", "15m"], yon: "dikey", anaOran: 45, imlecEsle: false, olcekEsle: true });
+  });
+  await bolmeVeriBekle(0, "BTCUSDT", "1h");
+  await s.kare(3);
+  t.esit(await s.calistir(() => {
+    const alan = document.querySelector("#grafik-alan");
+    return [alan.dataset.yg, alan.dataset.ygYon, alan.style.getPropertyValue("--yg-ana-pay"),
+      ygDurum.anaOran, ygDurum.imlecEsle, ygDurum.olcekEsle];
+  }), ["ikili", "dikey", "45%", 45, false, true], "ygYerlesimUygula tüm yerleşim alanlarını uygular");
+  t.esit((await depoOku(s, DEPO.ayar))?.yerlesim,
+    { duzen: "ikili", zd: ["1h", "15m"], yon: "dikey", imlecEsle: false, olcekEsle: true, anaOran: 45 },
+    "ygYerlesimUygula ayar.yerlesim'e kaydeder");
+  await s.ogeyeTikla("#yerlesim-dugme");
+  await s.kare(1);
+  t.esit(await s.calistir(() => [
+    document.querySelector('#yerlesim-menu input[name="yg-yon"][value="dikey"]').checked,
+    document.querySelector(".yg-imlec-esle").checked,
+    document.querySelector(".yg-olcek-esle").checked,
+  ]), [true, false, true], "yerleşim menüsü ygYerlesimUygula durumunu yansıtır");
+  await s.tus("Escape");
+  await s.kare(1);
+  await s.calistir(() => { ygYerlesimUygula({ duzen: "ikili", zd: ["1D", "15m"] }); });
+  await bolmeVeriBekle(0, "BTCUSDT", "1D");
+  await s.kare(2);
+  t.esit(await s.calistir(() => [
+    document.querySelector("#grafik-alan").dataset.ygYon,
+    ygDurum.anaOran,
+    ygDurum.imlecEsle,
+    ygDurum.olcekEsle,
+    ygDurum.bolmeler[0].grafik.priceScale("right").options().autoScale,
+  ]), ["yatay", 62, true, false, true], "eski yerleşim kaydı varsayılanlarla açılır ve autoScale geri gelir");
+
   // ─── 11. Gerçek senaryo: omYanGorunum yoksa modül yine yüklenir ve mesaj gösterir ─
   t.esit(s.hatalar, [], "ana test bölümünde sayfada hata yok");
   await s.kapat();

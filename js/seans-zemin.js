@@ -41,13 +41,14 @@ const seansZemin = (() => {
     return istanbul.format(utcAni(Math.floor(simdi / GUN) * GUN, saat, varsayilan[ad]) * 1000);
   }
 
-  function araliklar(bas, bit, etkin) {
+  function araliklar(bas, bit, etkin, parite = typeof durum !== "undefined" ? durum.parite : "BTCUSDT") {
+    const cevir = typeof pariteSaatFarki === "function" ? (t) => t + pariteSaatFarki(parite, t) : (t) => t;
     const sonuc = [];
     for (let gun = Math.floor(bas / GUN) * GUN - GUN; gun < bit + GUN; gun += GUN) {
       for (const s of etkin) {
         if (s.bas === s.bit) continue;
-        const sol = utcAni(gun, s.bas, s);
-        const sag = utcAni(gun + (s.bit < s.bas ? GUN : 0), s.bit, s);
+        const sol = cevir(utcAni(gun, s.bas, s));
+        const sag = cevir(utcAni(gun + (s.bit < s.bas ? GUN : 0), s.bit, s));
         if (sol < bit && sag > bas && sag > sol) sonuc.push({ sol, sag, renk: s.renk, opaklik: s.opaklik });
       }
     }
@@ -76,8 +77,9 @@ const seansZemin = (() => {
     if (ilk > son) return;
     const bas = durum.mumlar[ilk][0], bit = durum.mumlar[son][0] + sure;
     const gunBas = Math.floor(bas / GUN) * GUN, gunBit = Math.ceil(bit / GUN) * GUN;
-    if (bellek?.gunBas !== gunBas || bellek?.gunBit !== gunBit) {
-      bellek = { gunBas, gunBit, araliklar: araliklar(gunBas, gunBit, etkin) };
+    const forex = typeof forexMi === "function" && forexMi(durum.parite);
+    if (bellek?.gunBas !== gunBas || bellek?.gunBit !== gunBit || bellek?.forex !== forex) {
+      bellek = { gunBas, gunBit, forex, araliklar: araliklar(gunBas, gunBit, etkin, durum.parite) };
     }
     hedef.useMediaCoordinateSpace(({ context: ctx, mediaSize }) => {
       ctx.save();
