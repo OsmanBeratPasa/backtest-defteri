@@ -52,6 +52,7 @@ Osman: "bundan sonra replayde işlem açtığım zaman zaman dilimi değiştirme
 - **Ek:** dilim düğmesine fareyle basınca odak kalmaz; → sıradaki dilime geçmek yerine mum açar.
 - **Doğrulama:** yeni takım `zd-islem` (24 kontrol). Tam koşu 67 takım, 4773 kontrol; 9 hata değişiklikten önce de vardı.
   Tarayıcıda GBPUSD'de tıklanarak denendi.
+- **Yayında** 2026-12-20 (Cloudflare `d47e59dd`, kod commit'i `80a46ca`); yayındaki adreste 3m → 15m tıklanarak denendi.
 
 ## Tur 48 — Forex/altın/endekste 3m ve 5m (2026-12-19)
 
