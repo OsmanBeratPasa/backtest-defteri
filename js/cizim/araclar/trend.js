@@ -10,6 +10,14 @@ const TREND_STIL_ALANLARI = [
   { alan: "kalinlik", tip: "kalinlik" },
   { alan: "cizgi", tip: "cizgi" },
 ];
+const TREND_UC_SECENEKLERI = [["yok", "Yok"], ["ok", "Ok"], ["nokta", "Nokta"]];
+const TREND_EK_ALANLAR = [
+  { alan: "ucSol", tip: "secim", ad: "Sol uç", ilk: "yok", secenekler: TREND_UC_SECENEKLERI, pencerede: true },
+  { alan: "ucSag", tip: "secim", ad: "Sağ uç", ilk: "yok", secenekler: TREND_UC_SECENEKLERI, pencerede: true },
+  ...[["ortaNokta", "Orta nokta"], ["fiyatEtiketleri", "Fiyat etiketleri"], ["istFark", "Fiyat farkı"],
+    ["istYuzde", "Yüzde değişim"], ["istMum", "Mum sayısı"], ["istAci", "Ekran açısı"]]
+    .map(([alan, ad]) => ({ alan, ad, tip: "anahtar", pencerede: true })),
+];
 const TREND_IKON = {
   trend: '<path d="M4.5 15.5L15.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>' +
     '<circle cx="4.5" cy="15.5" r="1.8" fill="currentColor"/><circle cx="15.5" cy="4.5" r="1.8" fill="currentColor"/>',
@@ -82,6 +90,61 @@ function trendCiz(ctx, c, boyut, secili, stil, kip) {
   ctx.moveTo(ax, ay);
   ctx.lineTo(bx, by);
   ctx.stroke();
+  const ters = u.x0 > u.x1 || (u.x0 === u.x1 && u.y0 > u.y1);
+  trendUcCiz(ctx, ters ? stil.ucSag : stil.ucSol, u.x0, u.y0, u.x1, u.y1);
+  trendUcCiz(ctx, ters ? stil.ucSol : stil.ucSag, u.x1, u.y1, u.x0, u.y0);
+  const mx = (u.x0 + u.x1) / 2, my = (u.y0 + u.y1) / 2;
+  if (stil.ortaNokta) trendUcCiz(ctx, "nokta", mx, my, mx, my);
+  ctx.globalAlpha = 1;
+
+  const fark = c.n[1].p - c.n[0].p;
+  const ist = [];
+  if (stil.istFark) ist.push(fiyatYaz(fark));
+  if (stil.istYuzde && c.n[0].p !== 0) ist.push("%" + trendSayi(100 * fark / c.n[0].p));
+  if (stil.istMum) ist.push(Math.round(Math.abs(zamandanDizi(c.n[1].t) - zamandanDizi(c.n[0].t))) + " mum");
+  if (stil.istAci) ist.push(trendSayi(Math.atan2(u.y0 - u.y1, u.x1 - u.x0) * 180 / Math.PI) + "°");
+  if (ist.length) trendEtiket(ctx, ist.join(" · "), mx, my + 8, "center", "top", stil.renk, cizimMetinFontu({}));
+
+  const metin = typeof stil.metin === "string" ? stil.metin.trim() : "";
+  if (metin) {
+    const hiza = stil.metinHiza || "orta", dikey = stil.metinDikey || "ust";
+    const x = hiza === "sol" ? Math.min(u.x0, u.x1) : hiza === "sag" ? Math.max(u.x0, u.x1) : mx;
+    const y = x === mx ? my : x === u.x0 ? u.y0 : u.y1;
+    trendEtiket(ctx, metin, x, y + (dikey === "ust" ? -7 : dikey === "alt" ? (ist.length ? 27 : 7) : 0),
+      hiza === "sol" ? "left" : hiza === "sag" ? "right" : "center",
+      dikey === "ust" ? "bottom" : dikey === "alt" ? "top" : "middle", stil.metinRenk || stil.renk, cizimMetinFontu(stil));
+  }
+}
+
+const trendSayi = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 }).format;
+
+function trendUcCiz(ctx, bicim, x, y, digerX, digerY) {
+  if (!bicim || bicim === "yok") return;
+  ctx.fillStyle = ctx.strokeStyle;
+  ctx.beginPath();
+  if (bicim === "nokta") ctx.arc(x, y, Math.max(2.5, ctx.lineWidth + 1), 0, 2 * Math.PI);
+  else {
+    const aci = Math.atan2(y - digerY, x - digerX), boy = 7 + ctx.lineWidth;
+    ctx.moveTo(x, y);
+    ctx.lineTo(x - boy * Math.cos(aci - 0.45), y - boy * Math.sin(aci - 0.45));
+    ctx.lineTo(x - boy * Math.cos(aci + 0.45), y - boy * Math.sin(aci + 0.45));
+    ctx.closePath();
+  }
+  ctx.fill();
+}
+
+function trendEtiket(ctx, metin, x, y, hiza, dikey, renk, font) {
+  ctx.font = font;
+  ctx.textAlign = hiza;
+  ctx.textBaseline = dikey;
+  const { width, fontBoundingBoxAscent: a, fontBoundingBoxDescent: d } = ctx.measureText(metin);
+  const h = (a || 10) + (d || 4);
+  const sol = hiza === "right" ? x - width : hiza === "center" ? x - width / 2 : x;
+  const ust = dikey === "top" ? y : dikey === "bottom" ? y - h : y - h / 2;
+  ctx.fillStyle = cizimRgba(renkler().zemin, 0.88);
+  ctx.fillRect(sol - 3, ust - 1, width + 6, h + 2);
+  ctx.fillStyle = renk;
+  ctx.fillText(metin, x, y);
 }
 
 function trendIsabet(c, x, y, kip) {
@@ -105,7 +168,14 @@ function trendTuru(kip, ozellik) {
 
 // Tur 45: araç sütununda "Çizgi araçları" kategorisi (js/cizim/cubuk.js); sıra TradingView'deki gibi: trend, ışın, bilgi
 // çizgisi, uzatılmış, trend açısı, yatay, yatay ışın, dikey, artı.
-const TREND_KATEGORI = { kategori: "cizgiler", bolum: "Çizgiler" };
+const TREND_KATEGORI = {
+  kategori: "cizgiler", bolum: "Çizgiler",
+  stilAlanlari: [...TREND_STIL_ALANLARI, stilMetinAlani, ...TREND_EK_ALANLAR],
+  eksen(c) {
+    const s = cizimStili(c);
+    return s.fiyatEtiketleri ? c.n.slice(0, 2).map(({ p }) => ({ p, renk: s.renk })) : null;
+  },
+};
 cizim.turEkle("trend", trendTuru("parca", { ad: "Trend çizgisi", ikon: TREND_IKON.trend, tus: "T", sira: 11, ...TREND_KATEGORI }));
 cizim.turEkle("isin", trendTuru("isin", { ad: "Işın", ikon: TREND_IKON.isin, sira: 12, ...TREND_KATEGORI }));
 cizim.turEkle("uzatilmis", trendTuru("uzatilmis", { ad: "Uzatılmış çizgi", ikon: TREND_IKON.uzatilmis, sira: 13, ...TREND_KATEGORI }));

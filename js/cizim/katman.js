@@ -16,6 +16,27 @@ const CIZIM_TUTAMAK_YARICAP = 4.5; // çizilen daire; tutulabildiği yarıçap d
 // gri ve kalın çıkar). Araçlar düz kenarlarının koordinatını buradan geçirir: değer, çizginin kalınlığına göre
 // piksel sınırına ya da piksel ortasına yuvarlanır. Oran (ekran pikseli / CSS pikseli; Windows'ta %125–150
 // ölçekte 1'den büyük) her karede çizim bağlamından okunur.
+// Ok işaretinin yerleşik etiketi eski kayıtları çizer. Özel biçim varsa etiketi ortak
+// metin alanlarıyla yerleştir, ok gövdesini kendi aracına bırak.
+function katmanOkMetni(ctx, c, stil) {
+  const x = xHesapla(c.n[0].t), y = yHesapla(c.n[0].p);
+  if (x == null || y == null) return;
+  const dikey = stil.metinDikey ?? (c.tur === "ok-yukari" ? "alt" : "ust");
+  const hiza = stil.metinHiza ?? "orta";
+  const boy = OK_ISARETI.boy + 4;
+  ctx.globalAlpha = 1;
+  ctx.font = cizimMetinFontu(stil);
+  ctx.fillStyle = stil.metinRenk || stil.renk;
+  ctx.textAlign = hiza === "sol" ? "left" : hiza === "sag" ? "right" : "center";
+  ctx.textBaseline = dikey === "ust" ? "bottom" : dikey === "alt" ? "top" : "middle";
+  const yukari = c.tur === "ok-yukari";
+  const my = dikey === "orta" ? y + (yukari ? boy : -boy) / 2 :
+    dikey === "ust" ? y - (yukari ? 4 : boy) : y + (yukari ? boy : 4);
+  ctx.fillText(stil.metin.trim(), x, my);
+}
+
+// Bu araçlar dolguyu ve çizgiyi ayrı boyar; çizgi opaklığını cizgiUygula uygular.
+const KATMAN_AYRI_DOLGU = new Set(["kutu", "polyline", "kanal", "elips", "ucgen"]);
 const cizimPikselOrani = { x: 1, y: 1 };
 function cizimKeskin(v, kalinlik, oran) {
   const k = Math.max(1, Math.round((Number(kalinlik) || 1) * oran));
@@ -51,7 +72,13 @@ const cizimKatmani = {
             // Her çizim ayrı korunur: hata veren bu karede atlanır, art arda hata verirse kapatılır.
             ctx.save();
             try {
-              tur.ciz(ctx, c, mediaSize, secili, cizimStili(c));
+              const stil = cizimStili(c);
+              if (stil.saydamlik != null && cizimGrubuMu(c) && !KATMAN_AYRI_DOLGU.has(c.tur)) ctx.globalAlpha = stil.saydamlik;
+              const okMetni = (c.tur === "ok-yukari" || c.tur === "ok-asagi") &&
+                typeof stil.metin === "string" && stil.metin.trim() &&
+                (stil.metinRenk || stil.metinBoyut || stil.metinKalin || stil.metinItalik || stil.metinHiza || stil.metinDikey);
+              tur.ciz(ctx, c, mediaSize, secili, okMetni ? { ...stil, metin: "" } : stil);
+              if (okMetni) katmanOkMetni(ctx, c, stil);
               if (cizimHataSayisi.size) cizimHataSayisi.delete(`${c.id}|ciz`);
             } catch (e) {
               cizimHatasi(c, "ciz", e);

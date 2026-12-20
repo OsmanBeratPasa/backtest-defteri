@@ -4,7 +4,7 @@
    (css/bilesen.css, "bl-" sınıfları); burada satıra özel görünüşler var. */
 
 #cizim-ayar { gap: 1px; user-select: none; }
-#cizim-ayar .cubuk-ad { flex: none; margin-right: 6px; color: var(--m-yazi); font-weight: 650; white-space: nowrap; }
+#cizim-ayar .cubuk-ad { flex: none; max-width: min(34vw, 240px); overflow: hidden; text-overflow: ellipsis; margin-right: 6px; color: var(--m-yazi); font-weight: 650; white-space: nowrap; }
 #cizim-ayar .cubuk-ek { color: var(--m-yazi2); font-weight: 400; }
 #cizim-ayar .cubuk-icerik { display: contents; }
 #cizim-ayar .bosluk { flex: 1; min-width: 4px; }
@@ -54,3 +54,31 @@
 .stil-hizalar { display: inline-flex; align-items: center; flex: none; }
 .stil-metin { padding: 8px; }
 .stil-metin-girdi { width: 220px; max-width: calc(100vw - 48px); }
+
+/* Çizim ayarları ve nesne listesi */
+.cubuk-dugme[aria-pressed="true"] { color: var(--m-vurgu); }
+.cizim-sira-menu { display: grid; padding: 5px; gap: 3px; }
+.cizim-ayar-form { display: grid; gap: 3px; }
+.cizim-ayar-satir { gap: 8px; min-height: 34px; height: auto; flex-wrap: wrap; }
+.cizim-ayar-metin { width: min(100%, 170px); }
+textarea.cizim-ayar-metin { min-height: 64px; resize: vertical; }
+.cizim-ayar-tarih { max-width: 100%; min-width: 0; color-scheme: light dark; }
+.cizim-ayar-noktalar { min-inline-size: 0; border: 0; margin: 0; padding: 0; }
+.cizim-ayar-noktalar:disabled { opacity: .6; }
+.cizim-ayar-zd { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; padding: 8px 0; }
+
+.nesne-panel { width: min(340px, calc(100vw - 24px)); padding: 8px; color: var(--yazi); }
+.nesne-baslik { margin: 3px 6px 8px; font-size: 13px; font-weight: 600; }
+.nesne-bos { margin: 8px 6px; }
+.nesne-liste { margin: 0; padding: 0; max-height: min(50vh, 360px); overflow: auto; }
+.nesne-satir { display: flex; align-items: center; gap: 3px; padding: 2px 3px; border-radius: 5px; }
+.nesne-satir:hover, .nesne-satir:focus-within { background: var(--hover); }
+.nesne-sec, .nesne-ad { min-width: 0; flex: 1; }
+.nesne-sec { display: flex; align-items: center; gap: 7px; text-align: left; min-height: 30px; border-radius: 4px; padding: 0 4px; color: var(--yazi); }
+.nesne-sec svg { width: 17px; height: 17px; flex: none; }
+.nesne-sec span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nesne-sec[aria-pressed="true"] { color: var(--vurgu); }
+.nesne-sec:disabled, .nesne-satir button:disabled { opacity: .55; cursor: default; }
+.nesne-sec:focus-visible { outline: 2px solid var(--vurgu); outline-offset: -2px; }
+.nesne-satir .bl-ikon-dugme { flex: none; width: 25px; height: 27px; }
+.nesne-satir [hidden] { display: none; }

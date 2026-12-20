@@ -17,7 +17,7 @@
 //   baslat, nokta, isabet, tutamaklar, tutamakImleci, govdeSabit, surukleSonrasi, birakinca,
 //   silmeOnayi, silinince, ayarlar
 // ve E2b'de eklenenler:
-//   ciftTik(c, x, y, tutamak) → true   çizime çift tıklandı (tutamak: isabetBul'un bulduğu yer, "govde" ya da
+//   ciftTik(c, x, y, tutamak) → true   çizime Alt ile çift tıklandı (tutamak: isabetBul'un bulduğu yer, "govde" ya da
 //                                      { ti, pi }). Tür çizimi değiştirdiyse true döner: çizim seçilir,
 //                                      kaydedilir, yeniden çizilir ve ayarlar(c) AÇILMAZ. Yoksa/false ise
 //                                      eskisi gibi ayarlar(c) çağrılır. (Polyline: kenara çift tık köşe ekler.)
@@ -172,6 +172,18 @@ let cokBasis = null;
 // Silgi de böyle: basılan yer, bırakınca (fare kıpırdamadıysa) oradaki çizim silinir. { x, y }
 let silgiBasis = null;
 
+// Ekrandaki açıyı en yakın 45° adımına oturt; zaman kesirli olabilir.
+function fareAciliNokta(c, sabit, x, y, n, shift) {
+  if (!shift || !cizimGrubuMu(c) || cizim.turler[c.tur]?.nokta !== 2) return n;
+  const ax = xHesapla(sabit.t), ay = yHesapla(sabit.p);
+  if (ax == null || ay == null) return n;
+  const dx = x - ax, dy = y - ay;
+  const aci = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * Math.PI / 4;
+  const ux = Math.cos(aci), uy = Math.sin(aci);
+  const boy = dx * ux + dy * uy;
+  return serbestNoktaBul(ax + boy * ux, ay + boy * uy) || n;
+}
+
 dinle(kap, "pointerdown", (e) => {
   hareketiIsle();
   // Menüde ya da tarih kutusunda kalan klavye odağını al; yoksa Delete ve oklar oraya gider.
@@ -220,7 +232,7 @@ dinle(kap, "pointerdown", (e) => {
       cizim.yapim = { c, basX: x, basY: y, isaretci: e.pointerId };
       try { kap.setPointerCapture(e.pointerId); } catch { /* yakalanamadıysa bırakış grafiğin içinde beklenir */ }
     } else {
-      yapimiBitir(n);
+      yapimiBitir(fareAciliNokta(cizim.yapim.c, cizim.yapim.c.n[0], x, y, n, e.shiftKey));
     }
     yenidenCiz();
     return;
@@ -230,8 +242,10 @@ dinle(kap, "pointerdown", (e) => {
   const hit = isabetBul(x, y);
   if (hit) {
     cizim.secili = hit.c.id;
-    if (cizimKilitliMi(hit.c) || (hit.tutamak === "govde" && cizim.turler[hit.c.tur].govdeSabit)) { yenidenCiz(); return; }
-    cizim.surukle = { c: hit.c, tutamak: hit.tutamak, bas: n, kopya: hit.c.n.map((p) => ({ ...p })), isaretci: e.pointerId };
+    const kopyala = e.ctrlKey && cizimGrubuMu(hit.c) && !cizimlerKilitli();
+    if (!kopyala && (cizimKilitliMi(hit.c) || (hit.tutamak === "govde" && cizim.turler[hit.c.tur].govdeSabit))) { yenidenCiz(); return; }
+    cizim.surukle = { c: hit.c, tutamak: kopyala ? "govde" : hit.tutamak, bas: n,
+      kopya: hit.c.n.map((p) => ({ ...p })), isaretci: e.pointerId, kopyala, x, y };
     etkilesimiAyarla();
     kap.setPointerCapture(e.pointerId);
   } else {
@@ -384,23 +398,34 @@ function hareketiIsle() {
   hareketBekliyor = false;
   koseSilindi = false;
   if (!sonFare || !durum.mumlar || durum.secim) return;
-  const { x, y, basili } = sonFare;
+  const { x, y, basili, shift } = sonFare;
 
   if (cizim.yapim?.serbest) { yenidenCiz(); return; } // noktalar pointermove'da eklendi
   if (cizim.yapim?.cok) { onizlemeyiGuncelle(); yenidenCiz(); return; }
   const n = noktaBul(x, y);
-  if (cizim.yapim && n) { cizim.yapim.c.n[1] = n; yenidenCiz(); return; }
+  if (cizim.yapim && n) { cizim.yapim.c.n[1] = fareAciliNokta(cizim.yapim.c, cizim.yapim.c.n[0], x, y, n, shift); yenidenCiz(); return; }
 
   if (cizim.surukle && n) {
-    const s = cizim.surukle, c = s.c;
+    const s = cizim.surukle;
+    if (s.kopyala && !s.asil) {
+      if (uzaklik(x, y, s.x, s.y) <= TIK_PAYI) return;
+      s.asil = s.c;
+      s.c = cizimKopyasi(s.asil);
+      delete s.c.kilitli;
+      cizimler().push(s.c);
+      cizim.secili = s.c.id;
+    }
+    const c = s.c;
     if (s.tutamak === "govde") {
       // Bütün çizimi kaydır: zamanı mum (dizi indeksi) farkı kadar, fiyatı fiyat farkı kadar.
       const dj = zamandanDizi(n.t) - zamandanDizi(s.bas.t), dp = n.p - s.bas.p;
       c.n = s.kopya.map((p) => ({ t: dizidenZamana(zamandanDizi(p.t) + dj), p: p.p + dp }));
     } else {
       const { ti, pi } = s.tutamak;
-      if (ti != null) c.n[ti].t = n.t;
-      if (pi != null) c.n[pi].p = n.p;
+      const hedef = ti != null && ti === pi && c.n.length === 2
+        ? fareAciliNokta(c, s.kopya[1 - ti], x, y, n, shift) : n;
+      if (ti != null) c.n[ti].t = hedef.t;
+      if (pi != null) c.n[pi].p = hedef.p;
     }
     turCagir(c, "surukleSonrasi");
     yenidenCiz();
@@ -424,7 +449,7 @@ dinle(kap, "pointermove", (e) => {
     for (const o of ara.length ? ara : [e]) { const k = fareKonumu(o); serbestEkle(k.x, k.y); }
   }
   const { x, y } = fareKonumu(e);
-  sonFare = { x, y, basili: e.buttons !== 0 };
+  sonFare = { x, y, basili: e.buttons !== 0, shift: e.shiftKey };
   hareketBekliyor = true;
   hareketiPlanla();
 }, "fare");
@@ -481,8 +506,8 @@ dinle(kap, "pointerup", (e) => {
     // Sürükle-bırak ile çizildiyse burada bitir; tıklandıysa (fare kıpırdamadıysa) ikinci tıklamayı bekle.
     const { x, y } = fareKonumu(e);
     if (cizim.yapim.isaretci === e.pointerId && uzaklik(x, y, cizim.yapim.basX, cizim.yapim.basY) > TIK_PAYI) {
-      const s = alanaSikistir(x, y), n = noktaBul(s.x, s.y);
-      if (n) yapimiBitir(n);
+      const s = alanaSikistir(x, y), n = noktaBul(s.x, s.y), c = cizim.yapim.c;
+      if (n) yapimiBitir(fareAciliNokta(c, c.n[0], s.x, s.y, n, e.shiftKey));
     }
     if (cizim.yapim) cizim.yapim.isaretci = null; // basış bitti; bundan sonraki bırakışlar çizimi bitirmez
     return;
@@ -496,8 +521,10 @@ function surukleBitir() {
   if (!s) return;
   cizim.surukle = null;
   try { kap.releasePointerCapture(s.isaretci); } catch { /* yakalama zaten bırakılmış */ }
-  turCagir(s.c, "birakinca");
-  cizimKaydet();
+  if (!s.kopyala || s.asil) {
+    turCagir(s.c, "birakinca");
+    cizimKaydet();
+  }
   etkilesimiAyarla();
   yenidenCiz();
 }
@@ -522,8 +549,26 @@ dinle(window, "pointerup", () => { cokBasis = null; silgiBasis = null; }, "fare"
 // ─── Klavye ──────────────────────────────────────────────────────────────────
 // Köşe köşe çizilirken: Enter bitirir, Backspace ve Ctrl+Z son köşeyi geri alır, Esc çizimi atar.
 // Yazı kutusundayken ve açık bir bileşen (açılır kutu, pencere) varken çalışmaz: tuş oraya aittir.
+let fareCizimPanosi = null;
+olay.dinle("kor", () => { fareCizimPanosi = null; }, "fare");
 dinle(document, "keydown", (e) => {
-  if (e.target.closest?.("input, select, textarea") || bilesenAcik()) return;
+  if (e.target.closest?.("input, select, textarea, [contenteditable]") || bilesenAcik() || document.querySelector("dialog[open]")) return;
+  const tus = e.key?.toLowerCase();
+  if (e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && ["c", "v", "d"].includes(tus) &&
+      !cizim.yapim && !cizim.surukle) {
+    const c = seciliCizim();
+    if (tus === "v" && fareCizimPanosi && !(typeof korGizli === "function" && korGizli(fareCizimPanosi))) {
+      e.preventDefault();
+      if (!e.repeat) cizimCogalt(fareCizimPanosi);
+    } else if (tus !== "v" && c && cizimGrubuMu(c)) {
+      e.preventDefault();
+      if (!e.repeat) {
+        if (tus === "d") cizimCogalt(c);
+        else fareCizimPanosi = stilKopya(c);
+      }
+    }
+    return;
+  }
   hareketiIsle();
   const cok = !!cizim.yapim?.cok;
   const geriAl = e.key === "Backspace" || ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key?.toLowerCase() === "z");
@@ -577,8 +622,7 @@ function cizimSil(c) {
 
 // Çift tık. Köşe köşe çizim sürüyorsa bitirir (çoğu zaman ikinci tık son köşenin üstüne düşüp zaten
 // bitirmiştir; düşmediyse, yani komşu muma yapışıp fazladan köşe olduysa, o köşe geri alınır).
-// Değilse: tür çift tıkı kendisi işler (ciftTik: polyline kenarına köşe ekler) ya da türün ayarı varsa
-// (Fibonacci) ayar penceresi açılır.
+// Değilse çift tık ayarları açar. Alt ile çift tıkta türün düzenleme kancası çalışabilir.
 dinle(kap, "dblclick", (e) => {
   hareketiIsle();
   if (durum.secim) return;
@@ -593,13 +637,15 @@ dinle(kap, "dblclick", (e) => {
   const { x, y } = fareKonumu(e);
   const hit = durum.mumlar && isabetBul(x, y);
   if (!hit) return;
-  if (!cizimKilitliMi(hit.c) && turCagir(hit.c, "ciftTik", false, x, y, hit.tutamak) === true) {
+  if (e.altKey && !cizimKilitliMi(hit.c) && turCagir(hit.c, "ciftTik", false, x, y, hit.tutamak) === true) {
     cizim.secili = hit.c.id;
     cizimKaydet();
     yenidenCiz();
     return;
   }
-  turCagir(hit.c, "ayarlar");
+  cizim.secili = hit.c.id;
+  yenidenCiz();
+  cizimAyarAc(hit.c, true);
 }, "fare");
 
 // Sağ tık: köşe köşe çizim sürüyorsa bitirir (2 köşeden azsa iptal); değilse altındaki çizimi siler.
@@ -630,7 +676,10 @@ function etkilesimiToparla() {
   try {
     const s = cizim.surukle;
     if (s) {
-      s.c.n = s.kopya;
+      if (s.asil) {
+        cizimListesiYaz(cizimler().filter((c) => c !== s.c));
+        cizim.secili = s.asil.id;
+      } else s.c.n = s.kopya;
       try { kap.releasePointerCapture(s.isaretci); } catch { /* yakalama zaten bırakılmış */ }
     }
     cizim.surukle = null;

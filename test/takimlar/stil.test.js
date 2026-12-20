@@ -96,6 +96,15 @@ module.exports = async (t) => {
     return ["duz", "kesik", "nokta", "bilinmeyen"].map((cizgi) => { cizgiUygula(ctx, { renk: "#abcdef", kalinlik: 2, cizgi }, 0.5); return [ctx.strokeStyle, ctx.lineWidth, k.desen, ctx.lineCap]; });
   }), [["#abcdef", 2.5, [], "butt"], ["#abcdef", 2.5, [6, 4], "butt"], ["#abcdef", 2.5, [1.5, 4], "round"], ["#abcdef", 2.5, [], "butt"]], "cizgiUygula: renk, kalınlık (+ek), düz/kesik/noktalı");
 
+  t.esit(await s.calistir(() => {
+    const ctx = document.createElement("canvas").getContext("2d");
+    ctx.save();
+    cizgiUygula(ctx, { renk: "#abcdef", saydamlik: 0.25 });
+    const alfa = ctx.globalAlpha;
+    ctx.restore();
+    return [alfa, ctx.globalAlpha, cizimStili({ tur: "kutu", stil: { saydamlik: "0.2", kose: -8 } }).saydamlik ?? 1];
+  }), [0.25, 1, 1], "çizgi opaklığı uygulanır ve bozuk değer varsayılana döner");
+
   // ─── Varsayılan stil: "bundan sonra böyle başlasın" ────────────────────────
   await s.calistir(() => varsayilanStilYaz("kutu", { renk: "#0000ff", dolgu: "#0000ff" }));
   t.esit((await depoOku(s, DEPO.ayar)).stil.kutu, { renk: "#0000ff", dolgu: "#0000ff" }, "varsayilanStilYaz ayar.stil[tur]'a yazar ve kaydeder");
