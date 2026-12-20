@@ -11,11 +11,26 @@ module.exports = async (t) => {
   const g = await s.kutu("#grafik");
   const liste = () => cizimListesi(s);
   const menuVar = () => s.calistir(() => !!document.querySelector(".sag-menu-kutu"));
-  const menuTik = async (id) => { await s.ogeyeTikla(`[data-sag-menu="${id}"]`); await s.kare(2); };
+  const menuTik = async (id) => {
+    const sel = `[data-sag-menu="${id}"]`;
+    await s.calistir((q) => document.querySelector(q)?.scrollIntoView({ block: "nearest" }), sel);
+    await s.kare(1);
+    await s.ogeyeTikla(sel);
+    await s.kare(2);
+  };
+  const bosNoktaBul = () => s.calistir(() => {
+    const r = document.querySelector("#grafik").getBoundingClientRect();
+    const x = Math.round(r.width * 0.4);
+    for (const oran of [0.72, 0.25, 0.82, 0.15]) {
+      const y = Math.round(r.height * oran);
+      if (!isabetBul(x, y)) return { x: Math.round(r.left + x), y: Math.round(r.top + y) };
+    }
+    return { x: Math.round(r.left + x), y: Math.round(r.top + r.height * 0.72) };
+  });
 
   // ─── Boş yerde sağ tık: bosSagTik yayılmaz, menü satırları çalışır ─────────
   await s.calistir(() => { window.__bosSagTikSayisi = 0; olay.dinle("bosSagTik", () => { window.__bosSagTikSayisi++; }, "test"); });
-  const bosNokta = { x: Math.round(g.x + g.w * 0.4), y: Math.round(g.y + g.h * 0.25) };
+  const bosNokta = await bosNoktaBul();
   await s.sagTikla(bosNokta.x, bosNokta.y);
   await s.kare(2);
   t.esit([await menuVar(), await s.calistir(() => window.__bosSagTikSayisi)], [true, 0], "boş sağ tık menü açar, bosSagTik olayı yayılmaz");
@@ -40,8 +55,9 @@ module.exports = async (t) => {
   await menuTik("kopyala");
   t.dogru(await s.calistir(() => typeof window.__pano === "string" && window.__pano.includes(",")), "Fiyatı kopyala Türkçe biçimde panoya yazar");
 
-  // Bu fiyata yatay çizgi
-  await s.sagTikla(bosNokta.x, bosNokta.y);
+  // Bu fiyata yatay çizgi (boş sağ tık noktasından ayrı bir yerde)
+  const yatayNokta = { x: Math.round(g.x + g.w * 0.4), y: Math.round(g.y + g.h * 0.15) };
+  await s.sagTikla(yatayNokta.x, yatayNokta.y);
   await s.kare(2);
   await menuTik("yatay");
   t.esit((await liste()).map((c) => c.tur), ["yatay"], "Bu fiyata yatay çizgi ekler");
@@ -68,49 +84,58 @@ module.exports = async (t) => {
   await menuTik("imlec");
   t.esit(await s.calistir(() => [document.querySelector("#grafik").classList.contains("sag-menu-kilitli-imlec"), sagMenuKilitliZaman === durum.mumlar[durum.i - 21][0]]),
     [true, true], "dikey imleç tıklanan mumun zamanına kilitlenir");
-  await s.sagTikla(bosNokta.x, bosNokta.y);
+  let bos = await bosNoktaBul();
+  await s.sagTikla(bos.x, bos.y);
   await s.kare(2);
   await menuTik("imlec");
   t.esit(await s.calistir(() => [document.querySelector("#grafik").classList.contains("sag-menu-kilitli-imlec"), sagMenuKilitliZaman]),
     [false, null], "dikey imleç kilidi çözülür");
 
   // Gelecek muma dikey imleç kilitlenmez
+  await s.calistir(() => diziyiGoster(durum.i - 60, durum.i + 40));
+  await s.kare(2);
   const gelecekX = await s.calistir(() => {
-    diziyiGoster(durum.i - 60, durum.i + 40);
     const r = document.querySelector("#grafik").getBoundingClientRect();
     return Math.round(r.left + diziX(durum.i + 10));
   });
-  await s.kare(2);
-  await s.sagTikla(gelecekX, bosNokta.y);
+  bos = await bosNoktaBul();
+  await s.sagTikla(gelecekX, bos.y);
   await s.kare(2);
   t.esit(await s.calistir(() => document.querySelector('[data-sag-menu="imlec"]').disabled), true, "açılmamış muma dikey imleç kilitlenemez");
   await s.tus("Escape");
 
   // Görünümü sığdır
   await s.calistir(() => grafik.priceScale("right").applyOptions({ autoScale: false }));
-  await s.sagTikla(bosNokta.x, bosNokta.y);
+  bos = await bosNoktaBul();
+  await s.sagTikla(bos.x, bos.y);
   await s.kare(2);
   await menuTik("sigdir");
   t.esit(await s.calistir(() => grafik.priceScale("right").options().autoScale), true, "Görünümü sığdır otomatik ölçeği açar");
+  await s.calistir(() => sagaYasla());
+  await s.kare(2);
 
   // Çizimleri gizle / göster
-  await s.sagTikla(bosNokta.x, bosNokta.y);
+  bos = await bosNoktaBul();
+  await s.sagTikla(bos.x, bos.y);
   await s.kare(2);
   await menuTik("gizle");
   t.esit(await s.calistir(() => cizimlerGizli()), true, "menüden çizimler gizlenir");
-  await s.sagTikla(bosNokta.x, bosNokta.y);
+  bos = await bosNoktaBul();
+  await s.sagTikla(bos.x, bos.y);
   await s.kare(2);
   await menuTik("gizle");
   t.esit(await s.calistir(() => cizimlerGizli()), false, "menüden çizimler yeniden gösterilir");
 
   // Bütün çizimleri sil (onaylı)
   s.diyalogCevabi(false);
-  await s.sagTikla(bosNokta.x, bosNokta.y);
+  bos = await bosNoktaBul();
+  await s.sagTikla(bos.x, bos.y);
   await s.kare(2);
   await menuTik("sil");
   t.esit((await liste()).length, 2, "onay reddedilirse çizimler silinmez");
   s.diyalogCevabi(true);
-  await s.sagTikla(bosNokta.x, bosNokta.y);
+  bos = await bosNoktaBul();
+  await s.sagTikla(bos.x, bos.y);
   await s.kare(2);
   await menuTik("sil");
   t.esit((await liste()).length, 0, "onay verilirse bütün çizimler silinir");
@@ -125,14 +150,22 @@ module.exports = async (t) => {
   t.esit([(await liste()).length, await menuVar()], [1, false], "varsayılan davranışta çizime sağ tık doğrudan siler");
 
   // Tercihi menü aç yap
-  await s.sagTikla(bosNokta.x, bosNokta.y);
+  bos = await bosNoktaBul();
+  await s.sagTikla(bos.x, bos.y);
   await s.kare(2);
   await menuTik("sag-tik-tercihi");
   t.esit((await depoOku(s, DEPO.ayar))?.cizimSagTik, "menu", "çizime sağ tık tercihi depoya yazılır");
   await s.tus("Escape");
   await yenile(s);
 
-  const y2Yer = await nokta(s, await s.calistir(() => durum.i) - 30, y2.p);
+  // Eski çizgi uzaklaştırılmış görünümde kondu; yenilemeden sonra ölçek mumlara oturur ve ekranın dışında kalır.
+  // Menü görünen yerdeki yeni bir çizgide sınanır.
+  await s.calistir(() => { cizimListesiYaz([]); cizim.secili = null; cizimKaydet(); yenidenCiz(); });
+  const y3 = await yer(s, i0 - 40, 0.45);
+  await s.tus("y"); await s.tikla(y3.x, y3.y);
+  await s.kare(2);
+  t.esit((await liste()).length, 1, "yenilemeden sonra görünen yere çizgi kondu");
+  const y2Yer = { x: y3.x + 80, y: y3.y };
   await s.sagTikla(y2Yer.x, y2Yer.y);
   await s.kare(2);
   t.esit(await s.calistir(() => [...document.querySelectorAll(".sag-menu-satir")].map((b) => b.dataset.sagMenu)),
@@ -151,23 +184,24 @@ module.exports = async (t) => {
   t.esit([(await liste()).at(-1)?.tur, await menuVar()], ["polyline", false], "çizim yaparken sağ tık menü açmaz, çizimi bitirir");
 
   // ─── Mıknatıs: kapalı / zayıf / güçlü, Ctrl tersi, geleceği sızdırmama ─────
+  await s.calistir(() => diziyiGoster(durum.i - 60, durum.i + 30));
+  await s.kare(2);
   const miknatis = await s.calistir(() => {
     const j = durum.i - 10, m = durum.mumlar[j], x = diziX(j);
     const yHigh = yHesapla(m[2]), yUzak = Math.max(4, yHigh - 40);
     const uzakN = noktaBul(x, yUzak);
     const sonuclar = {};
     delete ayar.miknatis;
-    sonuclar.kapali = cizimMiknatisNoktasi(x, yHigh + 4, uzakN, false).p === uzakN.p;
-    sonuclar.kapaliCtrl = cizimMiknatisNoktasi(x, yHigh + 4, uzakN, true).p === m[2];
+    sonuclar.kapali = cizimMiknatisNoktasi(x, yHigh - 4, uzakN, false).p === uzakN.p;
+    sonuclar.kapaliCtrl = cizimMiknatisNoktasi(x, yHigh - 4, uzakN, true).p === m[2];
     ayar.miknatis = "zayif";
-    sonuclar.zayifYakin = cizimMiknatisNoktasi(x, yHigh + 4, uzakN, false).p === m[2];
+    sonuclar.zayifYakin = cizimMiknatisNoktasi(x, yHigh - 4, uzakN, false).p === m[2];
     sonuclar.zayifUzak = cizimMiknatisNoktasi(x, yUzak, uzakN, false).p === uzakN.p;
-    sonuclar.zayifCtrl = cizimMiknatisNoktasi(x, yHigh + 4, uzakN, true).p === uzakN.p;
+    sonuclar.zayifCtrl = cizimMiknatisNoktasi(x, yHigh - 4, uzakN, true).p === uzakN.p;
     ayar.miknatis = "guclu";
     sonuclar.gucluUzak = cizimMiknatisNoktasi(x, yUzak, uzakN, false).p === m[2];
     sonuclar.gucluCtrl = cizimMiknatisNoktasi(x, yUzak, uzakN, true).p === uzakN.p;
     // Gelecekteki mum (j > durum.i) asla yapışmaz
-    diziyiGoster(durum.i - 60, durum.i + 30);
     const gx = diziX(durum.i + 5), gm = durum.mumlar[durum.i + 5], gn = { t: gm[0], p: gm[2] + 10 };
     sonuclar.gelecek = cizimMiknatisNoktasi(gx, yHesapla(gm[2]), gn, false).p === gn.p;
     delete ayar.miknatis;
@@ -178,6 +212,7 @@ module.exports = async (t) => {
     zayifCtrl: true, gucluUzak: true, gucluCtrl: true, gelecek: true,
   }, "mıknatıs kapalı/zayıf/güçlü, Ctrl tersi ve gelecek gizleme doğru");
   t.esit(s.hatalar, [], "sayfada hata yok");
+  await s.calistir((k) => localStorage.removeItem(k), DEPO.cizim);
   await s.kapat();
 
   // ─── Dayanıklılık: sag-menu.js yokken bosSagTik çalışır ────────────────────
@@ -186,6 +221,7 @@ module.exports = async (t) => {
     .replace('<script src="js/sag-menu.js" data-modul="sag-menu"></script>', "");
   fs.writeFileSync(t.cikti("replay-sag-menusuz.html"), html);
   const s2 = await t.sayfa("test/cikti/replay-sag-menusuz.html");
+  await s2.cdp("Page.bringToFront");
   await hazirBekle(s2);
   const g2 = await s2.kutu("#grafik");
   await s2.sagTikla(Math.round(g2.x + g2.w * 0.5), Math.round(g2.y + g2.h * 0.5));

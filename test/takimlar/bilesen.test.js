@@ -135,7 +135,7 @@ module.exports = async (t) => {
     await s.yaz("255");
     t.esit([await ozellik(".bl-renk-hex", "value"), await son("renk")], ["#ff9981", ["#ff9981", 0.4]], `${tema}: RGB değişince HEX ve renk güncellenir`);
     once = await cagriSayisi("renk");
-    await sil(3);
+    await s.tus("a", { ctrl: true });
     await s.yaz("999");
     t.dogru(await sinifVar('.bl-renk-rgb-girdi[data-rgb="r"]', "bl-hatali"), `${tema}: aralık dışı RGB kırmızı kenar`);
     t.esit(await cagriSayisi("renk"), once, `${tema}: geçersiz RGB geri çağırmaz`);
@@ -146,6 +146,10 @@ module.exports = async (t) => {
     await s.yaz("#089981");
 
     // Damlalık (EyeDropper): destek yoksa gizli, varsa açılır ve AbortError sessiz geçer
+    await s.calistir(() => { window.__asilEyeDropper = window.EyeDropper; delete window.EyeDropper; });
+    await s.ogeyeTikla("#renk-ac-saydam");
+    await s.ogeyeTikla("#renk-ac-saydam");
+    await otur();
     t.dogru(await sinifVar(".bl-renk-damla", "bl-gizli"), `${tema}: EyeDropper yokken damlalık gizli`);
     await s.calistir(() => {
       window.EyeDropper = class {
@@ -164,7 +168,12 @@ module.exports = async (t) => {
     await s.ogeyeTikla(".bl-renk-damla");
     await s.bekle(30);
     t.esit(await ozellik(".bl-renk-hex", "value"), "#12ab34", `${tema}: damlalık AbortError hata üretmez, rengi değiştirmez`);
-    await s.calistir(() => { delete window.EyeDropper; delete window.__damlaIptal; });
+    await s.calistir(() => {
+      if (window.__asilEyeDropper) window.EyeDropper = window.__asilEyeDropper;
+      else delete window.EyeDropper;
+      delete window.__asilEyeDropper;
+      delete window.__damlaIptal;
+    });
     await s.ogeyeTikla(".bl-renk-hex");
     await s.yaz("#089981");
 

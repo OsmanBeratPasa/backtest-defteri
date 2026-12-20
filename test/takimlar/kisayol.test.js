@@ -8,8 +8,13 @@ const { DEPO, replayKonumu, ac, yenile, depoOku, hazirBekle } = require("./_yard
 
 module.exports = async (t) => {
   const s = await ac(t, { [DEPO.konum]: replayKonumu() });
+  const gorunurTik = async (secici) => {
+    await s.calistir((q) => document.querySelector(q)?.scrollIntoView({ block: "nearest" }), secici);
+    await s.kare(1);
+    await s.ogeyeTikla(secici);
+  };
   const yardimAc = async () => { await s.ogeyeTikla('[popovertarget="yardim"]'); await s.kare(2); };
-  const ayarAc = async () => { await yardimAc(); await s.ogeyeTikla("#kisayol-ayar-ac"); await s.kare(2); };
+  const ayarAc = async () => { await yardimAc(); await gorunurTik("#kisayol-ayar-ac"); await s.kare(2); };
   const durumMetni = () => s.calistir(() => document.querySelector(".kisayol-ayar-durum")?.textContent || "");
 
   // ─── Açılış ve sabit kısayollar ────────────────────────────────────────────
@@ -21,10 +26,15 @@ module.exports = async (t) => {
   }
 
   // ─── Tarayıcı ve sabit kısayollar reddedilir ───────────────────────────────
-  await s.ogeyeTikla('[data-kisayol-duzenle="arac-trend"]');
-  for (const [tus, secenek] of [["t", { ctrl: true }], ["w", { ctrl: true }], ["n", { ctrl: true }], ["r", { ctrl: true }], ["r", {}]]) {
+  await gorunurTik('[data-kisayol-duzenle="arac-trend"]');
+  for (const [tus, secenek] of [["r", { ctrl: true }], ["r", {}]]) {
     await s.tus(tus, secenek);
     t.dogru((await durumMetni()).includes("ayrılmış"), `${secenek.ctrl ? "Ctrl+" : ""}${tus.toUpperCase()} reddedilir`);
+  }
+
+  // Ctrl+T/W/N'yi tarayıcı kendine ayırır, sayfaya hiç gelmez; ret kuralı işlevden sınanır.
+  for (const tus of ["t", "w", "n"]) {
+    t.esit(await s.calistir((k) => kisayolAtanabilir(kisayolOlayTusu(new KeyboardEvent("keydown", { key: k, code: "Key" + k.toUpperCase(), ctrlKey: true })), "arac-trend"), tus), false, `Ctrl+${tus.toUpperCase()} reddedilir`);
   }
 
   // ─── Çakışma denetimi ──────────────────────────────────────────────────────
@@ -35,9 +45,9 @@ module.exports = async (t) => {
   // ─── Araç ve işlev kısayolu değiştirme + kalıcılık ─────────────────────────
   await s.tus("q");
   t.esit(await s.calistir(() => document.querySelector('[data-kisayol-duzenle="arac-trend"]').value), "Q", "trend kısayolu Q olarak güncellenir");
-  await s.ogeyeTikla('[data-kisayol-duzenle="gizle"]');
+  await gorunurTik('[data-kisayol-duzenle="gizle"]');
   await s.tus("g", { shift: true });
-  await s.ogeyeTikla('[data-kisayol-duzenle="panel"]');
+  await gorunurTik('[data-kisayol-duzenle="panel"]');
   await s.tus("b", { shift: true });
   await s.tus("Escape");
   await s.kare(2);
@@ -70,10 +80,10 @@ module.exports = async (t) => {
 
   // ─── Tek tek ve toptan sıfırlama ───────────────────────────────────────────
   await ayarAc();
-  await s.ogeyeTikla('[data-kisayol-sifirla="arac-trend"]');
+  await gorunurTik('[data-kisayol-sifirla="arac-trend"]');
   t.esit(await s.calistir(() => [document.querySelector('[data-kisayol-duzenle="arac-trend"]').value, ayar.kisayol]),
     ["T", { gizle: "Shift+G", panel: "Shift+B" }], "tek tek sıfırlama yalnız seçili kısayolu döndürür");
-  await s.ogeyeTikla("#kisayol-hepsini-sifirla");
+  await gorunurTik("#kisayol-hepsini-sifirla");
   t.esit(await s.calistir(() => [ayar.kisayol ?? null, document.querySelector('[data-kisayol-duzenle="gizle"]').value, document.querySelector("#sag-dugme").dataset.tus]),
     [null, "Ctrl+Alt+H", "Ctrl+B"], "toptan sıfırlama ayar.kisayol'u temizler ve varsayılanları döndürür");
   await s.tus("Escape");
@@ -86,6 +96,7 @@ module.exports = async (t) => {
     .replace('<script src="js/kisayol.js" data-modul="kisayol"></script>', "");
   fs.writeFileSync(t.cikti("replay-kisayolsuz.html"), html);
   const s2 = await t.sayfa("test/cikti/replay-kisayolsuz.html");
+  await s2.cdp("Page.bringToFront");
   await hazirBekle(s2);
   await s2.tus("t");
   t.esit(await s2.calistir(() => cizim.arac), "trend", "kisayol.js yokken T varsayılan olarak çalışır");

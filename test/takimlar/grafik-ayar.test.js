@@ -34,8 +34,13 @@ module.exports = async (t) => {
   t.esit([(await cizimListesi(s)).length, await s.calistir(() => !!document.querySelector(".ga-pencere"))], [0, false], "çizimin üstünde sağ tık siler, pencere açılmaz");
   await s.sagTikla(x, Math.round(g.y + g.h * 0.7));
   await s.kare(2);
+  t.esit(await s.calistir(() => !!document.querySelector(".sag-menu-kutu")), true, "boş yerde sağ tık menü açar");
+  await s.calistir(() => document.querySelector('[data-sag-menu="gorunum"]')?.scrollIntoView({ block: "nearest" }));
+  await s.kare(1);
+  await s.ogeyeTikla('[data-sag-menu="gorunum"]');
+  await s.kare(2);
   t.esit(await s.calistir(() => document.querySelector(".ga-pencere #ga-baslik")?.textContent),
-    "Görünüm ayarları", "boş yerde sağ tık görünüm ayarlarını açar");
+    "Görünüm ayarları", "sağ tık menüsünden görünüm ayarları açılır");
   await s.tus("Escape");
   t.esit(s.hatalar, [], "sayfada hata yok");
 };
