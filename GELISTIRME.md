@@ -82,6 +82,7 @@ js/hesap/zd-birlestir.js    Tur 27: saf hesap: türetilmiş zaman dilimleri (zdB
                             90m (Tur 31) Binance'te de yok: js/canli/binance.js bnTuretilmis, REST ve akış 15m'den toplanır.
                             3m ve 5m (Tur 47) türetilmiş değil, kendi dosyası var (son 2 yıl; veri_hazirla.py KISA_GUN,
                             veri_forex.py --kisa). Hacim profili/TPO'da grafiğin kendi mumları kullanılır (15m'den ince).
+js/hesap/ince-mum.js        Tur 49: saf hesap: iki an arasındaki fiyat ince dilimlerden (imParcalar, imBirlestir, imSonFiyat)
 js/hesap/olusan-mum.js      Tur 16: saf hesap: yan bölmenin görünümü (omSonKapanan, omOlusan, omYanGorunum); büyük dilimin
                             oluşmakta olan mumu küçük dilimin kapanmış mumlarından, geleceği sızdırmadan kurulur
 js/yan-grafik.js            Tur 16: çoklu grafik: #ust-araclar'daki Yerleşim (Tek/İkili/Üçlü), izleyici yan bölmeler (kendi LWC
@@ -347,7 +348,7 @@ ekleyebilir; eski kayıtlarda bu alanlar yoktur, kod yokluğunu da karşılar:
   (`"acik"` | `"kapali"`; bekleyen emir de `"acik"`tır), `bekliyor` (emir henüz dolmadı), `kilit` (işlem açıldı; giriş
   taşınmaz), `emir` (`"piyasa"` | `"limit"` | `"kirilim"`), `ilkStop` (işlemin açıldığı andaki stop: 1R buradan; eski
   kayıtta yoksa o anki stop), `emirFiyati` (boşlukla başka fiyattan dolduysa emrin fiyatı), `dolumT` (dolum mumu),
-  `girisMumu` (deftere yazılan tarih), kapanınca `cikis`, `cikisT`, `neden`, `islemId`, `ayniMumda`; ayrıca `zd`,
+  `girisMumu` (deftere yazılan tarih), `bakildi` (replay: fiyatların değerlendirildiği son an; Tur 49), kapanınca `cikis`, `cikisT`, `neden`, `islemId`, `ayniMumda`; ayrıca `zd`,
   `stratejiId`, `not`. Kuralların kendisi `js/hesap/emir.js`'in başında yazılıdır; pozisyon aracı yalnızca çağırır
   (`emirOlustur`, `emirSinirla`, `emirDegerlendir`, `emirElleKapat`, `emirKaydi`).
 - **Paralel kanal (`kanal`, Tur 8):** `n[0]`, `n[1]` taban çizgisinin uçları; `kayma` paralel çizginin fiyat farkı

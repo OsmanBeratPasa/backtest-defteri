@@ -345,13 +345,10 @@ module.exports = async (t) => {
   await s.calistir(() => document.activeElement.blur());
 
   // ─── Emir/işlem varken engeller ────────────────────────────────────────────
-  await s.ogeyeTikla('#zd-secici input[value="1h"]');
-  await s.calistir(() => document.activeElement.blur());
-  await s.kare(2);
-  t.esit(await s.calistir(() => [durum.zd, document.querySelector('#zd-secici input[value="4h"]').checked]), ["4h", true], "bekleyen emir varken zaman dilimi değişmez");
-  t.dogru(await sonBildirim("Bekleyen emir varken parite, zaman dilimi ya da replay başlangıcı değiştirilemez. Önce emri iptal et."), "bekleyen emirde engel uyarısı");
+  // (Zaman dilimi Tur 49'dan beri değişir: zd-islem takımı.)
   await sec(s, "#parite", "ETHUSDT");
   await s.kare(2);
+  t.dogru(await sonBildirim("Bekleyen emir varken parite ya da replay başlangıcı değiştirilemez. Önce emri iptal et."), "bekleyen emirde engel uyarısı");
   t.esit(await s.calistir(() => [durum.parite, document.querySelector("#parite").value]), ["BTCUSDT", "BTCUSDT"], "bekleyen emir varken parite değişmez");
   await s.tus("s");
   t.dogru(await sonBildirim("Zaten bekleyen bir emir var"), "bekleyen emir varken ikinci araç seçilince uyarı");
@@ -362,12 +359,8 @@ module.exports = async (t) => {
   await kutuyaYaz("giris", await fiyatYaz(K0));
   c = await acik();
   t.esit([c.n[0].p, c.bekliyor ?? null, c.emir], [K0, null, "piyasa"], "karta son kapanış yazılınca emir yine piyasa emri");
-  await s.ogeyeTikla('#zd-secici input[value="1h"]');
-  await s.calistir(() => document.activeElement.blur());
-  await s.kare(2);
-  t.esit(await s.calistir(() => durum.zd), "4h", "piyasa emri varken zaman dilimi değişmez");
-  t.dogru(await sonBildirim("Açık işlem varken parite, zaman dilimi ya da replay başlangıcı değiştirilemez"), "engel uyarısı");
   await s.tus("r");
+  t.dogru(await sonBildirim("Açık işlem varken parite ya da replay başlangıcı değiştirilemez"), "engel uyarısı");
   t.esit(await s.calistir(() => durum.secim), false, "açık işlem varken yeni başlangıç seçilemez");
   await s.ogeyeTikla("#replay-bitir");
   await s.kare(2);

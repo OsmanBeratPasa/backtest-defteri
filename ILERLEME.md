@@ -39,6 +39,20 @@ kodu Gemini işçisi (yalnız kendi takımını koşar), Claude plan + birleşti
    cihazlar arası eşitleme, alarm, fırça, yan yana grafik, rastgele başlangıç. ("Kararlar"daki iki emir kuralı 2026-11-26'da onaylandı.) (Tur 8'in iki küçük eksiği 2026-11-26'da kapandı: "bu paritedeki
    çizimleri sil" çizimin kendi kilidini korur; 1366×768'de risk sonuçları görünür.)
 
+## Tur 49 — Açık işlemde zaman dilimi değiştirme (2026-12-20)
+
+Osman: "bundan sonra replayde işlem açtığım zaman zaman dilimi değiştirmek istiyorum".
+- **Engel daraldı:** replay'de açık işlem ya da bekleyen emir varken dilim değişir; parite, başlangıç, Bitir ve sekme
+  yine değişmez. Canlı moddaki kutuda dilim de değişmez (eskisi gibi).
+- **An korunur** (`durum.ani`, `replayAni()`): 3m'de 10:06'dayken 15m'ye geçilince son kapanan mum 10:00'da biter, ama son
+  fiyat ve işlem 10:06'da kalır; aradaki yarım mum çizilir (`durum.olusan`). İşlem yokken davranış eskisi gibi.
+- **Her an bir kez değerlendirilir** (`bakildi`): yeni dilimin ilk mumunun bakılmış kısmı stop, hedef ya da dolum
+  yazdırmaz; kalan parça 3m/5m/15m mumlarının kesişiminden bulunur (`js/hesap/ince-mum.js`).
+- O tarihte verisi olmayan dilime işlem açıkken geçilmez (uyarı).
+- **Ek:** dilim düğmesine fareyle basınca odak kalmaz; → sıradaki dilime geçmek yerine mum açar.
+- **Doğrulama:** yeni takım `zd-islem` (24 kontrol). Tam koşu 67 takım, 4773 kontrol; 9 hata değişiklikten önce de vardı.
+  Tarayıcıda GBPUSD'de tıklanarak denendi.
+
 ## Tur 48 — Forex/altın/endekste 3m ve 5m (2026-12-19)
 
 Osman: "tekrardan dener misin replayde 3m grafikleri". Dukascopy hâlâ 429 (bekletme) verdi; zorlanmadı.

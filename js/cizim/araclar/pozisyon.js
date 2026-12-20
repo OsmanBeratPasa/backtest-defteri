@@ -16,7 +16,9 @@
 //  5. Canlıda da çalışır (Tur 23, Osman'ın kararı): kutu o anki fiyata (oluşmakta olan mumun son fiyatı) yerleşir,
 //     emir ve stop/hedef KAPANAN mumlarla değerlendirilir (canlıda durum.i oluşmakta olan mumdur, kapanan bir öncekidir).
 //     Kapanınca Olaylar'a yazılır ama DEFTERE YAZILMAZ (canli: true): backtest istatistiklerine karışmasın. Açık kutu
-//     varken parite, zaman dilimi ve replay değiştirilemez (engel), yani replay ve canlı kutuları karışmaz.
+//     varken parite ve replay değiştirilemez (engel), yani replay ve canlı kutuları karışmaz.
+//  6. Replay'de işlem ya da emir varken zaman dilimi değişir (Tur 49). Her an yalnız bir kez değerlendirilir: yeni dilimin
+//     ilk mumu bakılmış süreyi de içeriyorsa yalnız kalan parçasına bakılır (bakildi; js/hesap/ince-mum.js).
 //
 // Çizim nesnesi:
 //   n[0] = { t: kutunun sol kenarı (emrin verildiği mumun kapanış anı), p: giriş (dolduktan sonra dolum fiyatı) }
@@ -30,6 +32,7 @@
 //   dolumT     bekleyen emrin dolduğu mumun açılış zamanı (kutuda dolum işareti)
 //   girisMumu  işleme girilen mum (deftere yazılan tarih): piyasa emrinde emrin verildiği mum, bekleyende dolum mumu
 //   cikis, cikisT, neden ("stop" | "hedef" | "elle"), islemId, ayniMumda   kapanınca
+//   bakildi    replay: buraya kadarki fiyatlar değerlendirildi (emir verilirken o an). Eski kayıtta yoktur.
 //   zd, stratejiId, not
 //   canli      true: canlı grafikte açıldı (deftere yazılmaz)
 
@@ -53,7 +56,7 @@ const pozMu = (c) => c.tur === "long" || c.tur === "short";
 // Açık işlem ya da bekleyen emir (ikisi de durum: "acik").
 const acikPozisyon = () => cizimler().find((c) => pozMu(c) && c.durum === "acik") || null;
 const yonKatsayi = (c) => (c.tur === "long" ? 1 : -1);
-const pozSonKapanis = () => durum.mumlar[durum.i][4];
+const pozSonKapanis = () => (durum.replay ? replaySonFiyat() : durum.mumlar[durum.i][4]); // replay: ulaşılmış andaki fiyat
 const pozCanli = () => !durum.replay; // canlı grafik: son mum oluşmakta
 const pozKilitli = (c) => c.durum === "kapali" || !!c.kilit;
 // 1R'nin ölçüldüğü stop: işlem açıldıysa ilk stop (eski kayıtta yoksa o anki), açılmadıysa o anki stop.
@@ -441,16 +444,16 @@ function pozisyonAc(tur, tiklanan) {
   if (!pozCanli() && durum.i >= durum.mumlar.length - 1) return bildir("Verinin sonundasın; işlem açılamaz.", "warning");
 
   const m = durum.mumlar[durum.i], sure = ZD[durum.zd];
-  const giris = m[4], k = tur === "long" ? 1 : -1;
+  const giris = pozSonKapanis(), k = tur === "long" ? 1 : -1;
   const ekran = gorunenAralik();
   const varsayilanRisk = (ekran.fiyat || giris * 0.02) * BAS_STOP_ORANI;
   const tikRisk = tiklanan ? k * (giris - tiklanan.p) : 0;
   const risk = tikRisk > giris * EMIR_MIN_ORAN && tikRisk > varsayilanRisk * 0.15 ? tikRisk : varsayilanRisk;
-  const t0 = m[0] + sure;                  // son mumun kapanış anı
+  const t0 = pozCanli() ? m[0] + sure : replayAni(); // son mumun kapanış anı (dilim değiştiyse ulaşılmış an)
   const t1 = t0 + Math.max(MIN_GENISLIK, Math.round(ekran.mum * BAS_GENISLIK_ORANI)) * sure;
   const c = {
     id: yeniId(), tur, durum: "acik", kilit: false,
-    zd: durum.zd, stratejiId: $("#strateji").value, girisMumu: m[0], ...(pozCanli() ? { canli: true } : {}),
+    zd: durum.zd, stratejiId: $("#strateji").value, girisMumu: t0 - sure, ...(pozCanli() ? { canli: true } : { bakildi: t0 }),
     n: [{ t: t0, p: giris }, { t: t1, p: giris + k * 2 * risk }, { t: t1, p: giris - k * risk }],
   };
   pozEmirYaz(c, emirOlustur(tur, giris, c.n[2].p, c.n[1].p, giris));
@@ -481,24 +484,35 @@ function yeniMumdaKontrol() {
   const j = pozCanli() ? durum.i - 1 : durum.i;
   if (j < 0) return;
   const m = durum.mumlar[j], sure = ZD[durum.zd];
-  if (m[0] < c.n[0].t) return; // emirden önceki mum (canlıda emrin verildiği mum: kalanına bakılmaz)
+  const kapanis = m[0] + sure, bakildi = pozCanli() ? null : c.bakildi ?? null;
+  // Emirden önceki mum (canlıda emrin verildiği mum: kalanına bakılmaz) ve bakılmış mum değerlendirilmez. Dilim
+  // değiştiyse mumun başı bakılmış olabilir: yalnız kalan parçaları (Tur 49).
+  if (bakildi == null ? m[0] < c.n[0].t : kapanis <= bakildi) return;
+  const parcalar = bakildi == null || m[0] >= bakildi ? [{ mum: m, son: kapanis }] : inceParcalar(bakildi, kapanis);
+  if (bakildi != null) c.bakildi = kapanis;
+  if (!parcalar.length) return cizimKaydet(); // kalan sürede işlem olmamış
   const once = pozEmir(c);
   // Piyasa emri ilk mumunu görüyor: işleme bir önceki mumun kapanışında girilmişti. (Bekleyen emir sonradan
   // son kapanışa geri çekildiyse o mum, emrin ilk verildiği mum değildir.)
   const piyasaIlkMum = once.durum === "acik" && !once.kilit;
   if (piyasaIlkMum && j > 0) {
-    c.girisMumu = durum.mumlar[j - 1][0];
-    c.n[0].t = Math.max(c.n[0].t, c.girisMumu + sure);
+    c.girisMumu = bakildi == null || durum.mumlar[j - 1][0] + sure === bakildi ? durum.mumlar[j - 1][0] : bakildi - (ZD[c.zd] || sure);
+    c.n[0].t = Math.max(c.n[0].t, bakildi ?? c.girisMumu + sure);
   }
-  const s = emirDegerlendir(once, m);
+  const s = { emir: once, olaylar: [] };
+  for (const p of parcalar) {
+    const d = emirDegerlendir(s.emir, p.mum);
+    s.emir = d.emir;
+    s.olaylar.push(...d.olaylar.map((o) => ({ ...o, acilis: p.mum[0], son: p.son })));
+  }
   pozEmirYaz(c, s.emir);
   if (piyasaIlkMum && c.kilit) olayEkle({ baslik: "Emir doldu", ayrinti: `${pozYonAdi(c)}, giriş ${fiyatYaz(c.n[0].p)} (piyasa emri)` });
   for (const o of s.olaylar) {
     if (o.tip === "dolum") {
-      c.girisMumu = c.dolumT = m[0];
+      c.girisMumu = c.dolumT = o.acilis;
       olayEkle({ baslik: "Emir doldu", ayrinti: `${pozYonAdi(c)}, giriş ${fiyatYaz(o.fiyat)}${o.bosluk ? " (boşlukla, açılıştan)" : ""}` });
     } else if (o.tip === "kapanis") {
-      return pozisyonKapat(c, s.emir, m[0] + sure);
+      return pozisyonKapat(c, s.emir, o.son);
     }
   }
   // Fiyat kutunun sağ kenarına yaklaştıysa kutuyu uzat
@@ -615,10 +629,11 @@ function pozElleKapat() {
   durdur();
   if (c.bekliyor) return cizimSil(c);
   const m = durum.mumlar[durum.i];
-  if (!c.kilit) c.girisMumu = m[0]; // ilk mumunu görmeden kapatılan piyasa emri: giriş bu mumun kapanışı
-  const s = emirElleKapat(pozEmir(c), m[4], m[0]);
+  const son = pozCanli() ? m[0] + ZD[durum.zd] : replayAni();
+  if (!c.kilit) c.girisMumu = son - ZD[durum.zd]; // ilk mumunu görmeden kapatılan piyasa emri: giriş bu mumun kapanışı
+  const s = emirElleKapat(pozEmir(c), pozSonKapanis(), m[0]);
   pozEmirYaz(c, s.emir);
-  pozisyonKapat(c, s.emir, m[0] + ZD[durum.zd]);
+  pozisyonKapat(c, s.emir, son);
 }
 
 // ─── Strateji (Emir bölümünde) ───────────────────────────────────────────────
@@ -860,14 +875,19 @@ dinle(window, "storage", (e) => {
   pozBekleyenleriYaz();
 }, "pozisyon");
 
-// Emir ya da açık işlem varken parite, zaman dilimi ve başlangıç değişmez: yeni dilimin ilk mumu girişten
-// önceki fiyatları içerebilir ve dolum/stop/hedef kontrolü yanlış mumlara bakar.
-engeller.push(() => {
+// Emir ya da açık işlem varken parite ve başlangıç değişmez. Zaman dilimi replay'de değişir (kural 6), canlıda değişmez:
+// orada emir yalnız açık dilimin kapanan mumlarıyla değerlendirilir.
+engeller.push((is) => {
   const c = durum.mumlar ? acikPozisyon() : null;
   if (!c) return null;
+  if (is === "zd" && durum.replay) {
+    if (c.bakildi == null) c.bakildi = replayAni(); // eski kayıt: bu ana kadar kendi diliminde değerlendirildi
+    return null;
+  }
+  const ne = durum.replay ? "parite ya da replay başlangıcı" : "parite, zaman dilimi ya da replay başlangıcı";
   return c.bekliyor
-    ? "Bekleyen emir varken parite, zaman dilimi ya da replay başlangıcı değiştirilemez. Önce emri iptal et."
-    : "Açık işlem varken parite, zaman dilimi ya da replay başlangıcı değiştirilemez. Önce işlemi kapat ya da iptal et.";
+    ? `Bekleyen emir varken ${ne} değiştirilemez. Önce emri iptal et.`
+    : `Açık işlem varken ${ne} değiştirilemez. Önce işlemi kapat ya da iptal et.`;
 });
 
 olay.dinle("kurulum", () => { pozGovdeYeri.clear(); emirPaneli(); }, "pozisyon");

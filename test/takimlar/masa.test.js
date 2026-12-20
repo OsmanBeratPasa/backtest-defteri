@@ -85,8 +85,7 @@ module.exports = async (t) => {
   await s.tema(false);
   await s.boyut(1366, 768);
   // Uyarı (engel) ve bilgi mesajı: grafiğin üstünde değil.
-  await s.ogeyeTikla('#zd-secici input[value="1h"]');
-  await s.calistir(() => document.activeElement.blur());
+  await s.ogeyeTikla("#replay-bitir");
   await s.kare(2);
   t.dogru(await olayVar("Açık işlem varken parite"), "engel uyarısı Olaylar listesinde");
   t.dogru(await s.calistir(() => !document.querySelector("#serit-mesaj").hidden && /Açık işlem varken/.test(document.querySelector("#serit-mesaj").textContent)), "uyarı şeritte de kısaca görünür");

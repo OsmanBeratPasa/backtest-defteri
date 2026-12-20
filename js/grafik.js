@@ -28,6 +28,8 @@ const durum = {
   ofset: 0,     // grafiğe verilen ilk mumun dizi indeksi (bkz. "Pencere")
   bitis: -1,    // grafiğe verilen son mumun dizi indeksi; hiçbir zaman i'yi geçmez
   replay: false, // replay açık mı
+  ani: null,     // ulaşılmış replay anı, açılmış son mumun kapanışından ilerideyse (Tur 49; js/replay.js replayAni)
+  olusan: null,  // o ana kadar oluşmuş yarım mum (yalnız çizilir; mumlar[i + 1]'in açılışında durur)
   secim: false,  // "Replay"e basıldı, başlangıç mumu seçiliyor
   zamanlayici: null,
 };
@@ -191,6 +193,7 @@ function xtenDizi(x) {
 // Penceredeki mumları grafiğe (yeniden) verir.
 function goster() {
   const dilim = durum.mumlar.slice(durum.ofset, durum.bitis + 1), r = renkler();
+  if (durum.olusan && durum.bitis === durum.i) dilim.push(durum.olusan);
   mumSerisi.setData(dilim.map(mumNoktasi));
   hacimSerisi.setData(dilim.map((m) => hacimNoktasi(m, r)));
 }
@@ -198,6 +201,7 @@ function goster() {
 // Replay'de açılan yeni mumu (durum.i) grafiğe ekler; pencere son açık mumda bitiyorsa. (Kullanıcı çok
 // geriye kaydırıp pencere oradayken mum grafiğe verilmez; sağa dönünce pencere kendiliğinden buraya uzar.)
 function yeniMumuGoster() {
+  durum.olusan = null; // açılan mum aynı zamanlı yarım mumun yerine geçer
   if (durum.bitis !== durum.i - 1) return;
   const m = durum.mumlar[durum.i];
   durum.bitis = durum.i;
@@ -218,13 +222,14 @@ function sonMumuYenile() {
 // son açık mumda bitiyorsa mum grafikten de çıkar; pencere başka yerdeyse (çok geriye kaydırılmış) grafiğe dokunulmaz,
 // bitis zaten yeni i'den küçük ya da eşittir.
 function sonMumuGeriAl() {
-  const sonda = durum.bitis === durum.i;
+  const sonda = durum.bitis === durum.i, adet = durum.olusan ? 2 : 1;
+  durum.olusan = null;
   durum.i--;
   if (!sonda) return;
   durum.bitis = durum.i;
   if (durum.bitis > durum.ofset) {
-    mumSerisi.pop(1);
-    hacimSerisi.pop(1);
+    mumSerisi.pop(adet);
+    hacimSerisi.pop(adet);
   } else {
     pencereKur(durum.i - 1, durum.i); // pencere tek muma inmesin (pencere binlerce mumdur; olmamalı)
   }

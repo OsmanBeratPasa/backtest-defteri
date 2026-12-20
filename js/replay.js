@@ -17,9 +17,10 @@ const GECMIS_MUM = 300; // veri başına yakın başlanırsa solda bırakılacak
 // Bir mum geri almak (geri()) da engellere bakar: engel olan koşul (açık işlem, bekleyen emir) zamanı geri sarmayı da
 // yasaklar; orada kendi mesajı çıkar.
 const engeller = [];
-const engelMesaji = () => engeller.map((f) => guvenli("engel", f, null)()).find(Boolean) || null;
-function engelVar() {
-  const mesaj = engelMesaji();
+// is: "zd" yalnız zaman dilimi değişiyorsa (Tur 49: replay'deki açık işlem bunu engellemez), yoksa tanımsız.
+const engelMesaji = (is) => engeller.map((f) => guvenli("engel", f, null)(is)).find(Boolean) || null;
+function engelVar(is) {
+  const mesaj = engelMesaji(is);
   if (mesaj) { bildir(mesaj, "warning"); durumYaz(); }
   return !!mesaj;
 }
@@ -52,6 +53,34 @@ function veriYukle(parite, zd) {
 // bu andan önce kapanmış mumlar açılır; yoksa büyük dilimin henüz bitmemiş mumu geleceği sızdırırdı.
 const replaySaati = () => durum.mumlar[durum.i][0] + ZD[durum.zd];
 
+// Ulaşılmış an (Tur 49). Dilim değişince son açık mum bu andan önce kapanmış olabilir (3m'de 10:06'dayken 15m'nin son
+// kapanan mumu 10:00'da biter). An korunur: geri dönünce aynı yere gelinir, açık işlem bakılmış fiyatlara yeniden
+// bakmaz ve son fiyat 10:06'nınkidir. Aradaki yarım mum grafikte durum.olusan olarak çizilir. Yalnız açık işlem ya da
+// bekleyen emir varken: işlem yokken replay, eskisi gibi yeni dilimin son kapanan mumundan sürer.
+const replayIslemVar = () => durum.replay && typeof acikPozisyon === "function" && !!acikPozisyon();
+const replayAni = () => Math.max(replaySaati(), durum.ani ?? -Infinity);
+
+// Bellekteki ince dilimler (inceden kabaya), [t0, t1]'i kapsayanlar.
+const INCE_DILIMLER = ["3m", "5m", "15m"];
+const inceDiziler = (t0, t1) => INCE_DILIMLER
+  .map((z) => ({ m: canli.diziler.get(`${durum.parite}_${z}`) || window.VERI?.[`${durum.parite}_${z}`], sure: ZD[z] }))
+  .filter((d) => imKapsar(d, t0, t1));
+const inceParcalar = (t0, t1) => imParcalar(inceDiziler(t0, t1), t0, t1);
+
+// Replay'in son fiyatı: ulaşılmış andaki kapanış.
+function replaySonFiyat() {
+  const kapanis = durum.mumlar[durum.i][4], an = replayAni();
+  return an > replaySaati() ? imSonFiyat([...inceDiziler(an, an), { m: durum.mumlar, sure: ZD[durum.zd] }], an) ?? kapanis : kapanis;
+}
+
+// Ulaşılmış anı ve yarım mumu kurar (durum.i yerleştikten sonra).
+function aniKur(an) {
+  durum.ani = an != null && an > replaySaati() ? an : null;
+  const sonraki = durum.mumlar[durum.i + 1];
+  durum.olusan = durum.ani != null && sonraki && sonraki[0] < durum.ani
+    ? imBirlestir(inceParcalar(sonraki[0], Math.min(durum.ani, sonraki[0] + ZD[durum.zd])), sonraki[0]) : null;
+}
+
 // Kapanışı verilen andan önce ya da o anda olan son mumun indeksi (ikili arama).
 function saatteKonumla(saat) {
   const m = durum.mumlar, sure = ZD[durum.zd];
@@ -78,6 +107,9 @@ async function yukleVeKonumla(parite, zd, saat, merkez) {
     mesajGoster(`Veri dosyası bulunamadı: veri/${parite}_${ZD_KAYNAK[zd] || zd}.js<br>Proje klasöründe <code>python ${komut}</code> çalıştır.`);
     return;
   }
+  // Replay anı bu dilimin mum sınırına denk gelmiyorsa aradaki fiyat ince dilimlerden okunur (Tur 49).
+  const islemVar = saat != null && replayIslemVar();
+  if (islemVar && saat % ZD[zd] !== 0) await Promise.allSettled(INCE_DILIMLER.map((z) => veriYukle(parite, z)));
   await grafikYerlesti(); // ilk açılışta görünüm, fiyat ekseni yerleştikten sonra ölçülsün (js/grafik.js)
   // Canlı mod bu parite/zaman dilimine daha önce mum eklediyse onun dizisi (dosya + Binance); window.VERI'ye dokunulmaz.
   durum.mumlar = canli.diziler.get(`${parite}_${zd}`) || mumlar;
@@ -89,6 +121,7 @@ async function yukleVeKonumla(parite, zd, saat, merkez) {
   // Eski akış kapanır, yenisi açılır (aynı parite/zaman diliminde açık akış sürer). Eksik mumlar ve akış arkada
   // gelir: buradan sonra await yok, konumlama bitmeden işlenmezler.
   guvenli("canli", canliBaslat)(parite, zd);
+  durum.ani = durum.olusan = null;
   if (!durum.replay) {
     durum.i = durum.mumlar.length - 1;
     const hedef = merkez != null ? saatteKonumla(merkez) : null;
@@ -118,6 +151,7 @@ async function yukleVeKonumla(parite, zd, saat, merkez) {
     bildir(`${parite} ${zd} verisi ${zamanYaz(durum.mumlar[0][0])} tarihinde başlıyor. ` +
       `Replay, öncesinde ${GECMIS_MUM} mum geçmiş olsun diye ${zamanYaz(durum.mumlar[durum.i][0])} tarihine alındı.`, "warning");
   }
+  aniKur(islemVar ? saat : null);
   kilitli(() => {
     sagaYasla(true);
     tarihSiniri();
@@ -169,6 +203,7 @@ function replayBaslat(l) {
   secimIptal();
   durum.replay = true;
   durum.i = i;
+  durum.ani = durum.olusan = null;
   oturumSifirla(durum.mumlar[i][0]); // yeni başlangıç = yeni oturum
   kilitli(() => {
     sagaYasla(true);
@@ -348,6 +383,7 @@ function geri() {
   if (durum.i <= Math.min(REPLAY_EN_AZ_GECMIS, durum.mumlar.length - 1)) {
     return bildir(`Daha geriye gidilemez: replay en az ${REPLAY_EN_AZ_GECMIS} mumluk geçmişle sürer.`, "info");
   }
+  durum.ani = null;
   kilitli(() => {
     sonMumuGeriAl(); // js/grafik.js
     olay.yay("kurulum");
@@ -474,7 +510,7 @@ function durumYaz() {
   document.querySelectorAll("#zd-secici input").forEach((el) => { if (el.checked !== (el.value === durum.zd)) el.checked = el.value === durum.zd; });
   if ($("#parite").value !== durum.parite) $("#parite").value = durum.parite;
   // Konum hatırlanamazsa sorun değil (kayit.yaz dolu depoda hata vermez).
-  kayit.yaz(KONUM_ANAHTARI, { parite: durum.parite, zd: durum.zd, replay: durum.replay, saat: replaySaati() });
+  kayit.yaz(KONUM_ANAHTARI, { parite: durum.parite, zd: durum.zd, replay: durum.replay, saat: durum.replay ? replayAni() : replaySaati() });
 }
 
 // Şeritteki konum çubuğu: verinin başından sonuna; dolu kısım açılmış mumlar, vurgulu kısım bu oturum
@@ -543,14 +579,28 @@ function ekranOrtasi() {
 }
 
 // Parite ya da zaman dilimi değişince replay'de replay saati, değilse ekranın ortası korunur.
-function degistir(parite, zd) {
-  if (engelVar()) return durumYaz();
+// Replay'de açık işlem ya da bekleyen emir varken de dilim değişir (Tur 49); parite değişmez.
+async function degistir(parite, zd) {
+  const yalnizZd = parite === durum.parite;
+  if (engelVar(yalnizZd ? "zd" : undefined)) return durumYaz();
+  if (yalnizZd && engelMesaji()) {
+    // İşlemin sürdüğü an yeni dilimin verisinde yoksa geçilmez: işlem başka bir tarihe sıçrardı.
+    durdur();
+    const m = await veriYukle(parite, zd).catch(() => null), an = replayAni();
+    const j = m ? imIlk(m, ZD[zd], an) : 0;
+    if (!m || j <= REPLAY_EN_AZ_GECMIS || j >= m.length) {
+      bildir(`${parite} ${zd} verisi bu tarihte yok; işlem açıkken bu dilime geçilemez.`, "warning");
+      return durumYaz();
+    }
+  }
   // Kripto UTC, forex NY+7 saatinde (Tur 30): parite değişince replay saati ve ekranın ortası aynı gerçek ana çevrilir.
   const cevir = (T) => (T == null || parite === durum.parite ? T : pariteSaatCevir(durum.parite, parite, T));
-  return yukleVeKonumla(parite, zd, cevir(durum.replay ? replaySaati() : null), cevir(durum.replay ? null : ekranOrtasi()));
+  return yukleVeKonumla(parite, zd, cevir(durum.replay ? (replayIslemVar() ? replayAni() : replaySaati()) : null), cevir(durum.replay ? null : ekranOrtasi()));
 }
 dinle("#parite", "change", (e) => degistir(e.target.value, durum.zd), "replay");
 dinle("#zd-secici", "change", (e) => degistir(durum.parite, e.target.value), "replay");
+// Fareyle seçince odak düğmede kalmaz: → tuşu sonraki mumu açsın, sıradaki dilime geçmesin. (Klavyeyle gezerken detail 0.)
+dinle("#zd-secici", "click", (e) => { if (e.detail > 0) document.activeElement?.blur(); }, "replay");
 
 // Tarihe git: grafiği o güne kaydırır (pencere oraya yetmiyorsa oraya taşınır). Replay açıkken
 // yalnızca geriye; ileri gizli. Tarih kutusu üst çubuktaki takvim düğmesinin açılır kutusunda; gidince kapanır.
@@ -962,6 +1012,7 @@ function baslat() {
   const k = kayit.oku(KONUM_ANAHTARI);
   if (k && ZD[k.zd] && VARSAYILAN_PARITELER.includes(k.parite)) {
     durum.replay = k.replay !== false;
+    durum.parite = k.parite; // açık işlem bu paritenin çizimlerinde aranır (yukleVeKonumla)
     return yukleVeKonumla(k.parite, k.zd, durum.replay ? k.saat : null);
   }
   return yukleVeKonumla(durum.parite, durum.zd, null);

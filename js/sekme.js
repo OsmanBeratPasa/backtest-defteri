@@ -61,7 +61,7 @@ function sekmeModuKaydet(id) {
   if (!durum.mumlar?.[durum.i]) return;
   if (!skNesne(ayar.sekmeModu)) ayar.sekmeModu = {};
   ayar.sekmeModu[skModAnahtari(id)] = durum.replay
-    ? { replay: true, zd: durum.zd, saat: replaySaati(),
+    ? { replay: true, zd: durum.zd, saat: replayAni(),
         oturum: { islemler: oturum.islemler.map((x) => ({ ...x })), ...(oturum.baslangic != null ? { baslangic: oturum.baslangic } : {}) } }
     : { replay: false, zd: durum.zd };
   ayarKaydet();
@@ -78,7 +78,7 @@ function sekmeModuUygula(id) {
   const m = sekmeModu(id);
   if (!m || !durum.mumlar) return null;
   if (!m.replay && !durum.replay && m.zd === durum.zd) return null;
-  if (m.replay && durum.replay && m.zd === durum.zd && m.saat === replaySaati() && !m.oturum) return null;
+  if (m.replay && durum.replay && m.zd === durum.zd && m.saat === replayAni() && !m.oturum) return null;
   durdur();
   secimIptal();
   if (m.replay && Number.isFinite(m.saat)) {

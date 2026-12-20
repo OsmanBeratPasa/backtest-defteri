@@ -125,7 +125,9 @@ temasını izler. Paneller grafikle aynı koyu zeminde, aralarında ince bir bo�
 6. İşlem stop ya da hedefe değince kapanır ve deftere yazılır (kapanış nedeni, giriş ve çıkış zamanıyla); sonuç
    Olaylar'da ve Oturum'da görünür. **Şimdi kapat** son kapanıştan elle kapatır.
 7. Açık işlem ve bekleyen emir **silinebilir**: bu iptal demektir, deftere yazılmaz. İşlem açıldıysa önce sorar. Açık
-   işlem ya da bekleyen emir varken parite, zaman dilimi ve replay başlangıcı değişmez; aynı anda tek işlem olur.
+   işlem ya da bekleyen emir varken parite ve replay başlangıcı değişmez; aynı anda tek işlem olur. **Zaman dilimi değişir**:
+   işlem ve replay anı yerinde kalır, büyük dilimde o ana kadar oluşmuş yarım mum görünür, girişten önceki fiyatlar stop
+   ya da hedef yazdırmaz. O tarihte verisi olmayan dilime geçilmez.
 8. **Oturum**: replay oturumu başlangıç mumunu seçtiğin anda başlar; yeni bir başlangıç seçince ya da **Bitir**'e
    basınca sıfırlanır. Zaman dilimini değiştirmek ya da sayfayı yenilemek oturumu bitirmez. Net R defterdekiyle aynı
    hesap (maliyet düşülmüş); kazanç = net R'si sıfırdan büyük işlem. Açık işlem kapanana kadar sayılmaz.
