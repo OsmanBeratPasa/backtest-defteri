@@ -14,7 +14,7 @@ module.exports = async (t) => {
   t.esit(await s.calistir(() => ["firca", "vurgulayici", "ok-firca"].map((a) => {
     const b = document.querySelector(`#arac-menu-sekiller [data-arac="${a}"]`);
     if (!b) return null;
-    let baslik = b.previousElementSibling;
+    let baslik = b.closest(".cubuk-arac-satiri").previousElementSibling; // Tur 51: satır, favori yıldızıyla aynı kapta
     while (baslik && !baslik.classList.contains("arac-menu-baslik")) baslik = baslik.previousElementSibling;
     return [b.querySelector(".arac-satir-ad")?.textContent, b.querySelector(".arac-satir-tus")?.textContent ?? null, baslik?.textContent ?? null];
   })), [["Fırça", "B", "Fırçalar"], ["Vurgulayıcı", null, "Fırçalar"], ["Ok fırçası", null, "Oklar"]], "üç fırça aracı Şekiller menüsünde (ok fırçası Oklar bölümünde)");

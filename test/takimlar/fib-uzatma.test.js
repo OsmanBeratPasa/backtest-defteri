@@ -17,7 +17,7 @@ module.exports = async (t) => {
   // ─── Araç çubuğu ───────────────────────────────────────────────────────────
   t.esit(await s.calistir(() => {
     const b = document.querySelector('#araclar [data-arac="fib-uzatma"]');
-    return b && [b.dataset.ipucu, !!b.querySelector("svg"), b.previousElementSibling?.dataset.arac];
+    return b && [b.dataset.ipucu, !!b.querySelector("svg"), b.closest(".cubuk-arac-satiri").previousElementSibling?.querySelector("[data-arac]")?.dataset.arac];
   }), ["Trend tabanlı Fibonacci uzatması", true, "fib"], "araç çubuğunda, Fibonacci düzeltmenin hemen altında");
 
   // ─── Üç tıkla çizim ────────────────────────────────────────────────────────
