@@ -68,7 +68,7 @@ module.exports = async (t) => {
   t.esit(await s.calistir(() => {
     const el = document.querySelector('[data-ga="hacimOpaklik"]');
     return [el.type, el.nextElementSibling.textContent, grafikGorunum.hacimOpaklik];
-  }), ["range", "100%", 100], "hacim kaydırıcısı yüzdeyi ve önizlemeyi günceller");
+  }), ["range", "%100", 100], "hacim kaydırıcısı yüzdeyi ve önizlemeyi günceller");
   await tik('[data-ga="yukari"]');
   await tik('.bl-acilir [data-renk="#089981"]');
   t.esit(await s.calistir(() => mumSerisi.options().upColor), "#089981", "renk seçici anında önizler");

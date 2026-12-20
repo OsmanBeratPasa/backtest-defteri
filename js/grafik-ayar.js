@@ -245,9 +245,9 @@ function gaBolumuKur() {
   }
   function yuzde(ad, yazi) {
     const [min, max] = GA_ORTAK[ad];
-    const deger = blOge("span", "ga-yuzde", { "aria-hidden": "true", yazi: o[ad] + "%" });
+    const deger = blOge("span", "ga-yuzde", { "aria-hidden": "true", yazi: "%" + o[ad] });
     const el = kaydirici({ deger: o[ad], min, max, baslik: yazi, degisince(v) {
-      deger.textContent = v + "%";
+      deger.textContent = "%" + v;
       el.setAttribute("aria-valuetext", deger.textContent);
       yaz(ad, v);
     } });
