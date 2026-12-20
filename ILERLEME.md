@@ -52,6 +52,8 @@ REA ile canlı gözlendi (Symbol, Status line, Scales and lines, Canvas); kod, s
 - **Çizim özelleştirme:** ortak ayar penceresi (`js/cizim/ayar-pencere.js`: Stil, Metin, Koordinatlar, Görünürlük), nesne listesi (`js/cizim/nesneler.js`),
   Ctrl+C / Ctrl+V / Ctrl+D, çizim sırası, Shift ile açı kilidi. Çizimde yeni isteğe bağlı alanlar: `ad`, `gizli`, `zdGorunur`.
 - **29 yeni araç:** `dirgen.js`, `gann.js`, `fib-ek.js`, `sekil-ek.js`, `desen-ek.js`, `not-ek.js`. Tur 45'te bilerek alınmayanlar bu isteğin üzerine eklendi.
+- **Denetim:** salt okunur ikinci bir Codex 10 bulgu çıkardı, 9'u düzeltildi; Ctrl+D (yalnız çizim seçiliyken çoğaltır) bilerek kaldı.
+- **Doğrulama:** 72 takım, 5141 kontrol; 7 hata önceden de vardı (eski/eksik forex, altın, endeks, DXY verisi). Hız eskisi gibi (mum başına 7,2 ms); dilim geçişi 2–5 ms uzadı. Tarayıcıda tıklanarak denendi. Yayında değil.
 
 ## Tur 49 — Açık işlemde zaman dilimi değiştirme (2026-12-20)
 
