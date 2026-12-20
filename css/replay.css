@@ -175,11 +175,11 @@ kbd {
 /* ─── İkinci satır ────────────────────────────────────────────────────────── */
 .satir {
   grid-area: satir; display: flex; align-items: center; min-width: 0; padding: 0 10px; overflow: hidden;
-  background: var(--m-zemin); font-size: 12px; white-space: nowrap;
+  background: var(--m-grafik-zemin, var(--m-zemin)); font-size: 12px; white-space: nowrap;
 }
 /* Fare gezdikçe değerler değişir: yerleşim ve boyama satırın içinde kalsın (sayfanın geri kalanı yeniden hesaplanmaz). */
 .satir { contain: strict; }
-.satir.secili { background: color-mix(in srgb, var(--m-vurgu) 6%, var(--m-zemin)); }
+.satir.secili { background: color-mix(in srgb, var(--m-vurgu) 6%, var(--m-grafik-zemin, var(--m-zemin))); }
 .bilgi { display: flex; align-items: baseline; gap: 14px; min-width: 0; overflow: hidden; color: var(--m-yazi2); }
 .bilgi > * { flex: none; }
 .bilgi .bs-ad { color: var(--m-yazi); font-weight: 650; }

@@ -131,6 +131,8 @@ function gaKokUygula(kayit) {
     yeni.vurgu = renk.vurgu;
     yeni["vurgu-yazi"] = gaYaziRengi(renk.vurgu);
   }
+  // Bilgi satırı grafiğin zeminini izler; temanın yazısı o zeminde okunmayacaksa (koyu temada açık zemin) izlemez.
+  if (renk.zemin && (zemineYazi(renk.zemin) === "#ffffff") === (tema === "dark")) yeni["grafik-zemin"] = renk.zemin;
   for (const ad of Object.keys(gaKokRenkler)) {
     if (!Object.hasOwn(yeni, ad)) kok.style.removeProperty("--m-" + ad);
   }

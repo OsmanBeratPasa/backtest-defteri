@@ -234,8 +234,8 @@ module.exports = async (t) => {
   t.esit(await s.calistir(() => [typeof cizim.turler.fib, !!document.querySelector('#araclar [data-arac="fib"]'), [...new Set([...document.querySelectorAll("#araclar [data-arac]")].map((e) => e.dataset.arac))],
       [...document.querySelectorAll("#kisayollar kbd")].map((e) => e.textContent).includes("F"), eksikModuller()]),
     ["undefined", false, ["imlec", "silgi", "trend", "isin", "bilgi", "uzatilmis", "trend-acisi", "yatay", "yatay-isin", "dikey", "arti", "kanal", "regresyon",
-      "fib-zaman", "xabcd", "abcd", "bas-omuz", "ucgen-desen", "elliott-itki", "elliott-duzeltme", "olcum", "fiyat-araligi", "tarih-araligi", "avwap", "hacim-araligi",
-      "tpo-araligi", "kutu", "elips", "ucgen", "polyline", "firca", "vurgulayici", "ok-firca", "ok", "ok-yukari", "ok-asagi", "metin", "fiyat-etiketi", "bayrak", "long", "short"], false, []],
+      "dirgen", "schiff", "schiff-degis", "ic-dirgen", "gann-yelpaze", "gann-kutu", "fib-zaman", "fib-kanal", "fib-yelpaze", "fib-yay", "fib-daire", "fib-kama", "fib-trend-zaman", "xabcd", "abcd", "bas-omuz", "ucgen-desen", "cypher", "uc-surus", "elliott-itki", "elliott-duzeltme", "elliott-ucgen", "elliott-wxy", "elliott-wxyxz", "dongu-cizgileri", "sinus-cizgisi", "olcum", "fiyat-araligi", "tarih-araligi", "avwap", "hacim-araligi",
+      "tpo-araligi", "kutu", "elips", "ucgen", "polyline", "dondurulmus-dikdortgen", "daire", "yay", "egri", "cift-egri", "firca", "vurgulayici", "ok-firca", "ok", "ok-yukari", "ok-asagi", "metin", "fiyat-etiketi", "bayrak", "balon", "not", "fiyat-notu", "tabela", "simge", "long", "short"], false, []],
     "Fibonacci dosyası olmayınca araç, düğmesi ve kısayolu yok; öbür araçlar yerinde (Fibonacci kategorisinde zaman bölgeleri kalır)");
   await s.tus("f");
   t.esit(await s.calistir(() => cizim.arac), "imlec", "olmayan aracın kısayolu bir şey yapmaz");

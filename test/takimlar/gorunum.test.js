@@ -163,5 +163,9 @@ module.exports = async (t) => {
   await tik('[data-ga="sifirla"]');
   await tamam();
   t.esit((await ayarlar()).grafikRenk, undefined, "varsayılana dönüş onaylandığında eski renk alanı temizlenir");
+  // Bilgi satırının zemini grafiğinkini izler; yazısı okunmayacak zeminde temanınki kalır.
+  await s.tema(true);
+  const satirZemini = (zemin) => s.calistir((z) => { gaKokUygula(gaDogrula({ tema: "dark", dark: { zemin: z } })); return getComputedStyle(document.querySelector("#satir")).backgroundColor; }, zemin);
+  t.esit([await satirZemini("#0b1a2b"), await satirZemini("#fdf6e3")], ["rgb(11, 26, 43)", "rgb(12, 12, 13)"], "bilgi satırı koyu zemini izler, okunmayan açık zemini izlemez");
   t.esit(s.hatalar, [], "sayfada hata yok");
 };
