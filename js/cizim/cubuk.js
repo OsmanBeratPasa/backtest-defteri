@@ -279,7 +279,7 @@ dinle("#araclar", "keydown", (e) => {
 // Yazı kutusunda, açık bir pencerede ve Ctrl/Alt/Cmd ile basılınca çalışmaz (kisayolaKapali, js/arayuz.js).
 // Sürükleme sürerken de çalışmaz: araç değişince yarım sürükleme sahipsiz kalırdı.
 dinle(document, "keydown", (e) => {
-  if (cizim.surukle || e.defaultPrevented || e.target.closest?.("input, select, textarea, [contenteditable]") ||
+  if ((e.key.length !== 1 && !(e.ctrlKey && e.altKey)) || cizim.surukle || e.defaultPrevented || e.target.closest?.("input, select, textarea, [contenteditable]") ||
       document.querySelector("dialog[open]") || bilesenAcik()) return;
   const liste = Object.values(cizim.turler);
   const tur = typeof kisayolEslesir === "function"
@@ -293,9 +293,10 @@ dinle(document, "keydown", (e) => {
 // Ctrl+Alt+H: çizimleri gizle / göster. Tek harfli kısayolların aksine Ctrl+Alt ile çalışır (kisayolaKapali
 // Ctrl/Alt'ı elediği için kendi denetimi: yazı kutusu, açık pencere ve bileşen yine engeller).
 dinle(document, "keydown", (e) => {
+  if (e.defaultPrevented || (e.key.length !== 1 && !(e.ctrlKey && e.altKey))) return;
   const eslesir = typeof kisayolEslesir === "function" ? kisayolEslesir(e, "gizle", "Ctrl+Alt+H") :
     e.ctrlKey && e.altKey && !e.metaKey && !e.shiftKey && e.code === "KeyH";
-  if (!eslesir || e.defaultPrevented) return;
+  if (!eslesir) return;
   if (e.target.closest?.("input, select, textarea, [contenteditable]") || document.querySelector("dialog[open]") || bilesenAcik()) return;
   e.preventDefault();
   cizimGizle(!cizimlerGizli());

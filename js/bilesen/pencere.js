@@ -84,8 +84,9 @@ const pencere = {
         [blOge("div", "bl-pencere-alt-sol", null, altSol), blOge("div", "bl-pencere-alt-sag", null, altSag)]));
     }
 
+    // Odak kipinde sağ sütun gizli: yuvadaki pencere görünmez kalırdı, yüzen yola düş.
     const yuva = document.querySelector("[data-pencere-yuva]");
-    if (yuva) return pencereYuvada({ pen, bas, govde, yuva, sekmeSec, kapaninca, oncekiOdak, aktifSekme: () => aktif, ad });
+    if (yuva && !yuva.closest(".odak")) return pencereYuvada({ pen, bas, govde, yuva, sekmeSec, kapaninca, oncekiOdak, aktifSekme: () => aktif, ad });
 
     // Perde: pencerenin arkasını hafifçe karartır, dışarı tıkı yakalar (tık grafiğe gitmez).
     const perde = blOge("div", "bl-perde", { "data-kisayol-kapali": true }, [pen]);

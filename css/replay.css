@@ -510,5 +510,7 @@ kbd {
 }
 .masa:not(.odak) #odak-ekran { display: none; }
 .masa.odak.odak-serit-acik > .serit, .masa.odak > .serit:has(:focus-visible) { opacity: 1; pointer-events: auto; }
-.masa.odak > .serit > :not(#geri, #oynat, #sonraki, .hiz, #ozet-cip, #odak-ekran) { display: none; }
+.masa.odak > .serit > :not(#geri, #oynat, #sonraki, .hiz, #ozet-cip, #odak-ekran, #serit-mesaj) { display: none; }
+/* Odakta mesaj (stop, hedef, uyarı) süresi dolana dek görünür; şerit yine tıkı yutmaz. */
+.masa.odak > .serit:has(#serit-mesaj:not([hidden])) { opacity: 1; }
 .masa.odak > .serit > #ozet-cip:not([hidden]) { display: inline-flex; }

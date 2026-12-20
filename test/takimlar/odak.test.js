@@ -1,6 +1,6 @@
 "use strict";
 
-const { DEPO, SAAT, ac, gorunur, nokta, replayKonumu } = require("./_yardimci");
+const { DEPO, SAAT, ac, gorunur, nokta, replayKonumu , yenile } = require("./_yardimci");
 
 module.exports = async (t) => {
   const s = await ac(t, {
@@ -50,6 +50,12 @@ module.exports = async (t) => {
   t.esit(await s.calistir(() => !!durum.zamanlayici), false, "odakta Boşluk oynatmayı durdurur");
   await fareAltta(100);
   t.esit(await s.calistir(() => $("#masa").classList.contains("odak-serit-acik")), false, "fare uzaklaşınca denetim gizlenir");
+  // Esc önce açık seçimi/aracı bırakır, odak kipinden sonraki basışta çıkılır.
+  const bekleyen = await s.calistir(() => !!(cizim.yapim || cizim.secili || cizim.arac !== "imlec"));
+  if (bekleyen) {
+    await s.tus("Escape");
+    t.esit(await s.calistir(() => [$("#masa").classList.contains("odak"), !!cizim.secili, cizim.arac]), [true, false, "imlec"], "odakta ilk Esc seçimi ve aracı bırakır, odak sürer");
+  }
   await s.tus("Escape");
   t.esit([await gorunur(s, "#sag"), await gorunur(s, "#yan-bolmeler")], [true, true], "Esc eski yerleşimi geri getirir");
   await s.tus("F", { shift: true });
@@ -90,5 +96,61 @@ module.exports = async (t) => {
     document.documentElement.requestFullscreen = window.__eskiRequestFS;
     return n;
   }), 2, "yardım menüsündeki tam ekran düğmesi ayrı seçenek olarak çalışır");
+
+  // ─── Denetim bulguları: Esc sırası, yüzen ayar penceresi, Ctrl+B, şerit mesajı ───
+  const odakta = () => s.calistir(() => $("#masa").classList.contains("odak"));
+  await s.tus("F", { shift: true });
+  t.esit(await odakta(), true, "denetim: odak açık");
+  await s.tus("t");
+  t.esit(await s.calistir(() => cizim.arac), "trend", "odakta T trend aracını seçer");
+  await s.tus("Escape");
+  t.esit([await odakta(), await s.calistir(() => cizim.arac)], [true, "imlec"], "odakta Esc önce aracı bırakır, odak sürer");
+  await s.tus("r");
+  t.esit(await s.calistir(() => durum.secim), true, "odakta R replay başlangıç seçimini açar");
+  await s.tus("Escape");
+  t.esit([await odakta(), await s.calistir(() => !!durum.secim)], [true, false], "odakta Esc önce başlangıç seçimini iptal eder");
+  // Ctrl+B odakta görünmeyen sağ paneli sessizce değiştirmez.
+  const sagDurum = () => s.calistir(() => [$("#masa").classList.contains("sag-kapali"), ayar.sagSutun]);
+  const sagOnce = await sagDurum();
+  await s.tus("b", { ctrl: true });
+  t.esit(await sagDurum(), sagOnce, "odakta Ctrl+B panel durumunu değiştirmez");
+  // Ayar penceresi odakta görünür (yüzen) açılır; Esc onu kapatır, odak kipi sürer.
+  await s.calistir(() => {
+    const el = document.createElement("div");
+    el.textContent = "deneme";
+    window.__pen = pencere.ac({ baslik: "Odak denemesi", icerik: el });
+  });
+  await s.kare(3);
+  t.esit(await s.calistir(() => {
+    const r = window.__pen.el.getBoundingClientRect();
+    return [r.width > 50 && r.height > 50, !window.__pen.el.classList.contains("bl-yuvada")];
+  }), [true, true], "odakta açılan pencere görünür ve yüzendir");
+  await s.tus("Escape");
+  t.esit([await odakta(), await s.calistir(() => !window.__pen.acik)], [true, true], "Esc pencereyi kapatır, odak kipi sürer");
+  const iOnce = await s.calistir(() => durum.i);
+  await s.tus("ArrowRight");
+  t.esit(await s.calistir(() => durum.i), iOnce + 1, "pencere kapanınca kısayollar çalışır (kilit kalmadı)");
+  // Şerit mesajı odakta kısa süre görünür, sonra kalkar.
+  await s.calistir(() => seritMesaji("Odak mesajı", "warning", 1500));
+  await s.calistir(() => new Promise((c) => setTimeout(c, 400)));
+  t.esit(await s.calistir(() => {
+    const e = $("#serit-mesaj"), r = e.getBoundingClientRect();
+    return [!e.hidden, r.width > 20, getComputedStyle($("#serit")).opacity];
+  }), [true, true, "1"], "odakta şerit mesajı görünür");
+  await s.calistir(() => new Promise((c) => setTimeout(c, 1600)));
+  t.esit(await s.calistir(() => [$("#serit-mesaj").hidden, getComputedStyle($("#serit")).opacity]), [true, "0"], "mesaj süresi dolunca odak şeridi yine gizlenir");
+  await s.tus("F", { shift: true });
+  t.esit(await odakta(), false, "denetim: odak kapandı");
+  // Panele özel tuş atanmışsa odak kipinde o da paneli görünmeden değiştirmez; odak dışında çalışır.
+  await s.calistir(() => { if ($("#masa").classList.contains("odak")) $("#odak-dugme").click(); ayar.kisayol = { ...(ayar.kisayol || {}), panel: "Shift+P" }; ayarKaydet(); });
+  await yenile(s);
+  const panelAcik = () => s.calistir(() => sagSutunAcik());
+  const ilkPanel = await panelAcik();
+  await s.tus("F", { shift: true });
+  await s.tus("P", { shift: true });
+  t.esit([await s.calistir(() => $("#masa").classList.contains("odak")), await panelAcik()], [true, ilkPanel], "odakta özel panel tuşu paneli değiştirmez");
+  await s.tus("F", { shift: true });
+  await s.tus("P", { shift: true });
+  t.esit(await panelAcik(), !ilkPanel, "odak dışında özel panel tuşu çalışır");
   t.esit(s.hatalar, [], "sayfada hata yok");
 };
