@@ -35,18 +35,31 @@ module.exports = async (t) => {
   t.esit(await s.calistir(() => [...document.querySelectorAll(".bl-pencere [role=tab]")].map((el) => el.textContent)),
     ["Stil", "Metin", "Koordinatlar", "Görünürlük"], "çift tıkla ortak pencere açılır");
 
-  await tik('.bl-pencere input[aria-label="Çizgi opaklığı (%)"]');
-  await s.tus("a", { ctrl: true });
-  await s.yaz("45");
+  t.esit(await s.calistir(() => {
+    const basliklar = (kap) => [...kap.querySelectorAll(".bl-bolum")].map((el) => el.textContent);
+    return [basliklar(document.querySelector(".bl-pencere")),
+      basliklar(cizimAyarStil({ tur: "kutu" }, stilAlanlariOf("kutu")))];
+  }), [["Çizgi", "Uçlar", "Bilgiler"], ["Çizgi", "Dolgu", "Orta çizgi"]], "trend ve kutu stilleri ilgili bölümlere ayrılır");
+  await tik('.bl-pencere input[type="range"][aria-label="Çizgi opaklığı"]');
+  await s.tus("End");
+  await s.tus("ArrowLeft");
+  t.esit(await s.calistir(() => [
+    document.querySelector(".cizim-ayar-yuzde").textContent,
+    document.querySelector('.bl-pencere input[type="range"]').getAttribute("aria-valuetext"),
+  ]), ["%99", "%99"], "çizgi opaklığı yüzde işaretiyle gösterilir ve okunur");
   await sekme("Metin");
   await tik('.bl-pencere input[aria-label="Metin"]');
   await s.yaz("Seans çizgisi");
   await sekme("Koordinatlar");
   t.esit(await s.calistir(() => document.querySelectorAll(".bl-pencere input[type=datetime-local]").length), 2,
     "kör seans dışında her noktanın UTC girdisi var");
+  t.esit(await s.calistir(() => document.querySelector('.bl-pencere input[aria-label="1. nokta fiyatı"]').value),
+    ilk.n[0].p.toFixed(2), "BTCUSDT koordinat fiyatı iki ondalıkla gösterilir");
   await s.tus("Escape");
   await s.kare(3);
-  t.esit([(await liste())[0].stil.saydamlik, (await liste())[0].stil.metin], [0.45, "Seans çizgisi"], "stil ve metin saklanır");
+  const duzenlenen = (await liste())[0];
+  t.esit([duzenlenen.stil.saydamlik, duzenlenen.stil.metin, duzenlenen.n], [0.99, "Seans çizgisi", ilk.n],
+    "stil ve metin saklanır, koordinatlara bakmak noktaları yuvarlamaz");
 
   await cubuk("kilit");
   await cubuk("ayar");
@@ -94,16 +107,31 @@ module.exports = async (t) => {
   t.esit([kayitli.ad, kayitli.zdGorunur.includes("4h")], ["Açılış eğimi", false], "ad ve zaman dilimi filtresi yenilemede korunur");
 
   t.esit(await s.calistir(() => {
-    const m = durum.mumlar, son = durum.i, t = m[son][0], sure = ZD[durum.zd];
-    durum.mumlar = new Proxy(m, {
-      get(hedef, alan) {
-        if (/^\d+$/.test(String(alan)) && Number(alan) > son) throw new Error("Açılmamış mum okundu");
-        return Reflect.get(hedef, alan);
-      },
-    });
-    try { return [zamandanDizi(t + 2 * sure) - son, dizidenZamana(son + 2) - t]; }
-    finally { durum.mumlar = m; }
-  }), [2, 28800], "geleceğe uzatılan koordinat kapalı mum verisi okumaz");
+    const onceki = { mumlar: durum.mumlar, i: durum.i, parite: durum.parite };
+    const sure = ZD[durum.zd], cuma = Date.UTC(2024, 0, 5, 20) / 1000;
+    const pazar = cuma + 48 * 3600, fiyat = 1.1234567;
+    const zamandanBaskaOkuma = () => { throw new Error("Kapalı mumun fiyatı veya hacmi okundu"); };
+    const kapaliMum = (t) => Object.defineProperties([t, 0, 0, 0, 0, 0],
+      Object.fromEntries([1, 2, 3, 4, 5].map((k) => [k, { get: zamandanBaskaOkuma }])));
+    Object.assign(durum, { mumlar: [[cuma - sure], [cuma], kapaliMum(pazar), kapaliMum(pazar + sure)],
+      i: 1, parite: "EURUSD" });
+    try {
+      const j = [1.5, 2, 2.5, 3, 4];
+      const ileri = dizidenZamana(2);
+      const c = { id: "hafta-sonu", tur: "trend", n: [{ t: cuma, p: fiyat }, { t: ileri, p: fiyat }] };
+      cizimAyarAc(c);
+      const panel = document.querySelector(".bl-pencere");
+      panel.querySelectorAll('[role="tab"]')[2].click();
+      const tarih = panel.querySelector('input[aria-label="2. nokta tarihi ve saati (UTC)"]');
+      const girdi = panel.querySelector('input[aria-label="2. nokta fiyatı"]');
+      return [j.map((v) => zamandanDizi(dizidenZamana(v))), ileri - cuma,
+        tarih.value.slice(0, 16), girdi.value, c.n[1].p];
+    } finally {
+      Object.assign(durum, onceki);
+      pencere.kapat();
+    }
+  }), [[1.5, 2, 2.5, 3, 4], 172800, "2024-01-07T20:00", "1.12346", 1.1234567],
+  "48 saatlik boşlukta ileri mum indeksleri korunur ve koordinat penceresi fiyat ya da hacim okumaz");
   const g = await s.kutu("#grafik");
   const surukle = async (x, y, dx, dy, modifiers) => {
     await s.fare("mouseMoved", x, y, { modifiers });

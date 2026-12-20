@@ -302,18 +302,17 @@ function turCagir(c, islev, yedek, ...args) {
 // içindeki oran. Bütün diziye bakılır, grafiğe verilen pencereye değil: pencerenin dışındaki bir
 // zaman da doğru yere düşer. Veride nadir boşluklar var (ör. 24.03.2023 12:30–14:00 UTC, Binance
 // işlemleri durdurdu); boşluğa düşen bir zaman sonraki mumu geçmesin diye oran 1'de kesilir.
-// Replay sınırından öte, son açık mumdan sabit süreyle uzatılır.
+// Açılmamış mumların yalnızca zaman damgası kullanılır, fiyatı değil; geleceğe dair bilgi sızmaz.
 function zamandanDizi(t) {
-  const m = durum.mumlar, sure = ZD[durum.zd], son = cizimSonMum();
+  const m = durum.mumlar, sure = ZD[durum.zd], son = m.length - 1;
   if (t <= m[0][0]) return (t - m[0][0]) / sure;
   if (t >= m[son][0]) return son + (t - m[son][0]) / sure;
   let lo = 0, hi = son;
   while (lo < hi) { const o = (lo + hi + 1) >> 1; if (m[o][0] <= t) lo = o; else hi = o - 1; }
   return lo + Math.min(1, (t - m[lo][0]) / sure);
 }
-const cizimSonMum = () => durum.replay ? durum.i : durum.mumlar.length - 1;
 function dizidenZamana(j) {
-  const m = durum.mumlar, sure = ZD[durum.zd], son = cizimSonMum();
+  const m = durum.mumlar, sure = ZD[durum.zd], son = m.length - 1;
   const i = Math.floor(j);
   if (i < 0) return m[0][0] + j * sure;
   if (i > son) return m[son][0] + (j - son) * sure;

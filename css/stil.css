@@ -63,6 +63,7 @@
 .cizim-sira-menu { display: grid; padding: 5px; gap: 3px; }
 .cizim-ayar-form { display: grid; gap: 3px; }
 .cizim-ayar-satir { gap: 8px; min-height: 34px; height: auto; flex-wrap: wrap; }
+.cizim-ayar-yuzde { min-width: 4ch; text-align: end; font-variant-numeric: tabular-nums; }
 .cizim-ayar-metin { width: min(100%, 170px); }
 textarea.cizim-ayar-metin { min-height: 64px; resize: vertical; }
 .cizim-ayar-tarih { max-width: 100%; min-width: 0; color-scheme: light dark; }
