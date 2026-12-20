@@ -52,7 +52,7 @@ TradingView çizim araçlarını üyeliğe bağladığı için çizim ayarı ekr
   favori araçlar, değiştirilebilir kısayollar (`js/kisayol.js`), renk seçicide kendi paletin, damlalık, RGB.
 - **Düzen kaydı:** gösterge setleri, lejant yoğunluğu, çalışma alanları (`js/calisma-alani.js`), panoya kopyalanan ve üst bilgili ekran görüntüsü.
 - **Denetim:** temiz bağlamlı bir denetçi 12 hata buldu, hepsi düzeltildi (forex seans saati, odakta görünmeyen pencere, Esc sırası, çalışma alanının eksik alanları, tuş başına gereksiz iş).
-- **Doğrulama:** 78 takım, 5475 kontrol; 7 hata önceden de vardı (eski/eksik forex, altın, endeks, DXY verisi). Hız aynı (mum başına 6,5–7,0 ms). GBPUSD'de tıklanarak denendi. Yayında değil.
+- **Doğrulama:** 78 takım, 5475 kontrol; 7 hata önceden de vardı (eski/eksik forex, altın, endeks, DXY verisi). Hız aynı (mum başına 6,5–7,0 ms). GBPUSD'de tıklanarak denendi. **Yayında** 2026-12-20 (Cloudflare `aac6d900`, Tur 50 ile birlikte); yayındaki 129 kod dosyası yereldekiyle birebir aynı.
 - **Açık:** `aralik` takımında bir kez "1Y: replay sürer" kontrolü kaldı (replay kapalı görüldü); 15 ek koşuda ve son tam testte tekrarlanmadı, nedeni bulunamadı.
 
 ## Tur 50 — Görünüm özelleştirme, yeni yan panel, 29 çizim aracı (2026-12-20)
@@ -69,7 +69,7 @@ REA ile canlı gözlendi (Symbol, Status line, Scales and lines, Canvas); kod, s
   Ctrl+C / Ctrl+V / Ctrl+D, çizim sırası, Shift ile açı kilidi. Çizimde yeni isteğe bağlı alanlar: `ad`, `gizli`, `zdGorunur`.
 - **29 yeni araç:** `dirgen.js`, `gann.js`, `fib-ek.js`, `sekil-ek.js`, `desen-ek.js`, `not-ek.js`. Tur 45'te bilerek alınmayanlar bu isteğin üzerine eklendi.
 - **Denetim:** salt okunur ikinci bir Codex 10 bulgu çıkardı, 9'u düzeltildi; Ctrl+D (yalnız çizim seçiliyken çoğaltır) bilerek kaldı.
-- **Doğrulama:** 72 takım, 5146 kontrol; 7 hata önceden de vardı (eski/eksik forex, altın, endeks, DXY verisi). Hız eskisi gibi (mum başına 7,2 ms); dilim geçişi 2–5 ms uzadı. Tarayıcıda tıklanarak denendi. Yayında değil.
+- **Doğrulama:** 72 takım, 5146 kontrol; 7 hata önceden de vardı (eski/eksik forex, altın, endeks, DXY verisi). Hız eskisi gibi (mum başına 7,2 ms); dilim geçişi 2–5 ms uzadı. Tarayıcıda tıklanarak denendi. Tur 51 ile birlikte yayında.
 - **Önbellek dersi:** tarayıcı eski `grafik-ayar.js`'i kullanınca grafik boş kaldı (çekirdek, çekirdek olmayan dosyaya bağımlıydı). Model `js/gorunum-cekirdek.js`'e ayrıldı;
   ayar dosyası eksik ya da eski olsa da grafik çizilir (`dayaniklilik`). Güncellemeden sonra yerelde bir kez Ctrl+F5 gerekebilir.
 
