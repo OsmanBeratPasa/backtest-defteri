@@ -70,7 +70,7 @@ module.exports = async (t) => {
   await tikla(92, 44000);
   t.esit(await secili(), "k1", "kutunun içine tıklamak seçer");
   t.esit(await cubuk(), ["Dikdörtgen", ["renk:renk", "dolgu:dolgu", "kalinlik:kalinlik", "cizgi:cizgi", "metin:metin", "metinHiza:hiza", "uzat:anahtar", "orta:anahtar"],
-    ["Mavi", "Mor", "Yeşil", "Kırmızı", "Turuncu", "Sarı", "Gri"], true, ["Sil"]], "kutunun çubuğu: stil kontrolleri, 7 hazır renk, şablon, sil (dişli yok)");
+    ["Mavi", "Mor", "Yeşil", "Kırmızı", "Turuncu", "Sarı", "Gri"], true, ["Kopyala", "Kilitle", "Çizim sırası", "Ayarlar", "Sil"]], "kutunun çubuğundaki stil, hazır renk, şablon ve çizim düğmeleri");
   t.esit(await s.calistir(() => [...document.querySelectorAll("#cizim-ayar button")].every((b) => !!b.dataset.ipucu && !!(b.getAttribute("aria-label") || b.textContent.trim()))), true, "çubuktaki her düğmenin ipucu ve erişilebilir adı var");
   t.esit(await s.calistir(() => [...document.querySelectorAll("#cizim-ayar [data-ipucu]")].map((b) => b.dataset.ipucu)),
     ["Kenar rengi", "Dolgu rengi ve opaklık", "Kalınlık", "Çizgi tipi", "Mavi", "Mor", "Yeşil", "Kırmızı", "Turuncu", "Sarı", "Gri", "Metin", "Metni sola hizala", "Metni ortala", "Metni sağa hizala", "Sağa uzat", "Orta çizgi (%50)", "Şablon", "Sil", "Seçimi bırak"], "ipuçları");
@@ -196,7 +196,7 @@ module.exports = async (t) => {
   // ─── Yatay çizgi ───────────────────────────────────────────────────────────
   a = await nokta(s, i0 - 110, 45250);
   await s.tikla(a.x, a.y);
-  t.esit([await secili(), await cubuk()], ["y1", ["Yatay çizgi", ["renk:renk", "kalinlik:kalinlik", "cizgi:cizgi", "alarm:anahtar"], [], true, ["Sil"]]], "yatay çizginin çubuğu");
+  t.esit([await secili(), await cubuk()], ["y1", ["Yatay çizgi", ["renk:renk", "kalinlik:kalinlik", "cizgi:cizgi", "alarm:anahtar"], [], true, ["Kopyala", "Kilitle", "Çizim sırası", "Ayarlar", "Sil"]]], "yatay çizginin çubuğu");
   await paletten("renk", "#f23645");
   await s.tus("Escape");
   await listeden("kalinlik", 2);
@@ -210,7 +210,7 @@ module.exports = async (t) => {
     return { x: Math.round(r.left + diziX(j)), y: Math.round(r.top + mumSerisi.priceToCoordinate(o.degerler[10])) };
   }, "a1");
   await s.tikla(a.x, a.y);
-  t.esit([await secili(), await cubuk()], ["a1", ["Çapalı VWAP", ["renk:renk", "kalinlik:kalinlik", "cizgi:cizgi"], [], true, ["Sil"]]], "çapalı VWAP'ın çubuğu");
+  t.esit([await secili(), await cubuk()], ["a1", ["Çapalı VWAP", ["renk:renk", "kalinlik:kalinlik", "cizgi:cizgi"], [], true, ["Kopyala", "Kilitle", "Çizim sırası", "Ayarlar", "Sil"]]], "çapalı VWAP'ın çubuğu");
   await paletten("renk", "#2962ff");
   await s.tus("Escape");
   await listeden("kalinlik", 1);
@@ -219,7 +219,7 @@ module.exports = async (t) => {
 
   // ─── Polyline (stilAlanlari kendi dosyasında) ──────────────────────────────
   await tikla(130, 42700);
-  t.esit([await secili(), await cubuk()], ["p1", ["Polyline", ["renk:renk", "dolgu:dolgu", "kalinlik:kalinlik", "cizgi:cizgi"], [], true, ["Sil"]]], "polyline'ın çubuğu");
+  t.esit([await secili(), await cubuk()], ["p1", ["Polyline", ["renk:renk", "dolgu:dolgu", "kalinlik:kalinlik", "cizgi:cizgi"], [], true, ["Kopyala", "Kilitle", "Çizim sırası", "Ayarlar", "Sil"]]], "polyline'ın çubuğu");
   await s.ogeyeTikla(K("kalinlik"));
   t.esit(await s.calistir(() => [...document.querySelectorAll(".bl-liste-satir")].map((x) => x.dataset.deger)), ["1", "1.5", "2", "3", "4"], "polyline'ın 1,5 px varsayılanı kalınlık listesinde");
   await s.ogeyeTikla('.bl-liste-satir[data-deger="4"]');
@@ -229,7 +229,7 @@ module.exports = async (t) => {
 
   // ─── Fibonacci: yalnızca ayar ve sil ───────────────────────────────────────
   await tikla(36, 43400);
-  t.esit([await secili(), await cubuk()], ["f1", ["Fibonacci", [], [], false, ["Ayarlar", "Sil"]]], "Fibonacci'nin çubuğu: stil kontrolü ve şablon yok, ayar ve sil var");
+  t.esit([await secili(), await cubuk()], ["f1", ["Fibonacci", [], [], false, ["Kopyala", "Kilitle", "Çizim sırası", "Ayarlar", "Sil"]]], "Fibonacci'nin çubuğundaki çizim düğmeleri");
 
   // ─── Çubuktaki Sil ─────────────────────────────────────────────────────────
   await tikla(20, 46550);

@@ -35,9 +35,9 @@ const ARAC_AC_IKON = '<svg viewBox="0 0 6 10" aria-hidden="true"><path d="M1.6 2
 // bir bölüm sona eklenir. ayrac: kategoriden sonra ince çizgi.
 const ARAC_KATEGORILERI = [
   { kimlik: "imlecler", ad: "İmleçler", bolumler: [""], ayrac: true },
-  { kimlik: "cizgiler", ad: "Çizgi araçları", bolumler: ["Çizgiler", "Kanallar"] },
-  { kimlik: "fibonacci", ad: "Fibonacci", bolumler: ["", "Barbarians"] },
-  { kimlik: "desenler", ad: "Desenler", bolumler: ["Grafik desenleri", "Elliott dalgaları"] },
+  { kimlik: "cizgiler", ad: "Çizgi araçları", bolumler: ["Çizgiler", "Kanallar", "Dirgenler", "Gann"] },
+  { kimlik: "fibonacci", ad: "Fibonacci", bolumler: ["", "Barbarians", "Diğer"] },
+  { kimlik: "desenler", ad: "Desenler", bolumler: ["Grafik desenleri", "Elliott dalgaları", "Döngüler"] },
   { kimlik: "olcum", ad: "Ölçüm ve hacim", bolumler: ["Ölçüm", "Hacim"] },
   { kimlik: "sekiller", ad: "Şekiller", bolumler: ["Şekiller", "Fırçalar", "Oklar"] },
   { kimlik: "notlar", ad: "Notlar", bolumler: [""] },
@@ -247,7 +247,6 @@ function kisayolListesi() {
     ["Boşluk", "Oynat / durdur"], ["+ / −", "Oynatma hızı"],
     ...araclar.filter((t) => t.nokta === "cok" && !t.enCok).slice(0, 1).map((t) => ["Enter", `${t.ad}'ı bitir`]),
     ["Ctrl+C / Ctrl+V", "Çizimi kopyala / yapıştır"], ["Ctrl+D", "Seçili çizimi çoğalt"],
-    ["Alt+çift tık", "Polyline kenarına köşe ekle"],
     ["Ctrl+sürükle", "Çizimi kopyalayarak taşı"], ["Shift", "İki noktalı çizgiyi 0°, 45° veya 90° açıya oturt"],
     ["Delete", "Seçili çizimi sil"], ["Ctrl+Z / Ctrl+Y", "Çizimde geri al / ileri al"], ["Ctrl+Alt+H", "Çizimleri gizle / göster"],
   ].map(([tus, ad]) => `<div class="kisayol"><kbd>${kacis(tus)}</kbd><span>${kacis(ad)}</span></div>`).join("");

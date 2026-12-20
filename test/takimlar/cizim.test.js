@@ -41,7 +41,7 @@ module.exports = async (t) => {
     e.classList.contains("arac-grup") ? "grup:" + e.dataset.grup : e.classList.contains("arac-ayrac") ? "ayrac" : e.dataset.arac || e.id || "?")),
     ["grup:imlecler", "ayrac", "grup:cizgiler", "grup:fibonacci", "grup:desenler", "grup:olcum", "grup:sekiller", "grup:notlar", "ayrac", "long", "short",
       "cizimde-kal", "cizim-gizle", "cizim-kilit", "nesne-dugme", "hepsini-sil"],
-    "araç sütununun sırası: imleçler, ayraç, altı kategori, ayraç, Long/Short, çizim modunda kal, gizle, kilit, çöp");
+    "araç sütununun sırası: imleçler, ayraç, altı kategori, ayraç, Long/Short, çizim modunda kal, gizle, kilit, nesne listesi, çöp");
   t.esit(await s.calistir(() => [...document.querySelectorAll("#araclar > .arac[data-arac], #araclar > .arac-grup > .arac")].map((b) =>
     [b.dataset.arac, b.dataset.ipucu, b.dataset.tus ?? null, b.dataset.ek ?? null, b.disabled])), [
     ["imlec", "İmleç", "Esc", null, false],
@@ -66,7 +66,12 @@ module.exports = async (t) => {
       "# Kanallar", ["kanal", "Paralel kanal", null, null], ["regresyon", "Regresyon trendi", null, "Bir zaman aralığı seç: kapanışların doğrusu ve ±2 standart sapma"]],
     fibonacci: [["fib", "Fibonacci düzeltme", "F", "Çift tık: ayarlar"],
       ["fib-uzatma", "Trend tabanlı Fibonacci uzatması", null, "Üç tık: hareketin başı, sonu, geri çekilmenin bittiği yer · Çift tık: ayarlar"],
-      ["fib-zaman", "Fibonacci zaman bölgeleri", null, "İki tık: 0 ve 1; çizgiler 0, 1, 2, 3, 5, 8, 13 … birimde"]],
+      ["fib-zaman", "Fibonacci zaman bölgeleri", null, "İki tık: 0 ve 1; çizgiler 0, 1, 2, 3, 5, 8, 13 … birimde"],
+      "# Barbarians",
+      ["fib-barbar-denge", "Barbar Denge (0,5)", null, "Yalnız 0,5 orta çizgi · beyaz"],
+      ["fib-barbar-altin", "Barbar Altın Bölge", null, "0,5 · 0,618–0,66 · 0,786–0,886 · beyaz"],
+      ["fib-barbar-pazartesi", "Barbar Pazartesi Aralığı", null, "Pazartesi aralığı ve ±0,5 / ±1 uzatmalar · beyaz"],
+      ["fib-barbar-tam", "Barbar Tam Fib", null, "Tüm Barbarians seviyeleri birlikte · beyaz"]],
     desenler: ["# Grafik desenleri",
       ["xabcd", "XABCD deseni", null, "5 tık: X, A, B, C, D"], ["abcd", "ABCD deseni", null, "4 tık: A, B, C, D"],
       ["bas-omuz", "Baş ve omuzlar", null, "7 tık: başlangıç, sol omuz, boyun, baş, boyun, sağ omuz, bitiş"], ["ucgen-desen", "Üçgen deseni", null, "4 tık: A, B, C, D"],
@@ -106,7 +111,9 @@ module.exports = async (t) => {
     ["T", "Trend çizgisi"], ["Y", "Yatay çizgi"], ["J", "Yatay ışın"], ["V", "Dikey çizgi"], ["C", "Artı çizgi"], ["K", "Dikdörtgen"], ["P", "Polyline"], ["F", "Fibonacci düzeltme"], ["A", "Çapalı VWAP"],
     ["H", "Hacim profili (sabit aralık)"], ["U", "Market profile (sabit aralık)"], ["M", "Ölçüm"], ["X", "Metin"], ["B", "Fırça"],
     ["L", "Long pozisyon"], ["S", "Short pozisyon"], ["Esc", "İmleç / vazgeç"], ["R", "Replay: başlangıç seç"],
-    ["→", "Sonraki mum"], ["←", "Bir mum geri"], ["Boşluk", "Oynat / durdur"], ["+ / −", "Oynatma hızı"], ["Enter", "Polyline'ı bitir"], ["Delete", "Seçili çizimi sil"],
+    ["→", "Sonraki mum"], ["←", "Bir mum geri"], ["Boşluk", "Oynat / durdur"], ["+ / −", "Oynatma hızı"], ["Enter", "Polyline'ı bitir"],
+    ["Ctrl+C / Ctrl+V", "Çizimi kopyala / yapıştır"], ["Ctrl+D", "Seçili çizimi çoğalt"],
+    ["Ctrl+sürükle", "Çizimi kopyalayarak taşı"], ["Shift", "İki noktalı çizgiyi 0°, 45° veya 90° açıya oturt"], ["Delete", "Seçili çizimi sil"],
     ["Ctrl+Z / Ctrl+Y", "Çizimde geri al / ileri al"], ["Ctrl+Alt+H", "Çizimleri gizle / göster"],
   ], "yardımdaki kısayol listesi");
   let h = await hal();

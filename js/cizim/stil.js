@@ -17,7 +17,7 @@
 //         "metin"     kısa yazı (ör. kutunun etiketi); düğme küçük bir yazı kutusu açar
 //         "hiza"      metnin yatay hizası: sol / orta / sağ üç ikon düğmesi; değer "sol" | "orta" | "sag" (yoksa sol)
 //     kisisel: true   alan o çizime özeldir (metin): şablona ve varsayılana girmez, şablon uygulanınca korunur
-//   hazirStiller: [{ ad, stil }, …]   çubukta tek tıkla uygulanan hazır seçenekler (kutunun renk çiftleri)
+//   hazirStiller: [{ ad, stil, ikon? }, …]   tek tıkla uygulanan hazır stiller; ikon 20×20 SVG içeriğidir
 // stilAlanlari olmayan türde (Fibonacci, Long/Short) çubuğa hiçbir şey eklenmez: onlar kendi arayüzünü kurar.
 //
 // Değişiklik stilYaz ile anında çizime işlenir ve kaydedilir. Çubuk stil değişince yeniden kurulmaz; kontroller
@@ -189,8 +189,12 @@ function stilKontrolu(c, a, alanlar) {
 function stilHazirlar(c, hazirlar) {
   const ayni = (s, h) => Object.entries(h.stil).every(([alan, d]) => String(s[alan]).toLowerCase() === String(d).toLowerCase());
   const dugmeler = hazirlar.map((h) => {
-    const el = blOge("button", "stil-hazir", { type: "button", "aria-label": h.ad, "data-hazir": h.ad,
-      style: `--stil-kenar:${h.stil.renk || h.stil.dolgu};--stil-dolgu:${h.stil.dolgu || h.stil.renk}` });
+    const ikonlu = typeof h.ikon === "string" && h.ikon.trim() !== "";
+    const el = blOge("button", ikonlu ? "stil-hazir stil-hazir-ikon" : "stil-hazir", {
+      type: "button", "aria-label": h.ad, "data-hazir": h.ad,
+      html: ikonlu ? ikonSvg(h.ikon) : null,
+      style: ikonlu ? null : `--stil-kenar:${h.stil.renk || h.stil.dolgu};--stil-dolgu:${h.stil.dolgu || h.stil.renk}`,
+    });
     blIpucu(el, h.ad);
     dinle(el, "click", () => stilYaz(c, h.stil), STIL_MODUL);
     return el;

@@ -17,7 +17,7 @@
 //   baslat, nokta, isabet, tutamaklar, tutamakImleci, govdeSabit, surukleSonrasi, birakinca,
 //   silmeOnayi, silinince, ayarlar
 // ve E2b'de eklenenler:
-//   ciftTik(c, x, y, tutamak) → true   çizime Alt ile çift tıklandı (tutamak: isabetBul'un bulduğu yer, "govde" ya da
+//   ciftTik(c, x, y, tutamak) → true   çizime çift tıklandı (tutamak: isabetBul'un bulduğu yer, "govde" ya da
 //                                      { ti, pi }). Tür çizimi değiştirdiyse true döner: çizim seçilir,
 //                                      kaydedilir, yeniden çizilir ve ayarlar(c) AÇILMAZ. Yoksa/false ise
 //                                      eskisi gibi ayarlar(c) çağrılır. (Polyline: kenara çift tık köşe ekler.)
@@ -622,7 +622,7 @@ function cizimSil(c) {
 
 // Çift tık. Köşe köşe çizim sürüyorsa bitirir (çoğu zaman ikinci tık son köşenin üstüne düşüp zaten
 // bitirmiştir; düşmediyse, yani komşu muma yapışıp fazladan köşe olduysa, o köşe geri alınır).
-// Değilse çift tık ayarları açar. Alt ile çift tıkta türün düzenleme kancası çalışabilir.
+// Değilse türün düzenleme kancası önce çalışır. Polyline'da ayarlar dişliden veya kapalı şeklin içinden açılır.
 dinle(kap, "dblclick", (e) => {
   hareketiIsle();
   if (durum.secim) return;
@@ -637,12 +637,13 @@ dinle(kap, "dblclick", (e) => {
   const { x, y } = fareKonumu(e);
   const hit = durum.mumlar && isabetBul(x, y);
   if (!hit) return;
-  if (e.altKey && !cizimKilitliMi(hit.c) && turCagir(hit.c, "ciftTik", false, x, y, hit.tutamak) === true) {
+  if (!cizimKilitliMi(hit.c) && turCagir(hit.c, "ciftTik", false, x, y, hit.tutamak) === true) {
     cizim.secili = hit.c.id;
     cizimKaydet();
     yenidenCiz();
     return;
   }
+  if (hit.c.tur === "polyline" && (!hit.c.kapali || hit.tutamak !== "govde" || cizimKilitliMi(hit.c))) return;
   cizim.secili = hit.c.id;
   yenidenCiz();
   cizimAyarAc(hit.c, true);

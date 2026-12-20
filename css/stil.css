@@ -49,6 +49,9 @@
 .stil-hazir:hover { background: var(--m-hover); }
 .stil-hazir.secili::before { box-shadow: 0 0 0 1.5px var(--m-zemin), 0 0 0 3px var(--stil-kenar); }
 .stil-hazir:focus-visible { outline: 2px solid var(--m-vurgu); outline-offset: -1px; }
+.stil-hazir-ikon::before { content: none; }
+.stil-hazir-ikon > svg { width: 16px; height: 16px; color: var(--m-yazi2); }
+.stil-hazir-ikon.secili > svg { color: var(--m-vurgu); }
 
 /* Metin kutusu (kutunun etiketi) */
 .stil-hizalar { display: inline-flex; align-items: center; flex: none; }

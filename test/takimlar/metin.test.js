@@ -163,8 +163,8 @@ module.exports = async (t) => {
         !!el.querySelector('[data-stil="sablon"]'),
       ];
     }),
-    ["Metin", ["renk:renk", "dolgu:dolgu", "boyut:kalinlik"], false, true],
-    "ikinci satırda yazı rengi, arka plan dolgusu, yazı boyutu ve şablon var (dişli yok)",
+    ["Metin", ["renk:renk", "dolgu:dolgu", "boyut:kalinlik"], true, true],
+    "ikinci satırda yazı rengi, arka plan dolgusu, yazı boyutu, dişli ve şablon var",
   );
 
   // Boyut kademesi 4 (20 px) ve arka plan dolgusu + saydamlık.

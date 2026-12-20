@@ -103,7 +103,7 @@ module.exports = async (t) => {
     });
     try { return [zamandanDizi(t + 2 * sure) - son, dizidenZamana(son + 2) - t]; }
     finally { durum.mumlar = m; }
-  }), [2, 14400], "geleceğe uzatılan koordinat kapalı mum verisi okumaz");
+  }), [2, 28800], "geleceğe uzatılan koordinat kapalı mum verisi okumaz");
   const g = await s.kutu("#grafik");
   const surukle = async (x, y, dx, dy, modifiers) => {
     await s.fare("mouseMoved", x, y, { modifiers });

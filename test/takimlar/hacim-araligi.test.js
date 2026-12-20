@@ -135,7 +135,7 @@ module.exports = async (t) => {
   t.esit([l.length, A1.tur, A1.n.map((n) => n.t), A1.sure, A1.stil ?? null], [1, "hacim-araligi", [a.t, b.t], S4, null], "iki tıkla çizildi: iki mumun zamanı, sağdaki mumun süresi (4h); kendi stili yok");
   t.esit([(await hal()).secili, (await hal()).arac], [A1.id, "imlec"], "çizim seçili, imlece dönüldü");
   t.esit((await depoOku(s, DEPO.cizim)).BTCUSDT, l, "depoya kaydedildi (sure ile)");
-  t.esit(await cubuk(), ["Hacim profili", ["renk:dolgu", "poc:renk", "uzat:anahtar"], ["ayar", "sil"]], "seçili çizim çubuğu: çubuk rengi + opaklık, POC rengi, sağa uzat, ayarlar, sil");
+  t.esit(await cubuk(), ["Hacim profili", ["renk:dolgu", "poc:renk", "uzat:anahtar"], ["kopyala", "kilit", "sira", "ayar", "sil"]], "hacim profilinin stil kontrolleri ve çizim düğmeleri");
   await hazir(A1.id);
   let d = await ayni(A1.id, "iki tıkla");
   t.esit([d.t0, d.t1, d.zd, d.profil.mumSayisi], [a.t, b.t + S4, "15m", 16 * 16], "aralık: soldaki mumun açılışından sağdaki mumun kapanışına; 16 mum = 256 adet 15m mumu");
