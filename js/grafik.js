@@ -223,6 +223,8 @@ function temaUygula() {
     dikeyRenk: renk.dikeyRenk || izgara, yatayRenk: renk.yatayRenk || izgara,
     artiRenk: renk.artiRenk || r.yazi, filigranRenk: renk.filigranRenk || r.yazi,
   };
+  // Yüzde ölçeği her seriyi ilk görünür kapanışına göre çevirir. Yalnız HA'nın kapanışı farklıdır.
+  if (o.tur === "heikin" && o.olcek === "yuzde") o.olcek = "normal";
   const izgaraCizgisi = (yon) => {
     const opaklik = o[yon + "Opaklik"], renk = o[yon + "Renk"];
     return {
@@ -257,7 +259,8 @@ function temaUygula() {
     grafikGoruntuKur(o, r);
     const stil = JSON.stringify([
       o.tur, o.oncekiKapanis, o.hacim, o.hacimOpaklik, r.yukari, r.asagi,
-      o.oncekiKapanis || o.tur === "bos" ? [o.govde, o.fitilY, o.fitilA, o.kenarY, o.kenarA] : [],
+      o.tur === "bar" || o.tur === "bos" || o.oncekiKapanis ? o.govde : null,
+      o.oncekiKapanis || o.tur === "bos" ? [o.fitilY, o.fitilA, o.kenarY, o.kenarA] : [],
     ]);
     if (stil !== grafikVeriStili) {
       grafikVeriStili = stil;
@@ -301,12 +304,22 @@ function hacimNoktasi(m, r = renkler(), j) {
   return { time: m[0], value: m[5], color: grafikMumYukari(m, durum.mumlar?.[j - 1]) ? r.hacimY : r.hacimA };
 }
 
-// Yalnız açılmış mumların HA açılışını biriktirir. Oluşan mumu hesaba katar ama önbelleğe yazmaz.
+// Canlı birleştirme diziyi kopyalasa da değişmeyen önekin HA açılışları geçerlidir.
+function grafikMumDizisiYaz(dizi, ilkDegisen) {
+  if (grafikHeikinKaynak && grafikHeikinKaynak === durum.mumlar) {
+    grafikHeikinAcilislar.length = Math.min(grafikHeikinAcilislar.length, ilkDegisen);
+    grafikHeikinKaynak = dizi;
+  }
+  durum.mumlar = dizi;
+}
+
+// Oluşan mumun açılışı önceki kesin mumdan gelir; önbellek oluşan fiyatları kullanmaz.
 function grafikHeikinNokta(m, j) {
   if (grafikHeikinKaynak !== durum.mumlar) {
     grafikHeikinKaynak = durum.mumlar;
     grafikHeikinAcilislar = [];
   }
+  if (j === 0 && m === durum.olusan) return gaHeikinAshi(m);
   const acilislar = grafikHeikinAcilislar;
   if (!acilislar.length) {
     const ilk = j === 0 ? m : durum.mumlar[0];
@@ -426,7 +439,6 @@ function yeniMumuGoster() {
 function sonMumuYenile() {
   if (durum.bitis !== durum.i) return;
   const m = durum.mumlar[durum.i];
-  grafikHeikinAcilislar.length = Math.min(grafikHeikinAcilislar.length, Math.max(0, durum.i));
   grafikSonNoktayiYaz(m);
 }
 

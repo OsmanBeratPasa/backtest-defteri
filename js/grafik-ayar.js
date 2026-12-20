@@ -286,7 +286,8 @@ function gaBolumuKur() {
       acKapa("bilgiHacim", "Hacim");
       break;
     case 2:
-      sec("olcek", "Fiyat ölçeği", GA_OLCEKLER);
+      sec("olcek", "Fiyat ölçeği", o.tur === "heikin"
+        ? { normal: GA_OLCEKLER.normal, log: GA_OLCEKLER.log } : GA_OLCEKLER);
       satir("Eksen yazı rengi", renk("eksenRenk", "Eksen yazı rengi", o.eksenRenk));
       sayi("eksenBoyut", "Eksen yazı boyutu", "px");
       baslik("Son fiyat");
@@ -367,6 +368,7 @@ function gaKapat(kaydet) {
   p.masa.inert = p.oncekiInert;
   p.disOdak.focus({ preventScroll: true });
   temaUygula();
+  if (!kaydet && p.aralik) gorunumuKur(p.aralik.from, p.aralik.to);
 }
 
 function gaKonumla(el, sol, ust) {
@@ -434,7 +436,7 @@ function grafikAyarAc() {
     blOge("footer", "ga-alt", null, [sablon, sifirla, iptal, tamam]),
   ]);
   const perde = blOge("div", "ga-perde", { "data-kisayol-kapali": true }, [pencereEl]);
-  gaPencere = { perde, pencereEl, masa, disOdak, oncekiInert: masa.inert, icerik, bolum: 0,
+  gaPencere = { perde, pencereEl, masa, disOdak, oncekiInert: masa.inert, icerik, bolum: 0, aralik: gorunenDizi(),
     taslak: gaDogrula(ayar.gorunum), sablonlar: gaSablonlar(), eskiyiTemizle: false };
   document.body.append(perde);
   masa.inert = true;

@@ -112,7 +112,8 @@ async function yukleVeKonumla(parite, zd, saat, merkez) {
   if (islemVar && saat % ZD[zd] !== 0) await Promise.allSettled(INCE_DILIMLER.map((z) => veriYukle(parite, z)));
   await grafikYerlesti(); // ilk açılışta görünüm, fiyat ekseni yerleştikten sonra ölçülsün (js/grafik.js)
   // Canlı mod bu parite/zaman dilimine daha önce mum eklediyse onun dizisi (dosya + Binance); window.VERI'ye dokunulmaz.
-  durum.mumlar = canli.diziler.get(`${parite}_${zd}`) || mumlar;
+  const dizi = canli.diziler.get(`${parite}_${zd}`) || mumlar;
+  if (dizi !== durum.mumlar || parite !== durum.parite || zd !== durum.zd) grafikMumDizisiYaz(dizi, 0);
   mesajGoster("");
   durum.parite = parite;
   mumSerisi.applyOptions({ priceFormat: fiyatSecenegi() }); // parite ondalığı (EURUSD 5)
@@ -125,7 +126,7 @@ async function yukleVeKonumla(parite, zd, saat, merkez) {
   if (!durum.replay) {
     durum.i = durum.mumlar.length - 1;
     const hedef = merkez != null ? saatteKonumla(merkez) : null;
-    const orta = (g) => hedef ?? durum.i - g / 2 + 15;
+    const orta = (g) => hedef ?? durum.i - g / 2 + grafikGorunum.sagBosluk;
     // Genişlik iki kez okunur: grafikte henüz hiç mum yokken (sayfanın ilk açılışı) kütüphane görünen
     // aralığı ancak mumlar verildikten sonra söyler; pencere önce yaklaşık genişlikle kurulur.
     kilitli(() => {
@@ -768,13 +769,14 @@ function canliUygula(taban, s) {
       if (durum.mumlar !== taban && n0 - 1 > durum.i) durum.mumlar[n0 - 1] = s.dizi[n0 - 1];
       return;
     }
-    durum.mumlar = durum.mumlar.slice(0, durum.i + 1).concat(s.dizi.slice(durum.i + 1));
+    const acilan = durum.i + 1;
+    grafikMumDizisiYaz(durum.mumlar.slice(0, acilan).concat(s.dizi.slice(acilan)), acilan);
     if (s.eklenen) durumYaz(); // konum çubuğu verinin yeni sonuna göre
     return;
   }
   if (durum.mumlar !== taban || durum.i !== n0 - 1) return;
-  if (s.ilk < n0 - 1 || s.eklenen > CANLI_TOPLU) return canliBastanKur(s.dizi);
-  durum.mumlar = s.dizi;
+  if (s.ilk < n0 - 1 || s.eklenen > CANLI_TOPLU) return canliBastanKur(s);
+  grafikMumDizisiYaz(s.dizi, s.ilk);
   if (s.ilk === n0 - 1) {
     // Göstergeler "sonMum"u dinler (js/gosterge/cekirdek.js): sonMum() yolu olan ucuz günceller, olmayan kur()'lanır.
     kilitli(() => {
@@ -792,9 +794,9 @@ function canliUygula(taban, s) {
 
 // Çok mum birden ya da sondan önceki bir mum değişti: veri baştan kurulur. Kullanıcı geri kaydırmadıysa görünüm sağa
 // yaslanır, kaydırdıysa aynı yerde kalır.
-function canliBastanKur(dizi) {
+function canliBastanKur({ dizi, ilk }) {
   const r = gorunenDizi(), sagda = !r || !isFinite(r.to) || r.to >= durum.i - 0.5;
-  durum.mumlar = dizi;
+  grafikMumDizisiYaz(dizi, ilk);
   durum.i = dizi.length - 1;
   kilitli(() => {
     if (sagda) sagaYasla(true);

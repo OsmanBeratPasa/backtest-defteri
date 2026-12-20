@@ -47,6 +47,12 @@ module.exports = async (t) => {
   await s.kare(2);
   t.esit([await acik(), await gorunur(s, "#ozet-cip")], [false, true], "işlem açılınca panel kapalı kalır");
   await ctrlB();
+  for (const sekme of ["oturum", "risk", "olaylar", "emir"]) {
+    await s.ogeyeTikla("#sag-sekme-" + sekme);
+    t.esit([await gorunur(s, "#emir"), await gorunur(s, "#ozet-cip")],
+      [sekme === "emir", sekme !== "emir"], "işlem özeti " + sekme + " sekmesinde Emir bölümünün görünürlüğünü izler");
+  }
+  await s.ogeyeTikla("#sag-sekme-oturum");
 
   let tutamac = await s.kutu("#sag-boyut");
   await s.surukle(tutamac.ox, tutamac.oy, tutamac.ox - 400, tutamac.oy);

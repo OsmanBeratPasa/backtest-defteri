@@ -326,7 +326,7 @@ kbd {
   display: inline-flex; align-items: center; gap: 6px; flex: none; height: 26px; padding: 0 10px; margin: 0 4px;
   border-radius: var(--m-kose); background: var(--m-kutu); font-size: 12px; white-space: nowrap;
 }
-.masa:not(.sag-kapali) .ozet-cip { display: none; }
+.masa:not(.sag-kapali):has(#sag > #emir:not([hidden])):not(:has(#sag-panel:not(:empty))) .ozet-cip { display: none; }
 .ozet-cip .yon-y { font-weight: 600; }
 .ozet-cip b { font-weight: 600; }
 

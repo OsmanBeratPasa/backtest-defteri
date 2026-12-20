@@ -90,13 +90,61 @@ module.exports = async (t) => {
   await s.boyut(ekranG, ekranY);
   await s.kare(2);
 
+  await s.calistir(() => gorunumuKur(durum.i - 166, durum.i - 0.5));
+  await s.kare(2);
+  const acilisAraligi = await s.calistir(() => gorunenDizi());
+  await tik("#gorunum-dugme");
+  await bolum(2);
+  await tik('[data-ga="sagBosluk"] input');
+  await s.tus("a", { ctrl: true });
+  await s.yaz("0");
+  await s.kare(2);
+  t.dogru(await s.calistir(() => grafikGorunum.sagBosluk === 0 && gorunenDizi().to < durum.i - 1),
+    "sağ boşluk önizlemesi görünümü sağ uçtan uzaklaştırır");
+  await s.tus("Escape");
+  await s.kare(2);
+  const iptalAraligi = await s.calistir(() => gorunenDizi());
+  t.yakin(iptalAraligi.from, acilisAraligi.from, 0.01, "İptal görünür aralığın sol ucunu geri getirir");
+  t.yakin(iptalAraligi.to, acilisAraligi.to, 0.01, "İptal görünür aralığın sağ ucunu geri getirir");
+
   const fiyat = await s.calistir(() => { window.gaTestSerisi = mumSerisi; return mumSerisi.data().at(-1).close; });
   await tik("#gorunum-dugme");
+  await bolum(2);
+  await sec("olcek", "yuzde");
+  await bolum(0);
   for (const tur of ["bos", "bar", "cizgi", "alan", "taban", "heikin"]) {
     await sec("tur", tur);
     const [gercek, son, acikSon, es] = await durumOku();
     t.esit([gercek, son, es], [fiyat, acikSon, true], tur + " görünümü yalnız açılmış gerçek mumlarla eşlenir");
+    if (tur !== "heikin") {
+      await s.kare(2);
+      t.dogru(await s.calistir(() => {
+        const p = mumSerisi.data().at(-1).close;
+        const a = mumSerisi.priceToCoordinate(p), b = grafikGoruntuSerisi.priceToCoordinate(p);
+        return grafik.options().rightPriceScale.mode === LWC.PriceScaleMode.Percentage &&
+          a != null && b != null && Math.abs(a - b) < 0.01;
+      }), tur + " yüzde ekseninde gerçek mumla aynı koordinatı kullanır");
+    }
+    if (tur === "bar") {
+      await tik('[data-ga="govde"] input');
+      t.dogru(await s.calistir(() => grafikGoruntuSerisi.data().every((m) => m.color === grafikSaydam)),
+        "Gövde kapanınca mevcut barların tümü saydam olur");
+      await tik('[data-ga="govde"] input');
+      t.dogru(await s.calistir(() => grafikGoruntuSerisi.data().at(-1).color !== grafikSaydam),
+        "Gövde açılınca bar rengi geri gelir");
+    }
   }
+  await bolum(2);
+  await tik('[data-ga="olcek"]');
+  t.esit(await s.calistir(() => [
+    grafikGorunum.olcek, gaPencere.taslak.ortak.olcek,
+    !!document.querySelector('.bl-acilir [role="option"][data-deger="yuzde"]'),
+  ]), ["normal", "yuzde", false], "HA yüzdeyi devre dışı bırakır ve tercihi korur");
+  await s.tus("Escape");
+  await bolum(0);
+  await sec("tur", "cizgi");
+  t.esit(await s.calistir(() => grafikGorunum.olcek), "yuzde", "HA'dan çıkınca yüzde tercihi geri gelir");
+  await sec("tur", "heikin");
   t.esit(await s.calistir(() => {
     const ha = grafikGoruntuSerisi.data().at(-1);
     return [mumSerisi === window.gaTestSerisi, ha.close, document.querySelector('[data-bs="k"]').textContent];
@@ -167,5 +215,48 @@ module.exports = async (t) => {
   await s.tema(true);
   const satirZemini = (zemin) => s.calistir((z) => { gaKokUygula(gaDogrula({ tema: "dark", dark: { zemin: z } })); return getComputedStyle(document.querySelector("#satir")).backgroundColor; }, zemin);
   t.esit([await satirZemini("#0b1a2b"), await satirZemini("#fdf6e3")], ["rgb(11, 26, 43)", "rgb(12, 12, 13)"], "bilgi satırı koyu zemini izler, okunmayan açık zemini izlemez");
-  t.esit(s.hatalar, [], "sayfada hata yok");
+  const canli = await ac(t, {
+    [DEPO.konum]: replayKonumu({ replay: false }),
+    [DEPO.ayar]: { gorunum: { ortak: { tur: "heikin", sagBosluk: 31 } } },
+  });
+  t.yakin(await canli.calistir(() => gorunenDizi().to - durum.i), 31, 0.01,
+    "replay kapalı ilk açılışta kayıtlı sağ boşluk kullanılır");
+  t.esit(await canli.calistir(() => {
+    const kaynak = durum.mumlar, acilislar = grafikHeikinAcilislar;
+    const son = kaynak.at(-1), yeni = [son[0] + ZD[durum.zd], son[4], son[4] + 3, son[4] - 1, son[4] + 2, 1];
+    canliUygula(kaynak, canliBirlestir(kaynak, [yeni]));
+    const ekleme = grafikHeikinAcilislar === acilislar && grafikHeikinKaynak === durum.mumlar;
+    const k = durum.i - 4, oncekiAcilis = acilislar[k - 1], eskiSonAcilis = acilislar[durum.i];
+    const guncel = durum.mumlar, duzeltme = guncel[k].slice();
+    duzeltme[2] *= 1.05;
+    canliUygula(guncel, canliBirlestir(guncel, [duzeltme]));
+    let beklenen = (guncel[0][1] + guncel[0][4]) / 2;
+    for (let j = 0; j < durum.i; j++) {
+      const m = durum.mumlar[j];
+      beklenen = (beklenen + (m[1] + m[2] + m[3] + m[4]) / 4) / 2;
+    }
+    return [ekleme, grafikHeikinAcilislar === acilislar, oncekiAcilis === acilislar[k - 1],
+      eskiSonAcilis !== acilislar[durum.i], grafikGoruntuSerisi.data().at(-1).open === beklenen];
+  }), [true, true, true, true, true], "canlı ekleme önbelleği korur, tarihî düzeltme yalnız devamını yeniler");
+  t.esit(await canli.calistir(() => {
+    const gecmis = grafikHeikinAcilislar, i = durum.i, ilk = durum.mumlar[i][4], zaman = durum.mumlar[i][0] + ZD[durum.zd];
+    durum.olusan = [zaman, ilk, ilk + 10, ilk - 1, ilk + 5, 1];
+    kilitli(goster);
+    const gecici = grafikGoruntuSerisi.data().at(-1);
+    const beklenenAcilis = gecmis[i + 1];
+    const kesin = [zaman, ilk, ilk + 20, ilk - 2, ilk + 15, 2];
+    canliUygula(durum.mumlar, canliBirlestir(durum.mumlar, [kesin]));
+    const son = grafikGoruntuSerisi.data().at(-1);
+    return [gecici.close !== son.close, son.open === beklenenAcilis, durum.olusan === null, gecmis === grafikHeikinAcilislar];
+  }), [true, true, true, true], "oluşan mum kesin mumla değişir ve HA öneki korunur");
+  for (const [parite, zd] of [["BTCUSDT", "1h"], ["ETHUSDT", "1h"]]) {
+    t.dogru(await canli.calistir(async (p, z) => {
+      const oncekiKaynak = grafikHeikinKaynak;
+      await yukleVeKonumla(p, z, null);
+      const ilk = durum.mumlar[0];
+      return grafikHeikinKaynak === durum.mumlar && grafikHeikinKaynak !== oncekiKaynak &&
+        grafikHeikinAcilislar[0] === (ilk[1] + ilk[4]) / 2;
+    }, parite, zd), parite + " " + zd + " yüklenince HA önbelleği yeni veriyle başlar");
+  }
+  t.esit([...s.hatalar, ...canli.hatalar], [], "sayfada hata yok");
 };
