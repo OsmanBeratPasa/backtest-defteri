@@ -72,20 +72,21 @@ function grafikRenkOzel(tema = etkinTema()) {
   const o = ayar.grafikRenk?.[tema];
   if (!o || typeof o !== "object") return {};
   const s = {};
-  for (const a of GRAFIK_RENK_ALANLARI) if (/^#[0-9a-f]{6}$/i.test(String(o[a] ?? ""))) s[a] = o[a];
+  for (const a of GRAFIK_RENK_ALANLARI) if (typeof o[a] === "string" && /^#[0-9a-f]{6}$/i.test(o[a])) s[a] = o[a];
   if (o.izgaraGizli === true) s.izgaraGizli = true;
   return s;
 }
 function renkler() {
-  const tema = etkinTema(), ozel = grafikRenkOzel(tema), imza = JSON.stringify(ozel);
-  if (renkBellek?.tema === tema && renkBellek.imza === imza) return renkBellek;
+  if (renkBellek?.tema === etkinTema()) return renkBellek;
+  const tema = etkinTema(), kayit = gaEtkinKayit(), eski = gaEskiRenkler(tema), ozel = { ...eski, ...kayit[tema] };
+  const hacimOpaklik = (kayit.ortak.hacimOpaklik ?? 35) / 100;
   const m = masaRengi;
   const yukari = ozel.yukari || m("mum-yukari"), asagi = ozel.asagi || m("mum-asagi");
   renkBellek = {
-    tema, imza, zemin: ozel.zemin || m("zemin"), panel: m("panel"), yazi: m("yazi2"), anaYazi: m("yazi"),
+    tema, zemin: ozel.zemin || m("zemin"), panel: m("panel"), yazi: m("yazi2"), anaYazi: m("yazi"),
     izgara: ozel.izgaraGizli ? "rgba(0,0,0,0)" : (ozel.izgara || m("izgara")), cizgi: m("cizgi"),
     arti: masaRgba(m("yazi2"), 0.6), etiket: m("cizgi"), vurgu: m("vurgu"), kazanc: m("kazanc"), zarar: m("zarar"), uyari: m("uyari"),
-    yukari, asagi, hacimY: masaRgba(yukari, 0.35), hacimA: masaRgba(asagi, 0.35),
+    yukari, asagi, hacimY: masaRgba(yukari, hacimOpaklik), hacimA: masaRgba(asagi, hacimOpaklik),
   };
   return renkBellek;
 }
@@ -130,26 +131,229 @@ const hacimSerisi = grafik.addSeries(LWC.HistogramSeries, {
 });
 hacimSerisi.priceScale().applyOptions({ scaleMargins: { top: 0.84, bottom: 0 } });
 
-// Tema değişince grafik yeniden boyanır ve "tema" olayı yayılır (grafik renklerini kullanan göstergeler için).
-function temaUygula() {
-  const r = renkler();
-  grafik.applyOptions({
-    layout: { background: { color: r.zemin }, textColor: r.yazi, fontSize: 11, fontFamily: YAZI_TIPI, attributionLogo: false },
-    grid: { vertLines: { color: r.izgara }, horzLines: { color: r.izgara } },
-    rightPriceScale: { borderColor: r.cizgi },
-    timeScale: { borderColor: r.cizgi },
-    crosshair: { vertLine: { color: r.arti, labelBackgroundColor: r.etiket }, horzLine: { color: r.arti, labelBackgroundColor: r.etiket } },
+let grafikGorunum = { tur: "mum", sagBosluk: 15, hacim: true };
+
+const grafikSaydam = "rgba(0,0,0,0)";
+let grafikGoruntuSerisi = null, grafikFiligran = null, grafikSonFiyat = null;
+let grafikGoruntuTipi = "mum", grafikVeriStili = "", grafikSonFiyatImzasi = "";
+let grafikHeikinKaynak = null, grafikHeikinAcilislar = [];
+
+function grafikCizgiTipi(tip) {
+  return {
+    duz: LWC.LineStyle.Solid, kesik: LWC.LineStyle.Dashed,
+    nokta: LWC.LineStyle.Dotted, uzunKesik: LWC.LineStyle.LargeDashed,
+  }[tip];
+}
+
+function grafikFiligranYaz() {
+  const o = grafikGorunum;
+  if (!grafikFiligran && o.filigran === "kapali") return;
+  const metin = o.filigran === "ozel" ? o.filigranYazi : durum.parite + " · " + durum.zd;
+  const secenek = {
+    visible: o.filigran !== "kapali", lines: [{
+      text: metin, color: masaRgba(o.filigranRenk, o.filigranOpaklik / 100),
+      fontSize: o.filigranBoyut, fontFamily: YAZI_TIPI,
+    }],
+  };
+  if (grafikFiligran) grafikFiligran.applyOptions(secenek);
+  else grafikFiligran = LWC.createTextWatermark(grafik.panes()[0], secenek);
+}
+olay.dinle("kurulum", grafikFiligranYaz, "grafik");
+
+function grafikGoruntuKur(o, r) {
+  if (grafikGoruntuTipi !== o.tur) {
+    if (grafikGoruntuSerisi) grafik.removeSeries(grafikGoruntuSerisi);
+    grafikGoruntuTipi = o.tur;
+    grafikGoruntuSerisi = null;
+    grafikHeikinKaynak = null;
+    grafikHeikinAcilislar = [];
+    const tur = {
+      bos: LWC.CandlestickSeries, bar: LWC.BarSeries, cizgi: LWC.LineSeries,
+      alan: LWC.AreaSeries, taban: LWC.BaselineSeries, heikin: LWC.CandlestickSeries,
+    }[o.tur];
+    if (tur) grafikGoruntuSerisi = grafik.addSeries(tur, {
+      priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false,
+      autoscaleInfoProvider: () => null, baseLineVisible: false,
+    });
+  }
+  const mum = {
+    upColor: o.govde ? r.yukari : grafikSaydam, downColor: o.govde ? r.asagi : grafikSaydam,
+    borderUpColor: o.kenarY, borderDownColor: o.kenarA, borderVisible: o.kenar,
+    wickUpColor: o.fitilY, wickDownColor: o.fitilA, wickVisible: o.fitil,
+  };
+  const normal = o.tur === "mum";
+  mumSerisi.applyOptions({
+    ...mum,
+    upColor: normal ? mum.upColor : grafikSaydam, downColor: normal ? mum.downColor : grafikSaydam,
+    borderVisible: normal && o.kenar, wickVisible: normal && o.fitil,
+    priceLineVisible: normal && o.govde && o.sonCizgi, lastValueVisible: normal && o.govde && o.sonEtiket,
+    priceLineStyle: grafikCizgiTipi(o.sonTip),
   });
-  mumSerisi.applyOptions({ upColor: r.yukari, downColor: r.asagi, wickUpColor: r.yukari, wickDownColor: r.asagi });
-  if (durum.mumlar) goster();
+  if (!grafikGoruntuSerisi) return;
+  const c = o.cizgiRenk;
+  const secenek = {
+    bos: mum, heikin: mum,
+    bar: { upColor: mum.upColor, downColor: mum.downColor },
+    cizgi: { color: c, lineWidth: o.cizgiKalinlik },
+    alan: { lineColor: c, lineWidth: o.cizgiKalinlik, topColor: masaRgba(c, 0.28), bottomColor: masaRgba(c, 0.02) },
+    taban: {
+      lineWidth: o.cizgiKalinlik, topLineColor: c, bottomLineColor: r.asagi,
+      topFillColor1: masaRgba(c, 0.3), topFillColor2: masaRgba(c, 0.02),
+      bottomFillColor1: masaRgba(r.asagi, 0.02), bottomFillColor2: masaRgba(r.asagi, 0.3),
+    },
+  };
+  grafikGoruntuSerisi.applyOptions(secenek[o.tur]);
+}
+
+function temaUygula() {
+  const kayit = gaEtkinKayit();
+  gaKokUygula(kayit);
+  renkBellek = null;
+  const r = renkler(), tema = etkinTema(), renk = kayit[tema], eski = gaEskiRenkler(tema);
+  const oncekiSag = grafikGorunum.sagBosluk;
+  const izgara = eski.izgara || masaRengi("izgara");
+  const o = grafikGorunum = {
+    ...GA_VARSAYILAN, ...kayit.ortak, ...renk, tema: kayit.tema || "sistem",
+    kenar: kayit.ortak.kenar ?? kayit.ortak.tur === "bos",
+    zeminAlt: renk.zeminAlt || (tema === "dark" ? "#1c2534" : "#e8edf5"),
+    kenarY: renk.kenarY || r.yukari, kenarA: renk.kenarA || r.asagi,
+    fitilY: renk.fitilY || r.yukari, fitilA: renk.fitilA || r.asagi,
+    cizgiRenk: renk.cizgiRenk || r.vurgu, eksenRenk: renk.eksenRenk || (renk.zemin || renk.panel ? gaKontrastliYazi(r.zemin, r.yazi, 4.5) : r.yazi),
+    dikey: renk.dikey ?? !eski.izgaraGizli, yatay: renk.yatay ?? !eski.izgaraGizli,
+    dikeyRenk: renk.dikeyRenk || izgara, yatayRenk: renk.yatayRenk || izgara,
+    artiRenk: renk.artiRenk || r.yazi, filigranRenk: renk.filigranRenk || r.yazi,
+  };
+  const izgaraCizgisi = (yon) => {
+    const opaklik = o[yon + "Opaklik"], renk = o[yon + "Renk"];
+    return {
+      visible: o[yon], color: !o[yon] ? grafikSaydam : opaklik === 100 ? renk : masaRgba(renk, opaklik / 100),
+      style: grafikCizgiTipi(o[yon + "Tip"]),
+    };
+  };
+  const arti = {
+    color: masaRgba(o.artiRenk, o.artiOpaklik / 100), style: grafikCizgiTipi(o.artiTip),
+    width: o.artiBoyut, labelBackgroundColor: r.etiket,
+  };
+  const { ColorType, PriceScaleMode } = LWC;
+  const olcek = { normal: PriceScaleMode.Normal, log: PriceScaleMode.Logarithmic, yuzde: PriceScaleMode.Percentage };
+  const aralik = gorunenDizi();
+  kilitli(() => {
+    grafik.applyOptions({
+      layout: {
+        background: o.gecis
+          ? { type: ColorType.VerticalGradient, topColor: r.zemin, bottomColor: o.zeminAlt }
+          : { type: ColorType.Solid, color: r.zemin },
+        textColor: o.eksenRenk, fontSize: o.eksenBoyut, fontFamily: YAZI_TIPI, attributionLogo: false,
+      },
+      grid: { vertLines: izgaraCizgisi("dikey"), horzLines: izgaraCizgisi("yatay") },
+      rightPriceScale: {
+        borderColor: r.cizgi, mode: olcek[o.olcek],
+        scaleMargins: { top: o.ustBosluk / 100, bottom: o.altBosluk / 100 },
+      },
+      timeScale: { borderColor: r.cizgi, ...(oncekiSag !== o.sagBosluk ? { rightOffset: o.sagBosluk } : {}) },
+      crosshair: { vertLine: arti, horzLine: arti },
+    });
+    hacimSerisi.applyOptions({ visible: o.hacim });
+    grafikGoruntuKur(o, r);
+    const stil = JSON.stringify([
+      o.tur, o.oncekiKapanis, o.hacim, o.hacimOpaklik, r.yukari, r.asagi,
+      o.oncekiKapanis || o.tur === "bos" ? [o.govde, o.fitilY, o.fitilA, o.kenarY, o.kenarA] : [],
+    ]);
+    if (stil !== grafikVeriStili) {
+      grafikVeriStili = stil;
+      if (durum.mumlar) goster();
+    }
+    if (aralik && oncekiSag !== o.sagBosluk) {
+      const fark = durum.bitis === durum.i && aralik.to >= durum.i - 1 ? o.sagBosluk - oncekiSag : 0;
+      diziyiGoster(aralik.from + fark, aralik.to + fark);
+    }
+    grafikSonFiyatiYaz();
+    grafikFiligranYaz();
+  });
   olay.yay("tema", r);
 }
-// Sayfanın başındaki betik data-theme'i aynı olayda yazar; ondan sonra okunsun diye bir tur beklenir.
-dinle(window.matchMedia("(prefers-color-scheme: dark)"), "change", () => setTimeout(guvenli("grafik", temaUygula)), "grafik");
+dinle(window.matchMedia("(prefers-color-scheme: dark)"), "change", () => {
+  temaUygula();
+  olay.yay("gorunumTema");
+}, "grafik");
 
 const mumNoktasi = (m) => ({ time: m[0], open: m[1], high: m[2], low: m[3], close: m[4] });
-// r: tema renkleri; çok mum birden verilirken bir kez okunup geçirilir (her mumda DOM'dan okumasın).
-const hacimNoktasi = (m, r = renkler()) => ({ time: m[0], value: m[5], color: m[4] >= m[1] ? r.hacimY : r.hacimA });
+
+function grafikMumYukari(m, onceki) {
+  return m[4] >= (grafikGorunum.oncekiKapanis && onceki ? onceki[4] : m[1]);
+}
+
+function grafikMumRenkli(m, onceki, r, iciBos = false) {
+  const o = grafikGorunum, yukari = grafikMumYukari(m, onceki);
+  return {
+    ...mumNoktasi(m),
+    color: o.govde && !(iciBos && m[4] >= m[1]) ? (yukari ? r.yukari : r.asagi) : grafikSaydam,
+    borderColor: yukari ? o.kenarY : o.kenarA, wickColor: yukari ? o.fitilY : o.fitilA,
+  };
+}
+
+function grafikGercekNokta(m, j, r) {
+  return grafikGorunum.oncekiKapanis && grafikGoruntuTipi === "mum"
+    ? grafikMumRenkli(m, durum.mumlar[j - 1], r) : mumNoktasi(m);
+}
+
+function hacimNoktasi(m, r = renkler(), j) {
+  return { time: m[0], value: m[5], color: grafikMumYukari(m, durum.mumlar?.[j - 1]) ? r.hacimY : r.hacimA };
+}
+
+// Yalnız açılmış mumların HA açılışını biriktirir. Oluşan mumu hesaba katar ama önbelleğe yazmaz.
+function grafikHeikinNokta(m, j) {
+  if (grafikHeikinKaynak !== durum.mumlar) {
+    grafikHeikinKaynak = durum.mumlar;
+    grafikHeikinAcilislar = [];
+  }
+  const acilislar = grafikHeikinAcilislar;
+  if (!acilislar.length) {
+    const ilk = j === 0 ? m : durum.mumlar[0];
+    acilislar.push((ilk[1] + ilk[4]) / 2);
+  }
+  while (acilislar.length <= j) {
+    const k = acilislar.length - 1, onceki = durum.mumlar[k];
+    acilislar.push((acilislar[k] + (onceki[1] + onceki[2] + onceki[3] + onceki[4]) / 4) / 2);
+  }
+  return gaHeikinAshi(m, acilislar[j]);
+}
+
+function grafikGoruntuNokta(m, j, r) {
+  if (grafikGoruntuTipi === "bos") return grafikMumRenkli(m, durum.mumlar[j - 1], r, true);
+  if (grafikGoruntuTipi === "bar") {
+    const o = grafikGorunum;
+    return { ...mumNoktasi(m), color: o.govde ? (grafikMumYukari(m, durum.mumlar[j - 1]) ? r.yukari : r.asagi) : grafikSaydam };
+  }
+  if (grafikGoruntuTipi === "heikin") {
+    const ha = grafikHeikinNokta(m, j);
+    return grafikGorunum.oncekiKapanis && j > 0
+      ? grafikMumRenkli(ha, grafikHeikinNokta(durum.mumlar[j - 1], j - 1), r)
+      : mumNoktasi(ha);
+  }
+  return { time: m[0], value: m[4] };
+}
+
+function grafikSonFiyatiYaz(r = renkler()) {
+  const o = grafikGorunum;
+  const son = (durum.bitis === durum.i && durum.olusan) || durum.mumlar?.[Math.min(durum.i, durum.bitis)];
+  if ((o.tur === "mum" && o.govde) || (!o.sonCizgi && !o.sonEtiket) || !son) {
+    if (grafikSonFiyat) mumSerisi.removePriceLine(grafikSonFiyat);
+    grafikSonFiyat = null;
+    grafikSonFiyatImzasi = "";
+    return;
+  }
+  const color = grafikMumYukari(son, durum.mumlar[durum.bitis - (son === durum.olusan ? 0 : 1)]) ? r.yukari : r.asagi;
+  const imza = [son[4], color, o.sonTip, o.sonCizgi, o.sonEtiket].join("|");
+  if (imza === grafikSonFiyatImzasi) return;
+  grafikSonFiyatImzasi = imza;
+  const secenek = {
+    price: son[4], color, lineStyle: grafikCizgiTipi(o.sonTip),
+    lineVisible: o.sonCizgi, axisLabelVisible: o.sonEtiket,
+  };
+  if (grafikSonFiyat) grafikSonFiyat.applyOptions(secenek);
+  else grafikSonFiyat = mumSerisi.createPriceLine(secenek);
+}
 
 // ─── Pencere: grafiğe verilen dilim ve indeks çevirisi ───────────────────────
 // Grafiğe durum.mumlar[ofset .. bitis] dilimi verilir. Grafik kütüphanesinin "mantıksal indeksi"
@@ -192,10 +396,19 @@ function xtenDizi(x) {
 
 // Penceredeki mumları grafiğe (yeniden) verir.
 function goster() {
-  const dilim = durum.mumlar.slice(durum.ofset, durum.bitis + 1), r = renkler();
+  const dilim = durum.mumlar.slice(durum.ofset, Math.min(durum.i, durum.bitis) + 1), r = renkler();
   if (durum.olusan && durum.bitis === durum.i) dilim.push(durum.olusan);
-  mumSerisi.setData(dilim.map(mumNoktasi));
-  hacimSerisi.setData(dilim.map((m) => hacimNoktasi(m, r)));
+  const indeks = (k) => durum.ofset + k;
+  mumSerisi.setData(dilim.map((m, k) => grafikGercekNokta(m, indeks(k), r)));
+  hacimSerisi.setData(grafikGorunum.hacim ? dilim.map((m, k) => hacimNoktasi(m, r, indeks(k))) : []);
+  if (grafikGoruntuSerisi) {
+    if (grafikGoruntuTipi === "taban" && dilim.length) {
+      const ilk = durum.i >= 0 ? durum.mumlar[0] : dilim[0];
+      grafikGoruntuSerisi.applyOptions({ baseValue: { type: "price", price: ilk[1] } });
+    }
+    grafikGoruntuSerisi.setData(dilim.map((m, k) => grafikGoruntuNokta(m, indeks(k), r)));
+  }
+  grafikSonFiyatiYaz(r);
 }
 
 // Replay'de açılan yeni mumu (durum.i) grafiğe ekler; pencere son açık mumda bitiyorsa. (Kullanıcı çok
@@ -205,8 +418,7 @@ function yeniMumuGoster() {
   if (durum.bitis !== durum.i - 1) return;
   const m = durum.mumlar[durum.i];
   durum.bitis = durum.i;
-  mumSerisi.update(mumNoktasi(m));
-  hacimSerisi.update(hacimNoktasi(m));
+  grafikSonNoktayiYaz(m);
 }
 
 // Canlı mod (js/replay.js): açılmış son mumun (durum.i) değerleri değişti (henüz kapanmamış mum ya da kapanınca kesin
@@ -214,8 +426,16 @@ function yeniMumuGoster() {
 function sonMumuYenile() {
   if (durum.bitis !== durum.i) return;
   const m = durum.mumlar[durum.i];
-  mumSerisi.update(mumNoktasi(m));
-  hacimSerisi.update(hacimNoktasi(m));
+  grafikHeikinAcilislar.length = Math.min(grafikHeikinAcilislar.length, Math.max(0, durum.i));
+  grafikSonNoktayiYaz(m);
+}
+
+function grafikSonNoktayiYaz(m) {
+  const r = renkler();
+  mumSerisi.update(grafikGercekNokta(m, durum.i, r));
+  if (grafikGorunum.hacim) hacimSerisi.update(hacimNoktasi(m, r, durum.i));
+  if (grafikGoruntuSerisi) grafikGoruntuSerisi.update(grafikGoruntuNokta(m, durum.i, r));
+  grafikSonFiyatiYaz(r);
 }
 
 // yeniMumuGoster'in tersi (replay'de bir mum geri, js/replay.js geri()): açılmış son mum (durum.i) kapanır. Pencere
@@ -225,11 +445,14 @@ function sonMumuGeriAl() {
   const sonda = durum.bitis === durum.i, adet = durum.olusan ? 2 : 1;
   durum.olusan = null;
   durum.i--;
+  grafikHeikinAcilislar.length = Math.min(grafikHeikinAcilislar.length, Math.max(0, durum.i + 1));
   if (!sonda) return;
   durum.bitis = durum.i;
   if (durum.bitis > durum.ofset) {
     mumSerisi.pop(adet);
-    hacimSerisi.pop(adet);
+    if (grafikGorunum.hacim) hacimSerisi.pop(adet);
+    grafikGoruntuSerisi?.pop(adet);
+    grafikSonFiyatiYaz();
   } else {
     pencereKur(durum.i - 1, durum.i); // pencere tek muma inmesin (pencere binlerce mumdur; olmamalı)
   }
@@ -379,15 +602,16 @@ function gorunenGenislik() {
   const r = gorunenDizi();
   return r && isFinite(r.to - r.from) && r.to - r.from > 10 ? r.to - r.from : 165;
 }
-// Son açık mum sağda, önünde 15 mumluk boşluk kalacak biçimde görünüm. kur: pencere baştan oraya
+// Son açık mum sağda, önünde ayarlanan boşluk kalacak biçimde görünüm. kur: pencere baştan oraya
 // kurulur (genişlik, replay.js yukleVeKonumla'daki nedenle, pencere kurulduktan sonra yeniden okunur);
 // kurulmazsa pencere oraya yetmiyorsa taşınır (replay'de geriye bakarken pencere son mumdan uzakta olabilir).
 function sagaYasla(kur) {
   let g = gorunenGenislik();
-  if (!kur) return gorunumuKur(durum.i + 15 - g, durum.i + 15);
-  pencereKur(durum.i + 15 - g, durum.i + 15);
+  const sag = grafikGorunum.sagBosluk;
+  if (!kur) return gorunumuKur(durum.i + sag - g, durum.i + sag);
+  pencereKur(durum.i + sag - g, durum.i + sag);
   g = gorunenGenislik();
-  diziyiGoster(durum.i + 15 - g, durum.i + 15);
+  diziyiGoster(durum.i + sag - g, durum.i + sag);
 }
 
 modulHazir("grafik");

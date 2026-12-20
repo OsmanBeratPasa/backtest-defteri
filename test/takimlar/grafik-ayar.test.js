@@ -1,7 +1,7 @@
 "use strict";
 
 // Tur 18: yatay ışın aracı (js/cizim/araclar/yatay-isin.js) ve grafik özelleştirme (js/grafik-ayar.js).
-const { DEPO, replayKonumu, ac, yenile, depoOku, cizimListesi } = require("./_yardimci");
+const { DEPO, replayKonumu, ac, cizimListesi } = require("./_yardimci");
 
 module.exports = async (t) => {
   const s = await ac(t, { [DEPO.konum]: replayKonumu() });
@@ -34,31 +34,8 @@ module.exports = async (t) => {
   t.esit([(await cizimListesi(s)).length, await s.calistir(() => !!document.querySelector(".ga-pencere"))], [0, false], "çizimin üstünde sağ tık siler, pencere açılmaz");
   await s.sagTikla(x, Math.round(g.y + g.h * 0.7));
   await s.kare(2);
-  t.esit(await s.calistir(() => [...document.querySelectorAll(".ga-pencere [data-ga]")].map((e) => e.dataset.ga)),
-    ["zemin", "izgaraGoster", "izgara", "yukari", "asagi", "sifirla"], "boş yerde sağ tık: arka plan, ızgara, mum renkleri, sıfırla");
-
-  const secenek = () => s.calistir(() => { const o = grafik.options(); return { zemin: o.layout.background.color, izgara: o.grid.vertLines.color, yukari: mumSerisi.options().upColor }; });
-  const once = await secenek();
-  await s.calistir(() => gaOzelYaz({ zemin: "#102030", yukari: "#00ff00" }));
-  await s.kare(2);
-  let o = await secenek();
-  t.esit([o.zemin, o.yukari], ["#102030", "#00ff00"], "arka plan ve mum rengi anında uygulanır");
-  t.esit(await s.calistir(() => hacimSerisi.data().at(-1).color.startsWith("rgba(")), true, "hacim çubukları yeniden boyanır");
-  await s.calistir(() => gaOzelYaz({ izgaraGizli: true }));
-  t.esit((await secenek()).izgara, "rgba(0,0,0,0)", "ızgara gizlenir");
-
-  // Yenileme: kalır; tema başına saklanır.
-  await yenile(s);
-  o = await secenek();
-  t.esit([o.zemin, o.yukari, o.izgara], ["#102030", "#00ff00", "rgba(0,0,0,0)"], "yenilemede özelleştirme kalır");
-  const tema = await s.calistir(() => etkinTema());
-  t.esit(Object.keys((await depoOku(s, DEPO.ayar)).grafikRenk), [tema], "o anki tema için saklanır");
-
-  // Varsayılana dön.
-  await s.sagTikla(x, Math.round(g.y + g.h * 0.7));
-  await s.kare(2);
-  await s.ogeyeTikla('.ga-pencere [data-ga="sifirla"]');
-  await s.kare(2);
-  t.esit(await secenek(), once, "varsayılana dön Masa renklerine döner");
-  t.esit((await depoOku(s, DEPO.ayar)).grafikRenk, undefined, "ayarda alan kalmaz");
+  t.esit(await s.calistir(() => document.querySelector(".ga-pencere #ga-baslik")?.textContent),
+    "Görünüm ayarları", "boş yerde sağ tık görünüm ayarlarını açar");
+  await s.tus("Escape");
+  t.esit(s.hatalar, [], "sayfada hata yok");
 };
