@@ -544,6 +544,16 @@ sütunda `#risk` bölümü (pencere değil: replay sürerken açık kalır, kıs
 simgesi, `#ust-araclar`'da aç/kapa düğmesi. Giriş, elle değiştirilmedikçe son fiyatı (`durum.i`'nin kapanışı) izler.
 Ayar `ayar.risk`.
 
+### Tasarım 2 (Tur 51)
+
+Yeni isteğe bağlı ayar alanları (yokken eski davranış): `grafikTurFavori`, `gorunum.ortak.{govdeOpaklik, arayuzBoyut, arayuzAile, imlec, seansBicim, seanslar}`,
+`yerlesim.{yon, anaOran, imlecEsle, olcekEsle}`, `panelYan`, `zdFavori`, `aralikMevcutZd`, `cizimSagTik`, `miknatis`, `aracFavori`, `kisayol`, `paletim`,
+`gostergeSetleri`, `gostergeLejantModu`, `calismaAlani`, `ekranGoruntusu`.
+**Kural (seans saatleri):** forex, emtia ve endeks verisinin mum zamanı UTC değil New York + 7'dir; gerçek saatle karşılaştıran kod `pariteSaatFarki` ile çevirir.
+**Kural (odak kipi):** sağ panel gizlidir; panelde açılan her şey odakta görünür bir yere açılmalıdır, görünmez pencere kısayolları kilitler.
+**Test notları:** ikinci sayfa açan takım ilk sayfaya dönmeden `Page.bringToFront` çağırır (arka sekmede kare çizilmez, takım asılı kalır); `ogeyeTikla` kaydırmaz,
+kaydırmalı pencerede önce `scrollIntoView` gerekir. `canli` takımının bekleme süresi kontrolü yüklü bilgisayarda sapabilir; tek başına koşulur.
+
 ### Görünüm ve sağ panel (Tur 50)
 
 **Görünüm ayarları** (`js/grafik-ayar.js`, `css/grafik-ayar.css`): `ayar.gorunum = { tema?, ortak, dark, light }`, şablonlar `ayar.gorunumSablon`.

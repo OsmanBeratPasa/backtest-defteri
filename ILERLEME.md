@@ -39,6 +39,19 @@ kodu Gemini işçisi (yalnız kendi takımını koşar), Claude plan + birleşti
    cihazlar arası eşitleme, alarm, fırça, yan yana grafik, rastgele başlangıç. ("Kararlar"daki iki emir kuralı 2026-11-26'da onaylandı.) (Tur 8'in iki küçük eksiği 2026-11-26'da kapandı: "bu paritedeki
    çizimleri sil" çizimin kendi kilidini korur; 1366×768'de risk sonuçları görünür.)
 
+## Tur 51 — Tasarım 2: temalar, odak kipi, kısayollar, çalışma alanları (2026-12-20)
+
+Osman: "daha fazla şey ekle tasarım konusunda, rea ile incele, detaylı araştırma yap". REA ile TradingView ve GoCharting'in girişsiz açık ekranları,
+resmî belgelerden dokuz platform daha (cTrader, NinjaTrader, Sierra, MotiveWave, TrendSpider, FX Replay, Forex Tester, thinkorswim, ATAS) tarandı.
+TradingView çizim araçlarını üyeliğe bağladığı için çizim ayarı ekranları görülemedi. Kod, simge, marka alınmadı.
+- **Görünüm:** üst çubukta grafik türü menüsü (4 yeni tür: işaretçili, basamaklı, sütun, yüksek-düşük) ve favoriler; 16 hazır tema; dört renkten "Kendi temam";
+  şablon dışa/içe aktarma; mum paletleri ve gövde opaklığı; arayüz yazı boyutu ve ailesi; imleç biçimleri; Asya/Londra/New York seans zemini (`js/seans-zemin.js`).
+- **Yerleşim:** odak kipi (`js/odak.js`, Shift+F), yan yana / üst üste ve sürüklenen ana–yan oranı, imleç ve ölçek eşleme, favori zaman dilimleri,
+  dar ekranda da erişilen aralık menüsü, panelin sağda ya da solda durması; yan grafikler ana grafiğin görünümünü izler.
+- **Çizim:** boş yerde sağ tık menüsü (`js/sag-menu.js`); çizime sağ tık varsayılan olarak yine siler (tercihle menü), mıknatıs kapalı/zayıf/güçlü,
+  favori araçlar, değiştirilebilir kısayollar (`js/kisayol.js`), renk seçicide kendi paletin, damlalık, RGB.
+- **Düzen kaydı:** gösterge setleri, lejant yoğunluğu, çalışma alanları (`js/calisma-alani.js`), panoya kopyalanan ve üst bilgili ekran görüntüsü.
+
 ## Tur 50 — Görünüm özelleştirme, yeni yan panel, 29 çizim aracı (2026-12-20)
 
 Osman: "tasarım özelleştirme yok, onu getir … yanda çıkan barları sevmiyorum … alabildiğin kadar çizim araçlarını, onları özelleştirmeyi".
