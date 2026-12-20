@@ -37,8 +37,8 @@
   --m-satir-h: 30px;         /* replay: ikinci satır (bilgi satırı ya da seçili çizimin ayarları) */
   --m-serit-h: 44px;         /* replay: alt oynatma şeridi */
   --m-sag-g: 280px;          /* replay: sağ sütun */
-  --m-arac-g: 48px;          /* replay: sol araç sütunu */
-  --m-simge-g: 40px;         /* replay: sağ kenardaki simge şeridi */
+  --m-arac-g: 44px;          /* replay: sol araç sütunu */
+  --m-simge-g: 0px;
   --m-ara-g: 4px;            /* replay: paneller arasındaki aralık */
   --m-yazi-tipi: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
 }

@@ -706,8 +706,20 @@ function ygKorUygula(bolme) {
 let ygImlecYayiyor = false;
 const ygKova = (t, zd) => zdKova(t, zd);
 function ygImlecKoy(hedef, seri, zd, t, fiyat) {
-  if (t == null || !Number.isFinite(fiyat)) hedef.clearCrosshairPosition();
-  else hedef.setCrosshairPosition(fiyat, ygKova(t, zd), seri);
+  if (t == null || !Number.isFinite(fiyat)) {
+    hedef.clearCrosshairPosition();
+    return;
+  }
+  // Veri geçişinde veya boyut değişiminde hedefin görünür fiyat referansı henüz kurulmamış olabilir.
+  // Kütüphane imleci yerleştirirken bu referansı ve zaman aralığını hazır kabul eder.
+  const alan = hedef.paneSize();
+  const zaman = hedef.timeScale();
+  if (alan.width <= 0 || alan.height <= 0 || !zaman.getVisibleLogicalRange() ||
+      !Number.isFinite(seri.priceToCoordinate(fiyat))) {
+    hedef.clearCrosshairPosition();
+    return;
+  }
+  hedef.setCrosshairPosition(fiyat, ygKova(t, zd), seri);
 }
 function ygImlecYay(kaynak, param, seri) {
   if (ygImlecYayiyor) return;

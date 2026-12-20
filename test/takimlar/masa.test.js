@@ -1,17 +1,17 @@
 "use strict";
 
-// Masa düzeni (Tur 7): hiçbir şey grafiğin üstüne binmez; sağ sütun (Emir → Oturum → Olaylar) daralır, grafik ve
+// Masa düzeni (Tur 7): hiçbir şey grafiğin üstüne binmez; sağ sütun (Emir, Risk, Oturum, Olaylar) sekmelidir, grafik ve
 // çizimler yeni genişliğe göre doğru çizilir; olaylar listesi; alt şerit (bir mum geri, hız kaydırıcısı, konum
 // çubuğu); strateji seçicide arşiv; bozuk defterde yazmama; deftere yazılan yeni alanlar (neden, girisT, cikisT);
 // üç sayfada aynı gezinme çubuğu.
-const { DEPO, SAAT, replayKonumu, ac, yenile, depoYaz, depoOku, nokta, sec, bildirimler, cizimListesi, rHesapla } = require("./_yardimci");
+const { DEPO, SAAT, replayKonumu, ac, yenile, hazirBekle, depoYaz, depoOku, nokta, sec, bildirimler, cizimListesi, rHesapla } = require("./_yardimci");
 
 const DEFTER = { stratejiler: [{ id: "s1", ad: "Kırılım", kart: "H1" }, { id: "s2", ad: "Eski deneme", arsiv: true }], islemler: [] };
 
 module.exports = async (t) => {
   const S = 14400;
   const s = await ac(t, {
-    [DEPO.konum]: replayKonumu(), [DEPO.defter]: DEFTER, [DEPO.ayar]: { stratejiId: "s1" },
+    [DEPO.konum]: replayKonumu(), [DEPO.defter]: DEFTER, [DEPO.ayar]: { stratejiId: "s1", sagSutun: true },
     [DEPO.cizim]: { BTCUSDT: [{ id: "y1", tur: "yatay", n: [{ t: SAAT - 40 * S, p: 43000 }] }, { id: "k1", tur: "kutu", n: [{ t: SAAT - 60 * S, p: 43900 }, { t: SAAT - 30 * S, p: 42800 }] }] },
   });
   // İlk görünüm grafiğin fiyat ekseni yerleştikten sonra kurulur: yakınlık (mum aralığı) ilk açılışta da yenilemeden
@@ -55,7 +55,7 @@ module.exports = async (t) => {
     }
     return yabanci;
   });
-  const PANELLER = [".ust", "#araclar", "#satir", "#sag", "#simge-serit", "#serit"];
+  const PANELLER = [".ust", "#araclar", "#satir", "#sag", "#serit"];
   const binmiyor = async (ad) => {
     const g = await kutuOf("#grafik"), carpisan = [];
     for (const p of PANELLER) if (kesisir(await kutuOf(p), g)) carpisan.push(p);
@@ -166,62 +166,18 @@ module.exports = async (t) => {
   t.dogru(Math.abs(tekrarAcik.w - acikKen.w) <= 1, "yeniden açınca grafik eski genişliğine döner");
   t.dogru(yakinRenk(tekrarAcik.sagda, hex(tekrarAcik.renk)), `daralınca da çizgi sağ uca kadar çizilir (${JSON.stringify([tekrarAcik.sagda, tekrarAcik.renk, tekrarAcik.alanG, tekrarAcik.w, tekrarAcik.y])})`);
   t.esit(await s.calistir(() => getComputedStyle(document.querySelector("#ozet-cip")).display), "none", "sütun açıkken şeritteki özet gizli");
-  // Tercih yokken dar ekranda kapalı başlar.
-  await s.calistir(() => { for (const c of cizimler().filter((x) => x.tur === "long")) cizimler().splice(cizimler().indexOf(c), 1); cizimKaydet(); });
+  // Yeni kullanıcı için geniş ve dar ekranda panel kapalı, grafik sağ kenara kadar uzanır.
   await depoYaz(s, { [DEPO.ayar]: { stratejiId: "s1" } });
-  await s.boyut(960, 700);
-  await yenile(s);
-  t.esit(await s.calistir(() => document.querySelector("#masa").classList.contains("sag-kapali")), true, "tercih yokken 1000 pikselden dar ekranda sağ sütun kapalı başlar");
-  await s.boyut(1366, 768);
-  await yenile(s);
-  t.esit(await s.calistir(() => document.querySelector("#masa").classList.contains("sag-kapali")), false, "geniş ekranda açık başlar");
-  // 768 piksel yükseklikte sağ sütun taşmaz: bölümler sütunun içinde.
-  const sag = await kutuOf("#sag"), olaylar = await kutuOf("#olaylar");
-  t.dogru(olaylar.b <= sag.b + 0.5 && (await s.calistir(() => document.querySelector("#sag").scrollHeight <= document.querySelector("#sag").clientHeight + 1)), "768 px'te sağ sütun taşmıyor");
+  for (const w of [960, 1366]) {
+    await s.boyut(w, 768);
+    await s.yenile();
+    await hazirBekle(s);
+    t.esit(await kutuOf("#sag"), null, "kayıtsız panel kapalı başlar");
+    t.yakin((await kutuOf("#grafik")).r, w, 0.5, "grafik sağ kenara kadar uzanır");
+  }
+  await s.ogeyeTikla("#sag-dugme");
+  await s.kare(4);
 
-  // ─── 2b. Simge şeridi (Tur 8): sağ kenarda hep görünür; Emir / Oturum / Olaylar ─
-  const serit = () => s.calistir(() => ({
-    kapali: document.querySelector("#masa").classList.contains("sag-kapali"),
-    basili: [...document.querySelectorAll("#simge-serit [data-bolum]")].map((d) => [d.dataset.bolum, d.getAttribute("aria-pressed")]),
-  }));
-  // Risk simgesi js/risk-panel.js'ten (Emir'in altında; kendi takımı risk.test.js).
-  const basili = (b) => ["emir", "risk", "oturum", "olaylar"].map((x) => [x, String(b === x)]);
-  const seritKutu = await kutuOf("#simge-serit"), gAcik = await kutuOf("#grafik");
-  t.dogru(!!seritKutu && Math.abs(seritKutu.w - 40) <= 1 && Math.abs(seritKutu.r - 1366) <= 0.5, `şerit sağ kenarda, ~40 px (${JSON.stringify(seritKutu)})`);
-  t.dogru(sag.r <= seritKutu.x + 0.5, "sağ sütun şeridin solunda");
-  t.esit(await serit(), { kapali: false, basili: basili("emir") }, "sütun açıkken Emir simgesi seçili (en üstteki bölüm)");
-  const vurguRgb = await s.calistir(() => { const h = masaRengi("vurgu"); const n = parseInt(h.slice(1), 16); return `rgb(${n >> 16}, ${(n >> 8) & 255}, ${n & 255})`; });
-  const renkOf = () => s.calistir(() => [...document.querySelectorAll("#simge-serit [data-bolum]")].map((d) => getComputedStyle(d).color));
-  t.esit(await renkOf(), [vurguRgb, vurguRgb, vurguRgb, vurguRgb], "açık sütunun simgeleri vurgu renginde (altın)");
-  await s.ogeyeTikla('#simge-serit [data-bolum="oturum"]');
-  await s.kare(2);
-  t.esit(await serit(), { kapali: false, basili: basili("oturum") }, "açıkken başka simge: sütun açık kalır, o bölüm seçilir");
-  await s.ogeyeTikla('#simge-serit [data-bolum="oturum"]');
-  await s.kare(4);
-  t.esit(await serit(), { kapali: true, basili: basili(null) }, "seçili bölümün simgesi sütunu kapatır");
-  t.esit([await kutuOf("#sag"), (await depoOku(s, DEPO.ayar)).sagSutun, await s.calistir(() => document.querySelector("#sag-dugme").getAttribute("aria-pressed"))],
-    [null, false, "false"], "kapanınca sütun gizli, tercih yazılır, aç/kapa düğmesi de kapalı");
-  t.dogru(!(await renkOf()).includes(vurguRgb), "kapalıyken simgeler altın değil");
-  t.dogru(!!(await kutuOf("#simge-serit")), "sütun kapalıyken şerit görünür");
-  await s.ogeyeTikla('#simge-serit [data-bolum="olaylar"]');
-  await s.kare(4);
-  t.esit(await serit(), { kapali: false, basili: basili("olaylar") }, "kapalıyken simge sütunu o bölüme açar");
-  t.dogru(Math.abs((await kutuOf("#grafik")).w - gAcik.w) <= 1, "açılınca grafik eski genişliğine döner");
-  t.esit((await depoOku(s, DEPO.ayar)).sagSutun, true, "açılış tercihe yazılır");
-  t.dogru(await s.calistir(() => { const o = document.querySelector("#olaylar").getBoundingClientRect(), r = document.querySelector("#sag").getBoundingClientRect(); return o.top >= r.top - 0.5 && o.top < r.bottom; }), "Olaylar bölümü görünür alanda");
-  await s.ogeyeTikla("#sag-dugme");
-  await s.kare(4);
-  t.esit(await serit(), { kapali: true, basili: basili(null) }, "aç/kapa düğmesi de kapatır; simgeler bırakılır");
-  await s.ogeyeTikla("#sag-dugme");
-  await s.kare(4);
-  t.esit(await serit(), { kapali: false, basili: basili("emir") }, "aç/kapa düğmesiyle açılınca Emir seçili");
-  // İpucu şeridin solunda açılır (ekranın dışına taşmaz).
-  const ss = await kutuOf('#simge-serit [data-bolum="emir"]');
-  await s.fare("mouseMoved", Math.round(ss.x + ss.w / 2), Math.round(ss.y + ss.h / 2));
-  await s.kare(2);
-  const ip = await kutuOf("#ipucu");
-  t.dogru(!!ip && ip.r <= ss.x + 0.5 && ip.x >= 0, `şeridin ipucu simgenin solunda (${JSON.stringify(ip)})`);
-  await s.fare("mouseMoved", 5, 300);
   // #ust-araclar: modüllerin "d kare" düğmeleri üst çubukta, yardımın solunda yatay dizi.
   const ustA = await s.calistir(() => {
     const k = document.querySelector("#ust-araclar");
@@ -254,9 +210,12 @@ module.exports = async (t) => {
   await s.calistir(() => bildir("Deneme bilgisi", "info"));
   t.esit([(await olayBasliklari()).length, await s.calistir(() => document.querySelector("#serit-mesaj").textContent)], [sayi, "Deneme bilgisi"], "bilgi mesajı listeye değil şeride");
   // Çok olay: liste kendi içinde kayar, sütun taşmaz.
+  await s.ogeyeTikla("#sag-sekme-olaylar");
   await s.calistir(() => { for (let k = 0; k < 40; k++) olayEkle({ baslik: "Emir doldu", ayrinti: `Long, giriş ${k}` }); });
   await s.kare(2);
   t.dogru(await s.calistir(() => { const l = document.querySelector("#olay-liste"); return l.scrollHeight > l.clientHeight && document.querySelector("#sag").scrollHeight <= document.querySelector("#sag").clientHeight + 1; }), "çok olayda liste kendi içinde kayar, sütun taşmaz");
+
+  await s.ogeyeTikla("#sag-sekme-emir");
 
   // ─── 4. Strateji seçici: arşivlenmiş strateji görünmez (açık işleminki görünür) ─
   const secenekler = () => s.calistir(() => [...document.querySelectorAll("#strateji option")].map((o) => [o.value, o.textContent]));
@@ -301,8 +260,10 @@ module.exports = async (t) => {
   t.esit([await s.calistir(() => pozBekleyenler.length), (await cizimListesi(s)).find((x) => x.id === c.id).islemId], [1, null], "işlem bellekte bekliyor, çizim deftere bağlı değil");
   t.esit(await s.calistir(() => oturum.islemler.length), oturumOnce + 1, "oturum işlemi saydı");
   // Yeniden dene: depo hâlâ bozuk → yine yazılmaz.
+  await s.ogeyeTikla("#sag-sekme-olaylar");
   await s.ogeyeTikla('#olay-liste .olay[data-tur="hata"] .olay-dugme');
   t.esit(await s.calistir((a) => localStorage.getItem(a), DEPO.defter), BOZUK, "depo onarılmadan Yeniden dene yazmaz");
+  await s.ogeyeTikla("#sag-sekme-emir");
   // Defter başka sekmede onarılır (depo olayı): bekleyen işlem kendiliğinden yazılır, eski kayıtlar korunur.
   const onarilan = { stratejiler: [{ id: "s1", ad: "Kırılım" }], islemler: [{ id: "x", yon: "long", giris: 1, stop: 0.5, cikis: 2, tarih: "2024-01-01" }], ek: { not: "korunur" } };
   const s2 = await t.sayfa("index.html");

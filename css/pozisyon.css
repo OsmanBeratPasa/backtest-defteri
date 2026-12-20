@@ -1,15 +1,15 @@
 /* Emir bölümü (sağ sütun; js/cizim/araclar/pozisyon.js). Pozisyon kutusunun kendisi canvas'a çizilir; buradaki
    yalnızca bölümün stili. Renkler css/masa.css değişkenlerinden: kırmızı/yeşil yalnızca Long/Short, stop/hedef,
    kâr/zarar. Durum #emir[data-durum]: kapali | bos | hazir | bekliyor | acik. */
-.emir { flex: none; }
-
 /* Yön: Long / Short */
-.yon { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+.yon { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
 .yon button {
-  height: 30px; border: 1px solid var(--m-cizgi); border-radius: var(--m-kose); background: var(--m-kutu);
-  color: var(--m-yazi2); font-weight: 600;
+  height: 40px; border: 1px solid var(--m-cizgi); border-radius: var(--m-kose); background: var(--m-kutu);
+  color: var(--m-yazi); font-size: 14px; font-weight: 650;
 }
-.yon button:hover:not(:disabled) { color: var(--m-yazi); }
+.yon button[data-yon="long"] { border-color: var(--m-kazanc); }
+.yon button[data-yon="short"] { border-color: var(--m-zarar); }
+.yon button:hover:not(:disabled) { background: var(--m-hover); }
 .yon button[data-yon="long"][aria-pressed="true"] { background: var(--m-kazanc); border-color: var(--m-kazanc); color: var(--m-kazanc-yazi); }
 .yon button[data-yon="short"][aria-pressed="true"] { background: var(--m-zarar); border-color: var(--m-zarar); color: var(--m-zarar-yazi); }
 .yon button:disabled { cursor: default; }
@@ -33,7 +33,7 @@
 
 /* Durum metni: açıklama ya da yönlendirme ipucu ("Long: grafikte stopu tıkla…") */
 .emir-ipucu { margin: 0 0 8px; color: var(--m-yazi2); font-size: 12px; line-height: 1.5; }
-.emir-ipucu:empty { display: none; }
+.emir[data-durum="kapali"] .emir-ipucu:not([data-bildirim]), .emir-ipucu:empty { display: none; }
 .emir-uyari { margin: -4px 0 8px; color: var(--m-uyari); font-size: 12px; line-height: 1.4; }
 .emir-baslat { margin-top: 2px; }
 

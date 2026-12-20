@@ -36,19 +36,23 @@ async function veriBekle(s, parite, zd) {
 
 // Sayfayı açar ve veriyi bekler. depo verilirse ({ anahtar: değer }) tarayıcı deposuna yazılır ve sayfa onunla
 // yeniden açılır (kullanıcının önceki oturumdan kalan deposu gibi).
-// Pencere 1697×988: Masa düzeninde (araç sütunu 48, sağ sütun 280, simge şeridi 40 px, aralar 4+4+1 px; üst çubuk,
-// ikinci satır, alt şerit ve iki 4 px ara) grafiğin alanı (#grafik) Tur 44'teki gibi 1320×868 kalır; takımların piksel
-// konumlarıyla kurduğu sahneler değişmez. Düzenin ölçüleri değişirse pencere de ona göre değişir (masa takımı sınar).
-const PENCERE = { genislik: 1697, yukseklik: 988 };
+// 44 px araç sütunu, 280 px panel ve iki 4 px aralıkla grafik 1320×868 kalır.
+const PENCERE = { genislik: 1652, yukseklik: 988 };
+async function paneliHazirla(s) {
+  await s.calistir(() => {
+    if (typeof ayar.sagSutun !== "boolean") sagSutun(true);
+  });
+  await hazirBekle(s);
+}
 async function ac(t, depo) {
   const s = await t.sayfa("replay.html", PENCERE);
   if (depo) { await depoYaz(s, depo); await s.yenile(); }
-  await hazirBekle(s);
+  await paneliHazirla(s);
   return s;
 }
 async function yenile(s) {
   await s.yenile();
-  await hazirBekle(s);
+  await paneliHazirla(s);
 }
 
 // j. mumun x'i ve grafik yüksekliğinin `oran`ındaki y: sayfa pikseli (tam sayı), oradaki zaman ve fiyat.

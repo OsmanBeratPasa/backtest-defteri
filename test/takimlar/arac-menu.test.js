@@ -338,8 +338,8 @@ module.exports = async (t) => {
       zemin: getComputedStyle(document.querySelector(".masa")).backgroundColor, ara2: st.getPropertyValue("--m-ara").trim(), panel: st.getPropertyValue("--m-panel").trim(),
       altta: Math.round(a.bottom - r("#hepsini-sil").bottom) >= 0 };
   });
-  t.esit(olcu, { sutun: 48, ara: 4, grafik: [1320, 868], zemin: "rgb(35, 35, 38)", ara2: "#232326", panel: "#0c0c0d", altta: true },
-    "koyu Masa: 48 px araç sütunu, 4 px ara, grafik 1320×868, aralar koyu gri (#232326), paneller #0c0c0d; sütun taşmaz");
+  t.esit(olcu, { sutun: 44, ara: 4, grafik: [1320, 868], zemin: "rgb(35, 35, 38)", ara2: "#232326", panel: "#0c0c0d", altta: true },
+    "koyu Masa: 44 px araç sütunu, 4 px ara, grafik 1320×868, aralar koyu gri (#232326), paneller #0c0c0d; sütun taşmaz");
   await s.tema(false);
   await s.bekle(50);
   await s.kare(2);
