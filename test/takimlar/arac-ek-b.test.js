@@ -231,8 +231,20 @@ module.exports = async (t) => {
   await temizle();
 
   // ─── Simge aracı: en az 12 vektör işaret ve gerçek tıklamayla değişim ───────
-  const simgeSayisi = await s.calistir(() => cizim.turler.simge.hazirStiller?.length || 0);
-  t.dogru(simgeSayisi >= 12, `simge aracında en az 12 hazır işaret var (${simgeSayisi})`);
+  const simgeHazir = await s.calistir(() => {
+    const h = cizim.turler.simge.hazirStiller || [];
+    const adlar = h.map((o) => o.ad);
+    return {
+      sayi: h.length,
+      ikonlarDolu: h.every((o) => typeof o.ikon === "string" && o.ikon.trim().length > 0 && !/<svg\b/i.test(o.ikon)),
+      adlarBenzersiz: new Set(adlar).size === h.length && adlar.every((a) => typeof a === "string" && a.trim().length > 0),
+      stildeIkonYok: h.every((o) => o.stil && !("ikon" in o.stil)),
+    };
+  });
+  t.esit(simgeHazir.sayi, 12, `simge aracında 12 hazır işaret var (${simgeHazir.sayi})`);
+  t.dogru(simgeHazir.ikonlarDolu, "12 hazır işaretin hepsinde boş olmayan SVG ikon içeriği var (<svg> etiketi yok)");
+  t.dogru(simgeHazir.adlarBenzersiz, "hazır işaret adları boş olmayan ve benzersiz");
+  t.dogru(simgeHazir.stildeIkonYok, "hazır işaret stil alanında ikon yok");
   const simgeYer = await yer(s, i0 - 75, 0.5);
   await s.ogeyeTikla('#araclar .arac-menu [data-arac="simge"]');
   await s.tikla(simgeYer.x, simgeYer.y);
