@@ -20,7 +20,7 @@
   top: 0;
   bottom: var(--sag-menu-eksen-h);
   left: var(--sag-menu-imlec-x);
-  z-index: 1;
+  z-index: 3;
   border-left: 1px dashed var(--m-vurgu);
   pointer-events: none;
 }

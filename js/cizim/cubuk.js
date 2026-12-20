@@ -120,8 +120,10 @@ function kategoriHtml(kat) {
       )}</button>` : "";
     satirlar += `<div class="cubuk-arac-satiri" role="presentation">${aracSatiri(t)}${yildiz}</div>`;
   }
-  satirlar += `<button type="button" class="cubuk-favori-goster" data-favori-goster role="menuitemcheckbox"
-    aria-checked="${cubukFavoriAyar().goster === true}" ${favoriler.length ? "" : "hidden"}>Favorileri sütunda göster</button>`;
+  if (kat === CUBUK_FAVORILER || liste.some((t) => t.grup === "cizim")) {
+    satirlar += `<button type="button" class="cubuk-favori-goster" data-favori-goster role="menuitemcheckbox"
+      aria-checked="${cubukFavoriAyar().goster === true}" ${favoriler.length ? "" : "hidden"}>Favorileri sütunda göster</button>`;
+  }
   return `<div class="arac-grup" data-grup="${kat.kimlik}" style="anchor-name:--${menu}">` + tanimDugmesi(secili) +
     `<button type="button" class="arac-ac" popovertarget="${menu}" data-grup-ac="${kat.kimlik}" aria-haspopup="menu" data-ipucu="${kacis(kat.ad)}"` +
     ` aria-label="${kacis(kat.ad)}">${ARAC_AC_IKON}</button>` +
@@ -133,6 +135,7 @@ function aracCubugu() {
   const kategorisiz = (t) => !kategoriBul(t.kategori);
   const cizimAraclari = aracSirasi("cizim").filter(kategorisiz), islemAraclari = aracSirasi("islem").filter(kategorisiz);
   const gizleTusu = cubukTusu("gizle", "Ctrl+Alt+H");
+  const pasifler = new Map([...document.querySelectorAll("#araclar [data-arac][aria-disabled]")].map((el) => [el.dataset.arac, el.getAttribute("aria-disabled")]));
   $("#araclar").innerHTML =
     (cubukFavoriAyar().goster === true ? kategoriHtml(CUBUK_FAVORILER) : "") +
     ARAC_KATEGORILERI.map(kategoriHtml).join("") +
@@ -149,6 +152,9 @@ function aracCubugu() {
     `<button type="button" class="arac" id="hepsini-sil" data-ipucu="Bu paritedeki çizimleri sil"
        data-ek="Açık işlem silinmez" aria-label="Bu paritedeki çizimleri sil">${ikonSvg(CUBUK_IKON.sil)}</button>`;
   // Seçili aracın düğmesi ve menü satırı işaretlenir (araç değişmez).
+  for (const [ad, deger] of pasifler) {
+    for (const el of document.querySelectorAll(`#araclar [data-arac="${ad}"]`)) el.setAttribute("aria-disabled", deger);
+  }
   aracDurumuYaz(cizim.arac);
   // Long/Short'un soluk hâli (replay kapalı ya da işlem var) pozisyon aracından gelir ("turler" olayında yeniden yazar).
 }

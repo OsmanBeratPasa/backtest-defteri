@@ -76,7 +76,7 @@ function sagMenuAc(e, c, n, j) {
       cizim.secili = c.id;
       yenidenCiz();
       if (typeof cizimAyarAc === "function") cizimAyarAc(c);
-    });
+    }, typeof cizimAyarAc === "function" && (cizimAraci || typeof cizim.turler[c.tur]?.ayarlar === "function"));
     if (cizimAraci) {
       ekle("cogalt", "Çoğalt", () => cizimCogalt(c));
       ekle("kilit", c.kilitli ? "Kilidi aç" : "Kilitle", () => cizimKilidiDegistir(c));
@@ -104,7 +104,10 @@ function sagMenuAc(e, c, n, j) {
       sagMenuKilitliZaman = kilitli ? null : kilitZamani;
       sagMenuImleciYaz();
     }, kilitli || acikMum);
-    ekle("sigdir", "Görünümü sığdır", () => gorunumuKur(-1, Math.max(1, durum.i + 1)));
+    ekle("sigdir", "Görünümü sığdır", () => {
+      grafik.priceScale("right").applyOptions({ autoScale: true });
+      gorunumuKur(-1, Math.max(1, durum.i + 1));
+    });
     ekle("gizle", cizimlerGizli() ? "Çizimleri göster" : "Çizimleri gizle", () => cizimGizle(!cizimlerGizli()));
     ekle("sil", "Bütün çizimleri sil", () => $("#hepsini-sil")?.click());
     ayir();
@@ -130,9 +133,11 @@ function sagMenuAc(e, c, n, j) {
         }, SAG_MENU_MODUL);
         secenekler.append(b);
       }
+      if (typeof blOkGezinti === "function") blOkGezinti(secenekler, ".sag-menu-satir");
       acilirKutu.ac(capa, secenekler, { sinif: "sag-menu-kutu", etiket: "Mıknatıs", odak: secenekler.querySelector('[aria-pressed="true"]') });
     });
   }
+  if (typeof blOkGezinti === "function") blOkGezinti(menu, ".sag-menu-satir");
   acilirKutu.ac(capa, menu, { sinif: "sag-menu-kutu", etiket: c ? cizimAdi(c) : "Grafik işlemleri",
     odak: menu.querySelector("button:not(:disabled)") });
 }

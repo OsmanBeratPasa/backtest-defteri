@@ -28,7 +28,11 @@ function kisayolTanimlari() {
 }
 const kisayolTusu = (id, ilk = "") => kisayolOzel[id] ?? ilk;
 function kisayolOlayTusu(e) {
-  const tus = /^[a-zçğıöşü\d]$/iu.test(e.key) ? e.key.toUpperCase() : e.key;
+  let tus = /^[a-zçğıöşü\d]$/iu.test(e.key) ? e.key.toUpperCase() : e.key;
+  if (e.ctrlKey && e.altKey && !e.getModifierState?.("AltGraph") && !/^[a-zçğıöşü\d]$/iu.test(e.key)) {
+    const kod = /^Key([A-Z])$/.exec(e.code)?.[1];
+    if (kod) tus = kod;
+  }
   return [e.ctrlKey && "Ctrl", e.altKey && "Alt", e.metaKey && "Meta", e.shiftKey && "Shift", tus].filter(Boolean).join("+");
 }
 
@@ -43,6 +47,14 @@ function kisayolAtanabilir(tus, id) {
   if (islev?.[2] === tus) return true;
   // Tek harf/rakam, Shift ve Ctrl+Alt atanabilir. Tarayıcı ve işletim sistemi tuşları ayrılmıştır.
   return /^(?:Ctrl\+Alt\+|Shift\+)?[A-ZÇĞİÖŞÜ0-9]$/.test(tus) && !["R", "Shift+R"].includes(tus);
+}
+
+function kisayolPanelDugmesiYaz() {
+  const panelDugme = $("#sag-dugme");
+  if (!panelDugme) return;
+  const tus = kisayolTusu("panel", "Ctrl+B");
+  panelDugme.dataset.tus = tus;
+  panelDugme.setAttribute("aria-keyshortcuts", typeof cubukAriaTusu === "function" ? cubukAriaTusu(tus) : tus.replace(/^Ctrl\+/, "Control+"));
 }
 
 function kisayolOku() {
@@ -66,6 +78,7 @@ function kisayolOku() {
       }
     }
   } while (ayiklandi);
+  kisayolPanelDugmesiYaz();
 }
 
 function kisayolYaz() {
@@ -73,6 +86,7 @@ function kisayolYaz() {
   ayarKaydet();
   aracCubugu();
   kisayolListesi();
+  kisayolPanelDugmesiYaz();
 }
 
 function kisayolAyarAc() {
@@ -92,7 +106,8 @@ function kisayolAyarAc() {
     }
   };
   const ata = (id, tus, ilk) => {
-    const cakisan = tus && tanimlar.find(([diger, , k]) => diger !== id && kisayolTusu(diger, k) === tus);
+    const cakisan = tus && tanimlar.find(([diger, , k, ek]) => diger !== id &&
+      (kisayolTusu(diger, k) === tus || (!Object.hasOwn(kisayolOzel, diger) && ek?.includes(tus))));
     if (cakisan) { durum.textContent = `${tus} zaten “${cakisan[1]}” için kullanılıyor.`; return; }
     if (tus === ilk) delete kisayolOzel[id]; else kisayolOzel[id] = tus;
     kisayolYaz();
@@ -138,7 +153,9 @@ function kisayolAyarAc() {
     durum.textContent = "Tüm kısayollar varsayılana döndü.";
   } });
   hepsi.id = "kisayol-hepsini-sifirla";
-  pencere.ac({ baslik: "Kısayol ayarları", genislik: 480, icerik: form, altSol: hepsi });
+  let p;
+  p = pencere.ac({ baslik: "Kısayol ayarları", genislik: 480, icerik: form, altSol: hepsi,
+    altSag: yaziDugme({ yazi: "Tamam", birincil: true, tikla: () => p.kapat() }) });
 }
 
 // Panel ve geçmiş kendi modüllerinde varsayılan dinleyicilerini korur. Özel bir eşleme varsa burada devral.
