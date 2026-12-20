@@ -1,6 +1,6 @@
 "use strict";
 
-// Arayüzün ortak parçaları: kısayol kapısı, açılır menülerde Esc, ipucu, sağ kenardaki simge şeridi. js/replay.js'ten sonra yüklenir.
+// Arayüzün ortak parçaları: kısayol kapısı, açılır menülerde Esc, ipucu, sağ panel. js/replay.js'ten sonra yüklenir.
 
 // ─── Kısayol kapısı ──────────────────────────────────────────────────────────
 // Bileşenler (js/bilesen/): açık her açılır kutu ve pencere data-kisayol-kapali özniteliğini taşır. O sırada
@@ -40,15 +40,15 @@ function ipucuGoster(hedef) {
   el.innerHTML = `<div class="ipucu-bas"><span>${kacis(d.ipucu)}</span>` +
     (d.tus ? `<kbd>${kacis(d.tus)}</kbd>` : "") + `</div>` + (d.ek ? `<div class="ek">${kacis(d.ek)}</div>` : "");
   el.hidden = false;
-  // Ölçmeden önce sol üste: önceki yerinde ekranın kenarına yakınsa kutu daralıp yanlış ölçülür (sağ kenardaki şerit).
+  // Ölçmeden önce sol üste: önceki yerinde ekranın kenarına yakınsa kutu daralıp yanlış ölçülür.
   el.style.left = "0px";
   el.style.top = "0px";
   const r = hedef.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
-  const yanda = !!hedef.closest("#araclar"), solda = !yanda && !!hedef.closest("#simge-serit");
-  // Alt şeritteki düğmelerin ipucu üstünde açılır (altında ekran biter); sağ kenardaki simge şeridininki solunda.
-  const ustte = !yanda && !solda && !!hedef.closest("#serit");
-  const x = yanda ? r.right + 8 : solda ? r.left - w - 8 : r.left + r.width / 2 - w / 2;
-  const y = yanda || solda ? r.top + r.height / 2 - h / 2 : ustte ? r.top - h - 6 : r.bottom + 6;
+  const yanda = !!hedef.closest("#araclar");
+  // Alt şeritteki düğmelerin ipucu üstünde açılır (altında ekran biter).
+  const ustte = !yanda && !!hedef.closest("#serit");
+  const x = yanda ? r.right + 8 : r.left + r.width / 2 - w / 2;
+  const y = yanda ? r.top + r.height / 2 - h / 2 : ustte ? r.top - h - 6 : r.bottom + 6;
   el.style.left = Math.max(4, Math.min(innerWidth - w - 4, x)) + "px";
   el.style.top = Math.max(4, Math.min(innerHeight - h - 4, y)) + "px";
 }
@@ -67,40 +67,143 @@ dinle(document, "pointerdown", ipucuGizle, "arayuz", true);
 dinle(document, "keydown", ipucuGizle, "arayuz", true);
 dinle(window, "blur", ipucuGizle, "arayuz");
 
-// ─── Simge şeridi (sağ kenar, hep görünür) ───────────────────────────────────
-// Emir, Oturum, Olaylar simgeleri (modüller kendi bölümlerinin simgesini ekleyebilir: Risk, js/risk-panel.js). Sütun
-// kapalıyken simge sütunu açar ve o bölüme kaydırır; açıkken başka simge o bölüme kaydırır, seçili bölümün simgesi
-// sütunu kapatır. Açılış ve kapanış js/replay.js sagSutun'la (tercih ayar.sagSutun'a yazılır). Sütun açılınca seçili
-// bölüm Emir'dir (en üstteki); seçili bölüm gizlenirse (hidden) seçim Emir'e döner. En alttaki #sag-dugme'yi replay.js
-// dinler. Ortak: simgeSeritSec(bolum), simgeSeritYaz().
-const simgeSerit = { etkin: null, zamanlayici: 0 };
+// ─── Sağ panel ───────────────────────────────────────────────────────────────
+const sagSekmeler = () => [...$("#sag-sekmeler").querySelectorAll("[data-bolum]")];
+const sagOlayListesi = $("#olay-liste");
+let sagSonOkunan = 0;
+
+function sagOlayNoktasiYaz() {
+  const sayac = typeof olaylar === "undefined" ? 0 : olaylar.sayac;
+  const sekme = $("#sag-sekme-olaylar");
+  const dugme = $("#sag-dugme");
+  const yuvaAcik = !!$("#sag-panel").firstElementChild;
+  if (sagSutunAcik() && !yuvaAcik && sekme.getAttribute("aria-selected") === "true") sagSonOkunan = sayac;
+  const okunmamis = sayac > sagSonOkunan;
+  sekme.querySelector(".sag-nokta").hidden = !okunmamis;
+  sekme.setAttribute("aria-label", okunmamis ? "Olaylar, okunmamış olay var" : "Olaylar");
+  const ustNokta = okunmamis && !sagSutunAcik() && !yuvaAcik;
+  dugme.querySelector(".sag-nokta").hidden = !ustNokta;
+  dugme.setAttribute("aria-label", ustNokta ? dugme.dataset.ipucu + ", okunmamış olay var" : dugme.dataset.ipucu);
+}
+
 function simgeSeritYaz() {
-  const acik = sagSutunAcik();
-  if (!acik) simgeSerit.etkin = null;
-  else if (!simgeSerit.etkin || document.getElementById(simgeSerit.etkin)?.hidden) simgeSerit.etkin = "emir";
-  for (const d of document.querySelectorAll("#simge-serit [data-bolum]")) {
-    d.setAttribute("aria-pressed", String(acik && d.dataset.bolum === simgeSerit.etkin));
+  const dugmeler = sagSekmeler();
+  const tercih = ayar.sagSekme ?? (ayar.risk?.acik === true ? "risk" : "emir");
+  const secili = dugmeler.find((d) => d.dataset.bolum === tercih) || dugmeler[0];
+  for (const dugme of dugmeler) {
+    const etkin = dugme === secili;
+    dugme.setAttribute("role", "tab");
+    dugme.setAttribute("aria-selected", String(etkin));
+    dugme.tabIndex = etkin ? 0 : -1;
+    const bolum = document.getElementById(dugme.dataset.bolum);
+    if (bolum) bolum.hidden = !etkin;
   }
+  sagOlayNoktasiYaz();
 }
-function simgeSeritSec(bolum) {
-  if (sagSutunAcik() && simgeSerit.etkin === bolum) { sagSutun(false, true); simgeSeritYaz(); return; }
-  if (!sagSutunAcik()) sagSutun(true, true);
-  simgeSerit.etkin = bolum;
+function sagSekmeSec(bolum) {
+  if (!sagSekmeler().some((d) => d.dataset.bolum === bolum)) return;
+  if (ayar.sagSekme !== bolum) { ayar.sagSekme = bolum; ayarKaydet(); }
   simgeSeritYaz();
-  const b = document.getElementById(bolum);
-  if (!b) return;
-  b.scrollIntoView({ block: "nearest" });
-  // Nereye gelindiği görünsün: bölüm kısa bir an işaretlenir, sonra söner (css: .bolum.isaretli).
-  for (const x of document.querySelectorAll("#sag .bolum.isaretli")) x.classList.remove("isaretli");
-  b.classList.add("isaretli");
-  clearTimeout(simgeSerit.zamanlayici);
-  simgeSerit.zamanlayici = setTimeout(guvenli("arayuz", () => b.classList.remove("isaretli")), 180);
+  olay.yay("sagPanel");
 }
-dinle("#simge-serit", "click", (e) => {
-  const d = e.target.closest?.("[data-bolum]");
-  if (d) simgeSeritSec(d.dataset.bolum);
+// Modüllerin aç/kapa davranışı korunur. Sekmeler doğrudan bölüm seçer.
+function simgeSeritSec(bolum) {
+  const dugme = sagSekmeler().find((d) => d.dataset.bolum === bolum);
+  if (!dugme) return;
+  if (sagSutunAcik() && dugme.getAttribute("aria-selected") === "true") {
+    sagSutun(false, true);
+    return;
+  }
+  sagSekmeSec(bolum);
+  if (!sagSutunAcik()) sagSutun(true, true);
+}
+dinle("#sag-sekmeler", "click", (e) => {
+  const dugme = e.target.closest?.("[data-bolum]");
+  if (dugme) sagSekmeSec(dugme.dataset.bolum);
 }, "arayuz");
-dinle("#sag-dugme", "click", simgeSeritYaz, "arayuz");
+dinle("#sag-sekmeler", "keydown", (e) => {
+  const yon = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+  if (!yon && e.key !== "Home" && e.key !== "End") return;
+  const dugmeler = sagSekmeler();
+  const i = dugmeler.indexOf(e.target);
+  if (i < 0) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const s = e.key === "Home" ? dugmeler[0] : e.key === "End" ? dugmeler.at(-1) : dugmeler[(i + yon + dugmeler.length) % dugmeler.length];
+  sagSekmeSec(s.dataset.bolum);
+  s.focus();
+}, "arayuz");
+for (const alan of ["#sag", "#sag-dugme", "#ust-araclar"]) {
+  dinle(alan, "keydown", (e) => {
+    if (e.key === " " && e.target.matches?.("button")) e.stopPropagation();
+  }, "arayuz");
+}
+dinle("#sag-kapat", "click", () => {
+  sagSutun(false, true);
+  $("#sag-dugme").focus();
+}, "arayuz");
+dinle(window, "keydown", (e) => {
+  if (!e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || e.key.toLowerCase() !== "b" ||
+      e.isComposing || e.target.closest?.("input, textarea, select, [contenteditable]") ||
+      bilesenAcik() || document.querySelector("dialog[open]")) return;
+  e.preventDefault();
+  if (e.repeat) return;
+  const panelde = $("#sag").contains(document.activeElement);
+  sagSutun(!sagSutunAcik(), true);
+  if (panelde) $("#sag-dugme").focus();
+}, "arayuz");
+olay.dinle("sagPanel", sagOlayNoktasiYaz, "arayuz");
+olay.dinle("sagYuva", sagOlayNoktasiYaz, "arayuz");
+const sagListeIzleyici = new MutationObserver(guvenli("arayuz", (kayitlar) => {
+  for (const { target } of kayitlar) {
+    const bos = target.firstElementChild;
+    if (bos?.classList.contains("bos")) {
+      bos.textContent = target === sagOlayListesi ? "Henüz olay yok." : "Henüz kapanan işlem yok.";
+    }
+  }
+  sagOlayNoktasiYaz();
+}));
+sagListeIzleyici.observe(sagOlayListesi, { childList: true });
+sagListeIzleyici.observe($("#islem-liste"), { childList: true });
 simgeSeritYaz();
+
+// Sol kenar sağa gittikçe panel daralır.
+const sagBoyut = $("#sag-boyut");
+const SAG_GENISLIK = { varsayilan: 280, enAz: 240, enCok: 480, adim: 16 };
+let sagGenislik = SAG_GENISLIK.varsayilan;
+let sagSurukleme = null;
+function sagGenislikYaz(deger, kaydet = false) {
+  const genislik = Math.min(SAG_GENISLIK.enCok, Math.max(SAG_GENISLIK.enAz, Math.round(deger)));
+  if (genislik !== sagGenislik) {
+    sagGenislik = genislik;
+    $("#masa").style.setProperty("--m-sag-g", genislik + "px");
+    sagBoyut.setAttribute("aria-valuenow", String(genislik));
+  }
+  if (kaydet && ayar.sagGenislik !== genislik) { ayar.sagGenislik = genislik; ayarKaydet(); }
+}
+if (Number.isFinite(ayar.sagGenislik) && ayar.sagGenislik >= SAG_GENISLIK.enAz && ayar.sagGenislik <= SAG_GENISLIK.enCok) {
+  sagGenislikYaz(ayar.sagGenislik);
+}
+dinle(sagBoyut, "pointerdown", (e) => {
+  if (e.button !== 0 || sagSurukleme) return;
+  sagBoyut.setPointerCapture(e.pointerId);
+  sagSurukleme = { id: e.pointerId, x: e.clientX, genislik: sagGenislik };
+}, "arayuz");
+dinle(sagBoyut, "pointermove", (e) => {
+  if (sagSurukleme?.id !== e.pointerId) return;
+  sagGenislikYaz(sagSurukleme.genislik + sagSurukleme.x - e.clientX);
+}, "arayuz");
+dinle(sagBoyut, "lostpointercapture", (e) => {
+  if (sagSurukleme?.id !== e.pointerId) return;
+  if (sagGenislik !== sagSurukleme.genislik) sagGenislikYaz(sagGenislik, true);
+  sagSurukleme = null;
+}, "arayuz");
+dinle(sagBoyut, "dblclick", () => sagGenislikYaz(SAG_GENISLIK.varsayilan, true), "arayuz");
+dinle(sagBoyut, "keydown", (e) => {
+  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+  e.preventDefault();
+  e.stopPropagation();
+  sagGenislikYaz(sagGenislik + (e.key === "ArrowLeft" ? SAG_GENISLIK.adim : -SAG_GENISLIK.adim), true);
+}, "arayuz");
 
 modulHazir("arayuz");

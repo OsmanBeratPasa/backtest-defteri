@@ -13,7 +13,7 @@
 //
 // Yuvalı açılış (Masa, Tur 7): sayfada [data-pencere-yuva] öğesi varsa (replay: sağ sütundaki #sag-panel) pencere
 // yüzmez, o yuvanın içinde panel olarak açılır: perde yok, sürüklenmez, grafiğin üstüne binmez. Genişliği yuvanınki
-// (replay: sağ sütun, 280 px; sütun kapalıysa panel için açılır). Esc, dışarı tık (tık yalnızca
+// (replay: sütun kapalıysa pencere süresince açılır). Esc, dışarı tık (tık yalnızca
 // kapatır, altındaki öğeye geçmez), ✕ ve odak tuzağı aynıdır. Yuva yoksa (deneme sayfası) eskisi gibi yüzer.
 // Arayüz: js/bilesen/OKU.md. Yardımcılar kontroller.js'te.
 
@@ -177,13 +177,14 @@ function pencereYuvada({ pen, bas, govde, yuva, sekmeSec, kapaninca, oncekiOdak,
   pen.removeAttribute("aria-modal");
   // Genişlik: sayfanın yuvası belirler (replay: sağ sütunun genişliği; sütun açıkken grafik yeniden boyutlanmaz).
   yuva.append(pen);
+  olay.yay("sagYuva");
   blSizmasin(pen);
   blOdakTuzagi(pen);
 
   // Dışarı tık: paneli kapatır ve o tık başka bir şeye geçmez (eskiden perde yutuyordu). Açık bir açılır kutu
   // (renk seçici, şablon menüsü) varsa tık önce onu kapatır; panel bir sonraki tıkta kapanır.
   let yutulacakTik = false;
-  const disari = (e) => !pen.contains(e.target) && !e.target.closest?.(".bl-acilir");
+  const disari = (e) => !pen.contains(e.target) && !e.target.closest?.(".bl-acilir, #sag-boyut, #sag-dugme");
   const birak = [
     dinle(window, "pointerdown", (e) => {
       if (pencere._a !== p || acilirKutu.acik || acilirKutu.kapatanOlay === e || !disari(e)) return;
@@ -213,6 +214,7 @@ function pencereYuvada({ pen, bas, govde, yuva, sekmeSec, kapaninca, oncekiOdak,
     }));
     const odakBurada = pen.contains(document.activeElement) || document.activeElement === document.body;
     pen.remove();
+    olay.yay("sagYuva");
     if (odakBurada && oncekiOdak && oncekiOdak.isConnected) oncekiOdak.focus({ preventScroll: true });
     if (kapaninca) guvenli(BL_PENCERE_MODUL, kapaninca)();
   }

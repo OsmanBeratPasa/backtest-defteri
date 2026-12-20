@@ -968,22 +968,27 @@ function rozetYaz() {
 }
 
 // ─── Sağ sütun ───────────────────────────────────────────────────────────────
-// Üst çubuğun sağındaki düğme açar/kapatır; tercih ayar.sagSutun'da hatırlanır. Tercih yoksa 1000 pikselden dar
-// ekranda kapalı başlar. Kapalıyken açık işlem/emir alt şeritte kısa özet olarak görünür (pozisyon aracı yazar).
-// Grafik kendini yeni genişliğe göre yeniden boyutlar (kütüphanenin autoSize'ı); çizimler zamana ve fiyata bağlı
-// olduğu için yerinde kalır.
-function sagSutun(acik, kaydet = false) {
-  $("#masa").classList.toggle("sag-kapali", !acik);
-  const d = $("#sag-dugme"), yazi = acik ? "Sağ sütunu kapat" : "Sağ sütunu aç";
+const sagSutunAcik = () => !$("#masa").classList.contains("sag-kapali");
+function sagSutunDugmeYaz() {
+  const acik = sagSutunAcik() || !!$("#sag-panel").firstElementChild;
+  const d = $("#sag-dugme"), yazi = acik ? "Sağ paneli kapat" : "Sağ paneli aç";
   d.setAttribute("aria-pressed", String(acik));
+  d.setAttribute("aria-expanded", String(acik));
   d.setAttribute("aria-label", yazi);
   d.dataset.ipucu = yazi;
-  if (kaydet) { ayar.sagSutun = acik; ayarKaydet(); }
-  if (acik && durum.mumlar) oturumYaz(); // eğri sütunun genişliğine göre çizilir
 }
-const sagSutunAcik = () => !$("#masa").classList.contains("sag-kapali");
-dinle("#sag-dugme", "click", () => sagSutun(!sagSutunAcik(), true), "replay");
-sagSutun(typeof ayar.sagSutun === "boolean" ? ayar.sagSutun : window.innerWidth >= 1000);
+function sagSutun(acik, kaydet = false) {
+  $("#masa").classList.toggle("sag-kapali", !acik);
+  if (kaydet && ayar.sagSutun !== acik) { ayar.sagSutun = acik; ayarKaydet(); }
+  sagSutunDugmeYaz();
+  olay.yay("sagPanel");
+}
+dinle("#sag-dugme", "click", () => {
+  if ($("#sag-panel").firstElementChild) pencere.kapat();
+  else sagSutun(!sagSutunAcik(), true);
+}, "replay");
+olay.dinle("sagYuva", sagSutunDugmeYaz, "replay");
+sagSutun(ayar.sagSutun === true);
 
 // Klavye: → sonraki mum, ← bir mum geri, Boşluk oynat/durdur, + / − hız, R Replay, Esc başlangıç seçimini bırakır.
 // Yazı kutusundayken ve açık bir bileşen (açılır kutu, pencere) varken çalışmaz: tuş oraya aittir.

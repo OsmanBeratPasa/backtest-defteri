@@ -1,14 +1,6 @@
 "use strict";
 
-// Pozisyon / risk hesaplayıcı arayüzü: sağ sütunda kendi bölümü (#risk, Emir'in altında), simge şeridinde "Risk"
-// simgesi (Emir'in altında) ve üst çubuktaki #ust-araclar kabında aç/kapa düğmesi. Hesaplama js/hesap/risk.js'tedir.
-//
-// Bölüm bir pencere (js/bilesen/pencere.js) değildir, bilerek: replay sürerken açık kalır. Açıkken sayfanın
-// kısayolları (→, Boşluk, R, araç harfleri) çalışır (yalnızca bir alana yazılırken tuş alanındır; Esc alandan çıkar),
-// grafiğe tık grafiğe gider, Emir / Oturum / Olaylar görünür kalır. Giriş alanı elle değiştirilmedikçe son fiyatı
-// (durum.i'deki mumun kapanışı) izler: her yeni mumda ve veri baştan kurulunca yazılır; "son fiyat" düğmesi yeniden
-// izletir. Açık/kapalı durumu ve alanların değerleri ayar.risk'te. Üst düzey adların tamamı rk / RK_ öneki taşır.
-
+// Risk hesaplayıcı sağ paneldeki sekmedir. Giriş elle değiştirilmedikçe son açık mumun kapanışını izler.
 const RK_MODUL = "risk-panel";
 const RK_VARSAYILAN = {
   bakiye: 1000,
@@ -26,15 +18,12 @@ const RK_IKON =
 const RK_SON_FIYAT_IKON =
   '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15.5 10a5.5 5.5 0 1 1-1.6-3.9M15.5 4v3.2h-3.2" fill="none" ' +
   'stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const RK_KAPAT_IKON =
-  '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6l8 8M14 6l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
-
 const RK_GIRDI_BICIM = new Intl.NumberFormat("tr-TR", { useGrouping: false, maximumFractionDigits: 8 });
 const RK_MIKTAR_BICIM = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 0, maximumFractionDigits: 6 });
 const RK_LOT_BICIM = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 // Bölümün öğeleri ve durumu (rkKur doldurur). girisElle: kullanıcı giriş alanına yazdı, son fiyat izlenmiyor.
-const rk = { bolum: null, dugme: null, simge: null, girdiler: null, guncelle: null, girisElle: false };
+const rk = { bolum: null, dugme: null, girdiler: null, guncelle: null, girisElle: false };
 
 function rkGirdiBicimle(v) {
   return typeof v === "number" && Number.isFinite(v) ? RK_GIRDI_BICIM.format(v) : "";
@@ -168,13 +157,9 @@ function rkKur() {
     tablo,
   ]);
 
-  const kapat = blOge("button", "d kare rk-kapat", {
-    type: "button", "aria-label": "Hesaplayıcıyı kapat", "data-ipucu": "Hesaplayıcıyı kapat", html: RK_KAPAT_IKON,
-  });
-  const bolum = blOge("section", "bolum risk", { id: "risk", "aria-labelledby": "risk-bas", hidden: true }, [
-    blOge("div", "bolum-bas", null, [blOge("h2", null, { id: "risk-bas", yazi: "Pozisyon / risk" }), kapat]),
-    icerik,
-  ]);
+  const bolum = blOge("section", "bolum risk", {
+    id: "risk", role: "tabpanel", tabindex: "0", "aria-labelledby": "sag-sekme-risk", hidden: true,
+  }, icerik);
   const emir = $("#emir");
   if (emir && emir.parentElement === sag) emir.after(bolum); else sag.prepend(bolum);
 
@@ -249,28 +234,20 @@ function rkKur() {
   // Esc alandan çıkar: odak bırakılınca sayfanın kısayolları yeniden çalışır.
   dinle(bolum, "keydown", (e) => { if (e.key === "Escape" && e.target.matches?.("input")) e.target.blur(); }, RK_MODUL);
   dinle(sonFiyatDugme, "click", () => { rk.girisElle = false; rkGirisYaz(); guncelle(false); }, RK_MODUL);
-  dinle(kapat, "click", () => rkGoster(false), RK_MODUL);
 
   Object.assign(rk, { bolum, girdiler, guncelle });
   guncelle(false);
   return true;
 }
 
-// Bölümü gösterir ya da gizler; tercih ayar.risk.acik'e yazılır. sec: simge şeridinde Risk seçilir, sütun kapalıysa
-// açılır ve bölüme kaydırılır (js/arayuz.js simgeSeritSec). odak: stop alanına odaklanır.
-function rkGoster(acik, { sec = true, odak = false } = {}) {
-  if (!rk.bolum) return;
-  rk.bolum.hidden = !acik;
-  if (rkAyarOku().acik !== acik) rkAyarYaz({ acik });
-  rk.dugme?.setAttribute("aria-pressed", String(acik));
+function rkSekmeYaz() {
+  const secili = !rk.bolum.hidden;
+  const acik = secili && sagSutunAcik() && !$("#sag-panel").firstElementChild;
+  const deger = String(acik);
+  if (rk.dugme && rk.dugme.getAttribute("aria-pressed") !== deger) rk.dugme.setAttribute("aria-pressed", deger);
   if (acik) {
     if (!rk.girisElle) rkGirisYaz();
     rk.guncelle(false);
-    if (sec && typeof simgeSeritSec === "function") simgeSeritSec("risk");
-    if (odak) rk.girdiler.stop.focus({ preventScroll: true });
-  } else {
-    if (rk.bolum.contains(document.activeElement)) document.activeElement.blur();
-    if (typeof simgeSeritYaz === "function") simgeSeritYaz();
   }
 }
 
@@ -288,17 +265,11 @@ function rkFiyatIzle() {
   }
   if (!rkKur()) return;
 
-  // Simge şeridi: Emir'in altına "Risk". Bölüm gizliyse önce gösterilir; seçme/kaydırma/kapatma js/arayuz.js'te
-  // (şeridin kendi dinleyicisi bu düğmeninkinden sonra çalışır).
-  const emirSimge = document.querySelector('#simge-serit [data-bolum="emir"]');
-  if (emirSimge) {
-    emirSimge.insertAdjacentHTML(
-      "afterend",
-      `<button type="button" class="d kare" data-bolum="risk" aria-controls="sag" aria-pressed="false" data-ipucu="Risk" data-ek="Pozisyon / risk hesaplayıcı" aria-label="Risk">${RK_IKON}</button>`,
-    );
-    rk.simge = document.querySelector('#simge-serit [data-bolum="risk"]');
-    dinle(rk.simge, "click", () => { if (rk.bolum.hidden) rkGoster(true, { sec: false }); }, RK_MODUL);
-  }
+  $("#sag-sekme-emir").insertAdjacentHTML(
+    "afterend",
+    '<button id="sag-sekme-risk" type="button" role="tab" data-bolum="risk" aria-controls="risk" aria-selected="false" tabindex="-1">Risk</button>',
+  );
+  simgeSeritYaz();
 
   const kap = document.querySelector("#ust-araclar");
   if (kap) {
@@ -307,13 +278,19 @@ function rkFiyatIzle() {
       `<button id="risk-dugme" type="button" class="d kare" data-ipucu="Pozisyon / risk hesaplayıcı" aria-label="Pozisyon / risk hesaplayıcı" aria-pressed="false">${RK_IKON}</button>`,
     );
     rk.dugme = document.querySelector("#risk-dugme");
-    dinle(rk.dugme, "click", () => rkGoster(rk.bolum.hidden, { odak: true }), RK_MODUL);
+    dinle(rk.dugme, "click", () => {
+      if (sagSutunAcik() && !rk.bolum.hidden) { sagSekmeSec("emir"); return; }
+      simgeSeritSec("risk");
+      rk.girdiler.stop.focus({ preventScroll: true });
+    }, RK_MODUL);
   }
 
   olay.dinle("mum", rkFiyatIzle, RK_MODUL);
   olay.dinle("kurulum", rkFiyatIzle, RK_MODUL);
   olay.dinle("sonMum", rkFiyatIzle, RK_MODUL);   // canlı modda açık mumun fiyatı değişti
-  if (rkAyarOku().acik) rkGoster(true, { sec: false });
+  olay.dinle("sagPanel", rkSekmeYaz, RK_MODUL);
+  olay.dinle("sagYuva", rkSekmeYaz, RK_MODUL);
+  rkSekmeYaz();
 })();
 
 modulHazir("risk-panel");
