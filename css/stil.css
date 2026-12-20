@@ -121,3 +121,11 @@ textarea.cizim-ayar-metin { min-height: 64px; resize: vertical; }
 .kisayol-ayar-satir .bl-etiket { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
 .kisayol-ayar-satir input[data-kisayol-duzenle] { width: 84px; flex: none; text-align: center; cursor: pointer; }
 .kisayol-ayar-satir button[data-kisayol-sifirla] { padding: 0 8px; height: 26px; font-size: 12px; }
+
+/* Kısayol ayarları sağ panelde açılır (240–480 px): satır daralınca ad alta kayar, hiçbir kutu ya da düğme taşmaz. */
+.kisayol-ayar-form { min-width: 0; max-width: 100%; }
+.kisayol-ayar-form .bl-not { white-space: normal; overflow-wrap: anywhere; }
+.kisayol-ayar-satir { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; height: auto; padding: 4px 0; }
+.kisayol-ayar-satir .bl-etiket { flex: 1 1 96px; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.kisayol-ayar-satir .bl-girdi { flex: 0 1 84px; width: 84px; min-width: 0; box-sizing: border-box; }
+.kisayol-ayar-satir kbd { flex: none; white-space: nowrap; }

@@ -25,6 +25,17 @@ module.exports = async (t) => {
     t.dogru(sabitler.includes(tus), `sabit kısayol listede: ${tus}`);
   }
 
+  // Panel en dar ve varsayılan genişlikteyken hiçbir kutu ya da düğme sağdan taşmaz.
+  for (const g of [240, 280]) {
+    await s.calistir((g) => document.documentElement.style.setProperty("--m-sag-g", g + "px"), g);
+    await s.kare(3);
+    t.esit(await s.calistir(() => {
+      const sag = document.querySelector("#sag-panel").getBoundingClientRect().right + 1;
+      return [...document.querySelectorAll(".kisayol-ayar-form *")].filter((e) => e.getBoundingClientRect().right > sag).length;
+    }), 0, `${g} px panelde kısayol ayarları taşmaz`);
+  }
+  await s.calistir(() => document.documentElement.style.removeProperty("--m-sag-g"));
+
   // ─── Tarayıcı ve sabit kısayollar reddedilir ───────────────────────────────
   await gorunurTik('[data-kisayol-duzenle="arac-trend"]');
   for (const [tus, secenek] of [["r", { ctrl: true }], ["r", {}]]) {
