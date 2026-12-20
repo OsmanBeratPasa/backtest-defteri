@@ -73,7 +73,7 @@ module.exports = async (t) => {
     ["Mavi", "Mor", "Yeşil", "Kırmızı", "Turuncu", "Sarı", "Gri"], true, ["Kopyala", "Kilitle", "Çizim sırası", "Ayarlar", "Sil"]], "kutunun çubuğundaki stil, hazır renk, şablon ve çizim düğmeleri");
   t.esit(await s.calistir(() => [...document.querySelectorAll("#cizim-ayar button")].every((b) => !!b.dataset.ipucu && !!(b.getAttribute("aria-label") || b.textContent.trim()))), true, "çubuktaki her düğmenin ipucu ve erişilebilir adı var");
   t.esit(await s.calistir(() => [...document.querySelectorAll("#cizim-ayar [data-ipucu]")].map((b) => b.dataset.ipucu)),
-    ["Kenar rengi", "Dolgu rengi ve opaklık", "Kalınlık", "Çizgi tipi", "Mavi", "Mor", "Yeşil", "Kırmızı", "Turuncu", "Sarı", "Gri", "Metin", "Metni sola hizala", "Metni ortala", "Metni sağa hizala", "Sağa uzat", "Orta çizgi (%50)", "Şablon", "Sil", "Seçimi bırak"], "ipuçları");
+    ["Kenar rengi", "Dolgu rengi ve opaklık", "Kalınlık", "Çizgi tipi", "Mavi", "Mor", "Yeşil", "Kırmızı", "Turuncu", "Sarı", "Gri", "Metin", "Metni sola hizala", "Metni ortala", "Metni sağa hizala", "Sağa uzat", "Orta çizgi (%50)", "Şablon", "Kopyala", "Kilitle", "Çizim sırası", "Ayarlar", "Sil", "Seçimi bırak"], "ipuçları");
   t.esit(await s.calistir(() => document.querySelectorAll('#cizim-ayar [data-hazir].secili').length), 0, "varsayılan stil hiçbir hazır renge uymaz: işaretli yok");
   const b = await s.kutu("#cizim-ayar"), g = await s.kutu("#grafik"), sat = await s.kutu("#satir");
   // Ayarlar ikinci satırda: grafiğin üstünde (binmez), bilgi satırının yerinde, ince.
