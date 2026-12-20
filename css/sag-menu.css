@@ -1,0 +1,26 @@
+.sag-menu { min-width: min(226px, calc(100vw - 32px)); padding: 5px; }
+.sag-menu .bl-ayrac { margin: 4px 3px; }
+.sag-menu-satir {
+  display: block;
+  width: 100%;
+  min-height: 32px;
+  padding: 5px 9px;
+  border-radius: 4px;
+  color: var(--m-yazi);
+  text-align: left;
+}
+.sag-menu-satir:disabled { color: var(--m-yazi2); opacity: .6; }
+.sag-menu-satir:not(:disabled):is(:hover, :focus-visible) { background: var(--m-hover); }
+.sag-menu-satir:focus-visible { outline: 1px solid var(--m-vurgu); outline-offset: -1px; }
+.sag-menu-satir[aria-pressed="true"] { color: var(--m-vurgu); }
+.sag-menu-pano { position: fixed; inset: 0 auto auto -9999px; }
+#grafik.sag-menu-kilitli-imlec::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: var(--sag-menu-eksen-h);
+  left: var(--sag-menu-imlec-x);
+  z-index: 1;
+  border-left: 1px dashed var(--m-vurgu);
+  pointer-events: none;
+}

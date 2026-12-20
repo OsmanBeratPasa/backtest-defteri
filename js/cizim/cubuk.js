@@ -52,6 +52,16 @@ const aracGorunenAdi = (t) => t.aracAdi || t.ad || t.kimlik;
 const kategoriBul = (kimlik) => ARAC_KATEGORILERI.find((k) => k.kimlik === kimlik) || null;
 // Aracın sütundaki kategorisi; kategorisi yoksa (ya da bilinmeyen bir kategori yazdıysa) null: tek başına düğme.
 const aracKategorisi = (ad) => kategoriBul(aracTanimi(ad)?.kategori);
+const CUBUK_FAVORILER = { kimlik: "favoriler", ad: "Favoriler", bolumler: [""] };
+const cubukFavoriAyar = () => stilNesnesi(ayar.aracFavori) || {};
+function cubukFavoriler() {
+  const liste = cubukFavoriAyar().araclar;
+  return Array.isArray(liste) ? [...new Set(liste.filter((ad) =>
+    typeof ad === "string" && Object.hasOwn(cizim.turler, ad) && cizim.turler[ad].grup === "cizim"))] : [];
+}
+const cubukTusu = (id, ilk) => typeof kisayolTusu === "function" ? kisayolTusu(id, ilk) : ilk;
+const cubukAracTusu = (t) => cubukTusu("arac-" + t.kimlik, t.tus);
+const cubukAriaTusu = (tus) => tus === "Esc" ? "Escape" : tus.replace(/^Ctrl\+/, "Control+");
 
 // Kayıtlı türler araç çubuğundaki sırayla: önce "cizim" grubu, sonra "islem" grubu; grup içinde sira'ya göre.
 function aracSirasi(grup) {
@@ -77,34 +87,41 @@ function kategoriSecili(kat, liste = kategoriAraclari(kat)) {
 // İngilizce düzende yok), L(ong), S(hort); Tur 45'te V (dikey) ve C (artı, İngilizce "cross").
 function aracDugmesi(ad, ipucu, tus, ek, ikon) {
   return `<button type="button" class="arac" data-arac="${ad}" data-ipucu="${kacis(ipucu)}" ${tus ? `data-tus="${kacis(tus)}"` : ""} ${ek ? `data-ek="${kacis(ek)}"` : ""}
-           aria-label="${kacis(ipucu)}" ${tus ? `aria-keyshortcuts="${tus === "Esc" ? "Escape" : kacis(tus)}"` : ""}>${ikonSvg(ikon)}</button>`;
+           aria-label="${kacis(ipucu)}" ${tus ? `aria-keyshortcuts="${kacis(cubukAriaTusu(tus))}"` : ""}>${ikonSvg(ikon)}</button>`;
 }
-const tanimDugmesi = (t) => aracDugmesi(t.kimlik, aracGorunenAdi(t), t.tus, t.ipucuEk, t.ikon || "");
+const tanimDugmesi = (t) => aracDugmesi(t.kimlik, aracGorunenAdi(t), cubukAracTusu(t), t.ipucuEk, t.ikon || "");
 
 // Menüdeki bir araç satırı: simge, ad, kısayol. Uzun açıklaması olan aracın ipucu menünün sağında çıkar.
 function aracSatiri(t) {
-  const ad = aracGorunenAdi(t);
+  const ad = aracGorunenAdi(t), tus = cubukAracTusu(t);
   return `<button type="button" class="arac-satir" role="menuitemradio" aria-checked="false" data-arac="${t.kimlik}"` +
-    (t.tus ? ` aria-keyshortcuts="${t.tus === "Esc" ? "Escape" : kacis(t.tus)}"` : "") +
+    (tus ? ` aria-keyshortcuts="${kacis(cubukAriaTusu(tus))}"` : "") +
     (t.ipucuEk ? ` data-ipucu="${kacis(ad)}" data-ek="${kacis(t.ipucuEk)}"` : "") + `>` +
     `${ikonSvg(t.ikon || "")}<span class="arac-satir-ad">${kacis(ad)}</span>` +
-    (t.tus ? `<span class="arac-satir-tus" aria-hidden="true">${kacis(t.tus)}</span>` : "") + `</button>`;
+    (tus ? `<span class="arac-satir-tus" aria-hidden="true">${kacis(tus)}</span>` : "") + `</button>`;
 }
 
 // Bir kategori: sütundaki düğme (kategorinin seçili aracı), menüyü açan ok ve menü.
 function kategoriHtml(kat) {
-  const liste = kategoriAraclari(kat);
+  const favoriler = cubukFavoriler();
+  const liste = kat === CUBUK_FAVORILER ? favoriler.map(aracTanimi) : kategoriAraclari(kat);
   if (!liste.length) return "";
   const secili = kategoriSecili(kat, liste), menu = `arac-menu-${kat.kimlik}`;
   let bolum = null, satirlar = "";
   for (const t of liste) {
-    const b = t.bolum || "";
+    const b = kat === CUBUK_FAVORILER ? "" : t.bolum || "";
     if (b !== bolum) {
       if (b) satirlar += `<div class="arac-menu-baslik" role="presentation">${kacis(b)}</div>`;
       bolum = b;
     }
-    satirlar += aracSatiri(t);
+    const yildiz = t.grup === "cizim" ? `<button type="button" class="cubuk-favori-yildiz" role="menuitemcheckbox"
+      aria-checked="${favoriler.includes(t.kimlik)}" data-favori-arac="${t.kimlik}" aria-label="${kacis(aracGorunenAdi(t) + " favorisi")}">${ikonSvg(
+        '<path d="m10 2.8 2.2 4.4 4.8.7-3.5 3.4.8 4.8-4.3-2.3-4.3 2.3.8-4.8L3 7.9l4.8-.7z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>'
+      )}</button>` : "";
+    satirlar += `<div class="cubuk-arac-satiri" role="presentation">${aracSatiri(t)}${yildiz}</div>`;
   }
+  satirlar += `<button type="button" class="cubuk-favori-goster" data-favori-goster role="menuitemcheckbox"
+    aria-checked="${cubukFavoriAyar().goster === true}" ${favoriler.length ? "" : "hidden"}>Favorileri sütunda göster</button>`;
   return `<div class="arac-grup" data-grup="${kat.kimlik}" style="anchor-name:--${menu}">` + tanimDugmesi(secili) +
     `<button type="button" class="arac-ac" popovertarget="${menu}" data-grup-ac="${kat.kimlik}" aria-haspopup="menu" data-ipucu="${kacis(kat.ad)}"` +
     ` aria-label="${kacis(kat.ad)}">${ARAC_AC_IKON}</button>` +
@@ -115,15 +132,17 @@ function kategoriHtml(kat) {
 function aracCubugu() {
   const kategorisiz = (t) => !kategoriBul(t.kategori);
   const cizimAraclari = aracSirasi("cizim").filter(kategorisiz), islemAraclari = aracSirasi("islem").filter(kategorisiz);
+  const gizleTusu = cubukTusu("gizle", "Ctrl+Alt+H");
   $("#araclar").innerHTML =
+    (cubukFavoriAyar().goster === true ? kategoriHtml(CUBUK_FAVORILER) : "") +
     ARAC_KATEGORILERI.map(kategoriHtml).join("") +
     cizimAraclari.map(tanimDugmesi).join("") +
     (islemAraclari.length ? `<div class="arac-ayrac"></div>` + islemAraclari.map(tanimDugmesi).join("") : "") +
     // Çizim modunda kal (Tur 45), gizle / kilitle (Tur 8) aç-kapa düğmeleri; "aktif" = açık.
     `<button type="button" class="arac arac-alt${cizimdeKalir() ? " aktif" : ""}" id="cizimde-kal" aria-pressed="${cizimdeKalir()}" data-ipucu="Çizim modunda kal"
        data-ek="Çizim bitince araç seçili kalır; Long/Short hariç" aria-label="Çizim modunda kal">${ikonSvg(CUBUK_IKON.kal)}</button>` +
-    `<button type="button" class="arac${cizimlerGizli() ? " aktif" : ""}" id="cizim-gizle" aria-pressed="${cizimlerGizli()}" data-ipucu="Çizimleri gizle" data-tus="Ctrl+Alt+H"
-       data-ek="Long/Short pozisyonları gizlenmez" aria-label="Çizimleri gizle" aria-keyshortcuts="Control+Alt+H">${ikonSvg(CUBUK_IKON.gizle)}</button>` +
+    `<button type="button" class="arac${cizimlerGizli() ? " aktif" : ""}" id="cizim-gizle" aria-pressed="${cizimlerGizli()}" data-ipucu="Çizimleri gizle" data-tus="${kacis(gizleTusu)}"
+       data-ek="Long/Short pozisyonları gizlenmez" aria-label="Çizimleri gizle" aria-keyshortcuts="${kacis(cubukAriaTusu(gizleTusu))}">${ikonSvg(CUBUK_IKON.gizle)}</button>` +
     `<button type="button" class="arac${cizimlerKilitli() ? " aktif" : ""}" id="cizim-kilit" aria-pressed="${cizimlerKilitli()}" data-ipucu="Çizimleri kilitle"
        data-ek="Taşınmaz ve silinmez; pozisyonlar etkilenmez" aria-label="Çizimleri kilitle">${ikonSvg(CUBUK_IKON.kilit)}</button>` +
     `<button type="button" class="arac" id="nesne-dugme" aria-haspopup="dialog" aria-expanded="false" data-ipucu="Nesne listesi" aria-label="Nesne listesi">${ikonSvg(CUBUK_IKON.nesne)}</button>` +
@@ -143,6 +162,12 @@ function aracDurumuYaz(ad) {
   if (dugme && dugme.dataset.arac !== ad) {
     dugme.outerHTML = tanimDugmesi(t);
     ayarBolumu("aracGrubu")[kat.kimlik] = ad;
+    ayarKaydet();
+  }
+  const favori = $("#araclar [data-grup='favoriler'] > .arac");
+  if (favori && favori.dataset.arac !== ad && cubukFavoriler().includes(ad)) {
+    favori.outerHTML = tanimDugmesi(t);
+    ayarBolumu("aracGrubu").favoriler = ad;
     ayarKaydet();
   }
   document.querySelectorAll("#araclar [data-arac]").forEach((b) => {
@@ -172,6 +197,34 @@ dinle("#araclar", "dblclick", (e) => {
 }, "cubuk");
 
 dinle("#araclar", "click", (e) => {
+  const favori = e.target.closest("[data-favori-arac], [data-favori-goster]");
+  if (favori) {
+    const liste = cubukFavoriler(), ad = favori.dataset.favoriArac;
+    const acik = cubukFavoriAyar().goster === true;
+    if (ad) {
+      if (liste.includes(ad)) liste.splice(liste.indexOf(ad), 1); else liste.push(ad);
+    }
+    const goster = liste.length > 0 && (ad ? acik : !acik);
+    if (liste.length) ayar.aracFavori = { araclar: liste, goster }; else delete ayar.aracFavori;
+    ayarKaydet();
+    const eski = $("#araclar [data-grup='favoriler']");
+    const favoriMenusuAcik = !!eski?.querySelector(":popover-open");
+    eski?.remove();
+    if (goster) $("#araclar").insertAdjacentHTML("afterbegin", kategoriHtml(CUBUK_FAVORILER));
+    for (const yildiz of document.querySelectorAll("#araclar [data-favori-arac]")) {
+      yildiz.setAttribute("aria-checked", String(liste.includes(yildiz.dataset.favoriArac)));
+    }
+    for (const dugme of document.querySelectorAll("#araclar [data-favori-goster]")) {
+      dugme.hidden = !liste.length;
+      dugme.setAttribute("aria-checked", String(goster));
+    }
+    aracDurumuYaz(cizim.arac);
+    if (favoriMenusuAcik) {
+      if (goster) $("#arac-menu-favoriler")?.showPopover();
+      else $("#araclar [data-grup-ac='imlecler']")?.focus();
+    } else if (favori.hidden) favori.closest(".arac-menu")?.querySelector(".arac-satir")?.focus();
+    return;
+  }
   const b = e.target.closest("[data-arac]");
   if (b) aracSecimi(b.dataset.arac);
   if (e.target.closest("#cizimde-kal")) cizimdeKalAyarla(!cizimdeKalir());
@@ -208,7 +261,8 @@ dinle("#araclar", "keydown", (e) => {
   if (!menu || !["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
   e.preventDefault();
   e.stopPropagation();
-  const satirlar = [...menu.querySelectorAll(".arac-satir")], i = satirlar.indexOf(e.target.closest(".arac-satir"));
+  const satirlar = [...menu.querySelectorAll(".arac-satir")];
+  const i = satirlar.indexOf(e.target.closest(".cubuk-arac-satiri")?.querySelector(".arac-satir"));
   const j = e.key === "Home" ? 0 : e.key === "End" ? satirlar.length - 1 : (i + (e.key === "ArrowDown" ? 1 : -1) + satirlar.length) % satirlar.length;
   satirlar[j]?.focus();
 }, "cubuk");
@@ -219,10 +273,13 @@ dinle("#araclar", "keydown", (e) => {
 // Yazı kutusunda, açık bir pencerede ve Ctrl/Alt/Cmd ile basılınca çalışmaz (kisayolaKapali, js/arayuz.js).
 // Sürükleme sürerken de çalışmaz: araç değişince yarım sürükleme sahipsiz kalırdı.
 dinle(document, "keydown", (e) => {
-  const tus = e.key?.toLowerCase();
-  if (!tus || tus.length !== 1) return;
-  const tur = Object.values(cizim.turler).find((t) => t.tus?.toLowerCase() === tus);
-  if (!tur || kisayolaKapali(e) || cizim.surukle) return;
+  if (cizim.surukle || e.defaultPrevented || e.target.closest?.("input, select, textarea, [contenteditable]") ||
+      document.querySelector("dialog[open]") || bilesenAcik()) return;
+  const liste = Object.values(cizim.turler);
+  const tur = typeof kisayolEslesir === "function"
+    ? [...liste, IMLEC_ARACLARI.silgi].find((t) => kisayolEslesir(e, "arac-" + t.kimlik, t.tus || ""))
+    : !kisayolaKapali(e) && liste.find((t) => t.tus?.toLowerCase() === e.key?.toLowerCase());
+  if (!tur) return;
   e.preventDefault();
   $(`#araclar [data-arac="${tur.kimlik}"]`)?.click();
 }, "cubuk");
@@ -230,7 +287,9 @@ dinle(document, "keydown", (e) => {
 // Ctrl+Alt+H: çizimleri gizle / göster. Tek harfli kısayolların aksine Ctrl+Alt ile çalışır (kisayolaKapali
 // Ctrl/Alt'ı elediği için kendi denetimi: yazı kutusu, açık pencere ve bileşen yine engeller).
 dinle(document, "keydown", (e) => {
-  if (!(e.ctrlKey && e.altKey) || e.metaKey || e.shiftKey || e.code !== "KeyH") return;
+  const eslesir = typeof kisayolEslesir === "function" ? kisayolEslesir(e, "gizle", "Ctrl+Alt+H") :
+    e.ctrlKey && e.altKey && !e.metaKey && !e.shiftKey && e.code === "KeyH";
+  if (!eslesir || e.defaultPrevented) return;
   if (e.target.closest?.("input, select, textarea, [contenteditable]") || document.querySelector("dialog[open]") || bilesenAcik()) return;
   e.preventDefault();
   cizimGizle(!cizimlerGizli());
@@ -241,14 +300,16 @@ function kisayolListesi() {
   const el = $("#kisayollar");
   if (!el) return;
   const araclar = aracSirasi();
+  const tus = cubukTusu;
   el.innerHTML = [
-    ...araclar.filter((t) => t.tus?.length === 1).map((t) => [t.tus, t.aracAdi || t.ad || t.kimlik]),
+    ...[...araclar, IMLEC_ARACLARI.silgi].filter(cubukAracTusu).map((t) => [cubukAracTusu(t), aracGorunenAdi(t)]),
     ["Esc", "İmleç / vazgeç"], ["R", "Replay: başlangıç seç"], ["→", "Sonraki mum"], ["←", "Bir mum geri"],
     ["Boşluk", "Oynat / durdur"], ["+ / −", "Oynatma hızı"],
-    ...araclar.filter((t) => t.nokta === "cok" && !t.enCok).slice(0, 1).map((t) => ["Enter", `${t.ad}'ı bitir`]),
-    ["Ctrl+C / Ctrl+V", "Çizimi kopyala / yapıştır"], ["Ctrl+D", "Seçili çizimi çoğalt"],
+    ...araclar.filter((t) => t.nokta === "cok" && !t.enCok).slice(0, 1).map((t) => [tus("bitir", "Enter"), `${t.ad}'ı bitir`]),
+    [tus("kopyala", "Ctrl+C") + " / " + tus("yapistir", "Ctrl+V"), "Çizimi kopyala / yapıştır"], [tus("cogalt", "Ctrl+D"), "Seçili çizimi çoğalt"],
     ["Ctrl+sürükle", "Çizimi kopyalayarak taşı"], ["Shift", "İki noktalı çizgiyi 0°, 45° veya 90° açıya oturt"],
-    ["Delete", "Seçili çizimi sil"], ["Ctrl+Z / Ctrl+Y", "Çizimde geri al / ileri al"], ["Ctrl+Alt+H", "Çizimleri gizle / göster"],
+    [tus("sil", "Delete"), "Seçili çizimi sil"], [tus("geri", "Ctrl+Z") + " / " + tus("ileri", "Ctrl+Y"), "Çizimde geri al / ileri al"],
+    [tus("gizle", "Ctrl+Alt+H"), "Çizimleri gizle / göster"],
   ].map(([tus, ad]) => `<div class="kisayol"><kbd>${kacis(tus)}</kbd><span>${kacis(ad)}</span></div>`).join("");
 }
 
