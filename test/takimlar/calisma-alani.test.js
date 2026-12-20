@@ -193,6 +193,224 @@ module.exports = async (t) => {
   await s.tema(false);
   await s.ogeyeTikla("#calisma-alani-dugme");
   t.dogru(await gorunur(s, "#calisma-alani-menu"), "Açık temada menü görünür");
+  await s.tus("Escape");
+
+  // ─── 9. Bulgu 4: yon, anaOran, imlecEsle, olcekEsle ve panel.yan korunur ───
+  const caKaydirTikla = async (secici) => {
+    await s.calistir((sc) => { document.querySelector(sc)?.scrollIntoView({ block: "nearest" }); }, secici);
+    await s.kare(1);
+    await s.ogeyeTikla(secici);
+  };
+  await s.calistir(() => {
+    calismaAlani.sil("Alan 18");
+    calismaAlani.sil("Alan 19");
+  });
+
+  if (!(await s.calistir(() => sagSutunAcik()))) await s.ogeyeTikla("#sag-dugme");
+  await s.ogeyeTikla("#panel-yan");
+  await s.ogeyeTikla("#yerlesim-dugme");
+  await s.ogeyeTikla('#yerlesim-menu [data-yg-duzen="ikili"]');
+  await s.ogeyeTikla("#yerlesim-dugme");
+  await s.ogeyeTikla('#yerlesim-menu input[name="yg-yon"][value="dikey"]');
+  await s.ogeyeTikla(".yg-imlec-esle");
+  await s.ogeyeTikla(".yg-olcek-esle");
+  await s.tus("Escape");
+  await s.kare(2);
+  await s.ogeyeTikla("#yg-ayirac");
+  await s.tus("Home");
+  for (let k = 0; k < 5; k++) await s.tus("ArrowDown");
+  await s.kare(2);
+  t.esit(await s.calistir(() => [
+    ygDurum.yon, ygDurum.anaOran, ygDurum.imlecEsle, ygDurum.olcekEsle,
+    ayar.panelYan, document.querySelector("#masa").classList.contains("panel-sol"),
+  ]), ["dikey", 45, false, true, "sol", true], "Bulgu 4: hedef yerleşim ve sol panel kuruldu");
+
+  await s.ogeyeTikla("#calisma-alani-dugme");
+  await s.ogeyeTikla("#ca-yeni-ad");
+  await s.yaz("DikeySol");
+  await s.ogeyeTikla("#ca-kaydet-dugme");
+  await s.tus("Escape");
+
+  const disariIc = await s.calistir(() => {
+    const eskiClick = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () {};
+    const paket = calismaAlani.disaAktar();
+    HTMLAnchorElement.prototype.click = eskiClick;
+    const sonuc = calismaAlani.jsonDogrula(JSON.stringify(paket));
+    const d = sonuc.alanlar.find((a) => a.ad === "DikeySol")?.deger;
+    return [d?.yerlesim?.yon, d?.yerlesim?.anaOran, d?.yerlesim?.imlecEsle, d?.yerlesim?.olcekEsle, d?.panel?.yan];
+  });
+  t.esit(disariIc, ["dikey", 45, false, true, "sol"], "Bulgu 4: JSON dışa/içe doğrulaması 5 yeni alanı korur");
+
+  // Başka düzene geç.
+  await s.ogeyeTikla("#panel-yan");
+  await s.ogeyeTikla("#yerlesim-dugme");
+  await s.ogeyeTikla('#yerlesim-menu input[name="yg-yon"][value="yatay"]');
+  await s.ogeyeTikla(".yg-imlec-esle");
+  await s.ogeyeTikla(".yg-olcek-esle");
+  await s.tus("Escape");
+  await s.kare(2);
+  const ayiracKutu = await s.kutu("#yg-ayirac");
+  await s.ciftTikla(ayiracKutu.ox, ayiracKutu.oy);
+  await s.kare(2);
+
+  // DikeySol'u uygula → 5 alan geri gelir.
+  await s.ogeyeTikla("#calisma-alani-dugme");
+  await caKaydirTikla('[data-ca-uygula="DikeySol"]');
+  await s.kare(3);
+  t.esit(await s.calistir(() => [
+    ygDurum.yon, ygDurum.anaOran, ygDurum.imlecEsle, ygDurum.olcekEsle,
+    document.querySelector("#grafik-alan").dataset.ygYon,
+    document.querySelector("#grafik-alan").style.getPropertyValue("--yg-ana-pay"),
+    ayar.panelYan, document.querySelector("#masa").classList.contains("panel-sol"),
+  ]), ["dikey", 45, false, true, "dikey", "45%", "sol", true], "Bulgu 4: DikeySol uygulandığında 5 alan geri geldi");
+
+  // Önceki düzene dön → yatay, 62, true, false, sag geri gelir.
+  await s.ogeyeTikla("#calisma-alani-dugme");
+  await s.ogeyeTikla("#ca-geri-al");
+  await s.kare(3);
+  t.esit(await s.calistir(() => [
+    ygDurum.yon, ygDurum.anaOran, ygDurum.imlecEsle, ygDurum.olcekEsle,
+    document.querySelector("#grafik-alan").dataset.ygYon,
+    ayar.panelYan, document.querySelector("#masa").classList.contains("panel-sol"),
+  ]), ["yatay", 62, true, false, "yatay", "sag", false], "Bulgu 4: Önceki düzene dön 5 alanı geri getirdi");
+
+  // Eski çalışma alanı kaydı (yeni alanlar yok) bugünkü varsayılanla açılır.
+  await s.calistir(() => {
+    ayar.calismaAlani.push({
+      ad: "EskiKayit",
+      deger: {
+        yerlesim: { duzen: "ikili", zd: ["1D", "15m"] },
+        panel: { acik: true, genislik: 300, sekme: "emir" },
+      },
+    });
+    ayarKaydet();
+  });
+  await s.ogeyeTikla("#calisma-alani-dugme");
+  await caKaydirTikla('[data-ca-uygula="DikeySol"]');
+  await s.kare(2);
+  await s.ogeyeTikla("#calisma-alani-dugme");
+  await caKaydirTikla('[data-ca-uygula="EskiKayit"]');
+  await s.kare(2);
+  t.esit(await s.calistir(() => [
+    ygDurum.yon, ygDurum.anaOran, ygDurum.imlecEsle, ygDurum.olcekEsle,
+    ayar.panelYan, document.querySelector("#masa").classList.contains("panel-sol"),
+  ]), ["yatay", 62, true, false, "sag", false], "Bulgu 4: eski çalışma alanı kaydı varsayılanlarla açılır");
+
+  // ─── 10. Bulgu 12: eski ayar.grafikRenk yeni temanın üstüne sızmaz ─────────
+  await s.calistir(() => {
+    ayar.grafikRenk = { dark: { zemin: "#112233", izgaraGizli: true } };
+    ayar.gorunum = { tema: "dark", ortak: {}, dark: {}, light: {} };
+    temaUygula();
+    const idx = ayar.calismaAlani.findIndex((a) => a.ad === "EskiKayit");
+    ayar.calismaAlani[idx] = {
+      ad: "TemizKoyu",
+      deger: { gorunum: { tema: "dark", ortak: {}, dark: {}, light: {} } },
+    };
+    ayarKaydet();
+  });
+  await s.kare(2);
+  t.esit(await s.calistir(() => [
+    grafik.options().layout.background.color,
+    grafik.options().grid.vertLines.visible,
+  ]), ["#112233", false], "Bulgu 12: başlangıçta eski grafikRenk temayı etkiliyor");
+
+  await s.ogeyeTikla("#calisma-alani-dugme");
+  await caKaydirTikla('[data-ca-uygula="TemizKoyu"]');
+  await s.kare(3);
+  t.esit(await s.calistir(() => [
+    ayar.grafikRenk,
+    grafik.options().layout.background.color,
+    grafik.options().grid.vertLines.visible,
+    grafik.options().grid.horzLines.visible,
+  ]), [undefined, "#0c0c0d", true, true], "Bulgu 12: çalışma alanı uygulamasında eski grafikRenk temizlendi");
+
+  await s.ogeyeTikla("#calisma-alani-dugme");
+  await s.ogeyeTikla("#ca-geri-al");
+  await s.kare(3);
+  t.esit(await s.calistir(() => [
+    ayar.grafikRenk?.dark?.zemin,
+    grafik.options().layout.background.color,
+    grafik.options().grid.vertLines.visible,
+  ]), ["#112233", "#112233", false], "Bulgu 12: Önceki düzene dön eski grafikRenk'i geri yükledi");
+  await s.calistir(() => { delete ayar.grafikRenk; temaUygula(); });
+
+  // ─── 11. Bulgu 7: içe aktarımda boyut/öğe sınırı ve kayıt başarısızlığı ──
+  const sinirTesti = await s.calistir(() => {
+    const devMetin = JSON.stringify({
+      tur: "backtest-calisma-alani",
+      surum: 1,
+      alanlar: [{ ad: "A", deger: { gostergeler: { secili: [], gizli: [], ayarlar: { gostergeAyar: { x: "a".repeat(270000) } } } } }],
+    });
+    const cokOge = JSON.stringify({
+      tur: "backtest-calisma-alani",
+      surum: 1,
+      alanlar: Array.from({ length: 101 }, (_, i) => ({ ad: "K" + i, deger: { panel: { acik: true } } })),
+    });
+    const buyukAyar = {};
+    for (let i = 0; i < 90; i++) buyukAyar["k" + i] = i;
+    const derinSonuc = calismaAlani.jsonDogrula({
+      tur: "backtest-calisma-alani",
+      surum: 1,
+      alanlar: [{
+        ad: "Sinirli",
+        deger: {
+          gostergeler: {
+            secili: [],
+            gizli: [],
+            ayarlar: { gostergeAyar: { metin: "x".repeat(1000), dizi: Array.from({ length: 100 }, (_, i) => i), nesne: buyukAyar } },
+          },
+        },
+      }],
+    });
+    const ga = derinSonuc.alanlar?.[0]?.deger?.gostergeler?.ayarlar?.gostergeAyar;
+    return {
+      devRed: calismaAlani.jsonDogrula(devMetin).gecerli,
+      cokOgeRed: calismaAlani.jsonDogrula(cokOge).gecerli,
+      gecerli: derinSonuc.gecerli,
+      metinBoy: ga?.metin?.length,
+      diziBoy: ga?.dizi?.length,
+      anahtarBoy: ga?.nesne ? Object.keys(ga.nesne).length : -1,
+    };
+  });
+  t.esit(sinirTesti, { devRed: false, cokOgeRed: false, gecerli: true, metinBoy: 256, diziBoy: 64, anahtarBoy: 64 },
+    "Bulgu 7: boyut, öğe sayısı ve caKopya dizge/dizi/anahtar sınırları uygulanır");
+
+  // #ca-dosya üzerinden 260 KB dosya seçilince okumadan reddedilir.
+  await s.ogeyeTikla("#calisma-alani-dugme");
+  const dosyaOnceSayi = await s.calistir(() => ayar.calismaAlani.length);
+  await s.calistir(() => {
+    const girdi = document.querySelector("#ca-dosya");
+    const dt = new DataTransfer();
+    dt.items.add(new File(["x".repeat(260 * 1024)], "dev.json", { type: "application/json" }));
+    girdi.files = dt.files;
+    girdi.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await s.bekle(50);
+  t.esit(await s.calistir(() => ayar.calismaAlani.length), dosyaOnceSayi, "Bulgu 7: büyük JSON dosyası reddedilir, liste değişmez");
+  t.dogru((await bildirimler(s)).some((m) => /büyük/i.test(m)), "Bulgu 7: büyük JSON dosyasında hata bildirimi çıkar");
+  await s.tus("Escape");
+
+  // ayarKaydet false dönerse (kota dolu) önceki liste geri yüklenir ve hata bildirilir.
+  const kotaSonuc = await s.calistir(() => {
+    const onceki = JSON.stringify(ayar.calismaAlani);
+    const asilYaz = Storage.prototype.setItem;
+    Storage.prototype.setItem = () => { throw new DOMException("Quota exceeded", "QuotaExceededError"); };
+    let r;
+    try {
+      r = calismaAlani.iceAktar(JSON.stringify({
+        tur: "backtest-calisma-alani",
+        surum: 1,
+        alanlar: [{ ad: "DoluDeneme", deger: { panel: { acik: false } } }],
+      }));
+    } finally {
+      Storage.prototype.setItem = asilYaz;
+    }
+    return { ok: r.ok, hata: r.hata, geriGeldi: JSON.stringify(ayar.calismaAlani) === onceki };
+  });
+  t.esit([kotaSonuc.ok, kotaSonuc.geriGeldi, /Kaydedilemedi/i.test(kotaSonuc.hata || "")],
+    [false, true, true], "Bulgu 7: ayarKaydet başarısızlığında önceki liste geri yüklenir ve hata döner");
+  t.dogru((await bildirimler(s)).some((m) => /Kaydedilemedi/i.test(m)), "Bulgu 7: kota hatasında kullanıcıya bildirim çıkar");
 
   t.esit(s.hatalar, [], "sayfada hata yok");
 };

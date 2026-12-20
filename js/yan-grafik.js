@@ -815,6 +815,70 @@ function ygDuzenSec(duzen) {
   ygUygula(true);
 }
 
+function ygYerlesimUygula(ham, kaydet = true) {
+  if (!ham || typeof ham !== "object") return;
+  const yeniYon = ham.yon === "dikey" ? "dikey" : YG_VARSAYILAN.yon;
+  const yeniOran = Number.isFinite(ham.anaOran) && ham.anaOran >= 35 && ham.anaOran <= 80
+    ? Math.round(ham.anaOran) : YG_VARSAYILAN.anaOran;
+  const yeniImlec = ham.imlecEsle !== false;
+  const yeniOlcek = ham.olcekEsle === true;
+  const olcekDegisti = ygDurum.olcekEsle !== yeniOlcek;
+
+  ygDurum.yon = yeniYon;
+  ygDurum.anaOran = yeniOran;
+  ygDurum.imlecEsle = yeniImlec;
+  ygDurum.olcekEsle = yeniOlcek;
+
+  if (Array.isArray(ham.zd)) {
+    for (let k = 0; k < 2; k++) {
+      const z = ham.zd[k];
+      if (!YG_ZDLER.includes(z) || ygDurum.zd[k] === z) continue;
+      ygDurum.zd[k] = z;
+      const bolme = ygDurum.bolmeler[k];
+      if (bolme) {
+        ygCanliKapat(bolme);
+        bolme.zd = z;
+        bolme.dosyaYan = null;
+        bolme.yan = null;
+        bolme.veriZd = null;
+        ygBolmeKur(bolme);
+      }
+    }
+  }
+
+  if (YG_DUZENLER.includes(ham.duzen) && ygDurum.duzen !== ham.duzen) {
+    ygDurum.duzen = ham.duzen;
+    ygUygula(true);
+  }
+
+  if (ygDurum.alan) ygOlculeriYaz();
+
+  if (!yeniImlec) {
+    grafik.clearCrosshairPosition();
+    for (const b of ygDurum.bolmeler) b.grafik.clearCrosshairPosition();
+  }
+
+  if (olcekDegisti) {
+    const r = renkler();
+    for (const b of ygDurum.bolmeler) {
+      ygBolmeCalistir(b, (bolme) => {
+        ygTemaBolme(bolme, r);
+        if (!yeniOlcek) bolme.grafik.priceScale("right").setAutoScale(true);
+      });
+    }
+  }
+  ygOlcekPlanla();
+
+  const degisiklik = { yon: yeniYon, anaOran: yeniOran, imlecEsle: yeniImlec, olcekEsle: yeniOlcek };
+  if (kaydet) {
+    ygAyarYaz(degisiklik);
+  } else {
+    const onceki = ayar.yerlesim;
+    const kayit = onceki && typeof onceki === "object" && !Array.isArray(onceki) ? onceki : {};
+    ayar.yerlesim = { ...kayit, ...degisiklik, duzen: ygDurum.duzen, zd: [...ygDurum.zd] };
+  }
+}
+
 function ygMenuKur() {
   const liste = document.createElement("div");
   liste.id = "yerlesim-menu";

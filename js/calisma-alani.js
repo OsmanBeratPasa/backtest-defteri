@@ -11,6 +11,12 @@
 const CA_MODUL = "calisma-alani";
 const CA_SINIR = 20;
 const CA_AD_SINIRI = 40;
+const CA_DOSYA_SINIRI = 256 * 1024;
+const CA_OGE_SINIRI = 100;
+const CA_METIN_SINIRI = 256;
+const CA_DIZI_SINIRI = 64;
+const CA_ANAHTAR_SINIRI = 64;
+const CA_DUGUM_SINIRI = 512;
 const CA_TUR = "backtest-calisma-alani";
 const CA_SURUM = 1;
 const CA_YASAK = new Set(["__proto__", "constructor", "prototype"]);
@@ -49,24 +55,30 @@ const caDuzNesne = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const caAyniAd = (a, b) => String(a).toLocaleLowerCase("tr-TR") === String(b).toLocaleLowerCase("tr-TR");
 const caBildir = (mesaj, tur = "info") => { if (typeof bildir === "function") bildir(mesaj, tur); };
 
-function caKopya(v, derinlik = 0) {
-  if (derinlik > 8 || v == null) return v === null ? null : undefined;
-  if (typeof v === "boolean" || typeof v === "string") return v;
+function caKopya(v, derinlik = 0, sayac = { n: 0 }) {
+  if (derinlik > 8 || sayac.n >= CA_DUGUM_SINIRI) return undefined;
+  if (v == null) return v === null ? null : undefined;
+  sayac.n++;
+  if (typeof v === "boolean") return v;
+  if (typeof v === "string") return v.length > CA_METIN_SINIRI ? v.slice(0, CA_METIN_SINIRI) : v;
   if (typeof v === "number") return Number.isFinite(v) ? v : undefined;
   if (Array.isArray(v)) {
     const out = [];
     for (const oge of v) {
-      const k = caKopya(oge, derinlik + 1);
+      if (out.length >= CA_DIZI_SINIRI || sayac.n >= CA_DUGUM_SINIRI) break;
+      const k = caKopya(oge, derinlik + 1, sayac);
       if (k !== undefined) out.push(k);
     }
     return out;
   }
   if (!caDuzNesne(v)) return undefined;
   const out = {};
+  let anahtarSay = 0;
   for (const [a, d] of Object.entries(v)) {
-    if (CA_YASAK.has(a)) continue;
-    const k = caKopya(d, derinlik + 1);
-    if (k !== undefined) out[a] = k;
+    if (anahtarSay >= CA_ANAHTAR_SINIRI || sayac.n >= CA_DUGUM_SINIRI) break;
+    if (CA_YASAK.has(a) || a.length > 64) continue;
+    const k = caKopya(d, derinlik + 1, sayac);
+    if (k !== undefined) { out[a] = k; anahtarSay++; }
   }
   return out;
 }
@@ -125,7 +137,12 @@ function caDogrulaDeger(ham) {
       zdGecerli(hamZd[0]) ? hamZd[0] : "1D",
       zdGecerli(hamZd[1]) ? hamZd[1] : "15m",
     ];
-    deger.yerlesim = { duzen, zd };
+    const yon = ham.yerlesim.yon === "dikey" ? "dikey" : "yatay";
+    const anaOran = Number.isFinite(ham.yerlesim.anaOran) && ham.yerlesim.anaOran >= 35 && ham.yerlesim.anaOran <= 80
+      ? Math.round(ham.yerlesim.anaOran) : 62;
+    const imlecEsle = ham.yerlesim.imlecEsle !== false;
+    const olcekEsle = ham.yerlesim.olcekEsle === true;
+    deger.yerlesim = { duzen, zd, yon, anaOran, imlecEsle, olcekEsle };
     varMi = true;
   }
 
@@ -137,6 +154,9 @@ function caDogrulaDeger(ham) {
     }
     if (typeof ham.panel.sekme === "string" && ham.panel.sekme && ham.panel.sekme.length <= 32) {
       panel.sekme = ham.panel.sekme;
+    }
+    if (ham.panel.yan === "sol" || ham.panel.yan === "sag") {
+      panel.yan = ham.panel.yan;
     }
     if (Object.keys(panel).length) {
       deger.panel = panel;
@@ -159,6 +179,7 @@ function caDogrulaKayit(k) {
 function caJsonDogrula(girdi) {
   let nesne = girdi;
   if (typeof girdi === "string") {
+    if (girdi.length > CA_DOSYA_SINIRI) return { gecerli: false, hata: "Dosya çok büyük (en çok 256 KB)." };
     try { nesne = JSON.parse(girdi); }
     catch { return { gecerli: false, hata: "Dosya okunamadı: geçerli bir JSON değil." }; }
   }
@@ -169,19 +190,19 @@ function caJsonDogrula(girdi) {
 
   const hamListe = Array.isArray(nesne.alanlar) ? nesne.alanlar : (nesne.ad !== undefined ? [nesne] : null);
   if (!hamListe) return { gecerli: false, hata: "Çalışma alanı listesi eksik veya bozuk." };
+  if (hamListe.length > CA_OGE_SINIRI) return { gecerli: false, hata: `Dosyada çok fazla çalışma alanı var (en çok ${CA_OGE_SINIRI}).` };
 
   const alanlar = [];
-  const goruldu = new Set();
+  const goruldu = new Map();
   let atlanan = 0;
   for (const oge of hamListe) {
     const kayit = caDogrulaKayit(oge);
     if (!kayit) { atlanan++; continue; }
     const anahtar = kayit.ad.toLocaleLowerCase("tr-TR");
     if (goruldu.has(anahtar)) {
-      const idx = alanlar.findIndex((a) => caAyniAd(a.ad, kayit.ad));
-      if (idx >= 0) alanlar[idx] = kayit;
+      alanlar[goruldu.get(anahtar)] = kayit;
     } else {
-      goruldu.add(anahtar);
+      goruldu.set(anahtar, alanlar.length);
       alanlar.push(kayit);
     }
   }
@@ -211,18 +232,18 @@ function caMevcutOku() {
     }
   }
 
-  let yerlesim = { duzen: "tek", zd: ["1D", "15m"] };
-  if (typeof ygDurum !== "undefined" && ygDurum) {
-    yerlesim = {
-      duzen: CA_DUZENLER.includes(ygDurum.duzen) ? ygDurum.duzen : "tek",
-      zd: Array.isArray(ygDurum.zd) ? [ygDurum.zd[0] || "1D", ygDurum.zd[1] || "15m"] : ["1D", "15m"],
-    };
-  } else if (caDuzNesne(ayar.yerlesim)) {
-    yerlesim = {
-      duzen: CA_DUZENLER.includes(ayar.yerlesim.duzen) ? ayar.yerlesim.duzen : "tek",
-      zd: Array.isArray(ayar.yerlesim.zd) ? [ayar.yerlesim.zd[0] || "1D", ayar.yerlesim.zd[1] || "15m"] : ["1D", "15m"],
-    };
-  }
+  const kaynakY = typeof ygDurum !== "undefined" && ygDurum
+    ? ygDurum
+    : (caDuzNesne(ayar.yerlesim) ? ayar.yerlesim : {});
+  const yerlesim = {
+    duzen: CA_DUZENLER.includes(kaynakY.duzen) ? kaynakY.duzen : "tek",
+    zd: Array.isArray(kaynakY.zd) ? [kaynakY.zd[0] || "1D", kaynakY.zd[1] || "15m"] : ["1D", "15m"],
+    yon: kaynakY.yon === "dikey" ? "dikey" : "yatay",
+    anaOran: Number.isFinite(kaynakY.anaOran) && kaynakY.anaOran >= 35 && kaynakY.anaOran <= 80
+      ? Math.round(kaynakY.anaOran) : 62,
+    imlecEsle: kaynakY.imlecEsle !== false,
+    olcekEsle: kaynakY.olcekEsle === true,
+  };
 
   const acik = typeof sagSutunAcik === "function" ? sagSutunAcik() : ayar.sagSutun === true;
   const genislik = typeof sagGenislik === "number" && Number.isFinite(sagGenislik)
@@ -230,12 +251,13 @@ function caMevcutOku() {
     : (Number.isFinite(ayar.sagGenislik) ? Math.min(480, Math.max(240, Math.round(ayar.sagGenislik))) : 280);
   const sekme = document.querySelector('#sag-sekmeler [aria-selected="true"]')?.dataset.bolum
     || (typeof ayar.sagSekme === "string" ? ayar.sagSekme : "emir");
+  const yan = ayar.panelYan === "sol" ? "sol" : "sag";
 
   return {
     gorunum,
     gostergeler: { secili: gSecili, gizli: gGizli, lejantModu, ayarlar: gAyarlar },
     yerlesim,
-    panel: { acik, genislik, sekme },
+    panel: { acik, genislik, sekme, yan },
   };
 }
 
@@ -261,7 +283,7 @@ function caDegisenGostergeAyarlari(eski, yeni) {
 }
 
 // Görünüm, göstergeler, yerleşim ve paneli sayfa yenilemeden uygular; parite, zd, replay anı, çizim, açık işlem ve deftere dokunmaz.
-function caDegerUygula(deger) {
+function caDegerUygula(deger, eskiGrafikRenk) {
   if (typeof pencere !== "undefined" && pencere.acik) {
     guvenli(CA_MODUL, () => pencere.kapat())();
   }
@@ -274,6 +296,8 @@ function caDegerUygula(deger) {
     } else {
       ayar.gorunum = caKopya(deger.gorunum);
     }
+    if (eskiGrafikRenk !== undefined) ayar.grafikRenk = caKopya(eskiGrafikRenk);
+    else delete ayar.grafikRenk;
     if (typeof temaUygula === "function") guvenli(CA_MODUL, temaUygula)();
   }
 
@@ -301,12 +325,16 @@ function caDegerUygula(deger) {
   }
 
   if (deger.yerlesim) {
-    if (typeof ygBolmeZdSec === "function" && Array.isArray(deger.yerlesim.zd)) {
-      if (deger.yerlesim.zd[0]) guvenli(CA_MODUL, () => ygBolmeZdSec(0, deger.yerlesim.zd[0]))();
-      if (deger.yerlesim.zd[1]) guvenli(CA_MODUL, () => ygBolmeZdSec(1, deger.yerlesim.zd[1]))();
-    }
-    if (typeof ygDuzenSec === "function" && deger.yerlesim.duzen) {
-      guvenli(CA_MODUL, () => ygDuzenSec(deger.yerlesim.duzen))();
+    if (typeof ygYerlesimUygula === "function") {
+      guvenli(CA_MODUL, () => ygYerlesimUygula(deger.yerlesim, false))();
+    } else {
+      if (typeof ygBolmeZdSec === "function" && Array.isArray(deger.yerlesim.zd)) {
+        if (deger.yerlesim.zd[0]) guvenli(CA_MODUL, () => ygBolmeZdSec(0, deger.yerlesim.zd[0]))();
+        if (deger.yerlesim.zd[1]) guvenli(CA_MODUL, () => ygBolmeZdSec(1, deger.yerlesim.zd[1]))();
+      }
+      if (typeof ygDuzenSec === "function" && deger.yerlesim.duzen) {
+        guvenli(CA_MODUL, () => ygDuzenSec(deger.yerlesim.duzen))();
+      }
     }
   }
 
@@ -329,6 +357,8 @@ function caDegerUygula(deger) {
       ayar.sagSutun = deger.panel.acik;
       guvenli(CA_MODUL, () => sagSutun(deger.panel.acik, false))();
     }
+    ayar.panelYan = deger.panel.yan === "sol" ? "sol" : "sag";
+    if (typeof sagYanYaz === "function") guvenli(CA_MODUL, sagYanYaz)();
   }
 
   ayarKaydet();
@@ -387,7 +417,10 @@ const calismaAlani = {
     const liste = calismaAlani.listele();
     const kayit = liste.find((k) => caAyniAd(k.ad, ad));
     if (!kayit) return false;
-    caOnceki = caMevcutOku();
+    caOnceki = {
+      deger: caMevcutOku(),
+      grafikRenk: ayar.grafikRenk !== undefined ? caKopya(ayar.grafikRenk) : undefined,
+    };
     caDegerUygula(kayit.deger);
     caSonUygulanan = kayit.ad;
     caBildir(`Çalışma alanı uygulandı: ${kayit.ad}`, "success");
@@ -396,10 +429,10 @@ const calismaAlani = {
 
   oncekiyeDon() {
     if (!caOnceki) return false;
-    const hedef = caOnceki;
+    const { deger: hedef, grafikRenk } = caOnceki;
     caOnceki = null;
     caSonUygulanan = null;
-    caDegerUygula(hedef);
+    caDegerUygula(hedef, grafikRenk);
     caBildir("Önceki düzene dönüldü.", "info");
     return true;
   },
@@ -474,8 +507,16 @@ const calismaAlani = {
         sinirAsan++;
       }
     }
+    const oncekiVardi = Object.prototype.hasOwnProperty.call(ayar, "calismaAlani");
+    const oncekiListe = ayar.calismaAlani;
     ayar.calismaAlani = liste;
-    ayarKaydet();
+    if (!ayarKaydet()) {
+      if (oncekiVardi) ayar.calismaAlani = oncekiListe;
+      else delete ayar.calismaAlani;
+      const hata = "Kaydedilemedi: tarayıcı deposu dolu ya da kapalı.";
+      caBildir(hata, "error");
+      return { ok: false, hata };
+    }
     const parcalar = [];
     if (eklenen) parcalar.push(`${eklenen} eklendi`);
     if (guncellenen) parcalar.push(`${guncellenen} güncellendi`);
@@ -742,6 +783,10 @@ function caMenuOlustur() {
     const dosya = e.target.files?.[0];
     e.target.value = "";
     if (!dosya) return;
+    if (dosya.size > CA_DOSYA_SINIRI) {
+      caBildir("Dosya çok büyük (en çok 256 KB).", "error");
+      return;
+    }
     Promise.resolve(dosya.text())
       .then((metin) => {
         calismaAlani.iceAktar(metin);
