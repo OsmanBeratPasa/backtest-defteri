@@ -50,6 +50,9 @@
     </label>
     <div class="ayrac"></div>
     <div id="zd-secici" class="zd-grup" role="radiogroup" aria-label="Zaman dilimi"></div>
+    <button id="zd-menu-dugme" class="d" type="button" aria-label="Zaman dilimleri ve favoriler" aria-haspopup="menu"
+            data-ipucu="Zaman dilimleri ve favoriler" popovertarget="zd-menu" hidden>⋯</button>
+    <div id="zd-menu" class="replay-menu" popover aria-label="Zaman dilimleri ve favoriler"></div>
     <div class="ayrac"></div>
     <!-- Göstergeler penceresi: tarayıcının popover'ı; dışarı tıklayınca ve Esc ile kendiliğinden kapanır -->
     <button id="gostergeler" type="button" class="d" popovertarget="gosterge-menu"
@@ -98,6 +101,8 @@
     <div id="grafik"></div>
     <!-- Saat dilimi, fiyat ekseniyle zaman ekseninin kesiştiği köşede: kripto UTC, forex NY+7 (saatAdiYaz) -->
     <div class="utc" aria-hidden="true" data-saat-adi>UTC</div>
+    <div id="yg-ayirac" role="separator" tabindex="0" aria-label="Ana grafik oranı" aria-controls="grafik"
+         aria-orientation="vertical" aria-valuemin="35" aria-valuemax="80" aria-valuenow="62" hidden></div>
     <div id="yan-bolmeler" class="yg-bolmeler" hidden></div>
     <div id="grafik-mesaj" class="grafik-mesaj" hidden></div>
   </main>
@@ -113,6 +118,9 @@
           Olaylar<span class="sag-nokta" aria-hidden="true" hidden></span>
         </button>
       </div>
+      <button id="panel-yan" type="button" class="d kare" aria-label="Paneli sola taşı" data-ipucu="Paneli sola taşı" hidden>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7h14m-3-3 3 3-3 3M17 13H3m3-3-3 3 3 3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      </button>
       <button id="sag-kapat" type="button" class="d kare" aria-label="Sağ paneli kapat">
         <svg aria-hidden="true" viewBox="0 0 20 20"><path d="m6 6 8 8m0-8-8 8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
       </button>
@@ -164,6 +172,9 @@
     <div class="ayrac"></div>
     <!-- Zaman aralığı düğmeleri (js/aralik.js): 1G … Tümü, uygun zaman dilimiyle; görünüm şimdiye dayanır -->
     <div id="aralik" class="aralik" role="group" aria-label="Zaman aralığı"></div>
+    <button id="aralik-menu-dugme" type="button" class="d" popovertarget="aralik-menu" aria-haspopup="menu" aria-label="Zaman aralığı seçenekleri"
+            data-ipucu="Zaman aralığı seçenekleri" hidden><span>Aralık</span><span aria-hidden="true">▾</span></button>
+    <div id="aralik-menu" class="replay-menu" popover aria-label="Zaman aralığı seçenekleri"></div>
     <div class="ayrac"></div>
     <!-- Replay saati: açılmış son mumun açılış anı (UTC) -->
     <span class="saat sayi" data-ipucu="Replay saati" data-ek="Açılmış son mumun açılış anı (UTC)"><span id="anlik-zaman"></span><small data-saat-adi>UTC</small><span class="kapali-yazi">Replay kapalı</span></span>
@@ -178,6 +189,7 @@
     </div>
     <div id="serit-mesaj" class="serit-mesaj" role="status" hidden></div>
     <span id="ozet-cip" class="ozet-cip sayi" hidden></span>
+    <button id="odak-ekran" type="button" class="d kare" aria-label="Tam ekran" aria-pressed="false" data-ipucu="Tam ekran" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 8V4h4M12 4h4v4M16 12v4h-4M8 16H4v-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button id="replay-bitir" type="button" class="d" data-ipucu="Bitir" data-ek="Replay'den çık, bütün veriyi göster">
       <svg viewBox="0 0 20 20"><path d="M8 4H5a1.5 1.5 0 0 0-1.5 1.5v9A1.5 1.5 0 0 0 5 16h3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M8.5 10h8m-3-3l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span class="yazi-orta">Bitir</span>
@@ -268,7 +280,9 @@
   <p><b>Göstergeler.</b> Üstteki <b>Göstergeler</b> penceresinde ara, türe göre süz, yıldızla favorilere ekle; satıra tıklamak
     göstergeyi grafiğe ekler. Grafiğin sol üstündeki satırın üstüne gelince göz gizler, dişli ayarları sağ sütunda açar,
     çöp kaldırır. RSI, MACD, Stokastik RSI ve ATR kendi bölmelerinde çizilir.</p>
+  <button id="odak-tam-ekran" type="button" class="d" hidden>Tam ekran</button>
   <h3>Kısayollar</h3>
+  <p>Odak kipi <kbd>Shift+F</kbd> ile açılıp kapanır. <kbd>Esc</kbd> odak kipinden çıkar.</p>
   <p class="menu-not">Yazı kutusundayken çalışmaz. Araç düğmelerinin üstüne gelince ve araç menülerinde de görünür.</p>
   <div id="kisayollar" class="kisayollar"></div>
   <!-- Lightweight Charts lisansının (Apache 2.0 + NOTICE) istediği atıf: grafik logosu kapalı olduğu için burada. -->
@@ -362,6 +376,7 @@
 <script src="js/yan-grafik.js" data-modul="yan-grafik"></script>
 <script src="js/aralik.js" data-modul="aralik"></script>
 <script src="js/calisma-alani.js" data-modul="calisma-alani"></script>
+<script src="js/odak.js" data-modul="odak"></script>
 <script>
   // Bütün dosyalar yüklendi. Önce eksik modül denetimi: dosyası bulunamayan ya da yüklenirken patlayan
   // modül "hazır" olamamıştır. Çekirdek (data-cekirdek) eksikse sayfa çalışamaz: açık bir mesaj gösterilir.

@@ -3,7 +3,7 @@
 // Tur 44: zaman aralığı düğmeleri (js/aralik.js).
 // Yedi düğme, aynı dilimde görünüm (geçiş yok), dilim değiştiren düğme (replay saati korunur, gelecek görünmez),
 // Tümü (verinin başından), vurgu ve grafikte kaydırınca vurgunun kalkması, replay kapalıyken verinin sonuna dayanma.
-const { DEPO, replayKonumu, ac, veriBekle } = require("./_yardimci");
+const { DEPO, replayKonumu, ac, veriBekle, depoOku, gorunur } = require("./_yardimci");
 
 module.exports = async (t) => {
   const s = await ac(t, { [DEPO.konum]: replayKonumu() });
@@ -77,5 +77,34 @@ module.exports = async (t) => {
   t.dogru(Math.abs(g.gun - 182) <= 2, `6A: ~182 gün (${g.gun.toFixed(1)})`);
   t.dogru(g.i === (await s.calistir(() => durum.mumlar.length - 1)) && g.sag >= g.i, "6A: verinin son mumuna dayanır");
 
-  t.esit(await s.calistir(() => hatalar.filter((h) => h.modul === "aralik").length), 0, "aralık modülü hata vermedi");
+  await s.calistir(() => {
+    window.__eskiAralikVeriYukle = veriYukle;
+    veriYukle = (parite, zd) => zd === "1D"
+      ? new Promise((coz) => { window.aralikTestDevam = () => coz(window.__eskiAralikVeriYukle(parite, zd)); })
+      : window.__eskiAralikVeriYukle(parite, zd);
+  });
+  await s.ogeyeTikla('#aralik [data-aralik="1Y"]');
+  await s.ogeyeTikla('#aralik [data-aralik="3A"]');
+  await s.calistir(() => window.aralikTestDevam());
+  await s.bekleKosul(() => $('#aralik [data-aralik="3A"]').classList.contains("aktif"), { ad: "son aralık uygulandı" });
+  await s.calistir(() => { veriYukle = window.__eskiAralikVeriYukle; delete window.__eskiAralikVeriYukle; });
+  t.esit([(await gorunum()).zd, (await gorunum()).aktif], ["4h", ["3A"]], "yükleme sürerken son aralık seçimi geçerli");
+
+  await s.boyut(960, 768);
+  t.esit([await gorunur(s, "#aralik"), await gorunur(s, "#aralik-menu-dugme")], [false, true], "dar ekranda tek aralık düğmesi");
+  await s.ogeyeTikla("#aralik-menu-dugme");
+  await s.ogeyeTikla("#aralik-mevcut-zd");
+  await s.ogeyeTikla('#aralik-menu [data-aralik="1G"]');
+  t.esit([(await gorunum()).zd, (await gorunum()).aktif, (await depoOku(s, DEPO.ayar)).aralikMevcutZd],
+    ["4h", ["1G"], true], "dar menüde aralık seçilir ve mum dilimi korunur");
+  await s.yenile();
+  await s.bekleKosul(() => !!durum.mumlar, { ad: "yenileme sonrası veri" });
+  await s.kare(2);
+  t.esit(await s.calistir(() => $("#aralik-mevcut-zd").checked), true, "aralikMevcutZd yenilemede korunur");
+  await s.calistir(() => { localStorage.setItem("backtest-replay-ayar", JSON.stringify({ aralikMevcutZd: "evet" })); });
+  await s.yenile();
+  await s.bekleKosul(() => !!durum.mumlar, { ad: "bozuk tercih sonrası veri" });
+  await s.kare(2);
+  t.esit(await s.calistir(() => $("#aralik-mevcut-zd").checked), false, "bozuk aralikMevcutZd yok sayılır");
+  t.esit(s.hatalar, [], "sayfada hata yok");
 };

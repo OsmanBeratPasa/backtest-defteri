@@ -169,6 +169,37 @@ simgeSeritYaz();
 
 // Sol kenar sağa gittikçe panel daralır.
 const sagBoyut = $("#sag-boyut");
+const sagYanDugme = $("#panel-yan");
+function sagYanYaz() {
+  const sol = ayar.panelYan === "sol";
+  $("#masa").classList.toggle("panel-sol", sol);
+  const ad = sol ? "Sol panel" : "Sağ panel";
+  $("#sag").setAttribute("aria-label", ad);
+  $("#sag-sekmeler").setAttribute("aria-label", ad + " bölümleri");
+  sagBoyut.setAttribute("aria-label", ad + " genişliği");
+  $("#sag-kapat").setAttribute("aria-label", ad + "i kapat");
+  const dugme = $("#sag-dugme");
+  const eylem = dugme.getAttribute("aria-expanded") === "true" ? " kapat" : " aç";
+  dugme.dataset.ipucu = ad + "i" + eylem;
+  sagOlayNoktasiYaz();
+  if (sagYanDugme) {
+    const metin = sol ? "Paneli sağa taşı" : "Paneli sola taşı";
+    sagYanDugme.setAttribute("aria-label", metin);
+    sagYanDugme.dataset.ipucu = metin;
+  }
+}
+if (sagYanDugme) {
+  sagYanDugme.hidden = false;
+  dinle(sagYanDugme, "click", () => {
+    ayar.panelYan = ayar.panelYan === "sol" ? "sag" : "sol";
+    ayarKaydet();
+    sagYanYaz();
+  }, "arayuz");
+  olay.dinle("sagPanel", sagYanYaz, "arayuz");
+  olay.dinle("sagYuva", sagYanYaz, "arayuz");
+  sagYanYaz();
+}
+const sagGenislikYonu = () => ayar.panelYan === "sol" ? 1 : -1;
 const SAG_GENISLIK = { varsayilan: 280, enAz: 240, enCok: 480, adim: 16 };
 let sagGenislik = SAG_GENISLIK.varsayilan;
 let sagSurukleme = null;
@@ -187,11 +218,11 @@ if (Number.isFinite(ayar.sagGenislik) && ayar.sagGenislik >= SAG_GENISLIK.enAz &
 dinle(sagBoyut, "pointerdown", (e) => {
   if (e.button !== 0 || sagSurukleme) return;
   sagBoyut.setPointerCapture(e.pointerId);
-  sagSurukleme = { id: e.pointerId, x: e.clientX, genislik: sagGenislik };
+  sagSurukleme = { id: e.pointerId, x: e.clientX, genislik: sagGenislik, yon: sagGenislikYonu() };
 }, "arayuz");
 dinle(sagBoyut, "pointermove", (e) => {
   if (sagSurukleme?.id !== e.pointerId) return;
-  sagGenislikYaz(sagSurukleme.genislik + sagSurukleme.x - e.clientX);
+  sagGenislikYaz(sagSurukleme.genislik + (e.clientX - sagSurukleme.x) * sagSurukleme.yon);
 }, "arayuz");
 dinle(sagBoyut, "lostpointercapture", (e) => {
   if (sagSurukleme?.id !== e.pointerId) return;
@@ -203,7 +234,55 @@ dinle(sagBoyut, "keydown", (e) => {
   if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
   e.preventDefault();
   e.stopPropagation();
-  sagGenislikYaz(sagGenislik + (e.key === "ArrowLeft" ? SAG_GENISLIK.adim : -SAG_GENISLIK.adim), true);
+  sagGenislikYaz(sagGenislik + (e.key === "ArrowRight" ? 1 : -1) * sagGenislikYonu() * SAG_GENISLIK.adim, true);
 }, "arayuz");
+
+function arayuzZdKur() {
+  const menu = $("#zd-menu"), dugme = $("#zd-menu-dugme"), grup = $("#zd-secici");
+  if (!menu || !dugme || !grup) return;
+  const radyolar = [...grup.querySelectorAll("input")];
+  const favoriler = new Set(Array.isArray(ayar.zdFavori)
+    ? ayar.zdFavori.filter((z) => Object.hasOwn(ZD, z)) : []);
+  const satirlar = radyolar.map((radyo) => {
+    const z = radyo.value;
+    const satir = document.createElement("div");
+    satir.className = "zd-menu-satir";
+    satir.innerHTML = `<button type="button" class="d zd-menu-sec" data-zd="${z}">${z}</button>
+      <button type="button" class="d kare zd-yildiz" data-zd-favori="${z}"></button>`;
+    const [sec, yildiz] = satir.children;
+    dinle(sec, "click", (e) => {
+      menu.hidePopover();
+      radyo.click();
+      if (e.detail > 0) document.activeElement?.blur();
+      else dugme.focus();
+    }, "arayuz");
+    dinle(yildiz, "click", () => {
+      if (!favoriler.delete(z)) favoriler.add(z);
+      if (favoriler.size > 0) ayar.zdFavori = radyolar.map((r) => r.value).filter((ad) => favoriler.has(ad));
+      else delete ayar.zdFavori;
+      ayarKaydet();
+      yaz();
+    }, "arayuz");
+    menu.append(satir);
+    return { radyo, sec, yildiz };
+  });
+  function yaz() {
+    for (const { radyo, sec, yildiz } of satirlar) {
+      const z = radyo.value, favori = favoriler.has(z);
+      radyo.hidden = favoriler.size > 0 && !favori;
+      sec.setAttribute("aria-pressed", String(z === durum.zd));
+      yildiz.textContent = favori ? "★" : "☆";
+      yildiz.setAttribute("aria-pressed", String(favori));
+      yildiz.setAttribute("aria-label", z + (favori ? " favorilerden çıkar" : " favorilere ekle"));
+    }
+    dugme.textContent = favoriler.size && !favoriler.has(durum.zd) ? durum.zd + " ▾" : "⋯";
+  }
+  dugme.hidden = false;
+  olay.dinle("kurulum", yaz, "arayuz");
+  dinle(menu, "keydown", (e) => e.stopPropagation(), "arayuz");
+  dinle(dugme, "keydown", (e) => { if (e.key === " ") e.stopPropagation(); }, "arayuz");
+  yaz();
+}
+arayuzZdKur();
 
 modulHazir("arayuz");

@@ -334,6 +334,41 @@ module.exports = async (t) => {
   t.esit([r.cubukY, df.cubukY, gn.cubukY, r.sol, df.sol, gn.sol], [38, 38, 38, r.sol, r.sol, r.sol], "üst çubuk üçünde 38 px (Tur 8), gezinme aynı yerden başlar");
   t.esit([r.secili, df.secili, gn.secili], ["Replay", "Defter", "Günlük"], "bulunulan sayfa işaretli");
 
+  // ─── 9. Zaman dilimi favorileri (ayar.zdFavori) ─────────────────────────────
+  // 8. bölüm başka sayfalar açtı; arka sekmede kare çizilmez ve yenileme kareyi bekler.
+  await s.cdp("Page.bringToFront");
+  await s.ogeyeTikla("#zd-menu-dugme");
+  await s.ogeyeTikla('#zd-menu [data-zd-favori="15m"]');
+  await s.ogeyeTikla('#zd-menu [data-zd-favori="4h"]');
+  const gorunenZdler = () => s.calistir(() => [...document.querySelectorAll("#zd-secici input")].filter((e) => !e.hidden).map((e) => e.value));
+  t.esit([await gorunenZdler(), (await depoOku(s, DEPO.ayar)).zdFavori], [["15m", "4h"], ["15m", "4h"]], "favori seçilince çubukta yalnız favoriler görünür");
+  await s.ogeyeTikla('#zd-menu [data-zd="1D"]');
+  await s.bekleKosul(() => durum.zd === "1D" && !!durum.mumlar, { ad: "1D seçildi" });
+  t.esit(await s.calistir(() => [durum.zd, $("#zd-menu-dugme").textContent]), ["1D", "1D ▾"], "favori dışı dilim menüden seçilir ve düğmede yazar");
+  await yenile(s);
+  t.esit(await gorunenZdler(), ["15m", "4h"], "favori dilimler yenilemede korunur");
+  await s.ogeyeTikla("#zd-menu-dugme");
+  await s.ogeyeTikla('#zd-menu [data-zd-favori="15m"]');
+  await s.ogeyeTikla('#zd-menu [data-zd-favori="4h"]');
+  await s.tus("Escape");
+  t.esit([await gorunenZdler(), (await depoOku(s, DEPO.ayar)).zdFavori], [await s.calistir(() => Object.keys(ZD)), undefined], "favoriler kaldırılınca tüm dilimler geri gelir ve alan silinir");
+  await depoYaz(s, { [DEPO.ayar]: { ...((await depoOku(s, DEPO.ayar)) || {}), zdFavori: ["yok", 123] } });
+  await yenile(s);
+  t.esit(await gorunenZdler(), await s.calistir(() => Object.keys(ZD)), "bozuk zdFavori yok sayılır");
+
+  // ─── 10. Kısa ekranda araç sütunu kaydırılabilir ────────────────────────────
+  await s.boyut(1366, 560);
+  await s.kare(3);
+  t.esit(await s.calistir(() => {
+    const arac = document.querySelector("#araclar");
+    const stil = getComputedStyle(arac);
+    arac.scrollTop = arac.scrollHeight;
+    const ar = arac.getBoundingClientRect();
+    const sil = document.querySelector("#hepsini-sil").getBoundingClientRect();
+    return [stil.overflowY, arac.scrollHeight > arac.clientHeight, sil.bottom <= ar.bottom + 1];
+  }), ["auto", true, true], "kısa ekranda (560 px) araç sütunu kaydırılır ve son düğme erişilebilir");
+  await s.boyut(1366, 768);
+
   t.esit(s.hatalar, [], "sayfada hata yok");
 };
 module.exports.zamanAsimi = 900000;
