@@ -17,7 +17,7 @@ const YG_MIN_GENISLIK = 1100;
 const YG_PENCERE = 3000;
 const YG_DUZENLER = ["tek", "ikili", "uclu"];
 const YG_ZDLER = Object.keys(ZD);
-const YG_VARSAYILAN = { duzen: "tek", zd: ["1D", "15m"] };
+const YG_VARSAYILAN = { duzen: "tek", zd: ["1D", "15m"], yon: "yatay", anaOran: 62, imlecEsle: true, olcekEsle: false };
 
 const YG_DUZEN_BILGI = {
   tek: { ad: "Tek", ek: "1 grafik" },
@@ -64,12 +64,20 @@ function ygAyarOku() {
     YG_ZDLER.includes(hamZd[0]) ? hamZd[0] : YG_VARSAYILAN.zd[0],
     YG_ZDLER.includes(hamZd[1]) ? hamZd[1] : YG_VARSAYILAN.zd[1],
   ];
-  return { duzen, zd };
+  return {
+    duzen, zd,
+    yon: ham.yon === "dikey" ? "dikey" : YG_VARSAYILAN.yon,
+    anaOran: Number.isFinite(ham.anaOran) && ham.anaOran >= 35 && ham.anaOran <= 80
+      ? ham.anaOran : YG_VARSAYILAN.anaOran,
+    imlecEsle: ham.imlecEsle !== false,
+    olcekEsle: ham.olcekEsle === true,
+  };
 }
 
 function ygAyarYaz(degisiklik) {
-  const guncel = { duzen: ygDurum.duzen, zd: [...ygDurum.zd], ...degisiklik };
-  ayar.yerlesim = { duzen: guncel.duzen, zd: [...guncel.zd] };
+  const onceki = ayar.yerlesim;
+  const kayit = onceki && typeof onceki === "object" && !Array.isArray(onceki) ? onceki : {};
+  ayar.yerlesim = { ...kayit, ...degisiklik, duzen: ygDurum.duzen, zd: [...ygDurum.zd] };
   ayarKaydet();
 }
 
@@ -354,20 +362,22 @@ function ygBolmeCalistir(bolme, fn) {
 }
 
 function ygTemaBolme(bolme, r) {
+  const ana = grafik.options();
   bolme.grafik.applyOptions({
     layout: {
       background: { color: r.zemin },
-      textColor: r.yazi,
-      fontSize: 11,
+      textColor: ana.layout.textColor,
+      fontSize: ana.layout.fontSize,
       fontFamily: YAZI_TIPI,
       attributionLogo: false,
     },
-    grid: { vertLines: { color: r.izgara }, horzLines: { color: r.izgara } },
-    rightPriceScale: { borderColor: r.cizgi },
+    grid: ana.grid,
+    rightPriceScale: { borderColor: r.cizgi, mode: ygDurum.olcekEsle ? ana.rightPriceScale.mode : LWC.PriceScaleMode.Normal },
     timeScale: { borderColor: r.cizgi },
-    crosshair: {
-      vertLine: { color: r.arti, labelBackgroundColor: r.etiket },
-      horzLine: { color: r.arti, labelBackgroundColor: r.etiket },
+    crosshair: ana.crosshair,
+    handleScale: {
+      axisPressedMouseMove: { price: !ygDurum.olcekEsle },
+      axisDoubleClickReset: { price: !ygDurum.olcekEsle },
     },
   });
   bolme.mumSerisi.applyOptions({
@@ -440,6 +450,7 @@ function ygBolmeSetData(bolme) {
   bolme.sonOlusan = olusanGecerli ? sonuc.olusan : null;
   bolme.pencereBos = false;
   bolme.grafik.timeScale().scrollToRealTime();
+  ygOlcekPlanla();
 }
 
 function ygBolmeGuncelle(bolme) {
@@ -722,7 +733,7 @@ function ygImlecKoy(hedef, seri, zd, t, fiyat) {
   hedef.setCrosshairPosition(fiyat, ygKova(t, zd), seri);
 }
 function ygImlecYay(kaynak, param, seri) {
-  if (ygImlecYayiyor) return;
+  if (ygImlecYayiyor || !ygDurum.imlecEsle || ygDurum.alan.closest(".odak")) return;
   const t = typeof param?.time === "number" ? param.time : null;
   const fiyat = t != null && param.point ? seri.coordinateToPrice(param.point.y) : NaN;
   ygImlecYayiyor = true;
@@ -768,6 +779,7 @@ function ygDugmeYaz() {
 function ygUygula(kur = true) {
   if (!ygDurum.alan || !ygDurum.kap) return;
   const hedef = ygHedefSayi();
+  if (ygDurum.ayirac) ygDurum.ayirac.hidden = !hedef;
   if (hedef === 0) {
     ygDurum.alan.removeAttribute("data-yg");
     ygDurum.kap.hidden = true;
@@ -785,6 +797,7 @@ function ygUygula(kur = true) {
     if (kur && durum.mumlar) ygBolmeKur(b);
   }
   ygDugmeYaz();
+  ygOlcekPlanla();
 }
 
 function ygDuzenSec(duzen) {
@@ -815,6 +828,41 @@ function ygMenuKur() {
     }, YG_MODUL);
     liste.appendChild(btn);
   }
+  const ayarlar = document.createElement("div");
+  ayarlar.className = "yg-menu-ayar";
+  ayarlar.innerHTML = `<label>Grafik yönü
+    <select class="yg-yon" aria-label="Grafik yönü">
+      <option value="yatay">Yan yana</option><option value="dikey">Üst üste</option>
+    </select></label>
+    <label><input type="checkbox" class="yg-imlec-esle"> İmleçleri eşle</label>
+    <label><input type="checkbox" class="yg-olcek-esle"> Fiyat ölçeklerini eşle</label>`;
+  const yon = ayarlar.querySelector(".yg-yon");
+  yon.value = ygDurum.yon;
+  dinle(yon, "change", () => {
+    ygDurum.yon = yon.value;
+    ygAyarYaz({ yon: yon.value });
+    ygOlculeriYaz();
+  }, YG_MODUL);
+  for (const [sinif, alan] of [[".yg-imlec-esle", "imlecEsle"], [".yg-olcek-esle", "olcekEsle"]]) {
+    const girdi = ayarlar.querySelector(sinif);
+    girdi.checked = ygDurum[alan];
+    dinle(girdi, "change", () => {
+      ygDurum[alan] = girdi.checked;
+      ygAyarYaz({ [alan]: girdi.checked });
+      if (alan === "imlecEsle" && !girdi.checked) {
+        grafik.clearCrosshairPosition();
+        for (const b of ygDurum.bolmeler) b.grafik.clearCrosshairPosition();
+      }
+      if (alan === "olcekEsle") {
+        for (const b of ygDurum.bolmeler) {
+          ygTemaBolme(b, renkler());
+          if (!girdi.checked) b.grafik.priceScale("right").setAutoScale(true);
+        }
+        ygOlcekPlanla();
+      }
+    }, YG_MODUL);
+  }
+  liste.append(ayarlar);
   return liste;
 }
 
@@ -855,11 +903,13 @@ function ygDugmeTikla() {
 function ygKurulum() {
   if (ygDarMi()) return;
   for (const b of ygDurum.bolmeler) ygBolmeKur(b);
+  ygOlcekPlanla();
 }
 
 function ygGuncelle() {
   if (ygDarMi()) return;
   for (const b of ygDurum.bolmeler) ygBolmeCalistir(b, ygBolmeGuncelle);
+  ygOlcekPlanla();
 }
 
 function ygTema(r) {
@@ -870,6 +920,74 @@ function ygTema(r) {
       ygHacimYenile(bolme, renk);
     });
   }
+  ygOlcekPlanla();
+}
+
+const ygOlcekKare = kareBirlestir(YG_MODUL, () => {
+  if (!ygDurum.olcekEsle || !ygDurum.bolmeler.length) return;
+  const aralik = grafik.priceScale("right").getVisibleRange();
+  if (!aralik || !Number.isFinite(aralik.from) || !Number.isFinite(aralik.to) || aralik.from >= aralik.to) return;
+  for (const b of ygDurum.bolmeler) {
+    if (b.pencereBos) continue;
+    const olcek = b.grafik.priceScale("right");
+    const mevcut = olcek.getVisibleRange();
+    if (olcek.options().autoScale || mevcut?.from !== aralik.from || mevcut?.to !== aralik.to) olcek.setVisibleRange(aralik);
+  }
+});
+function ygOlcekPlanla() {
+  if (ygDurum.olcekEsle && ygDurum.bolmeler.length) ygOlcekKare();
+}
+
+function ygOlculeriYaz() {
+  ygDurum.alan.dataset.ygYon = ygDurum.yon;
+  ygDurum.alan.style.setProperty("--yg-ana-pay", ygDurum.anaOran + "%");
+  const ayirac = ygDurum.ayirac;
+  if (!ayirac) return;
+  ayirac.setAttribute("aria-orientation", ygDurum.yon === "dikey" ? "horizontal" : "vertical");
+  ayirac.setAttribute("aria-valuenow", String(ygDurum.anaOran));
+}
+
+function ygOranYaz(deger, kaydet = false) {
+  const oran = Math.max(35, Math.min(80, Math.round(deger)));
+  if (oran !== ygDurum.anaOran) {
+    ygDurum.anaOran = oran;
+    ygOlculeriYaz();
+  }
+  if (kaydet) ygAyarYaz({ anaOran: oran });
+}
+
+function ygAyiracKur() {
+  const ayirac = ygDurum.ayirac = $("#yg-ayirac");
+  if (!ayirac) return;
+  let surukleme = null;
+  dinle(ayirac, "pointerdown", (e) => {
+    if (e.button !== 0 || surukleme) return;
+    const dikey = ygDurum.yon === "dikey", r = ygDurum.alan.getBoundingClientRect();
+    const boyut = dikey ? r.height : r.width;
+    if (!boyut) return;
+    ayirac.setPointerCapture(e.pointerId);
+    surukleme = { id: e.pointerId, dikey, boyut, bas: dikey ? e.clientY : e.clientX, oran: ygDurum.anaOran };
+  }, YG_MODUL);
+  dinle(ayirac, "pointermove", (e) => {
+    if (surukleme?.id !== e.pointerId) return;
+    const konum = surukleme.dikey ? e.clientY : e.clientX;
+    ygOranYaz(surukleme.oran + 100 * (konum - surukleme.bas) / surukleme.boyut);
+  }, YG_MODUL);
+  dinle(ayirac, "lostpointercapture", (e) => {
+    if (surukleme?.id !== e.pointerId) return;
+    if (surukleme.oran !== ygDurum.anaOran) ygOranYaz(ygDurum.anaOran, true);
+    surukleme = null;
+  }, YG_MODUL);
+  dinle(ayirac, "dblclick", () => ygOranYaz(YG_VARSAYILAN.anaOran, true), YG_MODUL);
+  dinle(ayirac, "keydown", (e) => {
+    const tuslar = ygDurum.yon === "dikey" ? ["ArrowUp", "ArrowDown"] : ["ArrowLeft", "ArrowRight"];
+    const i = tuslar.indexOf(e.key);
+    if (i < 0 && e.key !== "Home" && e.key !== "End") return;
+    e.preventDefault();
+    e.stopPropagation();
+    const oran = e.key === "Home" ? 35 : e.key === "End" ? 80 : ygDurum.anaOran + (i === 0 ? -2 : 2);
+    ygOranYaz(oran, true);
+  }, YG_MODUL);
 }
 
 function ygBoyutDegisti() {
@@ -885,10 +1003,10 @@ function ygBoyutDegisti() {
 (function ygBaslat() {
   ygDurum.alan = $("#grafik-alan");
   ygDurum.kap = $("#yan-bolmeler");
-  const kayitli = ygAyarOku();
-  ygDurum.duzen = kayitli.duzen;
-  ygDurum.zd = kayitli.zd;
+  Object.assign(ygDurum, ygAyarOku());
   ygDurum.dar = ygDarMi();
+  ygAyiracKur();
+  if (ygDurum.alan) ygOlculeriYaz();
 
   const ustAraclar = $("#ust-araclar");
   if (ustAraclar) {
@@ -915,6 +1033,10 @@ function ygBoyutDegisti() {
   }, YG_MODUL);
   // Ana grafikten bölmelere imleç; bölme yoksa iş yapmaz.
   grafik.subscribeCrosshairMove(guvenli(YG_MODUL, (p) => { if (ygDurum.bolmeler.length) ygImlecYay(grafik, p, mumSerisi); }));
+  grafik.timeScale().subscribeVisibleLogicalRangeChange(guvenli(YG_MODUL, ygOlcekPlanla));
+  dinle("#grafik", "wheel", ygOlcekPlanla, YG_MODUL, { passive: true });
+  dinle("#grafik", "pointermove", (e) => { if (e.buttons) ygOlcekPlanla(); }, YG_MODUL, { passive: true });
+  dinle("#grafik", "dblclick", ygOlcekPlanla, YG_MODUL);
   dinle(window, "resize", ygBoyutDegisti, YG_MODUL);
 
   ygUygula(true);

@@ -132,5 +132,17 @@ module.exports = async (t) => {
   t.esit([await acik(), await secili()], [false, "emir"], "bozuk tercihler yok sayılır");
   await ctrlB();
   t.esit(await genislik(), 280, "bozuk genişlik varsayılana döner");
+  const sekmeSirasi = () => s.calistir(() => [...document.querySelectorAll("#sag-sekmeler [role=tab]")].map((b) => b.id));
+  const sira = await sekmeSirasi();
+  await s.ogeyeTikla("#panel-yan");
+  t.dogru((await s.kutu("#sag")).x < (await s.kutu("#grafik")).x, "panel ana grafiğin soluna taşınır");
+  t.esit(await sekmeSirasi(), sira, "panel tarafı sekme sırasını değiştirmez");
+  await s.ogeyeTikla("#sag-boyut");
+  await s.tus("ArrowRight");
+  t.esit(await genislik(), 296, "sol panel sağa doğru genişler");
+  await s.yenile();
+  await hazirBekle(s);
+  t.esit(await s.calistir(() => [ayar.panelYan, $("#sag").getAttribute("aria-label")]), ["sol", "Sol panel"],
+    "panel tarafı ve etiketi yenilemede korunur");
   t.esit(s.hatalar, [], "sayfada hata yok");
 };

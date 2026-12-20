@@ -3,8 +3,7 @@
 // Zaman aralığı düğmeleri (Tur 44): alt şeritte 1G 5G 1A 3A 6A 1Y Tümü. TradingView ve GoCharting'in alt
 // çubuğundaki aralık düğmelerinin karşılığı: her düğme bir süreyi kendisine uygun zaman dilimiyle gösterir
 // ("1 yıl, günlük mumlarla"). Görünüm şimdiye (replay'de açılmış son muma, kapalıyken verinin sonuna) dayanır,
-// yani replay'de gelecek hiçbir zaman görünmez. Zaman dilimi farklıysa önce o dilime geçilir (#zd-secici'deki
-// düğmeye basılmış gibi: açık işlem ve replay saati aynı yoldan korunur), görünüm yeni veri kurulunca uygulanır.
+// yani replay'de gelecek hiçbir zaman görünmez. Dilim değişikliği üst çubukla aynı replay işlevinden geçer.
 //
 // Ortak arayüz: ARALIKLAR (test eder), aralikGoster(ad) (düğmenin yaptığı).
 
@@ -19,7 +18,8 @@ const ARALIKLAR = [
 ];
 const ARALIK_SAG_PAY = 0.04; // son mumun sağında görünümün bu kadarı boş kalsın (yeni mum için yer)
 
-let aralikBekleyen = null; // zaman dilimi değişirken uygulanacak aralık
+let aralikBekleyen = null;
+let aralikCalisiyor = false;
 
 function aralikUygula(a) {
   const m = durum.mumlar, son = durum.i;
@@ -38,44 +38,79 @@ function aralikUygula(a) {
   aralikIsaretle(a.ad);
 }
 
-function aralikGoster(ad) {
+async function aralikGoster(ad) {
   const a = ARALIKLAR.find((x) => x.ad === ad);
   if (!a) return;
-  if (durum.zd === a.zd || !(a.zd in ZD)) return aralikUygula(a);
-  const radyo = document.querySelector(`#zd-secici input[value="${a.zd}"]`);
-  if (!radyo) return aralikUygula(a);
-  aralikBekleyen = a;
-  radyo.click(); // "change" → js/replay.js degistir; veri kurulunca "kurulum" yayılır
+  const secim = { a, zd: ayar.aralikMevcutZd === true ? durum.zd : a.zd, parite: durum.parite };
+  aralikBekleyen = secim;
+  if (aralikCalisiyor) return;
+  aralikCalisiyor = true;
+  try {
+    // Bir yükleme sürerken yalnız son isteği sakla. İki replay kurulumu aynı anda çalışmaz.
+    while (aralikBekleyen) {
+      const { a: aralik, zd, parite } = aralikBekleyen;
+      aralikBekleyen = null;
+      if (durum.parite !== parite) continue;
+      if (durum.zd !== zd) await degistir(parite, zd);
+      if (!aralikBekleyen && durum.parite === parite && durum.zd === zd) aralikUygula(aralik);
+    }
+  } finally {
+    aralikCalisiyor = false;
+  }
 }
 
-olay.dinle("kurulum", () => {
-  const a = aralikBekleyen;
-  if (!a) return aralikIsaretle(null);
-  if (durum.zd !== a.zd) return; // başka bir değişimin kurulumu: beklemeye devam
-  aralikBekleyen = null;
-  // Kurulumu yapan kod görünümü bu olaydan sonra kendisi de kuruyor (sagaYasla, diziyiGoster); aralık bir kare
-  // sonra, onların üstüne uygulanır.
-  requestAnimationFrame(guvenli("aralik", () => aralikUygula(a)));
-}, "aralik");
+olay.dinle("kurulum", () => aralikIsaretle(null), "aralik");
 
 // Seçili düğme yalnız kullanıcı kendisi kaydırıp yakınlaştırana kadar vurgulu kalır.
 function aralikIsaretle(ad) {
-  for (const b of document.querySelectorAll("#aralik button")) {
+  for (const b of document.querySelectorAll("button[data-aralik]")) {
     const secili = b.dataset.aralik === ad;
     if (b.classList.contains("aktif") !== secili) b.classList.toggle("aktif", secili);
-    b.setAttribute("aria-pressed", String(secili));
+    if (b.getAttribute("aria-pressed") !== String(secili)) b.setAttribute("aria-pressed", String(secili));
   }
 }
 
 (function aralikKur() {
   const kap = document.querySelector("#aralik");
   if (!kap) return;
-  kap.innerHTML = ARALIKLAR.map((a) =>
-    `<button type="button" class="d aralik-d" data-aralik="${a.ad}" data-ipucu="${a.baslik}" aria-label="${a.baslik}" aria-pressed="false">${a.ad}</button>`).join("");
+  const menu = $("#aralik-menu"), dugme = $("#aralik-menu-dugme");
+  const dugmeler = ARALIKLAR.map((a) =>
+    `<button type="button" class="d aralik-d" data-aralik="${a.ad}" aria-pressed="false">${a.ad}</button>`).join("");
+  kap.innerHTML = dugmeler;
+  function ipucuYaz() {
+    for (const b of document.querySelectorAll("button[data-aralik]")) {
+      const a = ARALIKLAR.find((x) => x.ad === b.dataset.aralik);
+      const ad = ayar.aralikMevcutZd === true ? a.baslik.split(",")[0] : a.baslik;
+      b.setAttribute("aria-label", ad);
+      b.dataset.ipucu = ad;
+    }
+  }
   dinle(kap, "click", (e) => {
     const b = e.target.closest("button[data-aralik]");
-    if (b) aralikGoster(b.dataset.aralik);
+    if (b) return aralikGoster(b.dataset.aralik);
   }, "aralik");
+  dinle(kap, "keydown", (e) => { if (e.key === " ") e.stopPropagation(); }, "aralik");
+  if (menu && dugme) {
+    menu.innerHTML = `<div class="aralik-menu-secimler">${dugmeler}</div>
+      <label class="replay-menu-tercih"><input id="aralik-mevcut-zd" type="checkbox"> Şu anki mum dilimini koru</label>`;
+    const tercih = $("#aralik-mevcut-zd");
+    tercih.checked = ayar.aralikMevcutZd === true;
+    dinle(tercih, "change", () => {
+      ayar.aralikMevcutZd = tercih.checked;
+      ayarKaydet();
+      ipucuYaz();
+    }, "aralik");
+    dinle(menu, "click", (e) => {
+      const b = e.target.closest("button[data-aralik]");
+      if (!b) return;
+      menu.hidePopover();
+      return aralikGoster(b.dataset.aralik);
+    }, "aralik");
+    dinle(menu, "keydown", (e) => e.stopPropagation(), "aralik");
+    dinle(dugme, "keydown", (e) => { if (e.key === " ") e.stopPropagation(); }, "aralik");
+    dugme.hidden = false;
+  }
+  ipucuYaz();
   // Fare grafikte basılıp kaydırınca vurgu kalkar (görünüm artık düğmeninki değil).
   dinle("#grafik", "pointerdown", () => aralikIsaretle(null), "aralik");
   dinle("#grafik", "wheel", () => aralikIsaretle(null), "aralik", { passive: true });

@@ -5,7 +5,7 @@
 #grafik-alan[data-yg="ikili"],
 #grafik-alan[data-yg="uclu"] {
   display: grid;
-  grid-template-columns: minmax(0, 62%) minmax(0, 38%);
+  grid-template-columns: minmax(0, var(--yg-ana-pay, 62%)) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
 }
 
@@ -23,9 +23,28 @@
 
 #grafik-alan[data-yg="ikili"] > .utc,
 #grafik-alan[data-yg="uclu"] > .utc {
-  right: 38%;
+  right: calc(100% - var(--yg-ana-pay, 62%));
 }
 
+#grafik-alan[data-yg][data-yg-yon="dikey"] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, var(--yg-ana-pay, 62%)) minmax(0, 1fr);
+}
+#grafik-alan[data-yg][data-yg-yon="dikey"] > .utc {
+  right: 0;
+  bottom: calc(100% - var(--yg-ana-pay, 62%));
+}
+#yg-ayirac {
+  position: absolute; z-index: 6; inset: 0 auto 0 var(--yg-ana-pay); width: 8px;
+  transform: translateX(-50%); cursor: col-resize; touch-action: none;
+}
+#yg-ayirac:is(:hover, :focus-visible, :active) {
+  background: color-mix(in srgb, var(--m-vurgu) 38%, transparent);
+}
+[data-yg-yon="dikey"] > #yg-ayirac {
+  inset: var(--yg-ana-pay) 0 auto; width: auto; height: 8px;
+  transform: translateY(-50%); cursor: row-resize;
+}
 .yg-bolmeler {
   grid-column: 2;
   grid-row: 1;
@@ -40,6 +59,20 @@
 
 #grafik-alan[data-yg="uclu"] > .yg-bolmeler {
   grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+}
+[data-yg-yon="dikey"] > .yg-bolmeler {
+  grid-column: 1;
+  grid-row: 2;
+  border-left: 0;
+  border-top: 1px solid var(--m-cizgi);
+}
+#grafik-alan[data-yg="uclu"][data-yg-yon="dikey"] > .yg-bolmeler {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+}
+[data-yg-yon="dikey"] .yg-bolme + .yg-bolme {
+  border-top: 0;
+  border-left: 1px solid var(--m-cizgi);
 }
 
 .yg-bolme {
@@ -200,6 +233,16 @@
   font-size: 11px;
   font-weight: 400;
 }
+.yg-menu-ayar {
+  display: grid; gap: 6px; padding: 8px 6px 4px;
+  border-top: 1px solid var(--m-cizgi); color: var(--m-yazi);
+}
+.yg-menu-ayar label { display: flex; align-items: center; gap: 6px; }
+.yg-menu-ayar select {
+  margin-left: auto; padding: 4px; border: 1px solid var(--m-cizgi);
+  border-radius: var(--m-kose); background: var(--m-panel);
+}
+.yg-menu-ayar input { accent-color: var(--m-vurgu); }
 
 /* Dar ekranda (< 1100 px) yan bölmeler gizlenir, ana grafik tam alanı alır */
 @media (max-width: 1099px) {
@@ -213,7 +256,7 @@
   #grafik-alan[data-yg] > .utc {
     right: 0;
   }
-  #yan-bolmeler {
+  #yan-bolmeler, #yg-ayirac {
     display: none !important;
   }
 }

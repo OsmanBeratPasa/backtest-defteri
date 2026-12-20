@@ -390,6 +390,52 @@ module.exports = async (t) => {
   await bolmeVeriBekle(1, "BTCUSDT", "15m");
   t.esit(await s.calistir(() => ygDurum.bolmeler.length), 2, "ekran genişleyince kayıtlı Üçlü düzen geri gelir");
 
+  await s.ogeyeTikla("#yerlesim-dugme");
+  await s.ogeyeTikla(".yg-yon");
+  await s.tus("End");
+  await s.tus("Enter");
+  await s.ogeyeTikla(".yg-imlec-esle");
+  await s.ogeyeTikla(".yg-olcek-esle");
+  await s.tus("Escape");
+  await s.kare(3);
+  const dikeyAna = await s.kutu("#grafik"), dikeyYan = await s.kutu("#yan-bolmeler");
+  t.dogru(dikeyAna.y + dikeyAna.h <= dikeyYan.y + 1, "üst üste düzende yan grafikler ana grafiğin altında");
+  const ayirac = await s.kutu("#yg-ayirac");
+  await s.surukle(ayirac.ox, ayirac.oy, ayirac.ox, ayirac.oy + 220);
+  t.esit((await depoOku(s, DEPO.ayar)).yerlesim.anaOran, 80, "dikey sürükleme oranı %80'de sınırlar");
+  await s.ogeyeTikla("#yg-ayirac");
+  await s.tus("ArrowUp");
+  t.esit((await depoOku(s, DEPO.ayar)).yerlesim.anaOran, 78, "klavye ayıracı taşır");
+  const yeniAyirac = await s.kutu("#yg-ayirac");
+  await s.ciftTikla(yeniAyirac.ox, yeniAyirac.oy);
+  const yerlesim = (await depoOku(s, DEPO.ayar)).yerlesim;
+  t.esit([yerlesim.yon, yerlesim.anaOran, yerlesim.imlecEsle, yerlesim.olcekEsle],
+    ["dikey", 62, false, true], "çift tık oranı sıfırlar, yön ve eşleme tercihleri kaydedilir");
+  await s.calistir(() => {
+    ayar.gorunum = {
+      ortak: { eksenBoyut: 15, artiBoyut: 3 },
+      light: { dikey: false, yatayRenk: "#abcdef" },
+    };
+    temaUygula();
+  });
+  await s.kare(4);
+  const gorunumEsleme = await s.calistir(() => {
+    const yan = ygDurum.bolmeler[0].grafik, ana = grafik.options(), secenek = yan.options();
+    return [
+      secenek.layout.fontSize,
+      secenek.grid.vertLines.visible,
+      secenek.grid.horzLines.color,
+      secenek.crosshair.vertLine.width,
+      JSON.stringify(yan.priceScale("right").getVisibleRange()) === JSON.stringify(grafik.priceScale("right").getVisibleRange()),
+      ana.layout.fontSize,
+    ];
+  });
+  t.esit(gorunumEsleme, [15, false, "#abcdef", 3, true, 15], "yan grafik görünümü ve eşlenmiş fiyat aralığı ana grafiği izler");
+  await yenile(s);
+  await bolmeVeriBekle(0, "BTCUSDT", "1D");
+  t.esit(await s.calistir(() => [$("#grafik-alan").dataset.ygYon, ygDurum.imlecEsle, ygDurum.olcekEsle]),
+    ["dikey", false, true], "yön ve eşleme yenilemede geri gelir");
+
   // ─── 11. Gerçek senaryo: omYanGorunum yoksa modül yine yüklenir ve mesaj gösterir ─
   t.esit(s.hatalar, [], "ana test bölümünde sayfada hata yok");
   await s.kapat();
