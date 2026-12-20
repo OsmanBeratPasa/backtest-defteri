@@ -182,7 +182,7 @@ body .ga-tur-menu { width: min(252px, calc(100vw - 20px)); padding: 6px; }
   border-radius: 50%;
   pointer-events: none;
 }
-#grafik[data-ga-imlec="ok"] .tv-lightweight-charts { cursor: default !important; }
+#grafik[data-ga-imlec="ok"]:not([style*="cursor"]) .tv-lightweight-charts { cursor: default !important; }
 
 :root:is([data-ga-boyut="buyuk"], [data-ga-boyut="kucuk"]) body { font-size: var(--m-arayuz-yazi); }
 :root:is([data-ga-boyut="buyuk"], [data-ga-boyut="kucuk"]) :is(

@@ -20,8 +20,8 @@ const seansZemin = (() => {
 
   function ofset(bolge, an) {
     const metin = saatler[bolge].formatToParts(an * 1000).find(({ type }) => type === "timeZoneName").value;
-    const es = /^GMT([+-])(\d\d):(\d\d)(?::(\d\d))?$/.exec(metin);
-    return es ? (es[1] === "-" ? -1 : 1) * (+es[2] * 3600 + +es[3] * 60 + +(es[4] || 0)) : 0;
+    const es = /^GMT([+\-\u2212])(\d\d):(\d\d)(?::(\d\d))?$/.exec(metin);
+    return es ? (es[1] !== "+" ? -1 : 1) * (+es[2] * 3600 + +es[3] * 60 + +(es[4] || 0)) : 0;
   }
 
   // Standart UTC saatini yerel duvar saatine, ardından o günün gerçek UTC anına çevir.

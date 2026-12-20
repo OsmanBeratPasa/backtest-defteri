@@ -177,12 +177,14 @@ function gaSablonAktarim(p) {
     rows: 3, maxlength: 12000, spellcheck: "false", "aria-label": "Tema şablonu JSON metni",
   });
   girdi.value = p.aktarim || "";
-  dinle(girdi, "input", () => { p.aktarim = girdi.value; }, "grafik-ayar");
+  dinle(girdi, "input", () => { girdi.removeAttribute("aria-invalid"); p.aktarim = girdi.value; }, "grafik-ayar");
   const durum = blOge("p", "ga-aktarim-durum", { role: "status" });
   const disa = yaziDugme({ yazi: "Dışa aktar", async tikla() {
+    girdi.removeAttribute("aria-invalid");
     p.aktarim = girdi.value = JSON.stringify({ v: 1, gorunum: gaSablonDegeri() });
     try {
       await navigator.clipboard.writeText(girdi.value);
+      if (!durum.isConnected) return;
       durum.textContent = "Şablon panoya kopyalandı.";
     } catch {
       if (!girdi.isConnected) return;
