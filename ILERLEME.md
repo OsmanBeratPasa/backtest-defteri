@@ -39,6 +39,20 @@ kodu Gemini işçisi (yalnız kendi takımını koşar), Claude plan + birleşti
    cihazlar arası eşitleme, alarm, fırça, yan yana grafik, rastgele başlangıç. ("Kararlar"daki iki emir kuralı 2026-11-26'da onaylandı.) (Tur 8'in iki küçük eksiği 2026-11-26'da kapandı: "bu paritedeki
    çizimleri sil" çizimin kendi kilidini korur; 1366×768'de risk sonuçları görünür.)
 
+## Tur 50 — Görünüm özelleştirme, yeni yan panel, 29 çizim aracı (2026-12-20)
+
+Osman: "tasarım özelleştirme yok, onu getir … yanda çıkan barları sevmiyorum … alabildiğin kadar çizim araçlarını, onları özelleştirmeyi".
+İşçiler: Codex (görünüm, panel, çizim), Gemini (yeni araçlar); planlama, test, birleştirme Alfred. TradingView'in ayar penceresi
+REA ile canlı gözlendi (Symbol, Status line, Scales and lines, Canvas); kod, simge, marka alınmadı.
+- **Görünüm ayarları** (`js/grafik-ayar.js`, dişli ya da boş yere sağ tık): yedi grafik türü, gövde/kenar/fitil, ızgara, artı imleci, filigran, ölçek,
+  bilgi satırı, tema, vurgu, yoğunluk, sekiz hazır tema, şablonlar. Değişiklik anında görünür, İptal geri alır. `mumSerisi` hep gerçek fiyat kaynağıdır;
+  öbür türler üstüne konan ayrı görüntü serisidir. Depo: `ayar.gorunum`, `ayar.gorunumSablon`; eski `ayar.grafikRenk` okunur.
+- **Yan panel:** sürekli duran sağ simge şeridi kalktı. Panel sekmeli (Emir, Risk, Oturum, Olaylar), üst düğme ya da Ctrl+B ile açılır, 240–480 px
+  sürüklenir (`ayar.sagSekme`, `ayar.sagGenislik`); yeni kullanıcıda kapalı. Araç sütunu 44 px.
+- **Çizim özelleştirme:** ortak ayar penceresi (`js/cizim/ayar-pencere.js`: Stil, Metin, Koordinatlar, Görünürlük), nesne listesi (`js/cizim/nesneler.js`),
+  Ctrl+C / Ctrl+V / Ctrl+D, çizim sırası, Shift ile açı kilidi. Çizimde yeni isteğe bağlı alanlar: `ad`, `gizli`, `zdGorunur`.
+- **29 yeni araç:** `dirgen.js`, `gann.js`, `fib-ek.js`, `sekil-ek.js`, `desen-ek.js`, `not-ek.js`. Tur 45'te bilerek alınmayanlar bu isteğin üzerine eklendi.
+
 ## Tur 49 — Açık işlemde zaman dilimi değiştirme (2026-12-20)
 
 Osman: "bundan sonra replayde işlem açtığım zaman zaman dilimi değiştirmek istiyorum".

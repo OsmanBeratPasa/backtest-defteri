@@ -60,11 +60,11 @@ module.exports = async (t) => {
   await s.tus("ArrowDown");
   t.esit(await odak(), "bilgi", "↓ ↓: üçüncü satır (bilgi çizgisi)");
   await s.tus("End");
-  t.esit(await odak(), "regresyon", "End: son satır");
+  t.esit(await odak(), "gann-kutu", "End: son satır");
   await s.tus("ArrowDown");
   t.esit(await odak(), "trend", "son satırda ↓ başa döner");
   await s.tus("ArrowUp");
-  t.esit(await odak(), "regresyon", "ilk satırda ↑ sona döner");
+  t.esit(await odak(), "gann-kutu", "ilk satırda ↑ sona döner");
   await s.tus("Home");
   t.esit(await odak(), "trend", "Home: ilk satır");
   for (let k = 0; k < 7; k++) await s.tus("ArrowDown");
@@ -189,7 +189,8 @@ module.exports = async (t) => {
   await s.tikla(dv.x, dv.y);
   await s.kare(2);
   const etiket = () => s.calistir(() => (cizimKatmani.timeAxisViews?.() || []).map((v) => [v.text(), Math.round(v.coordinate())]));
-  const tarihYaz = (t) => { const d = new Date(t * 1000).toISOString(); return `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}   ${d.slice(11, 16)}`; };
+  const tarihYaz = (t) => { const d = new Date(t * 1000), i = d.toISOString(); // grafiğin imleç etiketiyle aynı: "Pzt 1 Oca 2024 12:00"
+    return `${["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"][d.getUTCDay()]} ${d.getUTCDate()} ${["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"][d.getUTCMonth()]} ${i.slice(0, 4)} ${i.slice(11, 16)}`; };
   t.esit(await etiket(), [[tarihYaz(dv.t), Math.round(dv.x - g.x)]], "dikey çizginin zamanı zaman ekseninde, çizginin altında (artı imlecinin biçimi)");
   const korMetni = await s.calistir(() => { korDurum.aktif = true; const m = cizimKatmani.timeAxisViews()[0].text(); korDurum.aktif = false; return m; });
   t.dogru(/^(Paz|Pzt|Sal|Çar|Per|Cum|Cmt) \d\d:\d\d$/.test(korMetni), `kör modda etiket tarihsiz: "${korMetni}"`);
