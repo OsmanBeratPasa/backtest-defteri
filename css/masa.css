@@ -70,6 +70,15 @@
 }
 .m-sayi { font-variant-numeric: tabular-nums; }
 
+:root[data-ga-aile="dar"] {
+  --m-yazi-tipi: "Arial Narrow", "Aptos Narrow", "Liberation Sans Narrow", "Roboto Condensed", sans-serif;
+}
+:root[data-ga-aile="esAralikli"] {
+  --m-yazi-tipi: "Cascadia Mono", "Consolas", "Liberation Mono", monospace;
+}
+:root[data-ga-boyut="kucuk"] { --m-arayuz-yazi: 11px; --m-kontrol-yazi: 12px; }
+:root[data-ga-boyut="buyuk"] { --m-arayuz-yazi: 14px; --m-kontrol-yazi: 15px; }
+
 /* ─── Sayfalar arası gezinme (Defter, Replay, Günlük): üç sayfada aynı ─────────
    Üst çubuğun en solunda; bulunulan sayfa altı vurgu çizgili. Çubuğun yüksekliği --m-ust-h. */
 .m-gezinme { display: flex; align-self: stretch; flex: none; height: var(--m-ust-h); margin: 0; padding: 0; }

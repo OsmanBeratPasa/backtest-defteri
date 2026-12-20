@@ -9,9 +9,102 @@ const GA_KARTLAR = [
   ["Kutup sisi", "dark", "#242c39", "#2e3849", "#a1c7e4", "#9cccaf", "#eb9eaa"],
   ["Tek renk", "light", "#f5f5f5", "#ffffff", "#3e4145", "#777777", "#262626"],
   ["Yüksek karşıtlık", "dark", "#090a0e", "#171821", "#ffdf61", "#65ffce", "#ff7aa3"],
+  ["Porselen", "light", "#f6f9fc", "#e9f0f8", "#275480", "#227362", "#ba4750"],
+  ["Adaçayı", "light", "#f2f7f1", "#e4eee4", "#3b6248", "#287a58", "#a74450"],
+  ["Lavanta sisi", "light", "#f8f5fc", "#eee7f7", "#634589", "#24766f", "#ab4568"],
+  ["Kum taşı", "light", "#faf3ed", "#f2e5d9", "#824823", "#376a54", "#a54435"],
+  ["Gelgit", "dark", "#102322", "#162e2d", "#76cdc2", "#76d6a8", "#f29c8a"],
+  ["Mürdüm", "dark", "#231a29", "#302437", "#cbb0e8", "#a7ca86", "#f39cba"],
+  ["Bakır cevheri", "dark", "#251d19", "#312620", "#e5b489", "#91c6bc", "#ee9275"],
+  ["Gece fırtınası", "dark", "#161c29", "#202738", "#aabaf3", "#9fc7ff", "#f1aa62"],
 ];
 
+const GA_PALETLER = [
+  ["Klasik yeşil-kırmızı", "#089981", "#f23645"], ["Mavi-turuncu", "#2976de", "#dc7828"],
+  ["Mavi-kırmızı", "#3575d3", "#d84b56"], ["Gri tonlu", "#939398", "#585860"],
+  ["Mor-sarı", "#8d55c9", "#d29a22"], ["Renk körü dostu", "#009e73", "#cc79a7"],
+];
+
+const GA_TUR_GRUPLARI = [
+  ["Mumlar", ["mum", "bos", "heikin", "bar", "yuksekDusuk"]],
+  ["Çizgiler", ["cizgi", "isaretli", "basamak"]],
+  ["Alanlar", ["alan", "taban", "sutun"]],
+];
+const GA_TUR_SIMGE = {
+  mum: '<path d="M6 2v3m0 8v4m8-15v6m0 7v3"/><path d="M4 5h4v8H4zM12 8h4v7h-4z" fill="currentColor"/>',
+  bos: '<path d="M6 2v3m0 8v4m8-15v6m0 7v3M4 5h4v8H4zM12 8h4v7h-4z"/>',
+  heikin: '<path d="M5 7v10m5-14v14m5-16v12"/><path d="M3 10h4v4H3zM8 7h4v5H8zM13 4h4v5h-4z" fill="currentColor"/>',
+  bar: '<path d="M6 4v12m-3-7h3m0 3h3m5-10v12m-3-5h3m0-3h3"/>',
+  yuksekDusuk: '<path d="M5 6v11m5-13v10m5-12v9M3 6h4m1-2h4m1-2h4M3 17h4m1-3h4m1-3h4"/>',
+  cizgi: '<path d="m3 15 5-6 4 3 5-7"/>',
+  isaretli: '<path d="m3 15 5-6 4 3 5-7"/><circle cx="8" cy="9" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>',
+  basamak: '<path d="M3 15h5V9h5V5h4"/>',
+  alan: '<path d="m3 15 5-6 4 3 5-7v12H3z" fill="currentColor" fill-opacity=".25"/>',
+  taban: '<path d="M2 10h16" stroke-dasharray="2 2"/><path d="m3 15 5-8 5 5 4-7"/>',
+  sutun: '<path d="M4 16V9m6 7V5m6 11V7" stroke-width="3"/>',
+};
+const gaTurSimge = (tur) => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"
+  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GA_TUR_SIMGE[tur]}</svg>`;
+
 let gaPencere = null;
+
+function gaTurFavorileri() {
+  const f = ayar.grafikTurFavori;
+  return Array.isArray(f) ? [...new Set(f.filter((tur) => typeof tur === "string" && Object.hasOwn(GA_TUR_SIMGE, tur)))] : [];
+}
+
+function gaTurMenusunuAc(dugme) {
+  if (acilirKutu.acikMi(dugme)) { acilirKutu.kapat(); return; }
+  const liste = blOge("div", "ga-tur-liste");
+  const turler = gorunumCekirdek.turler;
+  const favoriler = gaTurFavorileri();
+  let odak = null;
+  for (const [ad, grup] of GA_TUR_GRUPLARI) {
+    const bolum = blOge("section", "", { "aria-label": ad }, [blOge("h3", "", { yazi: ad })]);
+    for (const tur of grup) {
+      const etkin = grafikGorunum.tur === tur;
+      const sec = blOge("button", "ga-tur-sec", { type: "button", "data-ga-tur": tur, "aria-pressed": String(etkin) }, [
+        blOge("span", "ga-tur-ikon", { html: gaTurSimge(tur) }),
+        blOge("span", "", { yazi: turler[tur] }),
+      ]);
+      if (etkin) odak = sec;
+      dinle(sec, "click", () => {
+        const kayit = gorunumCekirdek.dogrula(ayar.gorunum);
+        kayit.ortak.tur = tur;
+        ayar.gorunum = kayit;
+        ayarKaydet();
+        acilirKutu.kapat();
+        temaUygula();
+      }, "grafik-ayar");
+      const favori = blOge("button", "ga-tur-yildiz", { type: "button", "aria-label": turler[tur] + " favorisi" });
+      function guncelle(acik) {
+        favori.textContent = acik ? "★" : "☆";
+        favori.setAttribute("aria-pressed", String(acik));
+      }
+      guncelle(favoriler.includes(tur));
+      dinle(favori, "click", () => {
+        const onceki = gaTurFavorileri(), ekle = !onceki.includes(tur);
+        ayar.grafikTurFavori = ekle ? [...onceki, tur] : onceki.filter((f) => f !== tur);
+        ayarKaydet();
+        guncelle(ekle);
+      }, "grafik-ayar");
+      bolum.append(blOge("div", "ga-tur-satir", null, [sec, favori]));
+    }
+    liste.append(bolum);
+  }
+  for (const secici of [".ga-tur-sec", ".ga-tur-yildiz"]) blOkGezinti(liste, secici);
+  dinle(liste, "keydown", (e) => {
+    if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+    const satir = e.target.closest(".ga-tur-satir");
+    if (!satir) return;
+    e.preventDefault();
+    satir.querySelector(e.key === "ArrowRight" ? ".ga-tur-yildiz" : ".ga-tur-sec").focus();
+  }, "grafik-ayar");
+  if (acilirKutu.ac(dugme, liste, {
+    etiket: "Grafik türleri", sinif: "ga-tur-menu", odak,
+    kapaninca: () => dugme.setAttribute("aria-expanded", "false"),
+  })) dugme.setAttribute("aria-expanded", "true");
+}
 
 function gaSablonlar() {
   if (!Array.isArray(ayar.gorunumSablon)) return [];
@@ -60,7 +153,61 @@ function gaSablonAc(capa) {
   });
 }
 
-const GA_BOLUMLER = ["Mumlar", "Bilgi satırı", "Ölçek ve çizgiler", "Tuval", "Arayüz"];
+function gaOzelTemaKontrolleri(p, r) {
+  const kutu = blOge("div", "ga-ozel-tema");
+  p.ozelRenkler ||= { zemin: r.zemin, vurgu: r.vurgu, yukari: r.yukari, asagi: r.asagi };
+  for (const [ad, etiket] of [["zemin", "Zemin"], ["vurgu", "Yazı ve vurgu"], ["yukari", "Yükselen"], ["asagi", "Düşen"]]) {
+    const renk = renkDugmesi({ renk: p.ozelRenkler[ad], baslik: "Kendi temam: " + etiket,
+      degisince: (v) => { p.ozelRenkler[ad] = v; } });
+    kutu.append(blOge("div", "", null, [renk, blOge("span", "", { yazi: etiket })]));
+  }
+  const uygula = yaziDugme({ yazi: "Temayı uygula", tikla: () => {
+    const { zemin, vurgu, yukari, asagi } = p.ozelRenkler;
+    const { tema, renkler } = gorunumCekirdek.ozelTema(zemin, vurgu, yukari, asagi);
+    gaTaslakYaz({ ...p.taslak, ortak: { ...p.taslak.ortak, gecis: false }, tema,
+      [tema]: { ...renkler, dikey: true, yatay: true } }, p.eskiyiTemizle);
+    p.icerik.querySelector("[data-ga-ozel-uygula]").focus();
+  } });
+  uygula.dataset.gaOzelUygula = "";
+  return blOge("div", "ga-atolye", null, [kutu, uygula]);
+}
+
+function gaSablonAktarim(p) {
+  const girdi = blOge("textarea", "bl-girdi ga-sablon-metin", {
+    rows: 3, maxlength: 12000, spellcheck: "false", "aria-label": "Tema şablonu JSON metni",
+  });
+  girdi.value = p.aktarim || "";
+  dinle(girdi, "input", () => { p.aktarim = girdi.value; }, "grafik-ayar");
+  const durum = blOge("p", "ga-aktarim-durum", { role: "status" });
+  const disa = yaziDugme({ yazi: "Dışa aktar", async tikla() {
+    p.aktarim = girdi.value = JSON.stringify({ v: 1, gorunum: gaSablonDegeri() });
+    try {
+      await navigator.clipboard.writeText(girdi.value);
+      durum.textContent = "Şablon panoya kopyalandı.";
+    } catch {
+      if (!girdi.isConnected) return;
+      girdi.select();
+      durum.textContent = document.execCommand("copy") ? "Şablon panoya kopyalandı."
+        : "Şablon seçildi. Kopyalamak için Ctrl+C tuşlarına basın.";
+    }
+  } });
+  const ice = yaziDugme({ yazi: "İçe aktar", tikla() {
+    const temiz = gorunumCekirdek.sablonCoz(girdi.value);
+    if (!temiz) {
+      girdi.setAttribute("aria-invalid", "true");
+      durum.textContent = "Şablon geçersiz. Dışa aktarılan JSON metninin tamamını yapıştırın.";
+      girdi.focus();
+      return;
+    }
+    p.aktarim = girdi.value;
+    gaTaslakYaz(temiz);
+    p.icerik.querySelector(".ga-aktarim-durum").textContent = "Şablon önizlemeye uygulandı.";
+    p.icerik.querySelector(".ga-sablon-metin").focus();
+  } });
+  return blOge("div", "ga-aktarim", null, [girdi, blOge("div", "ga-aksiyonlar", null, [disa, ice]), durum]);
+}
+
+const GA_BOLUMLER = ["Mumlar", "Bilgi satırı", "Ölçek ve çizgiler", "Tuval", "Arayüz", "Seanslar"];
 
 function gaBolumuKur() {
   const p = gaPencere, r = renkler(), o = grafikGorunum;
@@ -127,11 +274,25 @@ function gaBolumuKur() {
   switch (p.bolum) {
     case 0:
       sec("tur", "Grafik türü", gorunumCekirdek.turler, true);
-      if (["cizgi", "alan", "taban"].includes(o.tur)) {
-        satir("Çizgi rengi", renk("cizgiRenk", "Çizgi rengi", o.cizgiRenk));
-        sayi("cizgiKalinlik", "Çizgi kalınlığı", "px");
+      if (["cizgi", "isaretli", "basamak", "alan", "taban", "sutun", "yuksekDusuk"].includes(o.tur)) {
+        satir("Seri rengi", renk("cizgiRenk", "Seri rengi", o.cizgiRenk));
+        if (!["sutun", "yuksekDusuk"].includes(o.tur)) sayi("cizgiKalinlik", "Çizgi kalınlığı", "px");
       } else {
         baslik("Mum renkleri");
+        const paletler = GA_PALETLER.map(([ad, y, a], i) => {
+          const dugme = yaziDugme({ yazi: ad, sinif: "ga-palet", tikla() {
+            Object.assign(p.taslak[etkinTema()], { yukari: y, asagi: a, kenarY: y, kenarA: a, fitilY: y, fitilA: a });
+            gaOnizle();
+            gaBolumuKur();
+            p.icerik.querySelector('[data-ga-palet="' + i + '"]').focus();
+          } });
+          dugme.dataset.gaPalet = i;
+          dugme.setAttribute("aria-pressed", String(r.yukari === y && r.asagi === a));
+          dugme.style.setProperty("--ga-yukari", y);
+          dugme.style.setProperty("--ga-asagi", a);
+          return dugme;
+        });
+        satirlar.push(blOge("div", "ga-paletler", { role: "group", "aria-label": "Mum paletleri" }, paletler));
         for (const [ad, yazi, y, a] of [
           ["govde", "Gövde", "yukari", "asagi"], ["kenar", "Kenar", "kenarY", "kenarA"],
           ["fitil", "Fitil", "fitilY", "fitilA"],
@@ -139,6 +300,7 @@ function gaBolumuKur() {
           if (o.tur === "bar" && ad !== "govde") continue;
           satir(yazi, kontrol(ad, yazi + " göster"), renk(y, yazi + " yükselen", o[y] || r[y]), renk(a, yazi + " düşen", o[a] || r[a]));
         }
+        yuzde("govdeOpaklik", "Gövde opaklığı");
         satir("Önceki kapanışa göre renklendir", kontrol("oncekiKapanis", "Önceki kapanışa göre renklendir"));
       }
       baslik("Hacim");
@@ -168,8 +330,9 @@ function gaBolumuKur() {
     case 3: {
       satir("Geçişli zemin", kontrol("gecis", "Geçişli zemin"),
         renk("zemin", "Üst zemin rengi", r.zemin), renk("zeminAlt", "Alt zemin rengi", o.zeminAlt));
-      for (const [ad, yazi] of [["dikey", "Dikey ızgara"], ["yatay", "Yatay ızgara"], ["arti", "Artı imleci"]]) {
+      for (const [ad, yazi] of [["dikey", "Dikey ızgara"], ["yatay", "Yatay ızgara"], ["arti", "İmleç"]]) {
         baslik(yazi);
+        if (ad === "arti") sec("imlec", "İmleç biçimi", gorunumCekirdek.ortakAlanlar.imlec);
         satir("Çizgi rengi", ad === "arti" ? null : kontrol(ad, yazi + " göster"),
           renk(ad + "Renk", yazi + " rengi", o[ad + "Renk"]));
         yuzde(ad + "Opaklik", yazi + " opaklığı");
@@ -194,8 +357,22 @@ function gaBolumuKur() {
       satir("Vurgu rengi", renk("vurgu", "Vurgu rengi", r.vurgu));
       satir("Panel zemini", renk("panel", "Panel zemini", r.panel));
       sec("yogunluk", "Yoğunluk", gorunumCekirdek.ortakAlanlar.yogunluk);
+      sec("arayuzBoyut", "Arayüz yazı boyutu", gorunumCekirdek.ortakAlanlar.arayuzBoyut);
+      sec("arayuzAile", "Arayüz yazı tipi", gorunumCekirdek.ortakAlanlar.arayuzAile);
       baslik("Hazır temalar");
-      satirlar.push(blOge("div", "ga-kartlar", null, GA_KARTLAR.map(([ad, tema, zemin, panel, vurgu, yukari, asagi], i) => {
+      satirlar.push(blOge("div", "ga-aksiyonlar", { role: "group", "aria-label": "Tema filtresi" },
+        [["tum", "Tümü"], ["light", "Açık"], ["dark", "Koyu"]].map(([ad, yazi]) => {
+          const b = yaziDugme({ yazi, tikla() {
+            p.temaFiltre = ad;
+            gaBolumuKur();
+            p.icerik.querySelector('[data-ga-filtre="' + ad + '"]').focus();
+          } });
+          b.dataset.gaFiltre = ad;
+          b.setAttribute("aria-pressed", String((p.temaFiltre || "tum") === ad));
+          return b;
+        })));
+      satirlar.push(blOge("div", "ga-kartlar", null, GA_KARTLAR.flatMap(([ad, tema, zemin, panel, vurgu, yukari, asagi], i) => {
+        if (p.temaFiltre && p.temaFiltre !== "tum" && p.temaFiltre !== tema) return [];
         const b = blOge("button", "ga-kart", { type: "button", "data-ga-kart": i });
         const onizleme = blOge("span", "ga-ornek", { "aria-hidden": "true" });
         onizleme.style.setProperty("--ga-ornek-zemin", zemin || masaRengi("zemin"));
@@ -215,6 +392,48 @@ function gaBolumuKur() {
         }, "grafik-ayar");
         return b;
       })));
+      baslik("Kendi temam");
+      satirlar.push(gaOzelTemaKontrolleri(p, r));
+      baslik("Şablon aktarımı");
+      satirlar.push(gaSablonAktarim(p));
+      break;
+    case 5:
+      if (typeof seansZemin === "undefined") break;
+      sec("seansBicim", "Seans görünümü", gorunumCekirdek.ortakAlanlar.seansBicim);
+      satirlar.push(blOge("p", "ga-seans-not", {
+        yazi: "Saatler standart UTC karşılığıyla kaydedilir. İstanbul karşılığı güncel yaz saatiyle gösterilir.",
+      }));
+      for (const [ad, seans] of Object.entries(seansZemin.ayarlar(o.seanslar))) {
+        const yazSeans = (alan, deger) => {
+          const kayit = p.taslak.ortak.seanslar ||= {};
+          const kayitSeans = kayit[ad] ||= {};
+          if (kayitSeans[alan] === deger) return;
+          kayitSeans[alan] = deger;
+          gaOnizle();
+        };
+        baslik(seans.ad);
+        satir("Seansı göster",
+          renkDugmesi({ renk: seans.renk, baslik: seans.ad + " rengi", degisince: (v) => yazSeans("renk", v) }),
+          onayKutusu({ deger: seans.acik, baslik: seans.ad + " seansını göster", degisince: (v) => yazSeans("acik", v) }));
+        const opaklik = blOge("output", "ga-yuzde", { yazi: "%" + seans.opaklik });
+        satir("Opaklık", kaydirici({ deger: seans.opaklik, min: 0, max: 100, baslik: seans.ad + " opaklığı", degisince(v) {
+          opaklik.textContent = "%" + v;
+          yazSeans("opaklik", v);
+        } }), opaklik);
+        for (const [alan, etiket] of [["bas", "Başlangıç"], ["bit", "Bitiş"]]) {
+          const saat = blOge("input", "bl-girdi ga-saat", { type: "time", required: true, "aria-label": seans.ad + " " + etiket.toLocaleLowerCase("tr") + " (UTC)" });
+          saat.value = seans[alan];
+          const ist = blOge("output", "ga-ist");
+          const guncelle = () => { ist.textContent = seansZemin.istanbulSaati(ad, saat.value) + " TSİ"; };
+          guncelle();
+          dinle(saat, "change", () => {
+            if (!saat.validity.valid) { saat.value = p.taslak.ortak.seanslar?.[ad]?.[alan] ?? seans[alan]; return; }
+            yazSeans(alan, saat.value);
+            guncelle();
+          }, "grafik-ayar");
+          satir(etiket + " (UTC)", saat, ist);
+        }
+      }
       break;
   }
   p.icerik.replaceChildren(blOge("h2", "", { yazi: GA_BOLUMLER[p.bolum] }), ...satirlar);
@@ -316,6 +535,21 @@ function grafikAyarAc() {
 }
 
 function gaKur(ust) {
+  const tur = blOge("button", "d", { type: "button", id: "grafik-tur-dugme", "aria-haspopup": "dialog", "aria-expanded": "false" });
+  function turGuncelle() {
+    const id = grafikGorunum.tur;
+    if (tur.dataset.tur === id) return;
+    tur.dataset.tur = id;
+    const etiket = "Grafik türü: " + gorunumCekirdek.turler[id];
+    tur.setAttribute("aria-label", etiket);
+    tur.dataset.ipucu = etiket;
+    tur.innerHTML = gaTurSimge(id);
+  }
+  ust.append(tur);
+  turGuncelle();
+  blDugmeTuslari(tur);
+  dinle(tur, "click", () => gaTurMenusunuAc(tur), "grafik-ayar");
+  olay.dinle("gorunumUygulandi", turGuncelle, "grafik-ayar");
   ust.insertAdjacentHTML("beforeend", `<button type="button" id="gorunum-dugme" class="d"
     aria-label="Görünüm ayarları" aria-haspopup="dialog" data-ipucu="Görünüm ayarları">
     <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true">

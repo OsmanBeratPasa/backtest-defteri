@@ -4,9 +4,13 @@
 const gorunumCekirdek = (() => {
   const GA_TURLER = {
     mum: "Mum", bos: "İçi boş mum", bar: "Bar", cizgi: "Çizgi", alan: "Alan",
-    taban: "Taban çizgisi", heikin: "Heikin Ashi",
+    taban: "Taban çizgisi", heikin: "Heikin Ashi", isaretli: "İşaretçili çizgi",
+    basamak: "Basamaklı çizgi", sutun: "Sütun", yuksekDusuk: "Yüksek-düşük",
   };
-  const GA_TIPLER = { duz: "Düz", kesik: "Kesik", nokta: "Noktalı" };
+  const GA_TIPLER = { duz: "Düz", kesik: "Kesik", nokta: "Noktalı", uzunKesik: "Uzun kesik" };
+  const GA_SAAT = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+  const GA_RENK = /^#[0-9a-f]{6}$/i;
+  const GA_SEANS_KIMLIKLERI = ["asya", "londra", "newYork"];
   const GA_TEMALAR = { sistem: "Sistem", light: "Açık", dark: "Koyu" };
   const GA_OLCEKLER = { normal: "Normal", log: "Logaritmik", yuzde: "Yüzde" };
   const GA_FILIGRAN = { kapali: "Kapalı", sembol: "Parite ve dilim", ozel: "Özel yazı" };
@@ -19,7 +23,11 @@ const gorunumCekirdek = (() => {
     gecis: false, dikeyOpaklik: [0, 100], yatayOpaklik: [0, 100],
     dikeyTip: GA_TIPLER, yatayTip: GA_TIPLER, artiBoyut: [1, 4], artiTip: GA_TIPLER, artiOpaklik: [0, 100],
     filigran: GA_FILIGRAN, filigranYazi: "metin", filigranOpaklik: [0, 100], filigranBoyut: [12, 96],
-    yogunluk: { rahat: "Rahat", siki: "Sıkı" },
+    yogunluk: { rahat: "Rahat", siki: "Sıkı" }, govdeOpaklik: [0, 100],
+    arayuzBoyut: { kucuk: "Küçük", normal: "Normal", buyuk: "Büyük" },
+    arayuzAile: { sistem: "Sistem", dar: "Dar", esAralikli: "Eş aralıklı" },
+    imlec: { arti: "Artı", nokta: "Nokta", dikey: "Yalnız dikey", ok: "Ok" },
+    seansBicim: { bant: "Arka plan bandı", serit: "Üstte ince şerit" },
   };
   const GA_RENKLER = [
     "zemin", "zeminAlt", "yukari", "asagi", "kenarY", "kenarA", "fitilY", "fitilA",
@@ -33,7 +41,25 @@ const gorunumCekirdek = (() => {
     gecis: false, dikey: true, yatay: true, dikeyOpaklik: 100, yatayOpaklik: 100,
     dikeyTip: "duz", yatayTip: "duz", artiBoyut: 1, artiTip: "uzunKesik", artiOpaklik: 60,
     filigran: "kapali", filigranYazi: "", filigranOpaklik: 12, filigranBoyut: 48, yogunluk: "rahat",
+    govdeOpaklik: 100, arayuzBoyut: "normal", arayuzAile: "sistem", imlec: "arti", seansBicim: "bant",
   };
+
+  function gaSeansDogrula(kayit) {
+    const seanslar = {};
+    for (const ad of GA_SEANS_KIMLIKLERI) {
+      const s = kayit?.[ad];
+      if (!s || typeof s !== "object") continue;
+      const deger = {};
+      if (typeof s.acik === "boolean") deger.acik = s.acik;
+      if (typeof s.renk === "string" && GA_RENK.test(s.renk)) deger.renk = s.renk.toLowerCase();
+      if (Number.isInteger(s.opaklik) && s.opaklik >= 0 && s.opaklik <= 100) deger.opaklik = s.opaklik;
+      for (const alan of ["bas", "bit"]) {
+        if (typeof s[alan] === "string" && GA_SAAT.test(s[alan])) deger[alan] = s[alan];
+      }
+      if (Object.keys(deger).length) seanslar[ad] = deger;
+    }
+    return seanslar;
+  }
 
   function gaDogrula(kayit) {
     const g = { ortak: {}, dark: {}, light: {} };
@@ -51,10 +77,38 @@ const gorunumCekirdek = (() => {
       }
       for (const ad of GA_RENKLER) {
         const v = kayit?.[tema]?.[ad];
-        if (typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v)) g[tema][ad] = v.toLowerCase();
+        if (typeof v === "string" && GA_RENK.test(v)) g[tema][ad] = v.toLowerCase();
       }
     }
+    const seanslar = gaSeansDogrula(kayit?.ortak?.seanslar);
+    if (Object.keys(seanslar).length) g.ortak.seanslar = seanslar;
     return g;
+  }
+
+  // Şablon içe aktarımı tüm belgeyi doğrular. Depo okurken ise geçerli alanları koruruz.
+  function gaSablonCoz(metin) {
+    try {
+      if (typeof metin !== "string" || metin.length > 12000) return null;
+      const belge = JSON.parse(metin);
+      if (belge?.v !== 1 || !belge.gorunum || Object.keys(belge).length !== 2) return null;
+      const duz = (o) => o !== null && typeof o === "object" && !Array.isArray(o);
+      const temiz = gaDogrula(belge.gorunum);
+      const gecerli = (o, s) => duz(o) && Object.entries(o).every(([k, v]) => Object.hasOwn(s, k) &&
+        (duz(v) ? gecerli(v, s[k]) : v === s[k] || (typeof v === "string" && GA_RENK.test(v) && v.toLowerCase() === s[k])));
+      return ["ortak", "dark", "light"].every((k) => duz(belge.gorunum[k])) && gecerli(belge.gorunum, temiz) ? temiz : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function gaOzelTema(zemin, vurgu, yukari, asagi) {
+    const yazi = gaKontrastliYazi(zemin, vurgu, 4.5);
+    const izgara = gaKaristir(zemin, yazi, 0.14);
+    return {
+      tema: gaYaziRengi(zemin) === "#ffffff" ? "dark" : "light",
+      renkler: { zemin, vurgu: yazi, yukari, asagi, panel: gaKaristir(zemin, yazi, 0.04),
+        eksenRenk: yazi, artiRenk: yazi, dikeyRenk: izgara, yatayRenk: izgara },
+    };
   }
 
   function gaHeikinAshi(m, acilis = (m[1] + m[4]) / 2) {
@@ -156,12 +210,17 @@ const gorunumCekirdek = (() => {
     gaKokRenkler = yeni;
     kok.toggleAttribute("data-ga-koyu-isaret", yeni["vurgu-yazi"] === "#000000");
     kok.toggleAttribute("data-ga-siki", kayit.ortak.yogunluk === "siki");
+    const boyut = kayit.ortak.arayuzBoyut || "normal";
+    const aile = kayit.ortak.arayuzAile || "sistem";
+    if (kok.dataset.gaBoyut !== boyut) kok.dataset.gaBoyut = boyut;
+    if (kok.dataset.gaAile !== aile) kok.dataset.gaAile = aile;
   }
 
   return {
     turler: GA_TURLER, tipler: GA_TIPLER, temalar: GA_TEMALAR, olcekler: GA_OLCEKLER,
     filigran: GA_FILIGRAN, ortakAlanlar: GA_ORTAK, varsayilan: GA_VARSAYILAN,
-    dogrula: gaDogrula, heikinAshi: gaHeikinAshi, karistir: gaKaristir, parlaklik: gaParlaklik,
+    dogrula: gaDogrula, sablonCoz: gaSablonCoz, ozelTema: gaOzelTema,
+    heikinAshi: gaHeikinAshi, karistir: gaKaristir, parlaklik: gaParlaklik,
     yaziRengi: gaYaziRengi, kontrastliYazi: gaKontrastliYazi, panelRenkleri: gaPanelRenkleri,
     etkinKayit, eskiRenkler, eskiRenkleriOku, onizlemeYaz, kokUygula: gaKokUygula,
   };
