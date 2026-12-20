@@ -165,8 +165,25 @@ module.exports = async (t) => {
   await surukle(g.x + 350, g.y + 300, 110, 18, 8);
   const yatay = (await liste()).at(-1);
   t.dogru(Math.abs(yatay.n[0].p - yatay.n[1].p) < 1e-8, "Shift küçük eğimi yataya oturtur");
-  await surukle(g.x + 350, g.y + 300, 40, 38, 2);
+  await surukle(g.x + 405, g.y + 300, 40, 38, 2);
   t.esit([(await liste()).length, (await liste()).at(-2).n], [5, yatay.n], "Ctrl+sürükle kopyayı taşır, aslı kalır");
+
+  // Mıknatıs kapalıyken Ctrl basılı nokta koymak OHLC'ye yapışır (geçici tersi).
+  const mumj = await s.calistir(() => durum.i - 35);
+  const mumBilgi = await s.calistir((j) => {
+    const r = document.querySelector("#grafik").getBoundingClientRect();
+    const m = durum.mumlar[j];
+    return { x: Math.round(r.left + diziX(j)), yHigh: Math.round(r.top + yHesapla(m[2])), high: m[2], ohlc: m.slice(1, 5) };
+  }, mumj);
+  await s.tus("y");
+  await s.fare("mouseMoved", mumBilgi.x, mumBilgi.yHigh - 5, { modifiers: 2 });
+  await s.fare("mousePressed", mumBilgi.x, mumBilgi.yHigh - 5, { button: "left", buttons: 1, clickCount: 1, modifiers: 2 });
+  await s.fare("mouseReleased", mumBilgi.x, mumBilgi.yHigh - 5, { button: "left", clickCount: 1, modifiers: 2 });
+  await s.kare(2);
+  const miknatisY = (await liste()).at(-1);
+  t.dogru(miknatisY.tur === "yatay" && miknatisY.n[0].p === mumBilgi.high, "mıknatıs kapalıyken Ctrl basılı nokta koymak OHLC'ye yapışır");
+  await s.tus("Delete");
+  await s.kare(1);
 
   await tik("#kor-dugme");
   await s.kare(3);

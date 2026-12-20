@@ -55,7 +55,7 @@ module.exports = async (t) => {
     ["short", "Short pozisyon", "S", null, false],
   ], "sütundaki düğmeler: her kategorinin ilk aracı ve Long/Short; ipucu, tuş, açıklama");
   const menuler = await s.calistir(() => Object.fromEntries([...document.querySelectorAll("#araclar .arac-menu")].map((m) => [m.id.replace("arac-menu-", ""),
-    [...m.children].map((e) => e.classList.contains("arac-menu-baslik") ? "# " + e.textContent
+    [...m.querySelectorAll(".arac-menu-baslik, .arac-satir")].map((e) => e.classList.contains("arac-menu-baslik") ? "# " + e.textContent
       : [e.dataset.arac, e.querySelector(".arac-satir-ad").textContent, e.querySelector(".arac-satir-tus")?.textContent ?? null, e.dataset.ek ?? null])])));
   t.esit(menuler, {
     imlecler: [
@@ -469,8 +469,11 @@ module.exports = async (t) => {
   t.esit([l.length, l.some((x) => x.id === K2.id)], [7, false], "sağ tık altındaki çizimi siler");
   await s.sagTikla(g.x + 300, g.y + 780);
   t.esit((await liste()).length, 7, "boş yerde sağ tık bir şey silmez");
-  // Tur 18: boş yerde sağ tık grafik ayarlarını açar; Esc kapatır.
-  t.esit(await s.calistir(() => !!document.querySelector(".ga-pencere")), true, "boş yerde sağ tık grafik ayarlarını açar");
+  // Tur 51: boş yerde sağ tık menüyü açar; Görünüm ayarları satırı grafik ayarlarını açar; Esc kapatır.
+  t.esit(await s.calistir(() => !!document.querySelector(".sag-menu-kutu")), true, "boş yerde sağ tık menüyü açar");
+  await s.ogeyeTikla('[data-sag-menu="gorunum"]');
+  await s.kare(2);
+  t.esit(await s.calistir(() => !!document.querySelector(".ga-pencere")), true, "Görünüm ayarları satırı grafik ayarlarını açar");
   await s.tus("Escape");
   await s.kare(2);
   // Çubuktaki Sil.
@@ -499,6 +502,28 @@ module.exports = async (t) => {
   await s.ogeyeTikla('#araclar [data-arac="polyline"]');
   await s.ogeyeTikla('#araclar [data-arac="imlec"]');
   t.esit([(await hal()).arac, (await hal()).kaydirma], ["imlec", true], "imleç düğmesi imlece döner");
+
+  // ─── Favori araçlar ────────────────────────────────────────────────────────
+  const okaTikla = async (grup) => { const ok = await s.kutu(`[popovertarget="arac-menu-${grup}"]`); await s.tikla(ok.ox, ok.oy); await s.kare(2); };
+  await okaTikla("cizgiler");
+  await s.ogeyeTikla('#arac-menu-cizgiler [data-favori-arac="trend"]');
+  await s.kare(1);
+  t.esit(await s.calistir(() => ayar.aracFavori), { araclar: ["trend"], goster: false }, "yıldız favori ekler, sütun varsayılan kapalı");
+  t.esit(await s.calistir(() => !!document.querySelector('#araclar [data-grup="favoriler"]')), false, "izin verilmeden Favoriler kategorisi sütunda çıkmaz");
+  await s.ogeyeTikla('#arac-menu-cizgiler [data-favori-goster]');
+  await s.kare(1);
+  t.esit(await s.calistir(() => [document.querySelector("#araclar").firstElementChild?.dataset?.grup, ayar.aracFavori]),
+    ["favoriler", { araclar: ["trend"], goster: true }], "Favorileri sütunda göster en üstte Favoriler kategorisini açar");
+  await s.tus("Escape");
+  await yenile(s);
+  t.esit(await s.calistir(() => [document.querySelector("#araclar").firstElementChild?.dataset?.grup, ayar.aracFavori]),
+    ["favoriler", { araclar: ["trend"], goster: true }], "favoriler ve sütun tercihi yenilemede korunur");
+  await okaTikla("cizgiler");
+  await s.ogeyeTikla('#arac-menu-cizgiler [data-favori-arac="trend"]');
+  await s.kare(1);
+  t.esit(await s.calistir(() => [!!document.querySelector('#araclar [data-grup="favoriler"]'), ayar.aracFavori ?? null]),
+    [false, null], "son favori kaldırılınca Favoriler kategorisi kaybolur ve ayar temizlenir");
+  await s.tus("Escape");
 
   // ─── Kalıcılık ─────────────────────────────────────────────────────────────
   const onceki = await liste();

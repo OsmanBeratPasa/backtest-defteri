@@ -183,6 +183,8 @@ function fareAciliNokta(c, sabit, x, y, n, shift) {
   const boy = dx * ux + dy * uy;
   return serbestNoktaBul(ax + boy * ux, ay + boy * uy) || n;
 }
+const fareMiknatisNoktasi = (x, y, n, ctrl) => typeof cizimMiknatisNoktasi === "function"
+  ? cizimMiknatisNoktasi(x, y, n, ctrl) : n;
 
 dinle(kap, "pointerdown", (e) => {
   hareketiIsle();
@@ -191,7 +193,7 @@ dinle(kap, "pointerdown", (e) => {
   if (e.button !== 0 || !durum.mumlar || durum.secim) return;
   const { x, y } = fareKonumu(e);
   if (!alanIcinde(x)) return;
-  const n = noktaBul(x, y);
+  let n = noktaBul(x, y);
   if (!n) return;
 
   // Silgi: bırakınca silinir (aşağıda pointerup); basıp sürüklemek grafiği kaydırır.
@@ -216,6 +218,7 @@ dinle(kap, "pointerdown", (e) => {
       cokBasis = y <= alanYuksekligi() ? { x, y } : null;
       return;
     }
+    n = fareMiknatisNoktasi(x, y, n, e.ctrlKey);
     if (tur.nokta === 1) {
       const c = { id: yeniId(), tur: cizim.arac, n: [n] };
       cizimler().push(c);
@@ -242,7 +245,7 @@ dinle(kap, "pointerdown", (e) => {
   const hit = isabetBul(x, y);
   if (hit) {
     cizim.secili = hit.c.id;
-    const kopyala = e.ctrlKey && cizimGrubuMu(hit.c) && !cizimlerKilitli();
+    const kopyala = e.ctrlKey && hit.tutamak === "govde" && cizimGrubuMu(hit.c) && !cizimlerKilitli();
     if (!kopyala && (cizimKilitliMi(hit.c) || (hit.tutamak === "govde" && cizim.turler[hit.c.tur].govdeSabit))) { yenidenCiz(); return; }
     cizim.surukle = { c: hit.c, tutamak: kopyala ? "govde" : hit.tutamak, bas: n,
       kopya: hit.c.n.map((p) => ({ ...p })), isaretci: e.pointerId, kopyala, x, y };
@@ -351,7 +354,7 @@ function onizlemeyiGuncelle() {
   if (!n) return;
   const c = cizim.yapim.c, sayi = c.n.length - 1;
   const kapanir = sayi >= 3 && cokEnCok(c) === Infinity && ilkKoseyeYakin(c, sonFare.x, sonFare.y);
-  c.n[sayi] = kapanir ? { ...c.n[0] } : n;
+  c.n[sayi] = kapanir ? { ...c.n[0] } : fareMiknatisNoktasi(sonFare.x, sonFare.y, n, sonFare.ctrl);
   if (kapanir) c.kapali = true; else delete c.kapali;
 }
 
@@ -398,12 +401,16 @@ function hareketiIsle() {
   hareketBekliyor = false;
   koseSilindi = false;
   if (!sonFare || !durum.mumlar || durum.secim) return;
-  const { x, y, basili, shift } = sonFare;
+  const { x, y, basili, shift, ctrl } = sonFare;
 
   if (cizim.yapim?.serbest) { yenidenCiz(); return; } // noktalar pointermove'da eklendi
   if (cizim.yapim?.cok) { onizlemeyiGuncelle(); yenidenCiz(); return; }
   const n = noktaBul(x, y);
-  if (cizim.yapim && n) { cizim.yapim.c.n[1] = fareAciliNokta(cizim.yapim.c, cizim.yapim.c.n[0], x, y, n, shift); yenidenCiz(); return; }
+  if (cizim.yapim && n) {
+    cizim.yapim.c.n[1] = fareAciliNokta(cizim.yapim.c, cizim.yapim.c.n[0], x, y, fareMiknatisNoktasi(x, y, n, ctrl), shift);
+    yenidenCiz();
+    return;
+  }
 
   if (cizim.surukle && n) {
     const s = cizim.surukle;
@@ -422,8 +429,9 @@ function hareketiIsle() {
       c.n = s.kopya.map((p) => ({ t: dizidenZamana(zamandanDizi(p.t) + dj), p: p.p + dp }));
     } else {
       const { ti, pi } = s.tutamak;
+      const nokta = pi == null ? n : fareMiknatisNoktasi(x, y, n, ctrl);
       const hedef = ti != null && ti === pi && c.n.length === 2
-        ? fareAciliNokta(c, s.kopya[1 - ti], x, y, n, shift) : n;
+        ? fareAciliNokta(c, s.kopya[1 - ti], x, y, nokta, shift) : nokta;
       if (ti != null) c.n[ti].t = hedef.t;
       if (pi != null) c.n[pi].p = hedef.p;
     }
@@ -449,7 +457,7 @@ dinle(kap, "pointermove", (e) => {
     for (const o of ara.length ? ara : [e]) { const k = fareKonumu(o); serbestEkle(k.x, k.y); }
   }
   const { x, y } = fareKonumu(e);
-  sonFare = { x, y, basili: e.buttons !== 0, shift: e.shiftKey };
+  sonFare = { x, y, basili: e.buttons !== 0, shift: e.shiftKey, ctrl: e.ctrlKey };
   hareketBekliyor = true;
   hareketiPlanla();
 }, "fare");
@@ -491,7 +499,7 @@ dinle(kap, "pointerup", (e) => {
     if (uzaklik(x, y, b.x, b.y) > TIK_PAYI) return;
     const n = noktaBul(x, y);
     if (!n) return;
-    koseEkle(n, x, y);
+    koseEkle(fareMiknatisNoktasi(x, y, n, e.ctrlKey), x, y);
     if (cizim.yapim) yenidenCiz();
     return;
   }
@@ -507,7 +515,7 @@ dinle(kap, "pointerup", (e) => {
     const { x, y } = fareKonumu(e);
     if (cizim.yapim.isaretci === e.pointerId && uzaklik(x, y, cizim.yapim.basX, cizim.yapim.basY) > TIK_PAYI) {
       const s = alanaSikistir(x, y), n = noktaBul(s.x, s.y), c = cizim.yapim.c;
-      if (n) yapimiBitir(fareAciliNokta(c, c.n[0], s.x, s.y, n, e.shiftKey));
+      if (n) yapimiBitir(fareAciliNokta(c, c.n[0], s.x, s.y, fareMiknatisNoktasi(s.x, s.y, n, e.ctrlKey), e.shiftKey));
     }
     if (cizim.yapim) cizim.yapim.isaretci = null; // basış bitti; bundan sonraki bırakışlar çizimi bitirmez
     return;
@@ -554,17 +562,21 @@ olay.dinle("kor", () => { fareCizimPanosi = null; }, "fare");
 dinle(document, "keydown", (e) => {
   if (e.target.closest?.("input, select, textarea, [contenteditable]") || bilesenAcik() || document.querySelector("dialog[open]")) return;
   const tus = e.key?.toLowerCase();
-  if (e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && ["c", "v", "d"].includes(tus) &&
-      !cizim.yapim && !cizim.surukle) {
-    if (tus === "c" && window.getSelection()?.toString()) return;
+  const eslesir = (id, ilk, ek, yedek) => typeof kisayolEslesir === "function" ? kisayolEslesir(e, id, ilk, ek) : yedek;
+  const ctrl = e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey;
+  const kopyala = eslesir("kopyala", "Ctrl+C", [], ctrl && tus === "c");
+  const yapistir = eslesir("yapistir", "Ctrl+V", [], ctrl && tus === "v");
+  const cogalt = eslesir("cogalt", "Ctrl+D", [], ctrl && tus === "d");
+  if ((kopyala || yapistir || cogalt) && !cizim.yapim && !cizim.surukle) {
+    if (kopyala && window.getSelection()?.toString()) return;
     const c = seciliCizim();
-    if (tus === "v" && fareCizimPanosi && !(typeof korGizli === "function" && korGizli(fareCizimPanosi))) {
+    if (yapistir && fareCizimPanosi && !(typeof korGizli === "function" && korGizli(fareCizimPanosi))) {
       e.preventDefault();
       if (!e.repeat) cizimCogalt(fareCizimPanosi);
-    } else if (tus !== "v" && c && cizimGrubuMu(c)) {
+    } else if (!yapistir && c && cizimGrubuMu(c)) {
       e.preventDefault();
       if (!e.repeat) {
-        if (tus === "d") cizimCogalt(c);
+        if (cogalt) cizimCogalt(c);
         else fareCizimPanosi = stilKopya(c);
       }
     }
@@ -572,17 +584,18 @@ dinle(document, "keydown", (e) => {
   }
   hareketiIsle();
   const cok = !!cizim.yapim?.cok;
-  const geriAl = e.key === "Backspace" || ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key?.toLowerCase() === "z");
+  const sil = eslesir("sil", "Delete", ["Backspace"], e.key === "Delete" || e.key === "Backspace");
+  const geriAl = eslesir("geri", "Ctrl+Z", ["Meta+Z"], (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && tus === "z");
   if (e.key === "Escape") {
     cizim.secili = null;
     aracSec("imlec");
-  } else if (cok && e.key === "Enter") {
+  } else if (cok && eslesir("bitir", "Enter", [], e.key === "Enter")) {
     e.preventDefault();
     cokluBitir(false);
-  } else if (cok && geriAl) {
+  } else if (cok && (geriAl || (e.key === "Backspace" && sil))) {
     e.preventDefault();
     koseGeriAl();
-  } else if ((e.key === "Delete" || e.key === "Backspace") && cizim.secili) {
+  } else if (sil && cizim.secili) {
     e.preventDefault();
     // Köşe köşe çizilirken önceki seçili çizim hâlâ seçili kalır; Delete onu sessizce silmesin.
     // Az önce bir köşe silindiyse fare kıpırdayana kadar ikinci basış çizimin tamamını silmesin.
@@ -650,8 +663,7 @@ dinle(kap, "dblclick", (e) => {
   cizimAyarAc(hit.c, true);
 }, "fare");
 
-// Sağ tık: köşe köşe çizim sürüyorsa bitirir (2 köşeden azsa iptal); değilse altındaki çizimi siler.
-// Çizim yoksa tarayıcının menüsü açılmasın, o kadar.
+// Sağ tık köşe köşe çizimi bitirir. Diğer durumlarda menüyü ya da doğrudan silmeyi açar.
 dinle(kap, "contextmenu", (e) => {
   e.preventDefault();
   hareketiIsle();
@@ -660,6 +672,10 @@ dinle(kap, "contextmenu", (e) => {
   if (cizim.yapim || cizim.surukle) return;
   const { x, y } = fareKonumu(e);
   const hit = isabetBul(x, y);
+  if (typeof sagMenuAc === "function" && (!hit || ayar.cizimSagTik === "menu")) {
+    sagMenuAc(e, hit?.c, alanIcinde(x) && y <= alanYuksekligi() ? noktaBul(x, y) : null, xtenDizi(x));
+    return;
+  }
   if (hit) cizimSil(hit.c);
   // Boş yere sağ tık: grafik özelleştirme (js/grafik-ayar.js dinler).
   else olay.yay("bosSagTik", { x: e.clientX, y: e.clientY });

@@ -325,6 +325,24 @@ function noktaBul(x, y) {
   const p = mumSerisi.coordinateToPrice(y);
   return j == null || p == null ? null : { t: dizidenZamana(j), p };
 }
+const cizimMiknatisModu = () => ["zayif", "guclu"].includes(ayar.miknatis) ? ayar.miknatis : "kapali";
+function cizimMiknatisNoktasi(x, y, n, ctrl) {
+  const tercih = cizimMiknatisModu();
+  const mod = ctrl ? (tercih === "kapali" ? "zayif" : "kapali") : tercih;
+  if (!n || mod === "kapali") return n;
+  const j = xtenDizi(x);
+  if (j == null || j < 0 || j > durum.i) return n;
+  const mum = durum.mumlar[j];
+  if (!mum) return n;
+  let enYakin = mod === "zayif" ? 10 : Infinity, fiyat = n.p;
+  for (let k = 1; k <= 4; k++) {
+    const py = yHesapla(mum[k]);
+    if (py == null || !Number.isFinite(py)) continue;
+    const uzaklik = Math.abs(py - y);
+    if (uzaklik <= enYakin) { enYakin = uzaklik; fiyat = mum[k]; }
+  }
+  return fiyat === n.p ? n : { t: n.t, p: fiyat };
+}
 // Serbest çizim (fırça) için noktaBul'un muma YAPIŞMAYAN hâli: x'in mum içindeki yeri kesirli zamana çevrilir.
 // coordinateToLogical tam mum döndürür; komşu mumların merkezleri arasından kesir bulunur (diziX'in tersi).
 function serbestNoktaBul(x, y) {

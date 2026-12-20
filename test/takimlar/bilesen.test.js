@@ -114,12 +114,93 @@ module.exports = async (t) => {
     await odakla(".bl-renk-saydam-kaydirici");
     await s.tus("ArrowRight");
     t.yakin((await son("renk"))[1], saydam + 0.01, 1e-9, `${tema}: kaydırıcı → ile bir adım artar`);
-    // Yüzde kutusu
+    // Yüzde kutusu ve Türkçe % biçimi (% kutunun solunda)
+    t.dogru(await s.calistir(() => {
+      const y = document.querySelector(".bl-renk-yuzde");
+      const k = document.querySelector(".bl-renk-saydam .bl-sayi");
+      return !!y && !!k && y.textContent === "%" && !!(y.compareDocumentPosition(k) & Node.DOCUMENT_POSITION_FOLLOWING);
+    }), `${tema}: opaklık % işareti sayı kutusunun solunda (Türkçe biçim)`);
     await s.ogeyeTikla(".bl-renk-saydam .bl-sayi-girdi");
     await sil(3);
     await s.yaz("40");
     t.esit(await son("renk"), ["#089981", 0.4], `${tema}: yüzde kutusuna yazılan saydamlık uygulanır`);
-    t.esit(await ozellik(".bl-renk-saydam-kaydirici", "value"), "40", `${tema}: kaydırıcı yüzde kutusunu izler`);
+    t.esit([await ozellik(".bl-renk-saydam-kaydirici", "value"), await ozellik(".bl-renk-saydam-kaydirici", "aria-valuetext")], ["40", "%40"],
+      `${tema}: kaydırıcı yüzde kutusunu izler ve aria-valuetext %40`);
+
+    // RGB kutuları: HEX -> RGB ve RGB -> HEX senkronizasyonu, aralık dışı doğrulama
+    t.esit(await s.calistir(() => ["r", "g", "b"].map((k) => document.querySelector(`.bl-renk-rgb-girdi[data-rgb="${k}"]`).value)),
+      ["8", "153", "129"], `${tema}: RGB kutuları geçerli HEX'in kanallarını gösterir`);
+    await s.ogeyeTikla('.bl-renk-rgb-girdi[data-rgb="r"]');
+    await sil(3);
+    await s.yaz("255");
+    t.esit([await ozellik(".bl-renk-hex", "value"), await son("renk")], ["#ff9981", ["#ff9981", 0.4]], `${tema}: RGB değişince HEX ve renk güncellenir`);
+    once = await cagriSayisi("renk");
+    await s.tus("a", { ctrl: true });
+    await s.yaz("999");
+    t.dogru(await sinifVar('.bl-renk-rgb-girdi[data-rgb="r"]', "bl-hatali"), `${tema}: aralık dışı RGB kırmızı kenar`);
+    t.esit(await cagriSayisi("renk"), once, `${tema}: geçersiz RGB geri çağırmaz`);
+    await s.tus("Enter");
+    t.esit([await ozellik('.bl-renk-rgb-girdi[data-rgb="r"]', "value"), await sinifVar('.bl-renk-rgb-girdi[data-rgb="r"]', "bl-hatali")], ["255", false],
+      `${tema}: Enter'da geçersiz RGB son geçerli değere döner`);
+    await s.ogeyeTikla(".bl-renk-hex");
+    await s.yaz("#089981");
+
+    // Damlalık (EyeDropper): destek yoksa gizli, varsa açılır ve AbortError sessiz geçer
+    await s.calistir(() => { window.__asilEyeDropper = window.EyeDropper; delete window.EyeDropper; });
+    await s.ogeyeTikla("#renk-ac-saydam");
+    await s.ogeyeTikla("#renk-ac-saydam");
+    await otur();
+    t.dogru(await sinifVar(".bl-renk-damla", "bl-gizli"), `${tema}: EyeDropper yokken damlalık gizli`);
+    await s.calistir(() => {
+      window.EyeDropper = class {
+        async open() { return window.__damlaIptal ? Promise.reject(Object.assign(new Error("iptal"), { name: "AbortError" })) : { sRGBHex: "#12ab34" }; }
+      };
+      window.__damlaIptal = false;
+    });
+    await s.ogeyeTikla("#renk-ac-saydam");
+    await s.ogeyeTikla("#renk-ac-saydam");
+    await otur();
+    t.esit(await sinifVar(".bl-renk-damla", "bl-gizli"), false, `${tema}: EyeDropper varken damlalık görünür`);
+    await s.ogeyeTikla(".bl-renk-damla");
+    await s.bekle(30);
+    t.esit([await ozellik(".bl-renk-hex", "value"), await son("renk")], ["#12ab34", ["#12ab34", 0.4]], `${tema}: damlalık seçilen rengi uygular`);
+    await s.calistir(() => { window.__damlaIptal = true; });
+    await s.ogeyeTikla(".bl-renk-damla");
+    await s.bekle(30);
+    t.esit(await ozellik(".bl-renk-hex", "value"), "#12ab34", `${tema}: damlalık AbortError hata üretmez, rengi değiştirmez`);
+    await s.calistir(() => {
+      if (window.__asilEyeDropper) window.EyeDropper = window.__asilEyeDropper;
+      else delete window.EyeDropper;
+      delete window.__asilEyeDropper;
+      delete window.__damlaIptal;
+    });
+    await s.ogeyeTikla(".bl-renk-hex");
+    await s.yaz("#089981");
+
+    // Kendi paletim (en çok 12 renk, ayar.paletim)
+    await s.ogeyeTikla(".bl-renk-paletim-ekle");
+    t.esit(await s.calistir(() => [ayar.paletim, document.querySelector(".bl-renk-paletim-ekle").disabled]), [["#089981"], true],
+      `${tema}: renk paletime kaydedilir ve tekrar eklenemesin diye düğme pasifleşir`);
+    await s.calistir(() => {
+      ayar.paletim = ["#111111", "#222222", "#333333", "#444444", "#555555", "#666666", "#777777", "#888888", "#999999", "#aaaaaa", "#bbbbbb", "#cccccc"];
+      ayarKaydet();
+    });
+    await s.yenile();
+    await hazirla();
+    await s.ogeyeTikla("#renk-ac-saydam");
+    await otur();
+    t.esit(await s.calistir(() => [document.querySelectorAll(".bl-renk-paletim-satir .bl-renk-kare").length, document.querySelector(".bl-renk-paletim-ekle").disabled]),
+      [12, true], `${tema}: paletim yenilemede korunur ve 12 renkte ekleme kapanır`);
+    await odakla('.bl-renk-paletim-satir .bl-renk-kare[data-renk="#cccccc"]');
+    await s.tus("Delete");
+    t.esit(await s.calistir(() => [ayar.paletim.length, document.querySelector(".bl-renk-paletim-ekle").disabled]), [11, false],
+      `${tema}: paletimden renk silinince ekleme yeniden açılır`);
+    await s.calistir(() => { delete ayar.paletim; ayarKaydet(); });
+    await s.ogeyeTikla("#renk-ac-saydam");
+    await s.ogeyeTikla("#renk-ac-saydam");
+    await otur();
+    await s.ogeyeTikla(".bl-renk-hex");
+    await s.yaz("#089981");
     await goruntu(t.cikti(`bilesen-${tema}-renk.png`));
 
     // Esc: yalnızca kutuyu kapatır, sayfaya gitmez, odak düğmeye döner

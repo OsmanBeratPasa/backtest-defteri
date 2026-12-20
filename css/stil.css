@@ -86,3 +86,38 @@ textarea.cizim-ayar-metin { min-height: 64px; resize: vertical; }
 .nesne-sec:focus-visible { outline: 2px solid var(--vurgu); outline-offset: -2px; }
 .nesne-satir .bl-ikon-dugme { flex: none; width: 25px; height: 27px; }
 .nesne-satir [hidden] { display: none; }
+
+/* Favori araçlar (js/cizim/cubuk.js) */
+.cubuk-arac-satiri { display: flex; align-items: center; }
+.cubuk-arac-satiri .arac-satir { flex: 1; min-width: 0; width: auto; padding-right: 8px; }
+.cubuk-favori-yildiz {
+  flex: none; display: grid; place-items: center; width: 32px; height: 36px; margin-right: 4px;
+  border-radius: var(--m-kose); color: var(--m-yazi2);
+}
+.cubuk-favori-yildiz svg { width: 16px; height: 16px; fill: none; }
+.cubuk-favori-yildiz:is(:hover, :focus-visible) { background: var(--m-hover); color: var(--m-yazi); outline: none; }
+.cubuk-favori-yildiz[aria-checked="true"] { color: var(--m-vurgu); }
+.cubuk-favori-yildiz[aria-checked="true"] svg { fill: currentColor; }
+.cubuk-favori-goster {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 34px;
+  margin-top: 4px; padding: 6px 14px; border-top: 1px solid var(--m-cizgi); color: var(--m-yazi2);
+  font-size: 12px; text-align: left;
+}
+.cubuk-favori-goster:is(:hover, :focus-visible) { background: var(--m-hover); color: var(--m-yazi); outline: none; }
+.cubuk-favori-goster[aria-checked="true"] { color: var(--m-vurgu); }
+.cubuk-favori-goster::after {
+  content: ""; flex: none; width: 14px; height: 14px; border: 1px solid currentColor; border-radius: 3px;
+}
+.cubuk-favori-goster[aria-checked="true"]::after {
+  border-color: var(--m-vurgu); background: var(--m-vurgu) center / 12px 12px no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.8 8.4l2.7 2.7 5.7-6.2' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* Kısayol ayarları (js/kisayol.js) */
+#kisayol-ayar-ac { margin-top: 10px; }
+.kisayol-ayar-form { display: grid; gap: 4px; }
+.kisayol-ayar-durum { min-height: 1.4em; margin: 2px 0 4px; color: var(--m-vurgu); }
+.kisayol-ayar-satir { gap: 6px; min-height: 32px; height: auto; }
+.kisayol-ayar-satir .bl-etiket { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.kisayol-ayar-satir input[data-kisayol-duzenle] { width: 84px; flex: none; text-align: center; cursor: pointer; }
+.kisayol-ayar-satir button[data-kisayol-sifirla] { padding: 0 8px; height: 26px; font-size: 12px; }

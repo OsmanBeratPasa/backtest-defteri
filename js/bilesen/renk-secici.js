@@ -30,6 +30,20 @@ const BL_RENK_SUTUNLARI = [
 ];
 const BL_SUTUN_SAYISI = BL_RENK_SUTUNLARI.length;
 const BL_SON_RENK_SINIRI = 10;      // son kullanılanlar: bir satır
+const BL_PALETIM_SINIRI = 12;       // kullanıcının kendi paleti (ayar.paletim)
+const BL_DAMLA_IKON = '<path d="M13.6 3.5a2.1 2.1 0 013 3l-2.1 2.1 1 1-1.3 1.3-1-1-5.8 5.8-3.4.9.9-3.4 5.8-5.8-1-1L10 5.1l1 1z" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/><path d="M6.4 13.6l2 2" stroke="currentColor" stroke-width="1.2"/>';
+
+const blHexRgb = (hex) => {
+  const n = parseInt((blHex(hex) || "#000000").slice(1), 16);
+  return [n >> 16, (n >> 8) & 255, n & 255];
+};
+const blRgbHex = (r, g, b) => "#" + [r, g, b].map((v) => blSinirla(Math.round(v), 0, 255).toString(16).padStart(2, "0")).join("");
+const blRgbKanal = (s) => {
+  const t = String(s ?? "").trim();
+  if (!/^\d{1,3}$/.test(t)) return null;
+  const n = Number(t);
+  return n >= 0 && n <= 255 ? n : null;
+};
 
 const blRenkKaresi = (r) => blOge("button", "bl-renk-kare",
   { type: "button", tabindex: "-1", "data-renk": r, "aria-label": r, "aria-pressed": "false", style: `background:${r}` });
@@ -52,6 +66,8 @@ const renkSecici = {
     };
     d.ilkRenk = d.renk;
     renkSecici._sonYaz();
+    renkSecici._paletimYaz();
+    el.damla.classList.toggle("bl-gizli", typeof window.EyeDropper !== "function");
     el.saydamBolum.classList.toggle("bl-gizli", d.saydamlik == null);
     renkSecici._yaz();
     return acilirKutu.ac(capa, el.kok, {
@@ -67,6 +83,33 @@ const renkSecici = {
     return (Array.isArray(ayar.sonRenkler) ? ayar.sonRenkler : []).map(blHex).filter(Boolean).slice(0, BL_SON_RENK_SINIRI);
   },
 
+  // Kullanıcının kaydettiği özel palet (ayar.paletim, en çok 12 benzersiz renk).
+  paletim() {
+    const liste = Array.isArray(ayar.paletim) ? ayar.paletim : [];
+    return [...new Set(liste.map(blHex).filter(Boolean))].slice(0, BL_PALETIM_SINIRI);
+  },
+
+  _paletimEkle() {
+    const d = renkSecici._d;
+    if (!d) return;
+    const liste = renkSecici.paletim();
+    if (liste.length >= BL_PALETIM_SINIRI || liste.includes(d.renk)) return;
+    ayar.paletim = [...liste, d.renk];
+    ayarKaydet();
+    renkSecici._paletimYaz();
+    renkSecici._yaz();
+    acilirKutu.konumla();
+  },
+
+  _paletimSil(renk) {
+    const liste = renkSecici.paletim().filter((r) => r !== renk);
+    if (liste.length) ayar.paletim = liste; else delete ayar.paletim;
+    ayarKaydet();
+    renkSecici._paletimYaz();
+    renkSecici._yaz();
+    acilirKutu.konumla();
+  },
+
   _kur() {
     const palet = blOge("div", "bl-renk-palet", { role: "group", "aria-label": "Palet" }, BL_GRILER.map(blRenkKaresi));
     for (let ton = 0; ton < BL_RENK_SUTUNLARI[0].length; ton++) {
@@ -77,10 +120,32 @@ const renkSecici = {
     const sonBolum = blOge("div", "bl-renk-son", null,
       [blOge("div", "bl-ayrac"), blOge("div", "bl-renk-etiket", { yazi: "Son kullanılanlar" }), sonSatir]);
 
-    // Özel renk: önizleme (opaklıkla birlikte, damalı zemin üstünde), hex kutusu, tarayıcının renk seçicisi.
+    const paletimEkle = yaziDugme({ yazi: "Kaydet", baslik: "Geçerli rengi paletime kaydet", sinif: "bl-renk-paletim-ekle",
+      tikla: () => renkSecici._paletimEkle() });
+    const paletimSatir = blOge("div", "bl-renk-paletim-satir", { role: "group", "aria-label": "Paletim" });
+    const paletimBolum = blOge("div", "bl-renk-paletim", null, [
+      blOge("div", "bl-ayrac"),
+      blOge("div", "bl-renk-paletim-bas", null, [blOge("div", "bl-renk-etiket", { yazi: "Paletim" }), paletimEkle]),
+      paletimSatir,
+    ]);
+
+    // Özel renk: önizleme (opaklıkla birlikte, damalı zemin üstünde), hex kutusu, damlalık, tarayıcının renk seçicisi, RGB.
     const onizleme = blOge("span", "bl-renk-onizleme", { "aria-hidden": "true" });
     const hex = blOge("input", "bl-girdi bl-renk-hex",
       { type: "text", maxlength: "7", autocomplete: "off", spellcheck: "false", "aria-label": "Renk kodu (hex)" });
+    const damla = ikonDugme({
+      ikon: BL_DAMLA_IKON, baslik: "Ekrandan renk al", sinif: "bl-kenarli bl-renk-damla",
+      async tikla() {
+        if (typeof window.EyeDropper !== "function") return;
+        try {
+          const sonuc = await new window.EyeDropper().open();
+          const h = blHex(sonuc?.sRGBHex);
+          if (h && renkSecici._d) renkSecici._sec(h, "damla");
+        } catch (err) {
+          if (err?.name !== "AbortError") hataBildir(BL_RENK_MODUL, err);
+        }
+      },
+    });
     const yerli = blOge("input", "bl-renk-yerli", { type: "color", tabindex: "-1", "aria-hidden": "true" });
     const arti = ikonDugme({
       ikon: BL_IKON.arti, baslik: "Özel renk seç", sinif: "bl-kenarli",
@@ -89,26 +154,47 @@ const renkSecici = {
         try { yerli.showPicker(); } catch { yerli.click(); }      // showPicker eski tarayıcıda yok
       },
     });
-    const ozel = blOge("div", "bl-renk-ozel", null, [onizleme, hex, blOge("span", "bl-renk-arti", null, [yerli, arti])]);
+    const ozel = blOge("div", "bl-renk-ozel", null, [onizleme, hex, damla, blOge("span", "bl-renk-arti", null, [yerli, arti])]);
+
+    const rgbGirdiler = [["r", "R", "Kırmızı (R)"], ["g", "G", "Yeşil (G)"], ["b", "B", "Mavi (B)"]].map(([kod, kisa, ad]) => {
+      const girdi = blOge("input", "bl-girdi bl-renk-rgb-girdi", {
+        type: "text", inputmode: "numeric", maxlength: "3", autocomplete: "off", spellcheck: "false",
+        "data-rgb": kod, "aria-label": ad,
+      });
+      return { kod, kisa, girdi };
+    });
+    const rgbSatir = blOge("div", "bl-renk-rgb", { role: "group", "aria-label": "RGB renk değerleri" },
+      rgbGirdiler.map(({ kisa, girdi }) => blOge("label", "bl-renk-rgb-alan", null, [blOge("span", null, { yazi: kisa }), girdi])));
 
     const saydamKaydirici = blOge("input", "bl-renk-saydam-kaydirici", { type: "range", min: 0, max: 100, step: 1, "aria-label": "Opaklık" });
     const yuzde = sayiKutusu({ deger: 100, min: 0, max: 100, adim: 1, genislik: 54, baslik: "Opaklık (%)",
       degisince: (v) => renkSecici._saydam(v / 100, "yuzde") });
     const saydamBolum = blOge("div", "bl-renk-saydam", null, [
       blOge("div", "bl-ayrac"), blOge("div", "bl-renk-etiket", { yazi: "Opaklık" }),
-      blOge("div", "bl-renk-saydam-satir", null, [saydamKaydirici, yuzde, blOge("span", "bl-renk-yuzde", { yazi: "%" })]),
+      blOge("div", "bl-renk-saydam-satir", null, [saydamKaydirici, blOge("span", "bl-renk-yuzde", { yazi: "%", "aria-hidden": "true" }), yuzde]),
     ]);
 
-    const kok = blOge("div", "bl-renk", null, [palet, sonBolum, blOge("div", "bl-ayrac"), ozel, saydamBolum]);
+    const kok = blOge("div", "bl-renk", null, [palet, sonBolum, paletimBolum, blOge("div", "bl-ayrac"), ozel, rgbSatir, saydamBolum]);
 
     const kareTik = (e) => {
+      const silBtn = e.target.closest(".bl-renk-paletim-sil");
+      if (silBtn) { renkSecici._paletimSil(silBtn.dataset.paletimSil); return; }
       const k = e.target.closest(".bl-renk-kare");
       if (k) renkSecici._sec(k.dataset.renk);
     };
     dinle(palet, "click", kareTik, BL_RENK_MODUL);
     dinle(sonSatir, "click", kareTik, BL_RENK_MODUL);
+    dinle(paletimSatir, "click", kareTik, BL_RENK_MODUL);
+    dinle(paletimSatir, "keydown", (e) => {
+      if (e.key !== "Delete" && e.key !== "Backspace") return;
+      const k = e.target.closest(".bl-renk-kare");
+      if (!k) return;
+      e.preventDefault();
+      renkSecici._paletimSil(k.dataset.renk);
+    }, BL_RENK_MODUL);
     blOkGezinti(palet, ".bl-renk-kare", { sutun: BL_SUTUN_SAYISI, gezgin: true });
     blOkGezinti(sonSatir, ".bl-renk-kare", { yatay: true, gezgin: true });
+    blOkGezinti(paletimSatir, ".bl-renk-kare", { yatay: true, gezgin: true });
 
     // Hex kutusu. Yazarken yalnızca altı hane tamamlanınca uygulanır: "296…" yazılırken üç haneli kısa yazım
     // sayılıp ara bir renk grafikte yanıp sönmesin. Kısa yazım (#abc) Enter'da ya da kutudan çıkınca kabul edilir.
@@ -131,10 +217,40 @@ const renkSecici = {
       if (e.key === "Enter") { hexBitir(); hex.select(); }
     }, BL_RENK_MODUL);
 
+    const rgbOku = () => {
+      let hepsiGecerli = true;
+      const degerler = rgbGirdiler.map(({ girdi }) => {
+        const v = blRgbKanal(girdi.value);
+        girdi.classList.toggle("bl-hatali", v == null);
+        if (v == null) hepsiGecerli = false;
+        return v;
+      });
+      return hepsiGecerli ? degerler : null;
+    };
+    for (const { girdi } of rgbGirdiler) {
+      dinle(girdi, "input", () => {
+        const d = rgbOku();
+        if (d) renkSecici._sec(blRgbHex(d[0], d[1], d[2]), "rgb");
+      }, BL_RENK_MODUL);
+      dinle(girdi, "change", () => { if (!rgbOku()) renkSecici._yaz(); }, BL_RENK_MODUL);
+      dinle(girdi, "blur", () => { if (!rgbOku()) renkSecici._yaz(); }, BL_RENK_MODUL);
+      dinle(girdi, "keydown", (e) => {
+        if (e.key === "Enter") {
+          const d = rgbOku();
+          if (d) renkSecici._sec(blRgbHex(d[0], d[1], d[2]));
+          else renkSecici._yaz();
+          girdi.select();
+        }
+      }, BL_RENK_MODUL);
+    }
+
     dinle(yerli, "input", () => renkSecici._sec(yerli.value, "yerli"), BL_RENK_MODUL);
     dinle(saydamKaydirici, "input", () => renkSecici._saydam(Number(saydamKaydirici.value) / 100, "kaydirici"), BL_RENK_MODUL);
 
-    return (renkSecici._el = { kok, palet, sonBolum, sonSatir, hex, yerli, saydamBolum, saydamKaydirici, yuzde });
+    return (renkSecici._el = {
+      kok, palet, sonBolum, sonSatir, paletimBolum, paletimEkle, paletimSatir,
+      hex, damla, yerli, rgbGirdiler, saydamBolum, saydamKaydirici, yuzde,
+    });
   },
 
   _sec(renk, kaynak) {
@@ -166,8 +282,8 @@ const renkSecici = {
   _yaz(kaynak) {
     const d = renkSecici._d, el = renkSecici._el;
     if (!d) return;
-    for (const kume of [el.palet, el.sonSatir]) {
-      const kareler = [...kume.children];
+    for (const kume of [el.palet, el.sonSatir, el.paletimSatir]) {
+      const kareler = [...kume.querySelectorAll(".bl-renk-kare")];
       const secili = kareler.find((k) => k.dataset.renk === d.renk);
       for (const k of kareler) {
         k.classList.toggle("bl-secili", k === secili);
@@ -175,13 +291,24 @@ const renkSecici = {
         k.tabIndex = k === (secili || kareler[0]) ? 0 : -1;     // Tab kümeden tek öğede durur; içinde ok tuşları gezer
       }
     }
+    const liste = renkSecici.paletim();
+    const dolu = liste.length >= BL_PALETIM_SINIRI, varMi = liste.includes(d.renk);
+    el.paletimEkle.disabled = dolu || varMi;
+    const ekleBaslik = dolu ? "Paletim dolu (en çok 12 renk)" : varMi ? "Renk paletimde zaten var" : "Geçerli rengi paletime kaydet";
+    el.paletimEkle.setAttribute("aria-label", ekleBaslik);
+    blIpucu(el.paletimEkle, ekleBaslik);
     if (kaynak !== "hex") { el.hex.value = d.renk; el.hex.classList.remove("bl-hatali"); }
+    if (kaynak !== "rgb") {
+      const rgb = blHexRgb(d.renk);
+      el.rgbGirdiler.forEach(({ girdi }, i) => { girdi.value = String(rgb[i]); girdi.classList.remove("bl-hatali"); });
+    }
     el.yerli.value = d.renk;
     el.kok.style.setProperty("--bl-renk", d.renk);
     el.kok.style.setProperty("--bl-boya", blRgba(d.renk, d.saydamlik ?? 1));
     if (d.saydamlik != null) {
       const yuzde = Math.round(d.saydamlik * 100);
       if (kaynak !== "kaydirici") el.saydamKaydirici.value = yuzde;
+      el.saydamKaydirici.setAttribute("aria-valuetext", "%" + yuzde);
       if (kaynak !== "yuzde") el.yuzde.degerYaz(yuzde);
     }
   },
@@ -190,6 +317,17 @@ const renkSecici = {
     const el = renkSecici._el, liste = renkSecici.sonRenkler();
     el.sonSatir.replaceChildren(...liste.map(blRenkKaresi));
     el.sonBolum.classList.toggle("bl-gizli", !liste.length);
+  },
+
+  _paletimYaz() {
+    const el = renkSecici._el, liste = renkSecici.paletim();
+    el.paletimSatir.replaceChildren(...liste.map((r) => {
+      const silBtn = blOge("button", "bl-renk-paletim-sil", {
+        type: "button", tabindex: "-1", "data-paletim-sil": r, "aria-label": `${r} rengini paletten sil`, html: BL_IKON.kapat,
+      });
+      return blOge("span", "bl-renk-paletim-oge", null, [blRenkKaresi(r), silBtn]);
+    }));
+    el.paletimSatir.classList.toggle("bl-gizli", !liste.length);
   },
 
   // Kutu kapanınca: renk değiştiyse son hâli "son kullanılanlar"ın başına girer. Açıkken denenen ara renkler

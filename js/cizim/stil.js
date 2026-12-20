@@ -82,9 +82,9 @@ function stilSablonMenusu(c, capa) {
       bildir(`Yeni çizilen her ${(tur?.ad || c.tur).toLocaleLowerCase("tr")} bu stille başlayacak.`);
     },
     varsayilanaDon: () => stilVarsayilanaDon(c),
-    kapaninca: () => capa.setAttribute("aria-expanded", "false"),
+    kapaninca: () => capa.setAttribute?.("aria-expanded", "false"),
   });
-  capa.setAttribute("aria-expanded", String(sablonMenusu.acik));
+  capa.setAttribute?.("aria-expanded", String(sablonMenusu.acik));
 }
 
 // Metin alanını düzenleyen küçük kutu: yazarken anında çizime işlenir; Enter ya da dışarı tık kapatır.
