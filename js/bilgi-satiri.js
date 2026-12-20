@@ -54,6 +54,17 @@ function bsMetinler(j) {
   };
 }
 
+olay.dinle("tema", () => {
+  const o = grafikGorunum;
+  for (const [alan, goster] of [
+    ["ad", o.bilgiSembol], ["a", o.bilgiOHLC], ["y", o.bilgiOHLC], ["d", o.bilgiOHLC],
+    ["k", o.bilgiOHLC], ["degisim", o.bilgiDegisim], ["hacim", o.bilgiHacim],
+  ]) {
+    const satir = bsOgeler[alan].parentElement;
+    if (satir.hidden === goster) satir.hidden = !goster;
+  }
+}, "bilgi-satiri");
+
 function bsGoster(acik) {
   if (bsKap.hidden === acik) bsKap.hidden = !acik;
 }

@@ -173,7 +173,7 @@ diliminde çizilen bir nokta kaba dilimde mumunun içinde, orantılı yerde duru
 `js/replay.js`: `replaySaati()`, `veriYukle(parite, zd)`, `engeller`, `ilerle()`, `mumAc()` (sıradaki mumu açar: replay ve canlı mod ortak), `geri()`, `oynat()`, `durdur()`,
 `HIZ_BIR_KAT` (1× = 400 ms/mum), `HIZ_KADEMELERI` ([0.5, 1, 2, 4, 8]; `#hiz` kaydırıcısının değeri bu dizinin sırası),
 `hizAraligi()`, `hizKademe(±1)`, `oturumaEkle(islem)`, `oturumYaz()`, `replayDugmesi()`, `replayBaslat(j)`, `secimIptal()`,
-`sagSutun(acik, kaydet)`, `sagSutunAcik()` (sağ sütun açık mı; `js/arayuz.js` simge şeridi kullanır), `metinYaz(el, metin)`,
+`sagSutun(acik, kaydet)`, `sagSutunAcik()` (sağ panel açık mı; `js/arayuz.js` sekmeleri kullanır), `metinYaz(el, metin)`,
 `baslat()`. `durum.zamanlayici` oynatma sürerken `{ kare, hedef }`, yoksa `null`.
 `js/arayuz.js`: `kisayolaKapali(e)`, `bilesenAcik()`, `simgeSeritSec(bolum)` (sağ sütunu `#<bolum>`'e açar/kaydırır; seçili bölümse
 sütunu kapatır), `simgeSeritYaz()` (şeridin basılı simgesini yeniden yazar; gizli `hidden` bölüm seçili kalmaz). Bir modül kendi bölümünü
@@ -545,11 +545,21 @@ sütunda `#risk` bölümü (pencere değil: replay sürerken açık kalır, kıs
 simgesi, `#ust-araclar`'da aç/kapa düğmesi. Giriş, elle değiştirilmedikçe son fiyatı (`durum.i`'nin kapanışı) izler.
 Ayar `ayar.risk`.
 
+### Görünüm ve sağ panel (Tur 50)
+
+**Görünüm ayarları** (`js/grafik-ayar.js`, `css/grafik-ayar.css`): `ayar.gorunum = { tema?, ortak, dark, light }`, şablonlar `ayar.gorunumSablon`.
+Değişiklik anında önizlenir, İptal açılıştaki hâle döner, Tamam yazar. **Kural:** `mumSerisi` tek fiyat ve koordinat kaynağıdır; hiçbir
+grafik türünde silinmez ya da yeniden kurulmaz (başka dosyalar ona katman takar). Mum dışı türlerde saydamlaşır, görüntü ayrı seridedir.
+**Sağ panel** (`js/arayuz.js`): tek kart, sekmeler Emir / Risk / Oturum / Olaylar, aynı anda biri görünür (`ayar.sagSekme`); genişlik 240–480 px
+(`ayar.sagGenislik`); açma `#sag-dugme` ve Ctrl+B. `simgeSeritSec` / `simgeSeritYaz` adları korunur ve sekmelere bağlıdır.
+**Çizim ayar penceresi** (`js/cizim/ayar-pencere.js`) sekmelerini türün `stilAlanlari`'ndan kurar; **nesne listesi** `js/cizim/nesneler.js`.
+Çizimin isteğe bağlı alanları: `ad`, `gizli`, `zdGorunur` (görüneceği zaman dilimleri; yoksa hepsi).
+
 ### Masa düzeni (Tur 7)
 
 Taslak: `taslak/masa.html` ve `taslak/cikti/` (ölçü, yerleşim, metin ve durumlar için kaynak). `#masa` dört satır
 (üst çubuk `--m-ust-h` 38 px, ikinci satır `--m-satir-h` 30 px, grafik, alt şerit `--m-serit-h`) ve dört sütundur
-(araçlar `--m-arac-g` 48 px, grafik, sağ sütun `--m-sag-g`, simge şeridi `--m-simge-g`). Tur 45'ten beri (TradingView
+(araçlar `--m-arac-g` 44 px, grafik, sağ panel `--m-sag-g`; Tur 50'de sürekli duran simge şeridi kalktı). Tur 45'ten beri (TradingView
 taramasından) paneller ve grafik aynı siyaha yakın zemindedir (`--m-panel` = `--m-zemin`) ve aralarında çizgi değil 4 px
 aralık vardır (`--m-ara-g`: ızgaranın boş satır ve sütunları, içlerinde `.masa`'nın zemini `--m-ara` görünür; sağ
 sütunla simge şeridi arası 1 px). Ölçüler değişirse test penceresi de değişir (aşağıda "Test"). Kurallar:

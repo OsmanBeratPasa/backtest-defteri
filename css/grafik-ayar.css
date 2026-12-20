@@ -1,0 +1,149 @@
+.ga-perde {
+  position: fixed;
+  inset: 0;
+  z-index: var(--bl-z-pencere, 40);
+  display: grid;
+  place-items: center;
+}
+.ga-pencere {
+  display: flex;
+  flex-direction: column;
+  width: min(680px, calc(100% - 24px));
+  height: min(590px, calc(100% - 24px));
+  min-height: 0;
+  overflow: hidden;
+  color: var(--yazi);
+  background: var(--panel);
+  border: 1px solid var(--cizgi);
+  border-radius: 12px;
+  box-shadow: 0 18px 70px rgba(0, 0, 0, .3);
+}
+.ga-ust, .ga-alt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+}
+.ga-ust {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--cizgi);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.ga-ust.ga-tutulu, .ga-ust.ga-tutulu * { cursor: grabbing; }
+.ga-ust h2, .ga-icerik h2, .ga-grup { margin: 0; font-weight: 650; }
+.ga-ust h2 { font-size: 16px; }
+.ga-icerik h2 { margin-bottom: 12px; font-size: 15px; }
+.ga-alt { border-top: 1px solid var(--cizgi); }
+.ga-alt > :nth-last-child(2) { margin-inline-start: auto; }
+.ga-alt .bl-dugme { white-space: nowrap; }
+.ga-govde {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 164px minmax(0, 1fr);
+}
+.ga-bolumler {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 8px;
+  overflow: auto;
+  border-inline-end: 1px solid var(--cizgi);
+  background: var(--m-kutu);
+}
+.ga-bolumler .bl-dugme {
+  justify-content: start;
+  padding-inline: 10px;
+  border-color: transparent;
+  border-inline-start: 3px solid transparent;
+  white-space: nowrap;
+}
+.ga-bolumler .bl-dugme[aria-pressed="true"] {
+  border-inline-start-color: var(--vurgu);
+  background: var(--hover);
+  font-weight: 650;
+}
+.ga-icerik { overflow: auto; padding: 16px 20px; scrollbar-gutter: stable; }
+.ga-grup {
+  margin-top: 14px;
+  padding-block: 9px 4px;
+  border-top: 1px solid var(--cizgi);
+  color: var(--yazi2);
+  font-size: 12px;
+}
+.ga-satir { display: flex; gap: 8px; align-items: center; min-height: 36px; }
+.ga-etiket { flex: 1; min-width: 0; }
+.ga-satir > :not(.ga-etiket) { flex-shrink: 0; }
+.ga-satir .bl-kaydirici { width: clamp(72px, 22vw, 140px); }
+.ga-yuzde { min-width: 4ch; text-align: end; font-variant-numeric: tabular-nums; }
+.ga-metin { width: min(55%, 230px); }
+.ga-kartlar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
+.ga-kart {
+  min-width: 0;
+  border: 1px solid var(--cizgi);
+  border-radius: 6px;
+  background: var(--m-kutu);
+  color: var(--yazi);
+  font: inherit;
+  font-size: 11px;
+  padding: 4px 4px 6px;
+  cursor: pointer;
+}
+.ga-kart:hover { border-color: var(--vurgu); background: var(--hover); }
+.ga-kart:focus-visible, #gorunum-dugme:focus-visible { outline: 2px solid var(--vurgu); outline-offset: 2px; }
+.ga-ornek {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: clamp(3px, .6vw, 8px);
+  height: 38px;
+  margin-bottom: 5px;
+  background: var(--ga-ornek-zemin);
+  border-radius: 3px;
+}
+.ga-ornek i {
+  position: relative;
+  align-self: end;
+  width: 5px;
+  background: var(--ga-mum);
+  border-radius: 1px;
+}
+.ga-ornek i::after {
+  content: "";
+  position: absolute;
+  inset: -3px 2px;
+  background: var(--ga-mum);
+}
+:root[data-ga-siki] {
+  --m-ust-h: 34px;
+  --m-satir-h: 26px;
+  --m-serit-h: 38px;
+  --m-arac-g: 42px;
+  --m-simge-g: 36px;
+}
+[data-ga-siki] .ga-satir { min-height: 30px; }
+[data-ga-siki] .ga-ust, [data-ga-siki] .ga-alt { padding-block: 8px; }
+.bilgi[hidden], .bilgi > [hidden] { display: none; }
+
+@media (min-width: 1200px) {
+  .ga-perde { justify-items: start; }
+  .ga-pencere { margin-inline-start: calc(var(--m-arac-g) + var(--m-ara-g) + 12px); }
+}
+
+.ga-pencere.ga-suruklendi { position: absolute; margin: 0; }
+
+@media (max-width: 550px) {
+  .ga-govde { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .ga-bolumler { flex-direction: row; border-inline-end: 0; border-bottom: 1px solid var(--cizgi); padding: 5px; }
+  .ga-bolumler .bl-dugme { flex: none; }
+  .ga-icerik { padding: 12px; }
+  .ga-kartlar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ga-alt { flex-wrap: wrap; gap: 5px; padding-inline: 8px; }
+  .ga-alt .bl-dugme { padding-inline: 6px; }
+}
+
+:root[data-ga-koyu-isaret] .bl-onay-girdi:checked {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.8 8.4l2.7 2.7 5.7-6.2' fill='none' stroke='%23000' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E");
+}

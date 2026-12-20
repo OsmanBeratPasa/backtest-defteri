@@ -154,7 +154,7 @@ module.exports = async (t) => {
   const s = await ac(t, { [DEPO.konum]: replayKonumu(), [DEPO.ayar]: { stratejiId: "s1" } });
   const sonKapanis = () => s.calistir(() => durum.mumlar[durum.i][4]);
   const girisOku = () => s.calistir(() => sayiOku(document.querySelector('[data-rk="giris"]').value));
-  const seritRisk = () => s.calistir(() => document.querySelector('#simge-serit [data-bolum="risk"]')?.getAttribute("aria-pressed"));
+  const sekmeRisk = () => s.calistir(() => document.querySelector('#sag-sekmeler [data-bolum="risk"]')?.getAttribute("aria-selected"));
 
   const dugmeOzellik = await s.calistir(() => {
     const d = document.querySelector("#ust-araclar #risk-dugme");
@@ -172,8 +172,8 @@ module.exports = async (t) => {
     aria: "Pozisyon / risk hesaplayıcı",
     viewBox: "0 0 20 20",
   }, "üst çubukta risk düğmesi doğru öznitelik ve 20×20 SVG ile");
-  t.esit(await s.calistir(() => [...document.querySelectorAll("#simge-serit [data-bolum]")].map((d) => d.dataset.bolum)),
-    ["emir", "risk", "oturum", "olaylar"], "simge şeridinde Risk simgesi Emir'in altında");
+  t.esit(await s.calistir(() => [...document.querySelectorAll("#sag-sekmeler [data-bolum]")].map((d) => d.dataset.bolum)),
+    ["emir", "risk", "oturum", "olaylar"], "Risk sekmesi Emir'den sonra");
   t.esit(await s.calistir(() => document.querySelector("#emir").nextElementSibling?.id), "risk", "sağ sütunda Risk bölümü Emir'in altında");
   t.esit(await gorunur(s, "#risk"), false, "bölüm ilk açılışta gizli");
 
@@ -181,8 +181,8 @@ module.exports = async (t) => {
   await s.kare(3);
   t.esit(await gorunur(s, "#risk .rk-panel"), true, "düğmeye basınca hesaplayıcı sağ sütunda açılır");
   t.esit(await s.calistir(() => document.querySelector("#risk-dugme").getAttribute("aria-pressed")), "true", "bölüm açıkken düğme basılı");
-  t.esit(await seritRisk(), "true", "bölüm açılınca şeritte Risk simgesi seçili");
-  t.esit([await gorunur(s, "#emir"), await gorunur(s, "#oturum"), await gorunur(s, "#olaylar")], [true, true, true], "hesaplayıcı açıkken Emir, Oturum ve Olaylar görünür");
+  t.esit(await sekmeRisk(), "true", "bölüm açılınca Risk sekmesi seçili");
+  t.esit([await gorunur(s, "#emir"), await gorunur(s, "#oturum"), await gorunur(s, "#olaylar")], [false, false, false], "hesaplayıcı açıkken yalnızca Risk görünür");
   t.esit(await s.calistir(() => [bilesenAcik(), document.querySelector("#sag-panel").children.length]), [false, 0], "hesaplayıcı pencere değil: kısayol kapısı açık, ayar paneli yuvası boş");
   t.esit(await s.calistir(() => document.querySelector("[data-rk-hata]").getAttribute("aria-live")), "polite", "ipucu/hata mesajı aria-live=polite");
 
@@ -248,7 +248,7 @@ module.exports = async (t) => {
   // Depoda ayar.risk kaydedilmiş, diğer alanlara (stratejiId) dokunulmamış.
   const depoAyar = await depoOku(s, DEPO.ayar);
   t.esit(depoAyar.stratejiId, "s1", "backtest-replay-ayar içindeki diğer alanlara dokunulmaz");
-  t.esit(depoAyar.risk, { bakiye: 1000, riskYuzde: 10, kaldirac: null, komisyonYuzde: 0, acik: true }, "ayar.risk depoya kaydedildi (açık durumu dahil)");
+  t.esit(depoAyar.risk, { bakiye: 1000, riskYuzde: 10, kaldirac: null, komisyonYuzde: 0, acik: false }, "hesaplayıcının sayısal ayarları depoya kaydedildi");
 
   // ─── Replay sürerken açık kalır: kısayollar ve grafiğe tık çalışır ─────────
   await degerYaz(s, '[data-rk="hedef"]', "");
@@ -291,10 +291,11 @@ module.exports = async (t) => {
   await s.kare(2);
   t.yakin(await girisOku(), await sonKapanis(), PAY, "bir mum geri alınınca da giriş son açık mumun kapanışı");
 
+  t.esit(depoAyar.sagSekme, "risk", "açık sekme ayarda saklandı");
   // ─── Yenileme: ayarlar ve açık durumu kalır; giriş yine son fiyat ──────────
   await yenile(s);
   await s.kare(3);
-  t.esit(await gorunur(s, "#risk .rk-panel"), true, "yenilemeden sonra bölüm açık gelir (ayar.risk.acik)");
+  t.esit(await gorunur(s, "#risk .rk-panel"), true, "yenilemeden sonra bölüm açık gelir (ayar.sagSekme)");
   t.esit(await s.calistir(() => document.querySelector("#risk-dugme").getAttribute("aria-pressed")), "true", "yenilemede düğme basılı");
   const yenilenenAlanlar = await s.calistir(() => ({
     bakiye: sayiOku(document.querySelector('[data-rk="bakiye"]').value),
@@ -303,26 +304,16 @@ module.exports = async (t) => {
   t.esit(yenilenenAlanlar, { bakiye: 1000, riskYuzde: 10 }, "yenilemede bakiye ve risk % korunur");
   t.yakin(await girisOku(), await sonKapanis(), PAY, "yenilemeden sonra giriş yine son açık mumun kapanışı");
 
-  // ─── Kapatma ve simge şeridi ───────────────────────────────────────────────
-  await s.ogeyeTikla("#risk .rk-kapat");
-  await s.kare(2);
-  t.esit([await gorunur(s, "#risk"), await s.calistir(() => document.querySelector("#risk-dugme").getAttribute("aria-pressed")), (await depoOku(s, DEPO.ayar)).risk.acik],
-    [false, "false", false], "✕ bölümü kapatır, düğme pasif, tercih yazılır");
-  t.esit(await s.calistir(() => document.querySelector('#simge-serit [aria-pressed="true"]')?.dataset.bolum), "emir", "bölüm kapanınca şeritte seçim Emir'e döner");
-  await s.ogeyeTikla('#simge-serit [data-bolum="risk"]');
-  await s.kare(3);
-  t.esit([await gorunur(s, "#risk .rk-panel"), await seritRisk(), await s.calistir(() => document.querySelector("#risk-dugme").getAttribute("aria-pressed"))],
-    [true, "true", "true"], "şeritteki Risk simgesi bölümü açar ve seçer");
-  await s.ogeyeTikla('#simge-serit [data-bolum="risk"]');
-  await s.kare(3);
-  t.esit(await s.calistir(() => document.querySelector("#masa").classList.contains("sag-kapali")), true, "seçili Risk simgesine yeniden basınca sağ sütun kapanır (öbür simgeler gibi)");
+  // Üst kısayol Emir'e döner, sekme Risk'i tekrar seçer.
   await s.ogeyeTikla("#risk-dugme");
-  await s.kare(3);
-  t.esit(await s.calistir(() => document.querySelector("#masa").classList.contains("sag-kapali")), true, "üst düğme bölüm açıkken kapatır (sütun kapalı kalır)");
+  t.esit([await gorunur(s, "#risk"), (await depoOku(s, DEPO.ayar)).sagSekme], [false, "emir"], "üst kısayol Emir'e döner");
+  await s.ogeyeTikla("#sag-sekme-risk");
+  t.esit([await gorunur(s, "#risk .rk-panel"), await sekmeRisk()], [true, "true"], "Risk sekmesi hesaplayıcıyı gösterir");
+  await s.ogeyeTikla("#sag-kapat");
+  t.esit([await gorunur(s, "#sag"), (await depoOku(s, DEPO.ayar)).sagSekme], [false, "risk"], "panel Risk seçimini koruyarak kapanır");
   await s.ogeyeTikla("#risk-dugme");
-  await s.kare(3);
-  t.esit([await s.calistir(() => document.querySelector("#masa").classList.contains("sag-kapali")), await gorunur(s, "#risk .rk-panel"), await seritRisk()],
-    [false, true, "true"], "sütun kapalıyken üst düğme sütunu açar ve bölümü gösterir");
+  t.esit([await gorunur(s, "#sag"), await gorunur(s, "#risk .rk-panel"), await sekmeRisk()],
+    [true, true, "true"], "üst kısayol panel kapalıyken Risk'i açar");
 
   // 1366×768: sonuçların tamamı risk bölümünün içinde görünür (iç kaydırmada gizli kalmaz); sütun gerekirse kendisi kayar.
   await s.boyut(1366, 768);
@@ -336,7 +327,6 @@ module.exports = async (t) => {
   await s.kare(3);
   const olcu = await s.calistir(() => {
     const r = document.querySelector("#risk"), p = r.querySelector(".rk-panel"), sag = document.querySelector("#sag");
-    sag.scrollTop = r.offsetTop;   // kullanıcı sütunu kaydırınca risk bölümünün tamamına ulaşabilmeli
     const son = [...p.querySelectorAll("*")].filter((e) => !e.children.length && e.textContent.trim() && e.offsetParent).at(-1);
     return { icKayma: p.scrollHeight - p.clientHeight, sonAltta: son.getBoundingClientRect().bottom <= sag.getBoundingClientRect().bottom + 1, bolumKayma: r.scrollHeight - r.clientHeight };
   });
