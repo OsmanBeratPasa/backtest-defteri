@@ -3,22 +3,22 @@
 const { DEPO, replayKonumu, ac, yenile, depoOku } = require("./_yardimci");
 
 module.exports = async (t) => {
-  const b = t.betik("test/takimlar/_sahte-dom.js", "ortak.js", "js/cekirdek.js", "js/grafik-ayar.js");
-  const ha1 = b.calistir(() => gaHeikinAshi([1, 10, 17, 8, 13, 50]));
+  const b = t.betik("test/takimlar/_sahte-dom.js", "ortak.js", "js/cekirdek.js", "js/gorunum-cekirdek.js", "js/grafik-ayar.js");
+  const ha1 = b.calistir(() => gorunumCekirdek.heikinAshi([1, 10, 17, 8, 13, 50]));
   t.esit(ha1, [1, 11.5, 17, 8, 12, 50], "HA ilk açılışı 11,5 ve kapanışı 12");
-  t.esit(b.calistir((onceki) => gaHeikinAshi([2, 13, 16, 12, 15, 40], (onceki[1] + onceki[4]) / 2), ha1),
+  t.esit(b.calistir((onceki) => gorunumCekirdek.heikinAshi([2, 13, 16, 12, 15, 40], (onceki[1] + onceki[4]) / 2), ha1),
     [2, 11.75, 16, 11.75, 14, 40], "HA açılışı önceki HA mumundan, düşük fiyat gerekirse HA açılışından");
-  t.esit(b.calistir(() => gaDogrula({
+  t.esit(b.calistir(() => gorunumCekirdek.dogrula({
     tema: "toString", ortak: { tur: "heikin", hacim: false, eksenBoyut: 17, sagBosluk: "20", filigranYazi: "Deneme" },
     dark: { zemin: "#AABBCC", panel: "url(x)", dikey: false }, light: { zemin: ["#ffffff"] },
   })), { ortak: { tur: "heikin", hacim: false, filigranYazi: "Deneme" }, dark: { dikey: false, zemin: "#aabbcc" }, light: {} },
   "ayarlar bozuk değerleri ayıklar, geçerli renk ve kapalı seçenek kalır");
-  t.esit(b.calistir(() => [gaKaristir("#000000", "#ffffff", .5), gaParlaklik("#ffffff"), gaYaziRengi("#ffffff")]),
+  t.esit(b.calistir(() => [gorunumCekirdek.karistir("#000000", "#ffffff", .5), gorunumCekirdek.parlaklik("#ffffff"), gorunumCekirdek.yaziRengi("#ffffff")]),
     ["#808080", 1, "#000000"], "renk karışımı, parlaklık ve ideal yazı rengi");
   t.dogru(b.calistir(() => ["#000000", "#767676", "#808080", "#fbf7ec"].every((zemin) => {
-    const r = gaPanelRenkleri(zemin);
+    const r = gorunumCekirdek.panelRenkleri(zemin);
     const oran = (a, b) => {
-      const x = gaParlaklik(a), y = gaParlaklik(b);
+      const x = gorunumCekirdek.parlaklik(a), y = gorunumCekirdek.parlaklik(b);
       return (Math.max(x, y) + .05) / (Math.min(x, y) + .05);
     };
     return [r.panel, r.kutu, r.hover].every((z) => oran(z, r.yazi) >= 4.5 && oran(z, r.yazi2) >= 4.5);
@@ -213,7 +213,7 @@ module.exports = async (t) => {
   t.esit((await ayarlar()).grafikRenk, undefined, "varsayılana dönüş onaylandığında eski renk alanı temizlenir");
   // Bilgi satırının zemini grafiğinkini izler; yazısı okunmayacak zeminde temanınki kalır.
   await s.tema(true);
-  const satirZemini = (zemin) => s.calistir((z) => { gaKokUygula(gaDogrula({ tema: "dark", dark: { zemin: z } })); return getComputedStyle(document.querySelector("#satir")).backgroundColor; }, zemin);
+  const satirZemini = (zemin) => s.calistir((z) => { gorunumCekirdek.kokUygula(gorunumCekirdek.dogrula({ tema: "dark", dark: { zemin: z } }), masaRenkBellek, zemineYazi); return getComputedStyle(document.querySelector("#satir")).backgroundColor; }, zemin);
   t.esit([await satirZemini("#0b1a2b"), await satirZemini("#fdf6e3")], ["rgb(11, 26, 43)", "rgb(12, 12, 13)"], "bilgi satırı koyu zemini izler, okunmayan açık zemini izlemez");
   const canli = await ac(t, {
     [DEPO.konum]: replayKonumu({ replay: false }),

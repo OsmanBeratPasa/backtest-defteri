@@ -8,6 +8,7 @@
 //  (d) fare dinleyicisinde hata → grafik kaydırması açık kalır
 //  (e) bir araç dosyasının <script>'i olmayan sayfa → sayfa çalışır, o araç yoktur
 //  (f) bütün modüller "hazır"; bileşenlerin kısayol işareti
+//  (g) görünüm penceresi eksik veya eski → kayıtlı görünümle grafik açılır
 const fs = require("node:fs");
 const path = require("node:path");
 const { DEPO, SAAT, replayKonumu, ac, yenile, depoYaz, depoOku, hazirBekle, nokta, bildirimler, cizimListesi } = require("./_yardimci");
@@ -32,7 +33,7 @@ module.exports = async (t) => {
   const scriptler = await s.calistir(() => [...document.querySelectorAll("script[src]")].map((e) => [e.getAttribute("src"), e.dataset.modul ?? null, "cekirdek" in e.dataset]));
   // js/defter/veri.js defterle ortak depo okuyucusu (ortak.js gibi çekirdekten önce yüklenir, adıyla denetlenir).
   t.esit(scriptler.filter(([src, modul]) => src.startsWith("js/") && src !== "js/defter/veri.js" && !modul), [], "js/ altındaki her dosyanın data-modul'u var (defterle ortak veri.js hariç)");
-  t.esit(scriptler.filter((x) => x[2]).map((x) => x[1]), ["cekirdek", "grafik", "replay", "arayuz"], "çekirdek modüller");
+  t.esit(scriptler.filter((x) => x[2]).map((x) => x[1]), ["cekirdek", "gorunum-cekirdek", "grafik", "replay", "arayuz"], "çekirdek modüller");
   const dosyaModulu = (src) => /modulHazir\("([^"]+)"\);\s*$/.exec(fs.readFileSync(path.join(t.kok, src), "utf8"))?.[1] ?? null;
   t.esit(scriptler.filter(([src]) => src.startsWith("js/") && src !== "js/defter/veri.js").filter(([src, modul]) => dosyaModulu(src) !== modul).map((x) => x[0]), [],
     "her dosyanın son satırındaki modulHazir adı data-modul ile aynı");
@@ -263,6 +264,39 @@ module.exports = async (t) => {
     [[["fib", false]], true, true], "dosyası bulunamayan araç eksik modül sayılır; sayfa açılır");
   t.dogru((await bildirimler(s)).some((x) => x.includes("Yüklenemeyen parçalar: fib")), "eksik modül bir bildirimle söylenir");
   await s.kapat();
+
+  // ─── (g) Görünüm arayüzü eksik veya eski ───────────────────────────────────
+  const gorunumSatiri = '<script src="js/grafik-ayar.js" data-modul="grafik-ayar"></script>';
+  t.dogru(html.includes(gorunumSatiri), "görünüm arayüzünün betik satırı bulundu");
+  // 91f2902'deki ortak kapsam adları ve eski renk okuma yolu.
+  const eskiGorunum = `<script data-modul="grafik-ayar">
+    "use strict";
+    const GA_ALANLAR = ["zemin", "izgara", "yukari", "asagi"];
+    let gaPencere = null;
+    function gaOzelYaz() { temaUygula(); }
+    function grafikAyarAc() { gaPencere = GA_ALANLAR.map((alan) => grafikRenkOzel()[alan] ?? null); }
+    olay.dinle("bosSagTik", grafikAyarAc, "grafik-ayar");
+    modulHazir("grafik-ayar");
+  </script>`;
+  for (const [ad, betik] of [["gorunum-arayuzsuz", ""], ["gorunum-eski-arayuz", eskiGorunum]]) {
+    s = await t.sayfa(kopya(ad + ".html", html.replace(gorunumSatiri, betik)));
+    await depoYaz(s, {
+      [DEPO.konum]: replayKonumu(),
+      [DEPO.ayar]: { gorunum: { tema: "dark", ortak: { tur: "heikin" }, dark: { zemin: "#152637" } } },
+    });
+    await s.yenile();
+    await hazirBekle(s);
+    t.esit(await s.calistir(() => {
+      const son = mumSerisi.data().at(-1);
+      return [!!document.querySelector("#grafik canvas"), son?.time === durum.mumlar[durum.i][0],
+        Number.isFinite(mumSerisi.priceToCoordinate(son?.close)), grafikGoruntuSerisi?.data().at(-1)?.time === son?.time,
+        grafik.options().layout.background.color, !!document.querySelector("#gorunum-dugme"),
+        typeof grafikAyarAc, eksikModuller()];
+    }), [true, true, true, true, "#152637", false, betik ? "function" : "undefined", []],
+    ad + ": gerçek mumlar ve kayıtlı HA görünümü çizilir, güncel dişli yoktur");
+    t.esit(s.hatalar, [], ad + ": sayfada hata yok");
+    await s.kapat();
+  }
 
   // Çekirdek dosya yok: sayfa çalışamaz, grafiğin yerinde açık bir mesaj çıkar.
   s = await t.sayfa(kopya("replay-grafik-yok.html", html.replace("js/grafik.js", "js/boyle-dosya-yok.js")));

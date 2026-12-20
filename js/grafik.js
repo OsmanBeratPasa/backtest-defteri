@@ -1,7 +1,7 @@
 "use strict";
 
 // Grafik: grafik kütüphanesinin kurulumu, tema, mumları gösterme ve "pencere" (grafiğe verilen dilim).
-// cekirdek.js'ten hemen sonra yüklenir. Sayfanın ortak durumu (durum) da buradadır, çünkü pencere onun
+// gorunum-cekirdek.js'ten sonra yüklenir. Sayfanın ortak durumu (durum) da buradadır, çünkü pencere onun
 // alanlarıyla (ofset, bitis, i) çalışır; replay'in kendisi (başlatma, oynatma, üst çubuk) js/replay.js'te.
 //
 // Veri veri/<PARITE>_<ZD>.js dosyalarından gelir (veri_hazirla.py üretir). İki hâl var:
@@ -67,18 +67,11 @@ function masaRgba(hex, a) {
 // Kullanıcının grafik özelleştirmesi (Tur 18, js/grafik-ayar.js) tema başına ayar.grafikRenk[tema] içinde durur:
 // { zemin, izgara, yukari, asagi: "#rrggbb", izgaraGizli: true }. Verilen alan Masa renginin yerine geçer.
 let renkBellek = null;
-const GRAFIK_RENK_ALANLARI = ["zemin", "izgara", "yukari", "asagi"];
-function grafikRenkOzel(tema = etkinTema()) {
-  const o = ayar.grafikRenk?.[tema];
-  if (!o || typeof o !== "object") return {};
-  const s = {};
-  for (const a of GRAFIK_RENK_ALANLARI) if (typeof o[a] === "string" && /^#[0-9a-f]{6}$/i.test(o[a])) s[a] = o[a];
-  if (o.izgaraGizli === true) s.izgaraGizli = true;
-  return s;
-}
+// Eski görünüm penceresi bu okuyucuyu kullanır.
+const grafikRenkOzel = (tema = etkinTema()) => gorunumCekirdek.eskiRenkleriOku(tema);
 function renkler() {
   if (renkBellek?.tema === etkinTema()) return renkBellek;
-  const tema = etkinTema(), kayit = gaEtkinKayit(), eski = gaEskiRenkler(tema), ozel = { ...eski, ...kayit[tema] };
+  const tema = etkinTema(), kayit = gorunumCekirdek.etkinKayit(), eski = gorunumCekirdek.eskiRenkler(tema), ozel = { ...eski, ...kayit[tema] };
   const hacimOpaklik = (kayit.ortak.hacimOpaklik ?? 35) / 100;
   const m = masaRengi;
   const yukari = ozel.yukari || m("mum-yukari"), asagi = ozel.asagi || m("mum-asagi");
@@ -206,19 +199,19 @@ function grafikGoruntuKur(o, r) {
 }
 
 function temaUygula() {
-  const kayit = gaEtkinKayit();
-  gaKokUygula(kayit);
+  const kayit = gorunumCekirdek.etkinKayit();
+  gorunumCekirdek.kokUygula(kayit, masaRenkBellek, zemineYazi);
   renkBellek = null;
-  const r = renkler(), tema = etkinTema(), renk = kayit[tema], eski = gaEskiRenkler(tema);
+  const r = renkler(), tema = etkinTema(), renk = kayit[tema], eski = gorunumCekirdek.eskiRenkler(tema);
   const oncekiSag = grafikGorunum.sagBosluk;
   const izgara = eski.izgara || masaRengi("izgara");
   const o = grafikGorunum = {
-    ...GA_VARSAYILAN, ...kayit.ortak, ...renk, tema: kayit.tema || "sistem",
+    ...gorunumCekirdek.varsayilan, ...kayit.ortak, ...renk, tema: kayit.tema || "sistem",
     kenar: kayit.ortak.kenar ?? kayit.ortak.tur === "bos",
     zeminAlt: renk.zeminAlt || (tema === "dark" ? "#1c2534" : "#e8edf5"),
     kenarY: renk.kenarY || r.yukari, kenarA: renk.kenarA || r.asagi,
     fitilY: renk.fitilY || r.yukari, fitilA: renk.fitilA || r.asagi,
-    cizgiRenk: renk.cizgiRenk || r.vurgu, eksenRenk: renk.eksenRenk || (renk.zemin || renk.panel ? gaKontrastliYazi(r.zemin, r.yazi, 4.5) : r.yazi),
+    cizgiRenk: renk.cizgiRenk || r.vurgu, eksenRenk: renk.eksenRenk || (renk.zemin || renk.panel ? gorunumCekirdek.kontrastliYazi(r.zemin, r.yazi, 4.5) : r.yazi),
     dikey: renk.dikey ?? !eski.izgaraGizli, yatay: renk.yatay ?? !eski.izgaraGizli,
     dikeyRenk: renk.dikeyRenk || izgara, yatayRenk: renk.yatayRenk || izgara,
     artiRenk: renk.artiRenk || r.yazi, filigranRenk: renk.filigranRenk || r.yazi,
@@ -319,7 +312,7 @@ function grafikHeikinNokta(m, j) {
     grafikHeikinKaynak = durum.mumlar;
     grafikHeikinAcilislar = [];
   }
-  if (j === 0 && m === durum.olusan) return gaHeikinAshi(m);
+  if (j === 0 && m === durum.olusan) return gorunumCekirdek.heikinAshi(m);
   const acilislar = grafikHeikinAcilislar;
   if (!acilislar.length) {
     const ilk = j === 0 ? m : durum.mumlar[0];
@@ -329,7 +322,7 @@ function grafikHeikinNokta(m, j) {
     const k = acilislar.length - 1, onceki = durum.mumlar[k];
     acilislar.push((acilislar[k] + (onceki[1] + onceki[2] + onceki[3] + onceki[4]) / 4) / 2);
   }
-  return gaHeikinAshi(m, acilislar[j]);
+  return gorunumCekirdek.heikinAshi(m, acilislar[j]);
 }
 
 function grafikGoruntuNokta(m, j, r) {

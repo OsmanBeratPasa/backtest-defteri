@@ -30,6 +30,7 @@ ortak.js                    sayfaların ortak kodu: depo, R hesabı, biçim, bil
 js/defter/veri.js           defterle ortak depo okuyucusu (dfDepoOku: bozuk defteri ayırt eder); replay de yükler
 veri.js                     veri dosyalarının çözücüsü
 js/cekirdek.js              hata yalıtımı, olay yolu, tarayıcı deposu (kayit), ayar, modül kaydı
+js/gorunum-cekirdek.js      görünüm doğrulaması, varsayılanlar, eski renk ayarları, önizleme ve Heikin Ashi hesabı (Tur 50; grafik.js bunlara dayanır)
 js/grafik.js                durum, grafik, tema ve Masa renkleri (masaRengi, temaRengi), Türkçe fiyat biçimi, pencere
 js/replay.js                replay (başlat, bitir, oynat, geri), veri yükleme, Oturum bölümü, alt şerit, sağ sütun, konum, üst çubuk, baslat()
 js/arayuz.js                kısayol kapısı (kisayolaKapali, bilesenAcik), açılır menülerde Esc, ipucu
@@ -89,9 +90,7 @@ js/yan-grafik.js            Tur 16: çoklu grafik: #ust-araclar'daki Yerleşim (
                             örneği, mum + hacim, zaman dilimi seçici), replaySaati()'ne kesilir; kör biçim, artı imleci eşzamanı,
                             canlı modda küçük dilimli bölmenin kendi Binance akışı (en çok 3). css/yan-grafik.css
 js/cizim/araclar/yatay-isin.js  Tur 18: yatay ışın (J): tek tık, tıklanan mumdan sağa uzanır; başlangıç tutamağı zaman + fiyat
-js/grafik-ayar.js           Tur 18: grafik özelleştirme: boş yere sağ tık ("bosSagTik" olayı, js/cizim/fare.js) "Grafik ayarları"
-                            penceresini açar: arka plan, ızgara (renk / gizle), yükselen ve düşen mum. ayar.grafikRenk[tema];
-                            js/grafik.js renkler() bunları Masa renklerinin üstüne katar (grafikRenkOzel), temaUygula() yeniden boyar.
+js/grafik-ayar.js           Görünüm penceresi, dişli düğmesi ve şablon menüsü. Taslağı gorunumCekirdek.onizlemeYaz ile iletir.
 js/alarm.js                 Tur 44: fiyat alarmı: yatay çizgi ve yatay ışının stilinde "alarm" (anahtar, kisisel: şablona girmez;
                             ALARM_STIL_ALANI'nı iki araç typeof ile ekler). "mum" olayında açılan mum (önceki kapanışla genişletilmiş
                             aralık: alarmDegdi) seviyeye değerse durdur() + Olaylar + şerit mesajı; alarm kapanır (bir kez). Zil:
